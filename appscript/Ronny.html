@@ -24,13 +24,15 @@
   /* Hälsning och klocka */
   #toppRad { display: flex; align-items: stretch; gap: 18px; margin: 22px 26px 0; max-width: calc(100% - 52px); }
   #toppRad #topp { margin: 0; max-width: none; }
+  /* Dagens mat: ikon och rubrik överst, maträtten stort under */
   #matKnapp { background: linear-gradient(160deg, rgba(150, 90, 30, .95), rgba(30, 33, 40, .95)); border-radius: 26px; box-shadow: var(--skugga);
-    display: flex; align-items: center; gap: 14px; padding: 12px 22px; text-align: left; max-width: 340px; min-width: 0; }
+    display: flex; flex-direction: column; align-items: stretch; justify-content: flex-start; gap: 6px; padding: 12px 20px 14px; text-align: left; width: 340px; max-width: 340px; min-width: 0; }
   #matKnapp:active { transform: scale(.97); }
-  #matKnapp .ikon { font-size: 54px; line-height: 1; flex: none; }
-  #matKnapp b { display: block; font-size: 24px; }
-  #matKnapp #matKort { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; font-size: 17px; color: #f1e3cf; line-height: 1.25; margin-top: 2px; }
-  @media (max-width: 900px), (orientation: portrait) { #matKnapp { max-width: 240px; } #matKnapp .ikon { font-size: 40px; } #matKnapp b { font-size: 20px; } }
+  #matKnapp .matHuvud { display: flex; align-items: center; gap: 10px; }
+  #matKnapp .ikon { font-size: 36px; line-height: 1; flex: none; }
+  #matKnapp b { display: block; font-size: 22px; }
+  #matKnapp #matKort { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; font-size: 23px; font-weight: 700; color: #fff3df; line-height: 1.25; }
+  @media (max-width: 900px), (orientation: portrait) { #matKnapp { width: 240px; max-width: 240px; } #matKnapp .ikon { font-size: 30px; } #matKnapp b { font-size: 19px; } #matKnapp #matKort { font-size: 19px; } }
   #topp { margin: 22px 26px 0; align-self: flex-start; background: var(--kort); border-radius: 26px; padding: 16px 28px;
     box-shadow: var(--skugga); display: flex; gap: 26px; align-items: center; max-width: calc(100% - 52px); }
   #klocka { font-size: 64px; font-weight: 700; letter-spacing: 1px; line-height: 1; font-variant-numeric: tabular-nums; }
@@ -228,7 +230,7 @@
       <div id="klocka">--:--</div>
       <div><div id="halsning">Hej Ronny!</div><div id="datum"></div><div id="vader"></div></div>
     </div>
-    <button id="matKnapp" onclick="visaMeny()"><span class="ikon">🍽️</span><span class="text"><b>Dagens mat</b><span id="matKort">Tryck så får du se</span></span></button>
+    <button id="matKnapp" onclick="visaMeny()"><span class="matHuvud"><span class="ikon">🍽️</span><b>Dagens mat</b></span><span id="matKort">Tryck så får du se</span></button>
   </div>
   <div id="fodelsedag">🎉 Grattis på födelsedagen, Ronny! 🎂</div>
   <div id="slaktFodd"></div>
