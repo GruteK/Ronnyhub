@@ -1104,6 +1104,20 @@
   }
   setInterval(farjaKoll, 60000); setTimeout(farjaKoll, 20000);
 
+  /* Djur som familjen skickar från Inställningar (Skicka djur nu) */
+  window.bakgrundSkicka = function (typ) {
+    var nara = Math.random() < .5;
+    if (typ === 'radjur') vandrare('radjur', .4 + Math.random() * .6);
+    else if (typ === 'kanin') vandrare('kanin', .5 + Math.random() * .5);
+    else if (typ === 'alg') alg(nara);
+    else if (typ === 'algNara') alg(true);
+    else if (typ === 'bjorn') bjorn(nara);
+    else if (typ === 'bjornNara') bjorn(true);
+    else if (typ === 'faglar') plog();
+    else if (typ === 'fjaril') fjaril();
+    else if (typ === 'bat') fiskebat(true);
+    else if (typ === 'farja') farja();
+  };
   uppdatera();
   setInterval(uppdatera, 60000);
 })();

@@ -66,7 +66,8 @@ function rssPoster_(url) {
   if (r.getResponseCode() !== 200) throw new Error('svarade ' + r.getResponseCode());
   var kanal = XmlService.parse(r.getContentText()).getRootElement().getChild('channel');
   return (kanal ? kanal.getChildren('item') : []).map(function (it) {
-    return { titel: utanTaggar_(it.getChildText('title')), text: utanTaggar_(it.getChildText('description')) };
+    var lank = String(it.getChildText('link') || it.getChildText('guid') || '').trim();
+    return { titel: utanTaggar_(it.getChildText('title')), text: utanTaggar_(it.getChildText('description')), lank: /^https:\/\//.test(lank) ? lank : '' };
   });
 }
 function dagNyheter_(diag, inst) {
@@ -79,7 +80,7 @@ function dagNyheter_(diag, inst) {
       poster.forEach(function (p, i) {
         if (!p.titel || sett[p.titel]) return;
         var allt = p.titel + ' ' + p.text;
-        var post = { titel: p.titel.slice(0, 140), text: p.text.slice(0, 260), omrade: k.namn };
+        var post = { titel: p.titel.slice(0, 140), text: p.text.slice(0, 260), omrade: k.namn, lank: p.lank };
         if (inst.viktiga !== false && !k.sport && (NYHET_HEMMA.test(allt) || (k.topp && i < 3 && NYHET_STOR.test(allt)))) {
           post.viktig = true; post.stor = NYHET_STOR.test(allt); sett[p.titel] = 1; viktiga.push(post); return;
         }
@@ -138,7 +139,7 @@ function utanTaggar_(s) {
 /** Ronnys sida: prognos och nyheter. Sparas en timme så att alla anrop delar på samma svar. */
 function apiDagen(r) {
   ronnyKrav_(r);
-  var c = CacheService.getScriptCache(), sparat = c.get('DAGEN');
+  var c = CacheService.getScriptCache(), sparat = c.get('DAGEN2');
   if (sparat) return JSON.parse(sparat);
   var ut = { prognos: null, nyheter: [], tid: Date.now() };
   try { ut.prognos = dagPrognos_(); } catch (e) { console.error('prognos: ' + e); }
@@ -148,6 +149,46 @@ function apiDagen(r) {
   try { if (!inst || inst.dagLag) ut.fbk = fbkMatch_(diag, inst && inst.lag); } catch (e) { if (diag) diag.push('Färjestad: FEL ' + e.message); console.error('fbk: ' + e); }
   // Första gången: spara vad källorna svarade, så att det går att se att allt fungerar
   if (diag) { try { rhMapp_().createFile('dag-diagnos.txt', diag.join('\n') + '\n\n' + JSON.stringify(ut).slice(0, 8000), 'text/plain'); p.setProperty('DAG_DIAG', '1'); } catch (e) {} }
-  if (ut.prognos || ut.nyheter.length) c.put('DAGEN', JSON.stringify(ut), 3600);
+  if (ut.prognos || ut.nyheter.length) c.put('DAGEN2', JSON.stringify(ut), 3600);
+  return ut;
+}
+
+/* ---------- Mer text ur en nyhet (Ronny trycker på nyheten) ----------
+ * Hämtar artikeln och plockar ut brödtexten. Bara från nyhetskällornas egna webbplatser, och aldrig några länkar. */
+function domanBas_(url) { var m = String(url).match(/^https:\/\/([^\/?#:]+)/i); return m ? m[1].toLowerCase().split('.').slice(-2).join('.') : ''; }
+function nyhetBrodtext_(html) {
+  var avkoda = function (t) {
+    return String(t || '').replace(/\\u([0-9a-fA-F]{4})/g, function (m, h) { return String.fromCharCode(parseInt(h, 16)); }).replace(/\\n/g, '\n').replace(/\\"/g, '"');
+  };
+  // 1) Strukturerad data: "articleBody"
+  var m = html.match(/"articleBody"\s*:\s*"((?:[^"\\]|\\.){80,})"/);
+  var stycken = [];
+  if (m) stycken = avkoda(m[1]).split(/\n+/);
+  // 2) Annars styckena (<p>) i artikeln
+  if (!stycken.join('').length) {
+    var del = (html.match(/<article[\s\S]*?<\/article>/i) || [html])[0];
+    stycken = (del.match(/<p[^>]*>[\s\S]*?<\/p>/gi) || []).map(utanTaggar_);
+  }
+  var bort = /cookie|prenumer|logga in|annons|läs också|läs mer|foto:|bild:|^\s*\(?TT\)?\s*$|javascript|dela artikeln|kopiera länk/i;
+  var ut = [], langd = 0;
+  stycken.map(function (x) { return utanTaggar_(x).replace(/\s+/g, ' ').replace(/\s+([.,!?:;])/g, '$1').trim(); }).forEach(function (x) {
+    if (x.length < 40 || bort.test(x) || langd > 1600 || ut.indexOf(x) >= 0) return;
+    ut.push(x); langd += x.length;
+  });
+  return ut.slice(0, 8);
+}
+function apiNyhetMer(r, lank) {
+  ronnyKrav_(r);
+  lank = String(lank || '');
+  var tillatna = nyhetKallor_(typeof inst_ === 'function' ? inst_() : { kallor: {} }).map(function (k) { return domanBas_(k.url); });
+  if (!/^https:\/\/[^\s"'<>]+$/.test(lank) || tillatna.indexOf(domanBas_(lank)) < 0) return { stycken: [] };
+  var c = CacheService.getScriptCache(), nyckel = 'NYMER_' + Utilities.base64EncodeWebSafe(Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, lank)).slice(0, 22);
+  var sparat = c.get(nyckel); if (sparat) return JSON.parse(sparat);
+  var ut = { stycken: [] };
+  try {
+    var svar = UrlFetchApp.fetch(lank, { muteHttpExceptions: true, followRedirects: true, headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36', 'Accept-Language': 'sv-SE,sv;q=0.9' } });
+    if (svar.getResponseCode() === 200) ut.stycken = nyhetBrodtext_(svar.getContentText());
+  } catch (e) { console.error('nyhet mer ' + lank + ': ' + e); }
+  try { c.put(nyckel, JSON.stringify(ut), 6 * 3600); } catch (e) {}
   return ut;
 }

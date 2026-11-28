@@ -116,6 +116,14 @@
   .post .info b { font-size: 17px; }
   .post .knappar { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
   @media (max-width: 640px) { .post { flex-wrap: wrap; } .post .knappar { width: 100%; justify-content: flex-start; } }
+  /* Listorna: två kort bredvid varandra när det finns plats */
+  .postGrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(380px, 1fr)); gap: 0 14px; align-items: start; }
+  .postGrid .post { flex-wrap: wrap; align-items: flex-start; }
+  .postGrid .post .knappar { width: 100%; justify-content: flex-start; }
+  @media (max-width: 820px) { .postGrid { grid-template-columns: 1fr; } }
+  .listFilter { display: flex; gap: 6px; flex-wrap: wrap; margin: 4px 0 12px; }
+  .listFilter button { background: transparent; border: 1.5px solid var(--linje); padding: 7px 12px; font-size: 15px; }
+  .listFilter button.vald { background: var(--text); color: var(--valdText); border-color: var(--text); }
 
   /* Redigeraren */
   #redigera { position: fixed; inset: 0; background: var(--bg); overflow-y: auto; z-index: 20; }
@@ -240,6 +248,9 @@
         <input type="text" id="ronnyLank" readonly style="margin-top:8px">
         <div class="rad" style="margin-top:8px"><button onclick="kopiera('ronnyLank')">Kopiera</button><button id="oppnaRonny" class="bla">Öppna Ronnys sida</button>
           <button class="rod" onclick="nyRonnyLank()">Ny länk (den gamla slutar fungera)</button></div>
+        <label>Ronnys sida på beta (för att testa – ge den inte till Ronny)</label>
+        <input type="text" id="ronnyLankBeta" readonly>
+        <div class="rad" style="margin-top:8px"><button onclick="kopiera('ronnyLankBeta')">Kopiera</button><button id="oppnaRonnyBeta" class="bla">Öppna Ronnys sida (beta)</button></div>
         <label>Familjens länk (skicka till familjen)</label>
         <input type="text" id="familjLank" readonly>
         <div class="rad" style="margin-top:8px"><button onclick="kopiera('familjLank')">Kopiera</button></div>
@@ -268,6 +279,18 @@
       <div class="kort" style="background:var(--kortGron)">
         <b>⚙️ Inställningar för Ronnys sida</b>
         <div class="mjuk">Allt sparas direkt när du ändrar något, och plattan får det inom en minut. Nyheterna hämtas om nästa gång Ronny öppnar Idag-rutan.</div>
+      </div>
+      <div class="kort" id="djurKort">
+        <b>🦌 Skicka djur nu</b>
+        <div class="mjuk">Vet du att Ronny tittar? Tryck så kommer djuret förbi på hans platta inom några sekunder. Tryck flera gånger för fler.</div>
+        <div class="rad djurKnappar" style="margin-top:10px">
+          <button data-djur="radjur">🦌 Rådjur</button><button data-djur="kanin">🐇 Harar</button>
+          <button data-djur="alg">🫎 Älg</button><button data-djur="algNara">🫎 Älg nära</button>
+          <button data-djur="bjorn">🐻 Björn</button><button data-djur="bjornNara">🐻 Björn nära</button>
+          <button data-djur="faglar">🐦 Fågelflock</button><button data-djur="fjaril">🦋 Fjäril</button>
+          <button data-djur="bat">🚣 Fiskebåt</button><button data-djur="farja">⛴️ Finlandsfärja</button>
+          <button class="huvud" data-djur="massor">🎉 Massor av djur</button>
+        </div>
       </div>
       <div id="instInnehall" class="mjuk">Laddar …</div>
       <div class="kort" id="algKort">
@@ -644,6 +667,13 @@ function laddaInst() {
   api('apiInstallningar', NYCKEL).then(ritaInst).catch(fel);
   api('apiAdminOversikt', NYCKEL).then(function (r) { document.getElementById('algTakt').value = r.alg || 'ibland'; }).catch(function () {});
 }
+document.getElementById('djurKort').addEventListener('click', function (e) {
+  var b = e.target.closest('button[data-djur]'); if (!b) return;
+  var t = b.getAttribute('data-djur');
+  var typer = t === 'massor' ? ['radjur', 'kanin', 'faglar', 'radjur', 'fjaril', 'kanin', 'alg', 'faglar', Math.random() < .5 ? 'bjorn' : 'algNara'] : [t];
+  b.disabled = true;
+  api('apiSkickaDjur', NYCKEL, typer).then(function (m) { medd(m); }).catch(fel).then(function () { b.disabled = false; });
+});
 function ritaInst(r) {
   INST = r.inst; INST_KALLOR = r.kallor; INST_KAMEROR = r.kameror || []; INST_EGNA_STATUS = r.egnaStatus || [];
   var i = INST;
@@ -749,19 +779,36 @@ function postHtml(o, admin) {
     '<div class="mjuk">' + (o.typ === 'quiz' ? 'Quiz' : minne ? 'Minne' : veckans ? 'Veckans bild' : 'Bildspel') + ' · ' + antal + ' · av ' + esc(o.skapare === 'claude' ? 'AI (Claude)' : o.skaparNamn) + ' · ändrad ' + datum(o.andrad) +
     (minne ? '' : ' · Ronny har öppnat det ' + (o.spelad || 0) + ' ggr') + '</div></div><div class="knappar">' + k + '</div></div>';
 }
+var LIST_FILTER = lsLas('rh_listfilter', 'alla');
+function arAi(o) { return o.skapare === 'claude'; }
+function filterOk(o) { return LIST_FILTER === 'alla' || (LIST_FILTER === 'ai') === arAi(o); }
+function filterRad(lista) {
+  var ai = lista.filter(arAi).length, fam = lista.length - ai;
+  if (!ai || !fam) return '';
+  return '<div class="listFilter">' + [['alla', 'Alla (' + lista.length + ')'], ['familj', '👪 Familjens (' + fam + ')'], ['ai', '🤖 AI-gjorda (' + ai + ')']].map(function (f) {
+    return '<button class="' + (LIST_FILTER === f[0] ? 'vald' : '') + '" data-filter="' + f[0] + '">' + f[1] + '</button>';
+  }).join('') + '</div>';
+}
+function grid(html) { return '<div class="postGrid">' + html + '</div>'; }
 function ritaListor() {
   var mina = JAG.admin ? LISTA : LISTA.filter(function (o) { return o.skapare === JAG.id; });
-  document.getElementById('minLista').innerHTML = mina.length ? mina.map(function (o) { return postHtml(o, false); }).join('') :
-    '<div class="mjuk" style="text-align:center;padding:20px">Du har inte gjort något än. Tryck på "Nytt quiz" ovan!</div>';
+  var minaF = mina.filter(filterOk);
+  document.getElementById('minLista').innerHTML = !mina.length ? '<div class="mjuk" style="text-align:center;padding:20px">Du har inte gjort något än. Tryck på "Nytt quiz" ovan!</div>' :
+    filterRad(mina) + grid(minaF.map(function (o) { return postHtml(o, false); }).join(''));
   if (JAG.admin) {
     var live = ORDNING.map(hitta).filter(Boolean);
     var ovriga = LISTA.filter(function (o) { return ORDNING.indexOf(o.id) < 0; });
-    document.getElementById('alltLista').innerHTML = '<h3>Visas för Ronny (' + live.length + ')</h3>' + live.map(function (o, i) {
-      return postHtml(o, true).replace('<div class="ikon">', '<div class="ikon"><div class="mjuk" style="font-size:13px">' + (i + 1) + '</div>');
-    }).join('') + '<h3>Visas inte (' + ovriga.length + ')</h3>' + ovriga.map(function (o) { return postHtml(o, true); }).join('');
+    var liveF = live.map(function (o, i) { return { o: o, nr: i + 1 }; }).filter(function (x) { return filterOk(x.o); }), ovrigaF = ovriga.filter(filterOk);
+    document.getElementById('alltLista').innerHTML = filterRad(LISTA) +
+      '<h3>Visas för Ronny (' + liveF.length + (liveF.length < live.length ? ' av ' + live.length : '') + ')</h3>' + grid(liveF.map(function (x) {
+        return postHtml(x.o, true).replace('<div class="ikon">', '<div class="ikon"><div class="mjuk" style="font-size:13px">' + x.nr + '</div>');
+      }).join('')) +
+      '<h3>Visas inte (' + ovrigaF.length + (ovrigaF.length < ovriga.length ? ' av ' + ovriga.length : '') + ')</h3>' + grid(ovrigaF.map(function (o) { return postHtml(o, true); }).join(''));
   }
 }
 function postKlick(e) {
+  var fb = e.target.closest('button[data-filter]');
+  if (fb) { LIST_FILTER = fb.getAttribute('data-filter'); lsSkriv('rh_listfilter', LIST_FILTER); ritaListor(); return; }
   var b = e.target.closest('button[data-g]'); if (!b) return;
   var id = b.closest('.post').getAttribute('data-id'), o = hitta(id), g = b.getAttribute('data-g');
   var p;
@@ -793,7 +840,9 @@ function ritaAnv(r) {
   document.getElementById('familjLank').value = r.familjLank || '(publicera först – se Skriptfiler)';
   document.getElementById('ramUrl').value = r.ramUrl || '';
   document.getElementById('algTakt').value = r.alg || 'ibland';
-  document.getElementById('oppnaRonny').onclick = function () { var u = START.beta && r.ronnyLankBeta ? r.ronnyLankBeta : r.ronnyLank; if (u) window.open(u, '_blank'); };
+  document.getElementById('oppnaRonny').onclick = function () { if (r.ronnyLank) window.open(r.ronnyLank, '_blank'); };
+  document.getElementById('ronnyLankBeta').value = r.ronnyLankBeta || '(ingen beta publicerad än)';
+  document.getElementById('oppnaRonnyBeta').onclick = function () { if (r.ronnyLankBeta) window.open(r.ronnyLankBeta, '_blank'); };
   ritaAnvTabell(r.anv);
 }
 function koppVal(lista, cls, vald, utom, tom) {

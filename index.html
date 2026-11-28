@@ -36,6 +36,12 @@
   .fagel.vand.hoppa .kropp { animation: hoppaV .45s ease-out; }
   .fagel.picka .kropp { animation: picka .5s ease-in-out; }
   .fagel.vand.picka .kropp { animation: pickaV .5s ease-in-out; }
+  .fagel.duva { width: 92px; height: 80px; margin: -76px 0 0 -46px; z-index: 3; }
+  .fagel.duva .vinge { transform-origin: 36px 28px; animation-duration: .2s; }
+  .fagel.duva.landar .kropp { animation: duvaNick .7s ease-in-out 2; }
+  @keyframes duvaNick { 30% { transform: translateY(3px) rotate(4deg); } 60% { transform: translateY(-2px); } }
+  .fagel.vand.duva.landar .kropp { animation: duvaNickV .7s ease-in-out 2; }
+  @keyframes duvaNickV { 0%, 100% { transform: scaleX(-1); } 30% { transform: scaleX(-1) translateY(3px) rotate(-4deg); } 60% { transform: scaleX(-1) translateY(-2px); } }
   @keyframes flaxa { from { transform: rotate(-38deg); } to { transform: rotate(32deg); } }
   @keyframes hoppa { 40% { transform: translateY(-16px); } }
   @keyframes hoppaV { 0%, 100% { transform: scaleX(-1); } 40% { transform: scaleX(-1) translateY(-16px); } }
@@ -185,19 +191,47 @@
 
     var tid = setInterval(function () { if (platser.length) nyFagel(); else clearInterval(tid); }, 380);
     nyFagel(); setTimeout(flock, 1200);
+    /* En duva: större, grå med skimrande hals och rosa fötter */
+    function duvaSvg() {
+      return '<svg class="kropp" viewBox="0 0 76 66">' +
+        '<g class="ben" stroke="#d9707a" stroke-width="2.6" stroke-linecap="round"><line x1="33" y1="50" x2="31" y2="63"/><line x1="42" y1="50" x2="44" y2="63"/></g>' +
+        '<polygon points="16,30 0,24 3,40 18,38" fill="#5d6470"/>' +
+        '<ellipse cx="36" cy="38" rx="22" ry="15" fill="#9aa1ad"/>' +
+        '<ellipse cx="44" cy="42" rx="13" ry="9" fill="#b3b9c3"/>' +
+        '<path d="M44,30 Q50,18 58,22 Q56,34 48,38 Z" fill="#6f8f7f"/><path d="M47,33 Q53,26 57,28 Q55,35 49,38 Z" fill="#8a6f9a" opacity=".8"/>' +
+        '<circle cx="56" cy="19" r="9" fill="#858c99"/>' +
+        '<circle cx="59" cy="17" r="2.4" fill="#e07a2e"/><circle cx="59" cy="17" r="1.1" fill="#111"/>' +
+        '<polygon points="64,18 72,21 64,23" fill="#4a4a4a"/><ellipse cx="64.5" cy="18.5" rx="2" ry="1.3" fill="#eee"/>' +
+        '<g class="vinge"><ellipse cx="32" cy="32" rx="17" ry="8" fill="#7d8592"/><path d="M20,31 l22,-2 M22,35 l20,-1" stroke="#3f444c" stroke-width="2.5" stroke-linecap="round"/></g>' +
+        '<path class="snomossa" d="M47,12 Q50,4 57,5 Q65,5 66,12 Q57,9 47,12 Z M18,27 Q30,18 44,25 Q30,23 18,27 Z" fill="#fff"/></svg>';
+    }
     window.faglarFlygIvag = function () {
       if (ivag) return; ivag = true; clearInterval(tid);
-      faglar.forEach(function (f, i) {
-        var el = f.el; el.classList.remove('sitter', 'hoppa', 'picka');
-        var hoger = Math.random() < .5; el.classList.toggle('vand', !hoger);
-        el.getAnimations().forEach(function (a) { a.cancel(); });
-        el.animate([
-          { transform: 'translate(' + f.x + 'px,' + f.y + 'px)' },
-          { transform: 'translate(' + (f.x + (hoger ? 1 : -1) * slump(150, 400)) + 'px,' + (-80 - slump(0, 200)) + 'px)' }
-        ], { duration: slump(700, 1200), delay: i * 25, easing: 'ease-in', fill: 'forwards' });
-      });
-      setTimeout(function () { vanta.classList.add('klar'); }, faglar.length ? 650 : 0);
-      setTimeout(function () { vanta.style.display = 'none'; vanta.innerHTML = ''; }, 1700);
+      // Duvan kommer in snett ovanifrån och landar mitt på ledningen – småfåglarna blir skrämda och flyger iväg
+      var duva = document.createElement('div'), franVanster = Math.random() < .5;
+      duva.className = 'fagel duva' + (franVanster ? '' : ' vand'); duva.innerHTML = duvaSvg();
+      var lx = B * slump(.4, .6), ly = tradY(lx), sx = franVanster ? -100 : B + 100, sy = -60;
+      vanta.appendChild(duva);
+      var inflyg = duva.animate([
+        { transform: 'translate(' + sx + 'px,' + sy + 'px)' },
+        { transform: 'translate(' + ((sx + lx) / 2) + 'px,' + (ly - 140) + 'px)', offset: .6 },
+        { transform: 'translate(' + lx + 'px,' + ly + 'px)' }
+      ], { duration: 1100, easing: 'ease-out', fill: 'forwards' });
+      inflyg.onfinish = function () { duva.classList.add('sitter', 'landar'); };
+      // Fåglarna närmast duvan lyfter först, och alla flyger bort från den
+      setTimeout(function () {
+        faglar.forEach(function (f) {
+          var el = f.el; el.classList.remove('sitter', 'hoppa', 'picka');
+          var hoger = f.x >= lx; el.classList.toggle('vand', !hoger);
+          el.getAnimations().forEach(function (a) { a.cancel(); });
+          el.animate([
+            { transform: 'translate(' + f.x + 'px,' + f.y + 'px)' },
+            { transform: 'translate(' + (f.x + (hoger ? 1 : -1) * slump(250, 500)) + 'px,' + (-80 - slump(0, 200)) + 'px)' }
+          ], { duration: slump(700, 1100), delay: Math.abs(f.x - lx) * .5, easing: 'ease-in', fill: 'forwards' });
+        });
+      }, 700);
+      setTimeout(function () { vanta.classList.add('klar'); }, 2300);
+      setTimeout(function () { vanta.style.display = 'none'; vanta.innerHTML = ''; }, 3300);
     };
   })();
 </script>

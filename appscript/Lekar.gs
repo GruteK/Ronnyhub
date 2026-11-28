@@ -11,18 +11,22 @@
  * Vad som fungerade skrivs till kamera-diagnos.txt i Ronnyhub-mappen. */
 var KAMEROR_STD = [
   // explore.org sänder många naturkameror samtidigt: servern plockar de som pågår just nu (fågelbord, björnar, örnar …)
-  { namn: 'Naturkameror', ikon: '🐦', yt: '@exploreLiveNatureCams', flera: 4 },
+  { namn: 'Naturkameror', ikon: '🐦', yt: '@exploreLiveNatureCams', flera: 6 },
   { namn: 'Fågelbordet i Kanada', ikon: '🐦', yt: '@CornellLabBirdCams' },
-  { namn: 'Vinterfåglar i Lappland', ikon: '🐦', yt: '@WWFSuomi' }
+  { namn: 'Vinterfåglar i Lappland', ikon: '🐦', yt: '@WWFSuomi' },
+  // Reserv: YouTubes sökning bland sändningar som pågår just nu
+  { namn: 'Fågelbord (sökning)', ikon: '🐦', sok: 'bird feeder live cam', flera: 2 },
+  { namn: 'Djur (sökning)', ikon: '🦌', sok: 'wildlife live cam', flera: 2 }
 ];
 // Engelska kamerarubriker → korta svenska namn. Bara sändningar som passar någon av dessa tas med.
 var KAMERA_ORD = [
-  [/feeder|bird ?feed|songbird/i, 'Fågelbord', '🐦'], [/bear/i, 'Björnar', '🐻'], [/eagle|osprey|hawk|falcon/i, 'Rovfåglar', '🦅'],
+  [/manatee|sea cow/i, 'Sjökor under vattnet', '🌊'], [/feeder|bird ?feed|songbird/i, 'Fågelbord', '🐦'], [/bear|brooks falls|katmai/i, 'Björnar', '🐻'], [/wolf|wolves/i, 'Vargar', '🐺'], [/eagle|osprey|hawk|falcon/i, 'Rovfåglar', '🦅'],
   [/owl/i, 'Ugglor', '🦉'], [/puppy|puppies|dog/i, 'Valpar', '🐶'], [/kitten|cat\b/i, 'Kattungar', '🐱'],
   [/watering hole|africa|safari/i, 'Vattenhål i Afrika', '🦒'], [/penguin/i, 'Pingviner', '🐧'], [/aquarium|reef|fish|jelly/i, 'Akvarium', '🐠'],
-  [/horse|pony/i, 'Hästar', '🐴'], [/farm|goat|chicken|cow/i, 'Bondgård', '🐄'], [/moose|elk|deer|wildlife|nature/i, 'Djur i naturen', '🦌']
+  [/horse|pony/i, 'Hästar', '🐴'], [/farm|goat|chicken|\bcows?\b/i, 'Bondgård', '🐄'], [/moose|elk|deer|wildlife|nature/i, 'Djur i naturen', '🦌']
 ];
-var KAMERA_HUVUD = { 'User-Agent': 'Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36', 'Accept-Language': 'sv-SE,sv;q=0.9,en;q=0.8' };
+// Datorns webbläsare: mobilsidan (m.youtube.com) packar datan annorlunda
+var KAMERA_HUVUD = { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36', 'Accept-Language': 'sv-SE,sv;q=0.9,en;q=0.8' };
 
 /** Gör om en länk från inställningarna till en kamera: YouTube-länk, @kanal eller bildadress. */
 function kameraFranLank_(namn, lank) {
@@ -53,19 +57,38 @@ function ytVideo_(k) {
   return m[1];
 }
 
-/** YouTube-kanalens fliken "Live": sändningar som pågår just nu → [{ id, titel }]. */
-function ytStrommar_(k) {
-  var bas = /^UC/.test(k) ? 'https://www.youtube.com/channel/' + k : 'https://www.youtube.com/' + k;
-  var r = UrlFetchApp.fetch(bas + '/streams', { muteHttpExceptions: true, followRedirects: true, headers: KAMERA_HUVUD });
-  if (r.getResponseCode() !== 200) throw new Error(k + '/streams svarade ' + r.getResponseCode());
-  var delar = r.getContentText().split('"videoRenderer":{"videoId":"'), ut = [], sett = {};
-  delar.slice(1).forEach(function (d) {
-    var id = d.slice(0, 11), bit = d.slice(0, 6000);
-    if (!/^[\w-]{11}$/.test(id) || sett[id] || !/"style":"LIVE"|"BADGE_STYLE_TYPE_LIVE_NOW"/.test(bit)) return;
-    var t = bit.match(/"title":\{"runs":\[\{"text":"((?:[^"\\]|\\.)*)"/) || bit.match(/"title":\{"simpleText":"((?:[^"\\]|\\.)*)"/);
-    sett[id] = 1; ut.push({ id: id, titel: t ? t[1].replace(/\\u0026/g, '&').replace(/\\"/g, '"') : '' });
+/** Sändningar som pågår just nu → [{ id, titel }], från en kanals flik "Live" (k = @kanal/UC…) eller en sökning (sok). */
+function ytStrommar_(k, sok, diag) {
+  var url = sok ? 'https://www.youtube.com/results?search_query=' + encodeURIComponent(sok) + '&sp=EgJAAQ%253D%253D'
+    : (/^UC/.test(k) ? 'https://www.youtube.com/channel/' + k : 'https://www.youtube.com/' + k) + '/streams';
+  var vem = sok ? 'sökning "' + sok + '"' : k;
+  var r = UrlFetchApp.fetch(url, { muteHttpExceptions: true, followRedirects: true, headers: KAMERA_HUVUD });
+  if (r.getResponseCode() !== 200) throw new Error(vem + ' svarade ' + r.getResponseCode());
+  var html = r.getContentText(), ut = [], sett = {};
+  // Mobilsidan skriver datan som '\x7b\x22…': packa upp den
+  if (!/"(videoRenderer|lockupViewModel)"/.test(html) && html.indexOf('\\x22') >= 0) html = html.replace(/\\x([0-9a-fA-F]{2})/g, function (m, h) { return String.fromCharCode(parseInt(h, 16)); });
+  var lagg = function (id, bit, titel) {
+    if (!/^[\w-]{11}$/.test(id) || sett[id] || !/"style":"LIVE"|BADGE_STYLE_TYPE_LIVE_NOW|"LIVE"|"isLive":true/.test(bit)) return;
+    sett[id] = 1; ut.push({ id: id, titel: String(titel || '').replace(/\\u0026/g, '&').replace(/\\"/g, '"') });
+  };
+  var vr = html.split(/"(?:videoRenderer|compactVideoRenderer|gridVideoRenderer|videoWithContextRenderer)":\{"videoId":"/);
+  vr.slice(1).forEach(function (d) {
+    var bit = d.slice(0, 6000), t = bit.match(/"(?:title|headline)":\{"runs":\[\{"text":"((?:[^"\\]|\\.)*)"/) || bit.match(/"(?:title|headline)":\{"simpleText":"((?:[^"\\]|\\.)*)"/);
+    lagg(d.slice(0, 11), bit, t && t[1]);
   });
-  if (!ut.length) throw new Error(k + ': inga sändningar just nu');
+  // Nyare sidformat (lockupViewModel)
+  var lv = html.split('"lockupViewModel":{');
+  lv.slice(1).forEach(function (d) {
+    var bit = d.slice(0, 8000), id = bit.match(/"contentId":"([\w-]{11})"/), t = bit.match(/"title":\{"content":"((?:[^"\\]|\\.)*)"/);
+    if (id) lagg(id[1], bit, t && t[1]);
+  });
+  if (diag) diag.push('    ' + vem + ': sidan ' + Math.round(html.length / 1024) + ' kB' + (html.indexOf('m.youtube.com') >= 0 ? ' (mobil)' : '') + ', ' + (vr.length - 1) + '+' + (lv.length - 1) + ' videor, ' + ut.length + ' live' + (/consent\.(youtube|google)/.test(html) && !ut.length ? ' (samtyckessida?)' : ''));
+  if (diag && !ut.length) {
+    // Ledtråd till hur sidan ser ut, så att läsningen kan rättas
+    var vid = html.split('"videoId":"').length - 1, i0 = html.indexOf('"videoId":"');
+    diag.push('      videoId på sidan: ' + vid + (i0 >= 0 ? ', runt första: ' + html.slice(Math.max(0, i0 - 160), i0 + 40).replace(/\s+/g, ' ') : ', början: ' + html.slice(0, 200).replace(/\s+/g, ' ')));
+  }
+  if (!ut.length) throw new Error(vem + ': inga sändningar just nu');
   return ut;
 }
 
@@ -85,7 +108,7 @@ function bildKoll_(url) {
 
 /** Kollar alla kameror och returnerar de som fungerar: [{namn, ikon, yt?: videoId, bild?: url}]. Sparas sex timmar. */
 function kameror_(tvinga) {
-  var c = CacheService.getScriptCache(), sparat = c.get('KAMEROR2');
+  var c = CacheService.getScriptCache(), sparat = c.get('KAMEROR4');
   if (sparat && !tvinga) return JSON.parse(sparat);
   var inst = typeof inst_ === 'function' ? inst_() : {}, diag = [], ut = [], status = {};
   var lista = KAMEROR_STD.filter(function (k, i) { return !(inst.kameraAv || {})[i]; })
@@ -93,33 +116,40 @@ function kameror_(tvinga) {
   lista.forEach(function (k) {
     try {
       if (k.flera) {
-        var namnSett = {};
-        ytStrommar_(k.yt).forEach(function (st) {
+        var namnSett = {}, kalla = k.yt || k.sok, strommar;
+        k.fran = kalla;
+        try { strommar = ytStrommar_(k.yt, k.sok, diag); }
+        catch (e) {
+          // Reserv för en kanal: sidan /live visar kanalens huvudsändning
+          if (!k.yt) throw e;
+          diag.push('    ' + e.message + ' – provar ' + k.yt + '/live');
+          var v0 = ytVideo_(k.yt); ut.push({ namn: k.namn, ikon: k.ikon, yt: v0, fran: kalla }); diag.push('OK  ' + k.namn + ' (' + k.yt + '/live) → ' + v0); status[kalla] = 'ok'; return;
+        }
+        strommar.forEach(function (st) {
           var n = kameraNamn_(st.titel);
-          if (!n || ut.filter(function (x) { return x.fran === k.yt; }).length >= k.flera || namnSett[n.namn] >= 2) { diag.push('    hoppar över: ' + st.titel); return; }
+          if (!n || ut.some(function (x) { return x.yt === st.id; }) || ut.filter(function (x) { return x.fran === kalla; }).length >= k.flera || namnSett[n.namn] >= 2) { diag.push('    hoppar över: ' + st.titel); return; }
           namnSett[n.namn] = (namnSett[n.namn] || 0) + 1;
-          ut.push({ namn: n.namn, ikon: n.ikon, yt: st.id, fran: k.yt }); diag.push('OK  ' + n.namn + ' (' + st.titel + ') → ' + st.id);
+          ut.push({ namn: n.namn, ikon: n.ikon, yt: st.id, fran: kalla }); diag.push('OK  ' + n.namn + ' (' + st.titel + ') → ' + st.id);
         });
-        if (!ut.some(function (x) { return x.fran === k.yt; })) throw new Error(k.yt + ': ingen passande sändning just nu');
-        status[k.yt] = 'ok'; return;
+        if (!ut.some(function (x) { return x.fran === kalla; })) throw new Error(kalla + ': ingen passande sändning just nu');
+        status[kalla] = 'ok'; return;
       }
       if (k.yt) { var v = ytVideo_(k.yt); ut.push({ namn: k.namn, ikon: k.ikon || '📹', yt: v }); diag.push('OK  ' + k.namn + ' (' + k.yt + ') → ' + v); status[k.yt] = 'ok'; return; }
       bildKoll_(k.bild);
       ut.push({ namn: k.namn, ikon: k.ikon || '📹', bild: k.bild }); diag.push('OK  ' + k.namn + ' (bild) ' + k.bild); status[k.bild] = 'ok';
-    } catch (e) { diag.push('FEL ' + k.namn + ': ' + e.message); status[k.yt || k.bild] = e.message; }
+    } catch (e) { diag.push('FEL ' + k.namn + ': ' + e.message); status[k.yt || k.sok || k.bild] = e.message; }
   });
   // Två kameror med samma namn: skilj dem åt
   var antal = {}; ut.forEach(function (k) { antal[k.namn] = (antal[k.namn] || 0) + 1; });
   var nr = {}; ut.forEach(function (k) { if (antal[k.namn] > 1) { nr[k.namn] = (nr[k.namn] || 0) + 1; k.namn += ' ' + nr[k.namn]; } });
   ut.forEach(function (k) { delete k.fran; });
-  c.put('KAMEROR2', JSON.stringify(ut), 6 * 3600);
-  c.put('KAMERA_STATUS', JSON.stringify(status), 6 * 3600);
+  // Hittades inget provas det igen om 20 minuter i stället för sex timmar
+  var tid = ut.length ? 6 * 3600 : 1200;
+  c.put('KAMEROR4', JSON.stringify(ut), tid);
+  c.put('KAMERA_STATUS', JSON.stringify(status), tid);
   try {
-    if (tvinga || prop_('KAMERA_DIAG') !== new Date().toDateString()) {
-      var text = new Date().toISOString() + '\n' + diag.join('\n'), m = rhMapp_(), f = m.getFilesByName('kamera-diagnos.txt');
-      if (f.hasNext()) f.next().setContent(text); else m.createFile('kamera-diagnos.txt', text, 'text/plain');
-      setProp_('KAMERA_DIAG', new Date().toDateString());
-    }
+    var text = new Date().toISOString() + '  (' + ut.length + ' kameror fungerar)\n' + diag.join('\n'), m = rhMapp_(), f = m.getFilesByName('kamera-diagnos.txt');
+    if (f.hasNext()) f.next().setContent(text); else m.createFile('kamera-diagnos.txt', text, 'text/plain');
   } catch (e) {}
   return ut;
 }
