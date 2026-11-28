@@ -13,14 +13,136 @@
 <style>
   html, body { margin: 0; height: 100%; background: #7cc0ef; overflow: hidden; }
   iframe { position: fixed; inset: 0; width: 100%; height: 100%; border: 0; }
-  #vanta { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; flex-direction: column;
-    font: 700 28px/1.3 "Segoe UI", Roboto, Arial, sans-serif; color: #2a2622; text-align: center; padding: 20px; }
-  #vanta .djur { font-size: 90px; animation: guppa 1.6s ease-in-out infinite; }
-  @keyframes guppa { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-14px); } }
+  /* Laddskärmen: småfåglar flyger in och sätter sig på en ledning. När sidan är klar flyger de iväg. */
+  #vanta { position: fixed; inset: 0; z-index: 2; overflow: hidden; background: linear-gradient(#7cc0ef, #bfe3f8 70%, #e4f3fb);
+    font: 700 28px/1.3 "Segoe UI", Roboto, Arial, sans-serif; color: #24405a; transition: opacity .9s ease; }
+  #vanta.klar { opacity: 0; pointer-events: none; }
+  #vanta .sol { position: absolute; right: 9%; top: 8%; width: 110px; height: 110px; border-radius: 50%; background: #ffe17a; box-shadow: 0 0 60px 20px rgba(255, 225, 122, .55); }
+  #vanta .moln { position: absolute; width: 180px; height: 54px; border-radius: 40px; background: rgba(255,255,255,.9); animation: moln 60s linear infinite; }
+  #vanta .moln::before, #vanta .moln::after { content: ''; position: absolute; background: inherit; border-radius: 50%; }
+  #vanta .moln::before { width: 80px; height: 80px; left: 26px; top: -38px; } #vanta .moln::after { width: 60px; height: 60px; left: 90px; top: -26px; }
+  @keyframes moln { from { transform: translateX(-260px); } to { transform: translateX(110vw); } }
+  #vanta svg.ledning { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
+  #vantaText { position: absolute; left: 0; right: 0; bottom: 9%; text-align: center; text-shadow: 0 1px 0 rgba(255,255,255,.6); padding: 0 20px; }
+  #vantaText .prick { display: inline-block; animation: prick 1.2s infinite; } #vantaText .prick:nth-child(2) { animation-delay: .2s; } #vantaText .prick:nth-child(3) { animation-delay: .4s; }
+  @keyframes prick { 0%, 60%, 100% { opacity: .2; } 30% { opacity: 1; } }
+  .fagel { position: absolute; left: 0; top: 0; width: 56px; height: 49px; margin: -46px 0 0 -28px; will-change: transform; }
+  .fagel .kropp { width: 100%; height: 100%; transform-origin: 50% 95%; }
+  .fagel.vand .kropp { transform: scaleX(-1); }
+  .fagel .vinge { transform-origin: 22px 17px; animation: flaxa .14s ease-in-out infinite alternate; }
+  .fagel.sitter .vinge { animation: none; }
+  .fagel.sitter .ben { opacity: 1; } .fagel .ben { opacity: 0; }
+  .fagel.hoppa .kropp { animation: hoppa .45s ease-out; }
+  .fagel.vand.hoppa .kropp { animation: hoppaV .45s ease-out; }
+  .fagel.picka .kropp { animation: picka .5s ease-in-out; }
+  .fagel.vand.picka .kropp { animation: pickaV .5s ease-in-out; }
+  @keyframes flaxa { from { transform: rotate(-38deg); } to { transform: rotate(32deg); } }
+  @keyframes hoppa { 40% { transform: translateY(-16px); } }
+  @keyframes hoppaV { 0%, 100% { transform: scaleX(-1); } 40% { transform: scaleX(-1) translateY(-16px); } }
+  @keyframes picka { 50% { transform: rotate(18deg); } }
+  @keyframes pickaV { 0%, 100% { transform: scaleX(-1); } 50% { transform: scaleX(-1) rotate(18deg); } }
+  .flock { position: absolute; left: 0; font-size: 0; animation: flock linear forwards; }
+  .flock svg { position: absolute; }
+  @keyframes flock { from { transform: translateX(-200px); } to { transform: translateX(calc(100vw + 200px)); } }
+  @media (prefers-reduced-motion: reduce) { .fagel .vinge { animation: none; } }
 </style>
 </head>
 <body>
-<div id="vanta"><div class="djur">🦌</div><div id="vantaText">Ronnys Hub laddas …</div></div>
+<div id="vanta"><div class="sol"></div><div class="moln" style="top:14%;animation-delay:-20s"></div><div class="moln" style="top:30%;animation-duration:85s;animation-delay:-55s;transform:scale(.7)"></div>
+  <svg class="ledning" aria-hidden="true"><path id="trad" fill="none" stroke="#3b3a3f" stroke-width="3"/></svg>
+  <div id="vantaText">Ronnys Hub laddas<span class="prick">.</span><span class="prick">.</span><span class="prick">.</span></div></div>
+<script>
+  /* ---------- Småfåglarna på laddskärmen ----------
+   * Blåmesar, talgoxar, domherrar och pilfinkar flyger in och sätter sig på ledningen, hoppar och pickar lite.
+   * När Ronnys sida har laddat flyger alla iväg och skärmen tonar bort. */
+  (function () {
+    var vanta = document.getElementById('vanta'), trad = document.getElementById('trad');
+    var ARTER = [
+      { kropp: '#5a8fd0', brost: '#f6d23c', huvud: '#3b74c4', kind: '#fff', vinge: '#4a7cc0', nabb: '#333' },   // blåmes
+      { kropp: '#7a9a54', brost: '#f2cf2a', huvud: '#1e1e1e', kind: '#fff', vinge: '#5f7f9a', nabb: '#222' },   // talgoxe
+      { kropp: '#7d7f87', brost: '#e8573f', huvud: '#1e1e1e', kind: '', vinge: '#3a3a40', nabb: '#222' },        // domherre
+      { kropp: '#9b7350', brost: '#d8c7ad', huvud: '#7a4e2c', kind: '#f1ece2', vinge: '#7d5534', nabb: '#4a3a2a' } // pilfink
+    ];
+    function fagelSvg(a) {
+      return '<svg class="kropp" viewBox="0 0 46 40">' +
+        '<g class="ben" stroke="#6b5a40" stroke-width="1.8" stroke-linecap="round"><line x1="19" y1="31" x2="18" y2="38"/><line x1="25" y1="31" x2="26" y2="38"/></g>' +
+        '<polygon points="9,19 0,15 2,25" fill="' + a.vinge + '"/>' +
+        '<ellipse cx="21" cy="23" rx="13" ry="10" fill="' + a.kropp + '"/>' +
+        '<ellipse cx="25" cy="26" rx="9" ry="6.5" fill="' + a.brost + '"/>' +
+        '<circle cx="32" cy="14" r="8" fill="' + a.huvud + '"/>' +
+        (a.kind ? '<ellipse cx="32.5" cy="16.5" rx="4.2" ry="3" fill="' + a.kind + '"/>' : '') +
+        '<circle cx="35" cy="12.5" r="1.6" fill="#111"/><circle cx="35.5" cy="12" r=".5" fill="#fff"/>' +
+        '<polygon points="39,13.5 45,15.5 39,17" fill="' + a.nabb + '"/>' +
+        '<ellipse class="vinge" cx="18" cy="20" rx="10" ry="5.5" fill="' + a.vinge + '"/></svg>';
+    }
+    var B, H, platser = [], faglar = [], ivag = false;
+    function tradY(x) { var u = 2 * x / B - 1; return H * .58 + H * .07 * (1 - u * u); }
+    function ritaTrad() {
+      B = window.innerWidth; H = window.innerHeight;
+      var d = 'M -10 ' + tradY(-10); for (var x = 0; x <= B + 10; x += 20) d += ' L ' + x + ' ' + tradY(x).toFixed(1);
+      trad.setAttribute('d', d);
+      // Platser på ledningen, ungefär var 56:e pixel, i slumpad ordning
+      platser = []; for (var px = 40; px < B - 30; px += 64) platser.push(px + (Math.random() * 14 - 7));
+      platser.sort(function () { return Math.random() - .5; });
+    }
+    ritaTrad();
+    function slump(a, b) { return a + Math.random() * (b - a); }
+    function nyFagel() {
+      if (ivag || !platser.length) return;
+      var x = platser.pop(), y = tradY(x), a = ARTER[Math.floor(Math.random() * ARTER.length)];
+      var el = document.createElement('div'); el.className = 'fagel'; el.innerHTML = fagelSvg(a);
+      var franVanster = Math.random() < .5, sx = franVanster ? -60 : B + 60, sy = slump(-40, H * .45);
+      if (!franVanster) el.classList.add('vand');
+      vanta.appendChild(el);
+      var mx = (sx + x) / 2, my = Math.min(sy, y) - slump(60, 160);
+      var flyg = el.animate([
+        { transform: 'translate(' + sx + 'px,' + sy + 'px)' },
+        { transform: 'translate(' + mx + 'px,' + my + 'px)', offset: .55 },
+        { transform: 'translate(' + x + 'px,' + y + 'px)' }
+      ], { duration: slump(1300, 2200), easing: 'ease-out', fill: 'forwards' });
+      var f = { el: el, x: x, y: y };
+      faglar.push(f);
+      flyg.onfinish = function () { if (ivag) return; el.classList.add('sitter'); pyssla(f); };
+    }
+    function pyssla(f) {
+      setTimeout(function () {
+        if (ivag) return;
+        var r = Math.random(), el = f.el;
+        el.classList.remove('hoppa', 'picka'); void el.offsetWidth;
+        if (r < .35) el.classList.add('hoppa');
+        else if (r < .7) el.classList.add('picka');
+        else el.classList.toggle('vand');
+        pyssla(f);
+      }, slump(900, 3200));
+    }
+    // En flock långt bort som drar förbi då och då
+    function flock() {
+      if (ivag) return;
+      var d = document.createElement('div'); d.className = 'flock'; d.style.top = slump(5, 35) + '%';
+      var n = 5 + Math.floor(Math.random() * 6), h = '';
+      for (var i = 0; i < n; i++) h += '<svg width="18" height="10" style="left:' + (i * slump(14, 24)) + 'px;top:' + (Math.abs(i - n / 2) * 6 + slump(-3, 3)) + 'px" viewBox="0 0 18 10"><path d="M1 3 Q5 0 9 6 Q13 0 17 3" fill="none" stroke="#3d5a73" stroke-width="1.8"/></svg>';
+      d.innerHTML = h; d.style.animationDuration = slump(9, 14) + 's';
+      vanta.appendChild(d); setTimeout(function () { d.remove(); }, 15000);
+      setTimeout(flock, slump(4000, 8000));
+    }
+    var tid = setInterval(function () { if (platser.length) nyFagel(); else clearInterval(tid); }, 380);
+    nyFagel(); setTimeout(flock, 1200);
+    window.faglarFlygIvag = function () {
+      if (ivag) return; ivag = true; clearInterval(tid);
+      faglar.forEach(function (f, i) {
+        var el = f.el; el.classList.remove('sitter', 'hoppa', 'picka');
+        var hoger = Math.random() < .5; el.classList.toggle('vand', !hoger);
+        el.getAnimations().forEach(function (a) { a.cancel(); });
+        el.animate([
+          { transform: 'translate(' + f.x + 'px,' + f.y + 'px)' },
+          { transform: 'translate(' + (f.x + (hoger ? 1 : -1) * slump(150, 400)) + 'px,' + (-80 - slump(0, 200)) + 'px)' }
+        ], { duration: slump(700, 1200), delay: i * 25, easing: 'ease-in', fill: 'forwards' });
+      });
+      setTimeout(function () { vanta.classList.add('klar'); }, faglar.length ? 650 : 0);
+      setTimeout(function () { vanta.style.display = 'none'; vanta.innerHTML = ''; }, 1700);
+    };
+  })();
+</script>
 <script src="config.js"></script>
 <script>
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function () {});
@@ -57,7 +179,7 @@
     var f = document.createElement('iframe');
     f.src = bas + sok;
     f.allow = 'autoplay; fullscreen; camera';
-    f.onload = function () { setTimeout(function () { document.getElementById('vanta').style.display = 'none'; }, 400); };
+    f.onload = function () { setTimeout(function () { if (window.faglarFlygIvag) faglarFlygIvag(); else document.getElementById('vanta').style.display = 'none'; }, 400); };
     document.body.appendChild(f);
   })();
 </script>

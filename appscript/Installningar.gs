@@ -25,7 +25,13 @@ var INST_STD = {
   vilaDagar: 2,            // ett klart quiz vilar så här många dagar
   nyDagar: 7,              // så länge något räknas som "Ny!"
   foddDagar: 6,            // födelsedagar visas så många dagar innan
-  matKort: true            // Dagens mat-rutan uppe till höger
+  matKort: true,           // Dagens mat-rutan uppe till höger
+  // Lekar
+  kameror: true,           // kameror: "fönster mot världen" (Lekar.gs)
+  kameraAv: {},            // kameror i standardlistan som är avstängda: { index: true }
+  egnaKameror: [],         // [{ namn, url }] – YouTube-länk eller adress till en webbkamerabild
+  ordlekar: true,          // ordspråk och hitta ordet i Spel
+  dagensFraga: true        // en fråga om Ronnys liv varje dag
 };
 
 /** Alla inställningar, med standardvärden för det som inte är sparat. */
@@ -40,13 +46,16 @@ function inst_() {
 /** Det som Ronnys platta behöver (inte nyhetskällorna). */
 function instRonny_() {
   var i = inst_(), ut = {};
-  Object.keys(i).forEach(function (k) { if (['kallor', 'egnaKallor', 'antalSport', 'antalOvrigt', 'viktiga'].indexOf(k) < 0) ut[k] = i[k]; });
+  Object.keys(i).forEach(function (k) { if (['kallor', 'egnaKallor', 'antalSport', 'antalOvrigt', 'viktiga', 'kameraAv', 'egnaKameror'].indexOf(k) < 0) ut[k] = i[k]; });
   return ut;
 }
 
 function apiInstallningar(nyckel) {
   adminKrav_(nyckel);
-  return { inst: inst_(), std: INST_STD, kallor: NYHET_KALLOR.map(function (k) { return { id: k.id, namn: k.etikett }; }) };
+  var status = {}; try { status = JSON.parse(CacheService.getScriptCache().get('KAMERA_STATUS') || '{}'); } catch (e) {}
+  return { inst: inst_(), std: INST_STD, kallor: NYHET_KALLOR.map(function (k) { return { id: k.id, namn: k.etikett }; }),
+    kameror: typeof KAMEROR_STD === 'undefined' ? [] : KAMEROR_STD.map(function (k) { return { namn: k.namn, ikon: k.ikon, kalla: k.yt || k.bild, status: status[k.yt || k.bild] || '' }; }),
+    egnaStatus: (inst_().egnaKameror || []).map(function (e) { var k = typeof kameraFranLank_ === 'function' ? kameraFranLank_(e.namn, e.url) : null; return k ? status[k.yt || k.bild] || '' : 'fel'; }) };
 }
 
 function apiSparaInstallningar(nyckel, in_) {
@@ -69,6 +78,15 @@ function apiSparaInstallningar(nyckel, in_) {
         return { namn: text_(e.namn, 30) || 'Egen källa', url: url, sport: !!e.sport };
       }).filter(Boolean);
     }
+    else if (k === 'kameraAv') { ny.kameraAv = {}; Object.keys(v || {}).forEach(function (x) { if (/^\d{1,2}$/.test(x) && v[x]) ny.kameraAv[x] = true; }); }
+    else if (k === 'egnaKameror') {
+      ny.egnaKameror = (Array.isArray(v) ? v : []).slice(0, 5).map(function (e, i) {
+        var url = String(e && e.url || '').trim();
+        if (!url) return null;
+        if (typeof kameraFranLank_ === 'function' && !kameraFranLank_('x', url)) throw new Error('Egen kamera ' + (i + 1) + ': klistra in en YouTube-länk, ett @kanalnamn eller en bildadress som börjar med https://');
+        return { namn: text_(e.namn, 30) || 'Egen kamera', url: url };
+      }).filter(Boolean);
+    }
     else if (k === 'hemEfter') ny[k] = tal(v, 2, 60, std);
     else if (k === 'vilaDagar') ny[k] = tal(v, 0, 14, std);
     else if (k === 'nyDagar') ny[k] = tal(v, 1, 30, std);
@@ -81,6 +99,10 @@ function apiSparaInstallningar(nyckel, in_) {
   if (ny.lag !== gammal.lag) delProp_('FBK_ID');           // leta upp det nya laget nästa gång
   try { CacheService.getScriptCache().remove('DAGEN'); } catch (e) {}   // nyheterna hämtas om med de nya källorna
   var andrat = Object.keys(ny).filter(function (k) { return JSON.stringify(ny[k]) !== JSON.stringify(gammal[k]); });
+  // Ändrade kameror: prova dem direkt så att familjesidan kan visa vilka som fungerar
+  if (typeof kameror_ === 'function' && andrat.some(function (k) { return ['kameror', 'kameraAv', 'egnaKameror'].indexOf(k) >= 0; }) && ny.kameror) {
+    try { kameror_(true); } catch (e) {}
+  }
   logg_(a.namn, 'Ändrade inställningar', andrat.join(', '));
   return apiInstallningar(nyckel);
 }
@@ -89,7 +111,7 @@ function apiSparaInstallningar(nyckel, in_) {
 function apiAterstallInstallningar(nyckel) {
   var a = adminKrav_(nyckel);
   delProp_('INSTALLNINGAR'); delProp_('FBK_ID');
-  try { CacheService.getScriptCache().remove('DAGEN'); } catch (e) {}
+  try { CacheService.getScriptCache().removeAll(['DAGEN', 'KAMEROR']); } catch (e) {}
   logg_(a.namn, 'Återställde inställningarna', '');
   return apiInstallningar(nyckel);
 }
