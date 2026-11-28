@@ -1543,8 +1543,8 @@ function nyttMinne() {
 function andraMinne(o) {
   MINNE_ID = o.id; document.getElementById('minneText').value = o.data.text;
   document.getElementById('minneRubrik').textContent = '💬 Ändra minnet'; visa('minneAvbryt', true);
-  if (document.getElementById('flik-mitt').classList.contains('gom')) visaFlik('mitt');
-  document.getElementById('minneKort').scrollIntoView({ behavior: 'smooth', block: 'center' });
+  if (document.getElementById('flik-skapa').classList.contains('gom')) { if (!ARK) oppnaArk('minneKort', '💬 Ändra minnet'); }
+  else document.getElementById('minneKort').scrollIntoView({ behavior: 'smooth', block: 'center' });
   document.getElementById('minneText').focus();
 }
 /* ---------- Besök hos Ronny (Besok.gs) ---------- */
@@ -1575,7 +1575,7 @@ function ritaBesok(lista) {
   ritaStart();
 }
 function redigeraBesok(id) {
-  if (!ARK && !document.getElementById('flik-start').classList.contains('gom')) oppnaArk('besokKort', '🗓️ Ändra besöket');
+  if (!ARK && document.getElementById('flik-skapa').classList.contains('gom')) oppnaArk('besokKort', '🗓️ Ändra besöket');
   var b = BESOK.filter(function (x) { return x.id === id; })[0]; if (!b) return;
   besokRedigerar = id;
   document.getElementById('besokDatum').value = b.datum; document.getElementById('besokTid').value = b.tid;
