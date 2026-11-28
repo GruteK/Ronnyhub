@@ -4,6 +4,7 @@
  * så ändringar når plattan inom en minut.
  */
 var INST_TAKTER = ['aldrig', 'sallan', 'ibland', 'ofta'];
+var RONNY_TEMAN = ['standard', 'skog', 'hav', 'varm', 'kvall', 'kontrast'];
 var INST_STD = {
   // Bakgrunden
   djur: 'ibland',          // rådjur och harar som vandrar förbi
@@ -14,6 +15,12 @@ var INST_STD = {
   batar: true,             // en fiskebåt ibland och Finlandsfärjan en gång om dagen
   tema: 'auto',           // temabakgrund att prova: 'auto' = dagens datum, annars en högtid eller årstid
   dygn: 'auto',           // tid på dygnet att prova: 'auto' = riktig tid, annars morgon, dag, kvall eller natt
+  nattMorker: 70,          // hur mörk bakgrunden blir på natten (0 = som förut, 100 = nästan svart)
+  ikonStil: 'nuvarande',
+  glasGenom: 24,           // hur genomskinligt glaset på Ronnys kort, klockruta och docka är (0 = tätt)
+  glasFarg: '',
+  glasOskarpa: 24,         // oskärpan bakom glaset i punkter            // glasets ton ('' = mörk ton efter temat, annars #rrggbb)   // hur ikonerna på Ronnys kort ser ut: nuvarande, moderna, farggranna, skrikiga, animerade
+  ronnyTema: 'standard',   // färgtema för rutor och knappar på Ronnys sida: 'standard' = så som sidan alltid sett ut
   miljo: 'auto',           // landskapet: 'auto' = byts varje vecka, annars ett fast (norrtalje, hav, skog, bergigt, stockholm, norge)
   // Klockrutan
   klockHalsning: true, klockDatum: true, klockVader: true, klockIdag: true,
@@ -37,8 +44,11 @@ var INST_STD = {
   kameraAv: {},            // kameror i standardlistan som är avstängda: { index: true }
   egnaKameror: [],         // [{ namn, url }] – YouTube-länk eller adress till en webbkamerabild
   ordlekar: true,          // ordspråk och hitta ordet i Spel
-  dagensFraga: true        // en fråga om Ronnys liv varje dag
+  dagensFraga: true,       // en fråga om Ronnys liv varje dag
+  spelAv: {},              // spel som är dolda i spelmenyn: { id: true }
+  spelNy: {}               // när ett spel senast slogs på (ÅÅÅÅ-MM-DD) – visas som Ny! för Ronny; sätts av servern
 };
+var SPEL_IDS = ['fyra', 'memory', 'pussel', 'femfel', 'poker', 'solitar', 'bowling', 'lerduvor', 'biljard', 'dart', 'ordsprak', 'hitta'];
 
 /** Alla inställningar, med standardvärden för det som inte är sparat. */
 function inst_() {
@@ -76,6 +86,8 @@ function apiSparaInstallningar(nyckel, in_) {
     else if (k === 'djur' || k === 'bubblor') ny[k] = INST_TAKTER.indexOf(v) >= 0 ? v : std;
     else if (k === 'lag') ny[k] = text_(v, 40) || std;
     else if (k === 'tema') ny[k] = ['auto', 'fodelsedag', 'jul', 'nyar', 'lucia', 'pask', 'valborg', 'nationaldag', 'midsommar', 'vinter', 'var', 'sommar', 'host'].indexOf(v) >= 0 ? v : std;
+    else if (k === 'ronnyTema') ny[k] = RONNY_TEMAN.indexOf(v) >= 0 ? v : std;
+    else if (k === 'ikonStil') ny[k] = ['nuvarande', 'moderna', 'farggranna', 'skrikiga', 'animerade'].indexOf(v) >= 0 ? v : std;
     else if (k === 'dygn') ny[k] = ['auto', 'morgon', 'dag', 'kvall', 'natt'].indexOf(v) >= 0 ? v : std;
     else if (k === 'miljo') ny[k] = ['auto', 'norrtalje', 'hav', 'skog', 'bergigt', 'stockholm', 'norge'].indexOf(v) >= 0 ? v : std;
     else if (k === 'kallor') { ny.kallor = {}; Object.keys(INST_STD.kallor).forEach(function (x) { ny.kallor[x] = !!(v || {})[x]; }); }
@@ -87,6 +99,8 @@ function apiSparaInstallningar(nyckel, in_) {
         return { namn: text_(e.namn, 30) || 'Egen källa', url: url, sport: !!e.sport };
       }).filter(Boolean);
     }
+    else if (k === 'spelAv') { ny.spelAv = {}; Object.keys(v || {}).forEach(function (x) { if (SPEL_IDS.indexOf(x) >= 0 && v[x]) ny.spelAv[x] = true; }); }
+    else if (k === 'spelNy') ny.spelNy = gammal.spelNy || {};   // klienten bestämmer inte detta
     else if (k === 'kameraAv') { ny.kameraAv = {}; Object.keys(v || {}).forEach(function (x) { if (/^\d{1,2}$/.test(x) && v[x]) ny.kameraAv[x] = true; }); }
     else if (k === 'egnaKameror') {
       ny.egnaKameror = (Array.isArray(v) ? v : []).slice(0, 5).map(function (e, i) {
@@ -99,11 +113,18 @@ function apiSparaInstallningar(nyckel, in_) {
     else if (k === 'hemEfter') ny[k] = tal(v, 2, 60, std);
     else if (k === 'vilaDagar') ny[k] = tal(v, 0, 14, std);
     else if (k === 'nyDagar') ny[k] = tal(v, 1, 30, std);
+    else if (k === 'glasGenom') ny[k] = tal(v, 0, 90, std);
+    else if (k === 'glasOskarpa') ny[k] = tal(v, 0, 40, std);
+    else if (k === 'nattMorker') ny[k] = tal(v, 0, 100, std);
+    else if (k === 'glasFarg') ny[k] = /^#[0-9a-f]{6}$/i.test(String(v)) ? String(v).toLowerCase() : '';
     else if (k === 'foddDagar') ny[k] = tal(v, 0, 14, std);
     else if (k === 'antalSport') ny[k] = tal(v, 0, 10, std);
     else if (k === 'antalOvrigt') ny[k] = tal(v, 0, 6, std);
     else ny[k] = std;
   });
+  // Ett spel som slås på igen räknas som nytt för Ronny
+  ny.spelNy = JSON.parse(JSON.stringify(gammal.spelNy || {}));
+  SPEL_IDS.forEach(function (id) { if ((gammal.spelAv || {})[id] && !(ny.spelAv || {})[id]) ny.spelNy[id] = Utilities.formatDate(new Date(), 'Europe/Stockholm', 'yyyy-MM-dd'); });
   setProp_('INSTALLNINGAR', JSON.stringify(ny));
   if (ny.lag !== gammal.lag) delProp_('FBK_ID');           // leta upp det nya laget nästa gång
   try { CacheService.getScriptCache().remove('DAGEN3'); } catch (e) {}   // nyheterna hämtas om med de nya källorna
@@ -149,4 +170,79 @@ function apiDjurKo(r, efter) {
   efter = Number(efter);
   if (!(efter >= 0) || efter > ko.n) return { n: ko.n, lista: [] };
   return { n: ko.n, lista: ko.lista.filter(function (x) { return x.n > efter; }).map(function (x) { return x.typ; }) };
+}
+
+/* ---------- Familjesidans utseende (inte Ronnys sida) ----------
+ * Sparas i skriptets egenskaper (FAMILJ_UTSEENDE). Superadmin väljer färgerna för det dynamiska temat,
+ * den vandrande färglinjen och dess glöd, och vilket tema familjen får från början (för alla eller per person).
+ * Var och en kan ändå byta tema själv på sin enhet. */
+var UTS_TEMAN = ['auto', 'ljus', 'mork', 'dyn'];
+var UTS_STD = { farger: ['#7c5cff', '#00b4d8', '#2ec4b6', '#ff6b6b'], linje: true, glod: 50, fart: 8, langd: 32, tjock: 3.5, glas: 30, kortGlas: 0, kortBlur: 14, mKortGlas: 35, mKortBlur: 16, mKortFarg: '', std: 'auto', anvStd: {},
+  // Mobilversionen: visas på skärmar smalare än grans punkter. flikar = knapparna i menyn längst ner, start = fliken som öppnas först.
+  mobil: { pa: true, flikar: ['start', 'skapa', 'mitt', 'konto'], start: 'start', grans: 700 } };
+var MOB_FLIKAR = ['start', 'skapa', 'mitt', 'konto'];
+
+function uts_() {
+  var s = {}; try { s = JSON.parse(prop_('FAMILJ_UTSEENDE') || '{}') || {}; } catch (e) {}
+  var ut = {};
+  Object.keys(UTS_STD).forEach(function (k) { ut[k] = s[k] === undefined ? UTS_STD[k] : s[k]; });
+  return ut;
+}
+
+/** Det som en inloggad behöver: färgerna, linjen och sitt eget standardtema. Admin får även allas. */
+function apiUtseende(nyckel) {
+  var a = anvKrav_(nyckel), u = uts_();
+  var eget = temaVal_();
+  var ut = { farger: u.farger, linje: u.linje, glod: u.glod, fart: u.fart, langd: u.langd, tjock: u.tjock, glas: u.glas, kortGlas: u.kortGlas, kortBlur: u.kortBlur, mKortGlas: u.mKortGlas, mKortBlur: u.mKortBlur, mKortFarg: u.mKortFarg, tema: u.anvStd[a.id] || u.std, mobil: u.mobil,
+    eget: (eget[a.id] || {}).t || '' };
+  if (a.roll === 'admin') {
+    ut.std = u.std; ut.anvStd = u.anvStd; ut.anvEget = {};
+    Object.keys(eget).forEach(function (id) { if (eget[id] && eget[id].t) ut.anvEget[id] = eget[id].t; });
+  }
+  return ut;
+}
+
+/* Vilket tema var och en själv har valt på sin enhet ('' = standardtemat). Sparas bara för att admin ska se det. */
+function temaVal_() { try { return JSON.parse(prop_('ANV_TEMAVAL') || '{}') || {}; } catch (e) { return {}; } }
+function apiMittTema(nyckel, tema) {
+  var a = anvKrav_(nyckel), m = temaVal_();
+  tema = UTS_TEMAN.indexOf(tema) >= 0 ? tema : '';
+  if (((m[a.id] || {}).t || '') === tema) return true;
+  m[a.id] = { t: tema, d: Utilities.formatDate(new Date(), 'Europe/Stockholm', 'yyyy-MM-dd') };
+  setProp_('ANV_TEMAVAL', JSON.stringify(m));
+  return true;
+}
+
+function apiSparaUtseende(nyckel, in_) {
+  var a = adminKrav_(nyckel), g = uts_(), ny = {};
+  in_ = in_ || {};
+  var tal = function (v, min, max, std) { v = Math.round(Number(v)); return isNaN(v) ? std : Math.max(min, Math.min(max, v)); };
+  ny.farger = Array.isArray(in_.farger) ? in_.farger.map(function (f) { return String(f || '').toLowerCase(); }).filter(function (f) { return /^#[0-9a-f]{6}$/.test(f); }).slice(0, 8) : g.farger;
+  if (ny.farger.length < 2) throw new Error('Välj minst två färger.');
+  ny.linje = in_.linje === undefined ? g.linje : !!in_.linje;
+  ny.glod = in_.glod === undefined ? g.glod : tal(in_.glod, 0, 100, UTS_STD.glod);
+  ny.fart = in_.fart === undefined ? g.fart : tal(in_.fart, 2, 30, UTS_STD.fart);
+  ny.langd = in_.langd === undefined ? g.langd : tal(in_.langd, 8, 80, UTS_STD.langd);
+  ny.glas = in_.glas === undefined ? g.glas : tal(in_.glas, 0, 85, UTS_STD.glas);
+  ny.kortGlas = in_.kortGlas === undefined ? g.kortGlas : tal(in_.kortGlas, 0, 80, 0);
+  ny.mKortGlas = in_.mKortGlas === undefined ? g.mKortGlas : tal(in_.mKortGlas, 0, 80, 35);
+  ny.mKortBlur = in_.mKortBlur === undefined ? g.mKortBlur : tal(in_.mKortBlur, 0, 40, 14);
+  ny.mKortFarg = in_.mKortFarg === undefined ? g.mKortFarg : (/^#[0-9a-f]{6}$/i.test(String(in_.mKortFarg)) ? String(in_.mKortFarg).toLowerCase() : '');
+  ny.kortBlur = in_.kortBlur === undefined ? g.kortBlur : tal(in_.kortBlur, 0, 40, 14);
+  ny.tjock = in_.tjock === undefined ? g.tjock : tal(in_.tjock * 2, 2, 20, 7) / 2;
+  ny.std = in_.std === undefined ? g.std : (UTS_TEMAN.indexOf(in_.std) >= 0 ? in_.std : UTS_STD.std);
+  if (in_.anvStd === undefined) ny.anvStd = g.anvStd;
+  else {
+    ny.anvStd = {};
+    Object.keys(in_.anvStd || {}).forEach(function (id) { var t = in_.anvStd[id]; if (UTS_TEMAN.indexOf(t) >= 0 && anvHamta_(id)) ny.anvStd[id] = t; });
+  }
+  if (in_.mobil === undefined) ny.mobil = g.mobil;
+  else {
+    var m = in_.mobil || {}, f = (Array.isArray(m.flikar) ? m.flikar : []).filter(function (x, i, l) { return MOB_FLIKAR.indexOf(x) >= 0 && l.indexOf(x) === i; });
+    if (!f.length) throw new Error('Välj minst en flik till mobilmenyn.');
+    ny.mobil = { pa: !!m.pa, flikar: f, start: f.indexOf(m.start) >= 0 && m.start !== 'konto' ? m.start : (f.filter(function (x) { return x !== 'konto'; })[0] || 'start'), grans: tal(m.grans, 480, 1000, 700) };
+  }
+  setProp_('FAMILJ_UTSEENDE', JSON.stringify(ny));
+  logg_(a.namn, 'Ändrade familjesidans utseende', '');
+  return apiUtseende(nyckel);
 }

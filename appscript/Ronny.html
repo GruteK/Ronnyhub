@@ -9,7 +9,14 @@
     --kort: rgba(30, 33, 40, .93); --text: #f3efe8; --mjuk: #b9b1a7; --gron: #3f9a57; --gul: #f2b62e; --bla: #86b9f0;
     --svar: #2b2f37; --svarRatt: #1f4b2b; --ruta: #3a3222; --rutaText: #ffe3a0;
     --skugga: 0 10px 30px rgba(0, 0, 0, .4);
+    --kortSlut: rgba(30, 33, 40, .95); --panel: #1e2128; --bar: rgba(20, 23, 29, .62);
   }
+  /* Färgteman för rutor och knappar (väljs i Inställningar). "standard" är utseendet ovan. Alla är mörka så att texten syns lika bra. */
+  :root[data-rtema="skog"] { --kort: rgba(24, 44, 32, .93); --kortSlut: rgba(24, 44, 32, .95); --panel: #18261d; --svar: #263a2c; --bar: rgba(16, 32, 22, .62); }
+  :root[data-rtema="hav"] { --kort: rgba(22, 36, 58, .93); --kortSlut: rgba(22, 36, 58, .95); --panel: #172238; --svar: #243552; --bar: rgba(14, 26, 44, .62); }
+  :root[data-rtema="varm"] { --kort: rgba(52, 36, 26, .93); --kortSlut: rgba(52, 36, 26, .95); --panel: #2b2019; --svar: #43322a; --bar: rgba(40, 26, 18, .62); }
+  :root[data-rtema="kvall"] { --kort: rgba(42, 30, 58, .93); --kortSlut: rgba(42, 30, 58, .95); --panel: #231a33; --svar: #3a2d4f; --bar: rgba(30, 20, 44, .62); }
+  :root[data-rtema="kontrast"] { --kort: rgba(0, 0, 0, .95); --kortSlut: rgba(0, 0, 0, .97); --panel: #000; --svar: #1c1c1c; --bar: rgba(0, 0, 0, .8); --text: #fff; --mjuk: #e2ddd5; }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body { margin: 0; height: 100%; overflow: hidden; background: #7cc0ef; color: var(--text);
     font-family: "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; user-select: none; -webkit-user-select: none; }
@@ -26,15 +33,15 @@
   #toppRad { display: flex; align-items: stretch; gap: 18px; margin: 22px 26px 0; max-width: calc(100% - 52px); }
   #toppRad #topp { margin: 0; max-width: none; }
   /* Dagens mat: ikon och rubrik överst, maträtten stort under */
-  #matKnapp { background: linear-gradient(160deg, rgba(150, 90, 30, .95), rgba(30, 33, 40, .95)); border-radius: 26px; box-shadow: var(--skugga);
+  #matKnapp { background: linear-gradient(160deg, rgba(150, 90, 30, .95), var(--kortSlut)); border-radius: 26px; box-shadow: var(--skugga);
     display: flex; flex-direction: column; align-items: stretch; justify-content: flex-start; gap: 6px; padding: 12px 20px 14px; text-align: left; width: 340px; max-width: 340px; min-width: 0; }
   #matKnapp:active { transform: scale(.97); }
   /* Rutan växlar mellan maten och aviseringar (födelsedag, match, skidskytte) */
   #matKnapp { transition: background .8s, opacity .35s; } #matKnapp.byter { opacity: .15; }
-  #matKnapp.avisFodd { background: linear-gradient(160deg, rgba(190, 60, 110, .95), rgba(30, 33, 40, .95)); }
-  #matKnapp.avisSport { background: linear-gradient(160deg, rgba(40, 90, 170, .95), rgba(30, 33, 40, .95)); }
-  #matKnapp.avisBesok { background: linear-gradient(160deg, rgba(40, 140, 90, .95), rgba(30, 33, 40, .95)); }
-  #matKnapp.avisMedd { background: linear-gradient(160deg, rgba(200, 80, 120, .95), rgba(30, 33, 40, .95)); }
+  #matKnapp.avisFodd { background: linear-gradient(160deg, rgba(190, 60, 110, .95), var(--kortSlut)); }
+  #matKnapp.avisSport { background: linear-gradient(160deg, rgba(40, 90, 170, .95), var(--kortSlut)); }
+  #matKnapp.avisBesok { background: linear-gradient(160deg, rgba(40, 140, 90, .95), var(--kortSlut)); }
+  #matKnapp.avisMedd { background: linear-gradient(160deg, rgba(200, 80, 120, .95), var(--kortSlut)); }
   #matKnapp .matHuvud { display: flex; align-items: center; gap: 10px; }
   #matKnapp .ikon { font-size: 36px; line-height: 1; flex: none; }
   #matKnapp b { display: block; font-size: 22px; }
@@ -44,6 +51,12 @@
     box-shadow: var(--skugga); display: flex; gap: 26px; align-items: center; max-width: calc(100% - 52px); }
   /* Klockrutan växlar mellan klockan och familjens aviseringar (besök, hälsningar, födelsedagar) */
   #topp { position: relative; overflow: hidden; transition: background .8s; }
+  /* Frostat glas i mörk ton: landskapet syns suddigt bakom, siffrorna får en mjuk skugga så de är lika tydliga */
+  #topp:not([class*="avis"]) { background: linear-gradient(170deg, rgba(255,255,255,.10), rgba(255,255,255,0) 60%), var(--rglas, color-mix(in srgb, color-mix(in srgb, var(--panel) 75%, #000) 76%, transparent));
+    -webkit-backdrop-filter: blur(var(--rblur, 24px)) saturate(1.5); backdrop-filter: blur(var(--rblur, 24px)) saturate(1.5);
+    box-shadow: var(--skugga), inset 0 1px 0 rgba(255,255,255,.18), inset 0 0 0 1px rgba(255,255,255,.12); }
+  #topp #klockVanlig { text-shadow: 0 1px 8px rgba(0,0,0,.35); }
+  :root[data-rtema="kontrast"] #topp:not([class*="avis"]) { background: var(--kort); }
   #klockVanlig { display: flex; gap: 26px; align-items: center; transition: opacity .35s; }
   #klockAvis { position: absolute; inset: 0; display: flex; align-items: center; gap: 20px; padding: 12px 28px; opacity: 0; pointer-events: none; transition: opacity .35s; }
   #topp.visarAvis #klockVanlig { opacity: 0; } #topp.visarAvis #klockAvis { opacity: 1; }
@@ -51,9 +64,9 @@
   #klockAvis .ikon { font-size: 64px; line-height: 1; flex: none; }
   #klockAvis b { display: block; font-size: 24px; color: rgba(255,255,255,.8); }
   #klockAvisText { font-size: 34px; font-weight: 800; line-height: 1.2; color: #fff; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-  #topp.avisBesok { background: linear-gradient(160deg, rgba(40, 140, 90, .95), rgba(30, 33, 40, .95)); }
-  #topp.avisFodd { background: linear-gradient(160deg, rgba(190, 60, 110, .95), rgba(30, 33, 40, .95)); }
-  #topp.avisMedd { background: linear-gradient(160deg, rgba(200, 80, 120, .95), rgba(30, 33, 40, .95)); }
+  #topp.avisBesok { background: linear-gradient(160deg, rgba(40, 140, 90, .95), var(--kortSlut)); }
+  #topp.avisFodd { background: linear-gradient(160deg, rgba(190, 60, 110, .95), var(--kortSlut)); }
+  #topp.avisMedd { background: linear-gradient(160deg, rgba(200, 80, 120, .95), var(--kortSlut)); }
   @media (max-width: 900px), (orientation: portrait) { #klockAvis .ikon { font-size: 48px; } #klockAvisText { font-size: 26px; } #klockAvis b { font-size: 20px; } }
   #klocka { font-size: 64px; font-weight: 700; letter-spacing: 1px; line-height: 1; font-variant-numeric: tabular-nums; }
   #halsning { font-size: 32px; font-weight: 700; line-height: 1.15; }
@@ -100,6 +113,13 @@
   .kort.bilder .ikon { transition: opacity 1.2s ease; } .kort.bilder .titel, .kort.bilder .fran { position: relative; z-index: 1; }
   .kort.bilder.visaFoto .kortFoto { opacity: 1; } .kort.bilder.visaFoto .ikon { opacity: 0; }
   .kort.bilder.visaFoto .titel { text-shadow: 0 1px 4px rgba(0,0,0,.8); } .kort.bilder.visaFoto .fran { color: #eee; }
+  /* Ikonstil (Inställningar → Ronnys sida): olika ikonuppsättningar som bilder. Saknas en ikon i uppsättningen visas den vanliga emojin. */
+  .kort .ikon img.ikBild { width: 1.2em; height: 1.2em; object-fit: contain; vertical-align: middle; display: inline-block; }
+  .kort .ikon img.ikBild.om { width: 1.6em; height: 1.6em; margin: -.2em 0; }   /* OpenMoji har luft runt bilden */
+  .kort .ikon.ikGung img.ikBild { animation: ikonGung 2.8s ease-in-out infinite; transform-origin: 50% 85%; }
+  .kort:nth-child(2n) .ikon.ikGung img.ikBild { animation-delay: -.7s; animation-duration: 3.1s; }
+  .kort:nth-child(3n) .ikon.ikGung img.ikBild { animation-delay: -1.5s; animation-duration: 2.5s; }
+  @keyframes ikonGung { 0%, 100% { transform: translateY(0) rotate(0); } 25% { transform: translateY(-4px) rotate(-6deg); } 50% { transform: translateY(0) rotate(0); } 75% { transform: translateY(-2px) rotate(5deg); } }
   .kort .titel { font-size: 16px; font-weight: 700; margin-top: 4px; line-height: 1.15; }
   .kort .fran { font-size: 13px; color: var(--mjuk); margin-top: 3px; }
   .kort .typ { font-size: 12px; color: var(--bla); margin-top: 4px; font-weight: 600; }
@@ -107,12 +127,12 @@
   .kort .niva { position: absolute; left: 0; right: 0; bottom: 0; padding: 4px 0 5px; border-radius: 0 0 20px 20px; font-size: 14px; font-weight: 800; letter-spacing: .3px; }
   .kort .niva.n1 { background: #2f8a4a; color: #fff; } .kort .niva.n2 { background: #e0a21b; color: #2a2000; } .kort .niva.n3 { background: #c8352b; color: #fff; }
   .kort.harNiva { padding-bottom: 22px; }
-  .kort.spel { background: linear-gradient(160deg, rgba(120, 50, 140, .95), rgba(30, 33, 40, .95)); }
-  .kort.mat { background: linear-gradient(160deg, rgba(150, 90, 30, .95), rgba(30, 33, 40, .95)); }
+  .kort.spel { background: linear-gradient(160deg, rgba(120, 50, 140, .95), var(--kortSlut)); }
+  .kort.mat { background: linear-gradient(160deg, rgba(150, 90, 30, .95), var(--kortSlut)); }
   /* Idag-rutan (tryck på klockan) */
   #topp { cursor: pointer; } #topp:active { transform: scale(.98); }
   #dag { align-items: center; justify-content: center; background: rgba(12, 16, 22, .6); }
-  #dagRuta { background: #1e2128; border-radius: 36px; box-shadow: var(--skugga); padding: 40px 52px 36px; width: min(1000px, 96vw); max-height: 92vh; overflow-y: auto; }
+  #dagRuta { background: var(--panel); border-radius: 36px; box-shadow: var(--skugga); padding: 40px 52px 36px; width: min(1000px, 96vw); max-height: 92vh; overflow-y: auto; }
   #dagRuta h1 { margin: 0; font-size: 44px; text-align: center; letter-spacing: .01em; }
   #dagRuta .under { text-align: center; font-size: 23px; color: var(--mjuk); margin: 10px 0 32px; }
   /* Varje del är ett eget lugnt kort med gott om luft */
@@ -129,6 +149,9 @@
   .vecka .vDag.idag { color: var(--gul); }
   .vecka .vTom { color: var(--mjuk); opacity: .6; }
   .vecka .vBesok { font-weight: 800; color: #9fe3b5; }
+  .vecka .vMat { font-size: 23px; color: var(--mjuk); }
+  .vecka .vMat.vFav { color: #ffd36b; font-weight: 800; font-size: 25px; }
+  .vecka .vMat.vNej { color: #f0a3a3; }
   .vaderDelar { display: flex; gap: 18px; flex-wrap: wrap; margin: 20px 0 18px; }
   .vaderDelar div { flex: 1; min-width: 150px; background: rgba(255,255,255,.07); border-radius: 20px; padding: 18px 14px; text-align: center; font-size: 23px; line-height: 1.5; }
   .vaderDelar b { display: block; font-size: 36px; margin: 6px 0; }
@@ -142,7 +165,7 @@
 
   /* Dagens matmeny */
   #meny, #avis { align-items: center; justify-content: center; background: rgba(12, 16, 22, .6); }
-  #menyRuta, #avisRuta { background: #1e2128; border-radius: 36px; box-shadow: var(--skugga); padding: 34px 48px 30px; max-width: min(820px, 92vw); max-height: 88vh; overflow-y: auto; text-align: center; }
+  #menyRuta, #avisRuta { background: var(--panel); border-radius: 36px; box-shadow: var(--skugga); padding: 34px 48px 30px; max-width: min(820px, 92vw); max-height: 88vh; overflow-y: auto; text-align: center; }
   #menyRuta .ikon, #avisRuta .ikon { font-size: 84px; line-height: 1; }
   #menyRuta h1, #avisRuta h1 { margin: 8px 0 4px; font-size: 40px; }
   #avisRuta .under { font-size: 24px; color: var(--mjuk); margin-bottom: 10px; }
@@ -150,8 +173,8 @@
   #avisRuta .rad3 { font-size: 27px; line-height: 1.4; padding: 10px 0; border-top: 1px solid rgba(255,255,255,.1); }
   #avisRuta .rad3 .mal { display: block; font-size: 20px; font-weight: 700; color: var(--rutaText); text-transform: uppercase; letter-spacing: .06em; }
   #avisRuta .mjuk2 { font-size: 22px; color: var(--mjuk); margin-top: 8px; }
-  #avisRuta.Fodd { background: linear-gradient(170deg, #4a2034, #1e2128 55%); } #avisRuta.Sport { background: linear-gradient(170deg, #1d3157, #1e2128 55%); } #avisRuta.Besok { background: linear-gradient(170deg, #1d4a33, #1e2128 55%); }
-  #avisRuta.Medd { background: linear-gradient(170deg, #4d2238, #1e2128 60%); }
+  #avisRuta.Fodd { background: linear-gradient(170deg, #4a2034, var(--panel) 55%); } #avisRuta.Sport { background: linear-gradient(170deg, #1d3157, var(--panel) 55%); } #avisRuta.Besok { background: linear-gradient(170deg, #1d4a33, var(--panel) 55%); }
+  #avisRuta.Medd { background: linear-gradient(170deg, #4d2238, var(--panel) 60%); }
   #avisRuta .meddText { font-size: 38px; font-weight: 700; line-height: 1.35; padding: 18px 6px; white-space: pre-line; }
   #menyDatum { font-size: 24px; color: var(--mjuk); margin-bottom: 18px; }
   #menyRatter .ratt { font-size: 34px; font-weight: 700; line-height: 1.25; padding: 12px 0; border-top: 1px solid rgba(255,255,255,.1); }
@@ -162,8 +185,8 @@
   #menyRatter .ratt.fav { color: #ffd98a; }
   #menyFav { margin: 10px auto 6px; padding: 14px 22px; border-radius: 22px; background: rgba(255, 196, 80, .16); border: 2px solid rgba(255, 196, 80, .45); font-size: 30px; font-weight: 800; }
   #menyFav .vem { display: block; font-size: 20px; font-weight: 600; color: var(--mjuk); margin-top: 4px; }
-  .kort.bilder { background: linear-gradient(160deg, rgba(40, 120, 110, .95), rgba(30, 33, 40, .95)); }
-  .kort.fler { background: linear-gradient(160deg, rgba(47, 82, 140, .95), rgba(30, 33, 40, .95)); }
+  .kort.bilder { background: linear-gradient(160deg, rgba(40, 120, 110, .95), var(--kortSlut)); }
+  .kort.fler { background: linear-gradient(160deg, rgba(47, 82, 140, .95), var(--kortSlut)); }
   .kort .gjort { position: absolute; top: -10px; left: -6px; background: #2f8a4a; color: #fff; font-size: 14px; font-weight: 800; padding: 4px 10px; border-radius: 12px; box-shadow: 0 3px 8px rgba(0,0,0,.3); }
   /* Alla quiz (även de som vilar) */
   #alla { flex-direction: column; background: rgba(12, 16, 22, .78); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); padding: 92px 28px 24px; }
@@ -179,11 +202,30 @@
   .kort .ny { position: absolute; top: -10px; right: -6px; background: #e8463a; color: #fff; font-weight: 800; font-size: 16px;
     padding: 4px 10px; border-radius: 14px; transform: rotate(6deg); box-shadow: 0 4px 10px rgba(0,0,0,.25); }
   /* Dockan längst ner (som på Android): de vanliga korten på en rad */
-  #dock { align-self: center; display: flex; gap: 10px; padding: 8px 12px; margin: 0 16px 14px; max-width: calc(100% - 32px); overflow-x: auto; scrollbar-width: none;
-    background: rgba(20, 23, 29, .62); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); border-radius: 30px; box-shadow: var(--skugga); pointer-events: auto; }
+  #dock { align-self: center; display: flex; gap: 10px; padding: 8px 14px; margin: 0; max-width: 100%; overflow-x: auto; scrollbar-width: none;
+    border-radius: 26px 26px 0 0; border-bottom: 0 !important; pointer-events: auto;   /* ligger dikt an mot nederkanten */
+    /* Frostat glas: landskapet syns suddigt bakom, med en ljus kant och ett svagt glansskikt upptill. Korten själva är täta så att texten är lätt att läsa. */
+    /* Samma mörka glas som klockrutan */
+    background: linear-gradient(170deg, rgba(255,255,255,.10), rgba(255,255,255,0) 60%), var(--rglas, color-mix(in srgb, color-mix(in srgb, var(--panel) 75%, #000) 76%, transparent));
+    -webkit-backdrop-filter: blur(var(--rblur, 24px)) saturate(1.5); backdrop-filter: blur(var(--rblur, 24px)) saturate(1.5);
+    border: 1px solid rgba(255,255,255,.12); box-shadow: var(--skugga), inset 0 1px 0 rgba(255,255,255,.18); }
+  /* Samma mörka frostade glas som dockan och klockrutan på alla kort och rutor (utom i Hög kontrast). Aviseringarnas färger och quiznivåns färgband behålls. */
+  :root:not([data-rtema="kontrast"]) .kort, :root:not([data-rtema="kontrast"]) #matKnapp:not([class*="avis"]), :root:not([data-rtema="kontrast"]) #slaktFodd,
+  :root:not([data-rtema="kontrast"]) #tomt, :root:not([data-rtema="kontrast"]) .hemknapp, :root:not([data-rtema="kontrast"]) .talknapp, :root:not([data-rtema="kontrast"]) #qFraga,
+  :root:not([data-rtema="kontrast"]) #qSvarRuta, :root:not([data-rtema="kontrast"]) #slutRuta, :root:not([data-rtema="kontrast"]) .pil, :root:not([data-rtema="kontrast"]) #veckSvar,
+  :root:not([data-rtema="kontrast"]) #veckVal button {
+    background: linear-gradient(170deg, rgba(255,255,255,.10), rgba(255,255,255,0) 60%), var(--rglas, color-mix(in srgb, color-mix(in srgb, var(--panel) 75%, #000) 76%, transparent));
+    -webkit-backdrop-filter: blur(var(--rblur, 24px)) saturate(1.5); backdrop-filter: blur(var(--rblur, 24px)) saturate(1.5);
+    box-shadow: var(--skugga), inset 0 1px 0 rgba(255,255,255,.18), inset 0 0 0 1px rgba(255,255,255,.12); }
+  :root:not([data-rtema="kontrast"]) .kort .titel, :root:not([data-rtema="kontrast"]) #matKnapp { text-shadow: 0 1px 6px rgba(0,0,0,.4); }
+  :root[data-rtema="kontrast"] #dock { background: var(--bar); border-color: rgba(255,255,255,.5); }
   #dock:empty { display: none; }
   #dock::-webkit-scrollbar { display: none; }
   #dock .kort { width: 98px; height: 90px; padding: 5px; border-radius: 20px; }
+  /* Inga färgade rutor i dockan: bara ikon och text direkt på glaset (en svag ljus yta när man trycker) */
+  #dock .kort { background: transparent !important; background-image: none !important; box-shadow: none !important; border-color: transparent !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+  #dock .kort:active { background: rgba(255,255,255,.12) !important; }
+  #dock .kort .titel { text-shadow: 0 1px 6px rgba(0,0,0,.45); } #dock .kort .ikon { filter: drop-shadow(0 2px 4px rgba(0,0,0,.35)); }
   #dock .kort .ikon { font-size: 34px; } #dock .kort .titel { font-size: 14.5px; margin-top: 2px; } #dock .kort .fran { display: none; }
   #dock .kort .bildIkon { height: 38px; }
   #dock .kort .ny, #dock .kort .gjort { top: -8px; font-size: 12px; padding: 2px 8px; }
@@ -195,7 +237,7 @@
     padding: 22px 30px 18px; box-shadow: 0 10px 30px rgba(0,0,0,.22); font-size: 31px; font-weight: 700; line-height: 1.25; color: var(--text, #2a2622);
     opacity: 0; transform: translateY(30px) scale(.85); transform-origin: 12% 100%; pointer-events: none; transition: opacity .9s, transform .9s cubic-bezier(.2,1.4,.4,1); }
   #bubbla.visa { opacity: 1; transform: none; pointer-events: auto; }
-  #bubbla::after { content: ''; position: absolute; left: 46px; bottom: -26px; border: 16px solid transparent; border-top: 22px solid rgba(30, 33, 40, .93); border-left-width: 6px; }
+  #bubbla::after { content: ''; position: absolute; left: 46px; bottom: -26px; border: 16px solid transparent; border-top: 22px solid var(--kort); border-left-width: 6px; }
   #bubbla .fran { display: block; font-size: 23px; font-weight: 600; color: var(--mjuk); margin-top: 10px; }
   #bubbla .lyssna { font-size: 19px; font-weight: 600; color: var(--bla); margin-top: 6px; display: block; }
 
@@ -209,7 +251,7 @@
 
   /* Quiz */
   #quiz { background: rgba(12, 16, 22, .45); backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px); padding: 92px 28px 24px; gap: 26px; }
-  #qBildRuta { flex: 1 1 46%; background: #1e2128; border-radius: 30px; box-shadow: var(--skugga); display: flex; align-items: center;
+  #qBildRuta { flex: 1 1 46%; background: var(--panel); border-radius: 30px; box-shadow: var(--skugga); display: flex; align-items: center;
     justify-content: center; overflow: hidden; min-width: 0; }
   #qBild { width: 100%; height: 100%; object-fit: contain; display: none; }
   #qIkon { font-size: 180px; }
@@ -277,7 +319,7 @@
   #veckVal button.ratt { background: var(--gron); color: #fff; }
   #veckans.visat #veckVal { display: none; }
   #veckans .knappar { display: flex; gap: 16px; flex-wrap: wrap; justify-content: center; }
-  .kort.veckans { background: linear-gradient(160deg, rgba(120, 80, 160, .95), rgba(30, 33, 40, .95)); }
+  .kort.veckans { background: linear-gradient(160deg, rgba(120, 80, 160, .95), var(--kortSlut)); }
   .kort.veckans .bildIkon { width: 72%; height: 52px; border-radius: 10px; object-fit: cover; margin-bottom: 4px; }
 
   /* Hjärtan vid rätt svar */
@@ -407,8 +449,48 @@ var INST_STD = { djur: 'ibland', faglarMat: true, vaderBakgrund: true, hogtider:
   dagLag: true, skidskytte: true, sportKort: true, dagKalender: true, dagFodd: true, dagMinnen: true, dagVader: true, dagMat: true, dagNyheter: true, lag: 'Färjestad',
   upplasning: false, bubblor: 'ibland', hemEfter: 10, foddDagar: 6, nyDagar: 7, matKort: true, kameror: true, ordlekar: true, dagensFraga: true, miljo: 'auto', tema: 'auto', dygn: 'auto' };
 function inst(k) { var i = (DATA && DATA.inst) || {}; return i[k] === undefined ? INST_STD[k] : i[k]; }
+/* ---------- Ikonuppsättningar ----------
+ * Varje emoji på korten byts mot en bild ur vald uppsättning: Moderna = Microsoft Fluent (platt), Färggranna = Fluent 3D,
+ * Skrikiga = OpenMoji (tjocka konturer), Animerade = Googles animerade Noto-emojis (eller Fluent 3D som gungar).
+ * Kartan: emoji -> "Fluent-mappens namn|flaggor" (d = har Default-undermapp, a = finns animerad, f = OpenMoji-namnet har FE0F). */
+var IKON_KARTA = {"❓":"Red question mark|a","🦌":"Deer|","🐇":"Rabbit|a","🐦":"Bird|a","🚜":"Tractor|a","🔨":"Hammer|","🌊":"Water wave|a","🏡":"House with garden|","📻":"Radio|","🎣":"Fishing pole|a","🌲":"Evergreen tree|a","⛵":"Sailboat|a","🐄":"Cow|","🐴":"Horse face|","🍓":"Strawberry|a","☕":"Hot beverage|a","🎄":"Christmas tree|","🎂":"Birthday cake|a","❤️":"Red heart|a","⭐":"Star|a","🌼":"Blossom|a","🍎":"Red apple|a","🚗":"Automobile|a","⚽":"Soccer ball|a","🎵":"Musical note|","📷":"Camera|a","👨‍👩‍👧‍👦":"|","🖼️":"Framed picture|","🎲":"Game die|a","📚":"Books|a","🔍":"Magnifying glass tilted left|","📹":"Video camera|","🍽️":"Fork and knife with plate|a","🌟":"Glowing star|a","💡":"Light bulb|a","🫎":"Moose|","🦫":"Beaver|","🦉":"Owl|a","🦅":"Eagle|a","🛠️":"Hammer and wrench|a","📺":"Television|a","💌":"Love letter|a","👑":"Crown|a","👋":"Waving hand|da","👀":"Eyes|a","🐬":"Dolphin|a","🐐":"Goat|a","🏰":"Castle|","🏠":"House|a","🏙️":"Cityscape|","🏔️":"Snow-capped mountain|","🏆":"Trophy|a","🏁":"Chequered flag|a","🎸":"Guitar|a","🎯":"Bullseye|a","🎙️":"Studio microphone|","🌾":"Sheaf of rice|","🇸🇪":"|","⛸️":"Ice skate|a","⛴️":"Ferry|","⚓":"Anchor|a","🏒":"Ice hockey|a","🚢":"Ship|","🐟":"Fish|a","🌻":"Sunflower|","🍰":"Shortcake|","🎉":"Party popper|a","🎁":"Wrapped gift|a","🐶":"Dog face|","🐱":"Cat face|a","⛷️":"Skier|","🎿":"Skis|a","🏅":"Sports medal|","🥇":"1st place medal|a","🌳":"Deciduous tree|","🍂":"Fallen leaf|a","❄️":"Snowflake|a","☀️":"Sun|","🌧️":"Cloud with rain|a","📸":"Camera with flash|a","🎶":"Musical notes|a","🦆":"Duck|","🐑":"Ewe|","🐖":"Pig|a","🐓":"Rooster|a","🦊":"Fox|a","🐻":"Bear|a","🥔":"Potato|a","🍞":"Bread|a","🧀":"Cheese wedge|a","🎅":"Santa claus|d","🌍":"Globe showing europe-africa|a","🗺️":"World map|","📰":"Newspaper|","🧩":"Puzzle piece|","🃏":"Joker|","🎳":"Bowling|a","🎱":"Pool 8 ball|a","🚲":"Bicycle|a","✈️":"Airplane|a","🚂":"Locomotive|a","🏕️":"Camping|a","🌷":"Tulip|a","🍄":"Mushroom|a","🫐":"Blueberries|a","🐝":"Honeybee|a","🦋":"Butterfly|a","🐿️":"Chipmunk|a","🐺":"Wolf|a","🎤":"Microphone|","🎺":"Trumpet|a","🎻":"Violin|a","🥁":"Drum|a","📖":"Open book|","✏️":"Pencil|a","🧶":"Yarn|","🪵":"Wood|","🏗️":"Building construction|","🔧":"Wrench|","🪚":"Carpentry saw|","⚒️":"Hammer and pick|","🌙":"Crescent moon|","☃️":"Snowman|a","🌈":"Rainbow|a","🐎":"Horse|a","🐈":"Cat|","🐕":"Dog|a","🐠":"Tropical fish|","🦞":"Lobster|a","🦀":"Crab|a","🥕":"Carrot|a","🍒":"Cherries|a","🍌":"Banana|","🍊":"Tangerine|a","🥧":"Pie|a","🍪":"Cookie|a","🎈":"Balloon|a","🥳":"Partying face|a","💐":"Bouquet|a","🌹":"Rose|a","⛪":"Church|","🏫":"School|","🏥":"Hospital|","🚑":"Ambulance|","🚒":"Fire engine|","🚓":"Police car|","🚌":"Bus|a","🚤":"Speedboat|","🛶":"Canoe|a","🏊":"Person swimming|d","🚣":"Person rowing boat|d","🏃":"Person running|d","🤿":"Diving mask|","🏌️":"Person golfing|d","🎾":"Tennis|a","🏐":"Volleyball|","🏀":"Basketball|a","🏈":"American football|","⚾":"Baseball|a","🥅":"Goal net|","🛷":"Sled|","🥌":"Curling stone|","⛳":"Flag in hole|a","🎮":"Video game|","🧓":"Older person|d","👴":"Old man|d","👵":"Old woman|d","👶":"Baby|d","💪":"Flexed biceps|da","🙏":"Folded hands|da","❤":"Red heart|a","😀":"Grinning face|a","😊":"Smiling face with smiling eyes|a","🤔":"Thinking face|a"};
+var IKON_RAW = 'https://raw.githubusercontent.com/';
+function ikonKod(e, sep, fe, stora) { var u = []; for (var c of e) { var p = c.codePointAt(0); if (fe || p !== 0xfe0f) u.push(p.toString(16)); } u = u.join(sep); return stora ? u.toUpperCase() : u; }
+function ikonUrl(e, stil) {
+  var k = IKON_KARTA[e] || IKON_KARTA[e + '\ufe0f'] || IKON_KARTA[e.replace(/\ufe0f/g, '')]; if (!k) return null;
+  var d = k.split('|'), namn = d[0], fl = d[1] || '', fil = namn.toLowerCase().replace(/ /g, '_'), def = fl.indexOf('d') >= 0;
+  var fluent = function (typ, end) { return namn ? IKON_RAW + 'microsoft/fluentui-emoji/main/assets/' + encodeURIComponent(namn) + '/' + (def ? 'Default/' : '') + typ + '/' + fil + '_' + typ.toLowerCase() + (def ? '_default' : '') + end : null; };
+  if (stil === 'moderna') return { u: fluent('Flat', '.svg') };
+  if (stil === 'farggranna') return { u: fluent('3D', '.png') };
+  if (stil === 'skrikiga') return { u: IKON_RAW + 'hfg-gmuend/openmoji/master/color/svg/' + ikonKod(e, '-', fl.indexOf('f') >= 0, true) + '.svg' };
+  if (stil === 'animerade') return fl.indexOf('a') >= 0 ? { u: 'https://fonts.gstatic.com/s/e/notoemoji/latest/' + ikonKod(e, '_') + '/512.webp' } : { u: fluent('3D', '.png'), gung: true };
+  return null;
+}
+function ikonerByt(rot) {
+  var stil = inst('ikonStil') || 'nuvarande';
+  (rot || document).querySelectorAll('.kort .ikon').forEach(function (el) {
+    var e = el.getAttribute('data-e'); if (!e) { e = el.textContent.trim(); if (!e) return; el.setAttribute('data-e', e); }
+    if (el.getAttribute('data-stil') === stil) return;
+    el.setAttribute('data-stil', stil); el.classList.remove('ikGung');
+    var u = stil === 'nuvarande' ? null : ikonUrl(e, stil);
+    if (!u || !u.u) { el.textContent = e; return; }
+    el.innerHTML = '<img class="ikBild' + (stil === 'skrikiga' ? ' om' : '') + '" alt="" src="' + u.u + '">';
+    el.querySelector('img').onerror = function () { el.textContent = e; };
+    if (u.gung) el.classList.add('ikGung');
+  });
+}
+// Nya kort ritas hela tiden (Nytt, dockan, alla quiz): byt ikoner när de dyker upp
+new MutationObserver(function (m) { if ((inst('ikonStil') || 'nuvarande') === 'nuvarande') return; m.forEach(function (x) { x.addedNodes.forEach(function (n) { if (n.nodeType === 1) ikonerByt(n.parentNode || n); }); }); })
+  .observe(document.body, { childList: true, subtree: true });
 function tillampaInst() {
   window.RH_INST = (DATA && DATA.inst) || {};
+  document.documentElement.setAttribute('data-rtema', inst('ronnyTema') || 'standard');
+  document.documentElement.setAttribute('data-ikon', inst('ikonStil') || 'nuvarande');
+  var gg = inst('glasGenom'), gf = inst('glasFarg'), rs = document.documentElement.style;
+  if (gg === undefined || gg === null) gg = 24;
+  var gb = inst('glasOskarpa'); rs.setProperty('--rblur', (gb === undefined || gb === null ? 24 : gb) + 'px');
+  rs.setProperty('--rglas', 'color-mix(in srgb, ' + (gf ? gf : 'color-mix(in srgb, var(--panel) 75%, #000)') + ' ' + (100 - gg) + '%, transparent)');
+  ikonerByt(document);
   var b = document.body.classList;
   b.toggle('utanHalsning', !inst('klockHalsning')); b.toggle('utanDatum', !inst('klockDatum'));
   b.toggle('utanVader', !inst('klockVader')); b.toggle('utanMat', !inst('matKort'));
@@ -416,6 +498,7 @@ function tillampaInst() {
   if (!inst('upplasning') && window.speechSynthesis) try { speechSynthesis.cancel(); } catch (e) {}
   document.getElementById('topp').style.cursor = inst('klockIdag') ? 'pointer' : 'default';
   if (window.lekInst) lekInst();
+  if (window.spelInst) spelInst();
 }
 tillampaInst();
 
@@ -726,6 +809,12 @@ function veckaDagar(d) {
     var fbk = inst('dagLag') && DAGEN && DAGEN.fbk;
     if (fbk && fbk.datum === ymd) saker.push({ t: '🏒 ' + (fbk.lag || 'Färjestad') + ' mot ' + fbk.mot + ' klockan ' + fbk.tid });
     if (inst('skidskytte') && DAGEN && DAGEN.skidskytte) DAGEN.skidskytte.filter(function (l) { return l.datum === ymd; }).slice(0, 2).forEach(function (l) { saker.push({ t: '🎯 Skidskytte ' + l.tid + ': ' + l.namn }); });
+    // Maten från Liljegårdens kök (menugo.se), hämtas om var tredje timme så att nya veckor kommer med
+    var mv = inst('dagMat') && MENY && MENY.vecka && MENY.vecka[ymd];
+    if (mv) mv.forEach(function (r) {
+      var mk = (MENY.markering || {})[r.namn] || {}, fav = mk.fav && mk.fav.length, nej = !fav && mk.ogillar && mk.ogillar.length;
+      saker.push({ t: (fav ? '❤️ ' : nej ? '👎 ' : '🍽️ ') + String(r.namn).trim() + (fav ? ' – din favorit!' : nej ? ' – inte din favorit' : ''), mat: true, fav: fav, nej: nej });
+    });
     dagar.push({ namn: namn, ymd: ymd, saker: saker });
   }
   return dagar;
@@ -947,7 +1036,7 @@ function visaDagen(tyst) {
     var vd = veckaDagar(d);
     var kal = '<div class="dagDel"><h2>📅 Veckan</h2><div class="vecka">' + vd.map(function (x, i) {
       return '<div class="vDag' + (i === 0 ? ' idag' : '') + '">' + esc(x.namn) + '</div><div>' + (x.saker.length ? x.saker.map(function (s) {
-        return '<div class="' + (s.besok ? 'vBesok' : '') + '">' + esc(s.t) + '</div>'; }).join('') : '<span class="vTom">–</span>') + '</div>';
+        return '<div class="' + (s.besok ? 'vBesok' : s.mat ? 'vMat' + (s.fav ? ' vFav' : s.nej ? ' vNej' : '') : '') + '">' + esc(s.t) + '</div>'; }).join('') : '<span class="vTom">–</span>') + '</div>';
     }).join('') + '</div></div>';
     delar.splice(0, 0, kal);
     var besTal = [];
@@ -997,7 +1086,9 @@ setInterval(djurFraga, 5000); setTimeout(djurFraga, 1500);
 
 /* Var 11:e sekund: växla Bilder-kortet mellan ikonen och ett slumpat foto (bilden laddas klart innan den visas). */
 var fotoVisas = false;
+var FOTO_VAXLING = false;   // avstängd: korten visar bara ikoner (Niklas önskemål)
 setInterval(function () {
+  if (!FOTO_VAXLING) return;
   var kortEl = document.querySelectorAll('.kort.bilder'); if (!kortEl.length) return;
   if (fotoVisas) { fotoVisas = false; kortEl.forEach(function (el) { el.classList.remove('visaFoto'); }); return; }
   var alla = []; ((DATA && DATA.kort) || []).forEach(function (k) { if (k.typ === 'bildspel') (k.data.bilder || []).forEach(function (b) { if (b && b.id) alla.push(b); }); });
@@ -1060,9 +1151,51 @@ var senastRord = Date.now();
 ['touchstart', 'pointerdown', 'keydown'].forEach(function (h) { document.addEventListener(h, function () { senastRord = Date.now(); }, { passive: true }); });
 setInterval(function () { if ((aktiv || document.querySelector('.lage.visa')) && Date.now() - senastRord > inst('hemEfter') * 60000) hem(); }, 30000);  // tillbaka hem efter 10 min utan tryck
 
-function visaLage(id) { document.querySelectorAll('.lage').forEach(function (l) { l.classList.toggle('visa', l.id === id); }); }
+function visaLage(id) { document.querySelectorAll('.lage').forEach(function (l) { l.classList.toggle('visa', l.id === id); }); analysSida(id); }
+/* ---------- Analys: vad Ronny använder och hur länge (admin ser det under Analys på familjesidan) ----------
+ * Händelserna samlas i en kö på plattan och skickas några minuter i taget, så att inget märks för Ronny och inget försvinner utan nät. */
+var AN_NAMN = { quiz: 'Quiz', bildspel: 'Bildspel', veckans: 'Veckans bild', alla: 'Quizlistan', dag: 'Idag-rutan', meny: 'Maten', avis: 'Aviseringar', slut: 'Quiz', spelMeny: 'Spelmenyn', nivaVal: 'Spelmenyn',
+  fyra: '4 i rad', memory: 'Memory', pussel: 'Pussel', femfel: 'Finn fem fel', poker: 'Poker', solitar: 'Solitär', bowling: 'Bowling', lerduvor: 'Lerduvor', biljard: 'Biljard', dart: 'Dart',
+  kameror: 'Kameror', dagFraga: 'Dagens fråga', ordsprak: 'Ordspråk', hitta: 'Hitta ordet' };
+var AN = { id: '', namn: '', detalj: '', start: 0, senast: Date.now(), nasta: '', ko: lsLas('rh_analys', []) || [], skickar: false };
+function analys(typ, sida, detalj, sek) {
+  AN.ko.push({ t: Date.now(), typ: typ, sida: sida || '', detalj: detalj || '', sek: sek || 0 });
+  if (AN.ko.length > 1500) AN.ko = AN.ko.slice(-1500);
+  lsSkriv('rh_analys', AN.ko);
+}
+function analysAvsluta() {
+  if (!AN.id || !AN.start) return;
+  // Har ingen rört plattan på länge räknas bara tiden fram till sista trycket (plus en minut), utom för saker man bara tittar på
+  var slut = Date.now(), tittar = /^(kameror|bildspel)$/.test(AN.id);
+  if (!tittar && slut - AN.senast > 10 * 60000) slut = Math.max(AN.start, AN.senast + 60000);
+  var sek = Math.round((slut - AN.start) / 1000);
+  if (sek >= 3) analys('tid', AN.namn, AN.detalj, Math.min(sek, 3 * 3600));
+  AN.start = 0;
+}
+function analysSida(id, detalj) {
+  id = id || '';
+  var namn = id ? AN_NAMN[id] || id : '';
+  if (namn === AN.namn && detalj === undefined && AN.start) { AN.id = id; return; }   // t.ex. nivåval → spelmeny, frågor → "klar"
+  analysAvsluta();
+  AN.id = id; AN.namn = namn; AN.detalj = detalj !== undefined ? detalj : AN.nasta; AN.nasta = '';
+  AN.start = id && !document.hidden ? Date.now() : 0;
+  if (id && !/^(avis|slut|nivaVal)$/.test(id)) analys('oppna', namn, AN.detalj);
+}
+function analysSkicka() {
+  if (AN.skickar || !AN.ko.length || !START.r) return;
+  var del = AN.ko.slice(0, 300); AN.skickar = true;
+  api('apiRonnyAnalys', START.r, del).then(function () {
+    AN.ko = AN.ko.slice(del.length); lsSkriv('rh_analys', AN.ko); AN.skickar = false;
+  }).catch(function () { AN.skickar = false; });
+}
+setInterval(analysSkicka, 3 * 60000); setTimeout(analysSkicka, 20000);
+document.addEventListener('pointerdown', function () { AN.senast = Date.now(); }, true);
+document.addEventListener('visibilitychange', function () {
+  if (document.hidden) { analysAvsluta(); analysSkicka(); }
+  else if (AN.id) { AN.start = Date.now(); AN.senast = Date.now(); }
+});
 function oppna(k) {
-  aktiv = k; gomBubbla();
+  aktiv = k; gomBubbla(); AN.nasta = k.titel || '';
   api('apiRonnySpelat', START.r, k.id).catch(function () {});
   if (k.typ === 'bildspel') startaBildspel(); else startaQuiz();
 }
@@ -1114,13 +1247,13 @@ function gomBubbla() {
 }
 document.getElementById('bubbGilla').addEventListener('click', function (e) {
   e.stopPropagation(); if (!bubbMinne) return;
-  minneReagerat(bubbMinne);
+  minneReagerat(bubbMinne); analys('reakt', 'Pratbubblan', '👍 ' + String(bubbMinne.text || '').slice(0, 60));
   gilla(bubbMinne.id, this);
   clearTimeout(bubbTimer); bubbTimer = setTimeout(gomBubbla, 4000);
 });
 document.getElementById('bubbla').addEventListener('click', function () {
   if (!bubbMinne) return;
-  minneReagerat(bubbMinne);
+  minneReagerat(bubbMinne); analys('reakt', 'Pratbubblan', 'Tryckte: ' + String(bubbMinne.text || '').slice(0, 60));
   if (bubbLast || !talPa()) { gomBubbla(); if (window.speechSynthesis) speechSynthesis.cancel(); return; }
   bubbLast = true;
   prata(bubbMinne.text + (bubbMinne.fran ? '. Hälsningar från ' + bubbMinne.fran + '.' : ''));
@@ -1192,6 +1325,7 @@ function nasta() {
   if (qIndex < qOrdning.length) { visaFraga(); return; }
   // Klart! Quizet vilar ett par dagar på startsidan
   if (DATA) { DATA.klar = DATA.klar || {}; DATA.klar[aktiv.id] = Date.now(); }
+  analys('klar', 'Quiz', aktiv.titel || '');
   api('apiRonnyKlar', START.r, aktiv.id).then(function (k) { if (DATA && k) DATA.klar = k; }).catch(function () {});
   gillaKnapp(document.getElementById('slutGilla'), '👍 Det här gillade jag');
   document.getElementById('slutText').textContent = aktiv.fran ? 'Det här quizet gjorde ' + aktiv.fran + ' åt dig. ❤️' : 'Du klarade alla frågorna! ❤️';
@@ -1217,6 +1351,8 @@ function startaBildspel() { bsIndex = 0; gillaKnapp(document.getElementById('bsG
 function gillaKnapp(b, text) { b.classList.remove('tack'); b.disabled = false; b.textContent = text; }
 function gilla(id, knapp) {
   if (!id || knapp.classList.contains('tack')) return;
+  var gk = ((DATA && DATA.kort) || []).filter(function (k) { return k.id === id; })[0];
+  if (gk) analys('reakt', gk.typ === 'bildspel' ? 'Bildspel' : gk.typ === 'veckans' ? 'Veckans bild' : 'Quiz', '👍 ' + (gk.titel || ''));
   knapp.classList.add('tack'); knapp.disabled = true; knapp.textContent = '❤️ Tack! Familjen får veta';
   hjartan(knapp);
   prata('Vad roligt att du gillade det! Jag säger till familjen.');
@@ -1237,7 +1373,7 @@ function veckansVal() {
 function veckansKort() {
   VECKANS = veckansVal(); if (!VECKANS) return '';
   return '<button class="kort veckans" data-i="veckans">' + (VECKANS.ny ? '<span class="ny">Ny!</span>' : '') +
-    '<img class="bildIkon" src="' + esc(bildUrl(VECKANS.data.bild, 300)) + '" alt="" onerror="this.outerHTML=\'<div class=ikon>🔍</div>\'"><div class="titel">Veckans bild</div><div class="fran">Vem är det här?</div></button>';
+    '<div class="ikon">🔍</div><div class="titel">Veckans bild</div><div class="fran">Vem är det här?</div></button>';
 }
 function visaVeckans() {
   var v = VECKANS = veckansVal(); if (!v) return;
@@ -1324,13 +1460,14 @@ function meddSpela(id) {
     a.onended = function () { if (meddSpelare === a) meddSpelare = null; if (k) k.textContent = '🔁 Lyssna igen'; };
     a.play().catch(function () { if (k) k.textContent = '▶️ Tryck igen för att lyssna'; });
   };
+  analys('reakt', 'Meddelanden', 'Lyssnade på röstmeddelande');
   if (meddLjudMinne[id]) { spela(meddLjudMinne[id]); return; }
   if (k) { k.disabled = true; k.textContent = '⏳ Hämtar …'; }
   api('apiRonnyMeddLjud', START.r, id).then(function (l) { meddLjudMinne[id] = l; spela(l); })
     .catch(function () { if (k) { k.disabled = false; k.textContent = '▶️ Försök igen'; } });
 }
 function meddTack(id) {
-  meddStoppa();
+  meddStoppa(); analys('reakt', 'Meddelanden', 'Tack' + ((meddelanden().filter(function (x) { return x.id === id; })[0] || {}).fran ? ' till ' + meddelanden().filter(function (x) { return x.id === id; })[0].fran : ''));
   meddTackad[id] = Date.now(); lsSkriv('rh_medd_tack', meddTackad);
   api('apiRonnyMeddSett', START.r, id).catch(function () {});
   hem();

@@ -133,3 +133,21 @@ function matKommentar_(ratter) {
   if (!traff) return null;
   return { text: 'Oj, det är ju en av dina favoriter!', vem: vem, ratt: traff };
 }
+
+/** Markerar rätter efter familjens svar: favoritmat/efterrätt och mat han inte tycker om.
+ *  Tar en lista med rättnamn och returnerar { 'Rättens namn': { fav: ['Jessi'], ogillar: ['Cissi'] } } (bara rätter med träff). */
+function matMarkeringar_(namnLista) {
+  var fav = omSvar_('mat').concat(omSvar_('efterratt')), ogillar = omSvar_('ogillar'), ut = {};
+  var kolla = function (svar, ratt) {
+    var vem = [];
+    svar.forEach(function (s) { matRatter_(s.text).forEach(function (f) { if (matMatchar_(f, ratt) && vem.indexOf(s.namn) < 0) vem.push(s.namn); }); });
+    return vem;
+  };
+  (namnLista || []).forEach(function (n) {
+    // "Lunch: Fiskgratäng" – bara själva rätten jämförs, inte måltiden
+    var ratt = String(n).replace(/^\s*[A-Za-zÅÄÖåäö]{3,12}\s*:\s*/, '');
+    var f = kolla(fav, ratt), o = kolla(ogillar, ratt);
+    if (f.length || o.length) ut[n] = { fav: f, ogillar: o };
+  });
+  return ut;
+}

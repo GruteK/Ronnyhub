@@ -147,6 +147,7 @@
   #bakgrund .extraMoln { opacity: 0; transition: opacity 20s; }
   #bakgrund.mulet .extraMoln, #bakgrund.regn .extraMoln, #bakgrund.sno .extraMoln { opacity: 1; }
   #bakgrund.mulet #sol, #bakgrund.regn #sol, #bakgrund.sno #sol { opacity: .12; }
+  #bakgrund.natt #sol { opacity: 0; }   /* aldrig solen på natten, inte ens bakom molnen */
   #bakgrund #snomark, #bakgrund #snomarkKulle, #bakgrund #dimma { opacity: 0; transition: opacity 30s; }
   #bakgrund.snomark #snomark, #bakgrund.snomark #snomarkKulle { opacity: .9; }
   #bakgrund.dimma #dimma { opacity: .55; }
@@ -890,7 +891,9 @@
     return ut;
   }
   function himmel(h, st) {
-    var u = st.upp, n = st.ner, N = ['#0e1a3a', '#24345e'];
+    // Natthimlen: mörkare ju högre nattMorker (0 = den gamla blå natten, 100 = nästan svart)
+    var nm = Math.max(0, Math.min(100, Number(inst('nattMorker', 70)))) / 100;
+    var u = st.upp, n = st.ner, N = [blandaFarg('#0e1a3a', '#02040b', nm), blandaFarg('#24345e', '#070b18', nm)];
     var K = [[0, N], [u - 1.6, N], [u - .6, ['#2a3d6e', '#e9a98a']], [u + .5, ['#8fc3ec', '#fbe2c2']], [u + 2, ['#6cb6ec', '#d4ecfb']],
       [n - 1.4, ['#6cb6ec', '#d4ecfb']], [n - .2, ['#5f86c4', '#f7c08a']], [n + .7, ['#2c3c70', '#c07a6a']], [n + 1.7, N], [24, N]];
     var i = 0; while (i < K.length - 2 && K[i + 1][0] <= h) i++;
@@ -969,7 +972,12 @@
     if (HOGTID.namn === 'jul' && !typ.regn) { typ.snomark = 1; typ.julsno = !typ.sno; }   // vit jul
     var f = himmel(h, st);
     var gra = typ.regn || typ.sno ? .6 : typ.mulet ? .45 : typ.dimma ? .5 : 0;
-    if (gra) { f[0] = blandaFarg(f[0], '#9aa6b2', gra); f[1] = blandaFarg(f[1], '#cdd3d9', gra); }
+    if (gra) {
+      // Molnen är ljusgrå på dagen men mörka på natten, annars lyser en mulen natthimmel upp
+      var ljus0 = Math.max(0, Math.min(1, Math.min((h - (st.upp - .8)) / 1.4, ((st.ner + .8) - h) / 1.4)));
+      var mork0 = (1 - ljus0) * (.75 + .25 * Math.max(0, Math.min(100, Number(inst('nattMorker', 70)))) / 100);
+      f[0] = blandaFarg(f[0], blandaFarg('#9aa6b2', '#0a0e16', mork0), gra); f[1] = blandaFarg(f[1], blandaFarg('#cdd3d9', '#151a24', mork0), gra);
+    }
     document.getElementById('sky1').setAttribute('stop-color', f[0]);
     document.getElementById('sky2').setAttribute('stop-color', f[1]);
     // Ljus: 1 = full dag, 0 = natt
@@ -979,7 +987,8 @@
     var del = Math.max(0, Math.min(1, (h - st.upp) / (st.ner - st.upp)));
     var hojd = 120 + 180 * Math.max(0, Math.min(1, (st.ner - st.upp - 6) / 12));
     document.getElementById('solPos').setAttribute('transform', 'translate(' + Math.round(-1070 + del * 1250) + ',' + Math.round(260 - Math.sin(del * Math.PI) * hojd) + ')');
-    var morkt = (1 - ljus) * .55 + (typ.regn ? .1 : typ.mulet ? .05 : 0);
+    var nmMax = .55 + .3 * Math.max(0, Math.min(100, Number(inst('nattMorker', 70)))) / 100;   // 0,55 som förut … 0,85
+    var morkt = (1 - ljus) * nmMax + (typ.regn ? .1 : typ.mulet ? .05 : 0);
     document.getElementById('morker').setAttribute('opacity', morkt.toFixed(2));
     document.getElementById('naraLager').style.filter = morkt > .02 ? 'brightness(' + (1 - morkt * .85).toFixed(2) + ') saturate(' + (1 - morkt * .5).toFixed(2) + ')' : '';
     var lampor = ljus < .7 || Date.now() < LAMPOR_TILL;
@@ -1018,10 +1027,21 @@
     var steg = (a.playbackRate - 1) / (ms / 100);
     elem._sakta = setInterval(function () { a.playbackRate = Math.max(1, a.playbackRate - steg); if (a.playbackRate <= 1) clearInterval(elem._sakta); }, 100);
   }
+  /* Vad Ronny tryckte på, för analysen (klassnamn på elementet eller närmaste grupp) */
+  var PET_NAMN = [['tomte', 'Tomten'], ['snogubbe', 'Snögubben'], ['kalke', 'Kälken'], ['ballong', 'Ballonger'], ['paket', 'Paket'], ['flaska', 'Champagnen'], ['brasa', 'Brasan'],
+    ['kvastFlyg', 'Påskkärringen'], ['kanin', 'Harar'], ['radjur', 'Rådjur'], ['alg', 'Älg'], ['bjorn', 'Björn'], ['far', 'Får'], ['fagelreakt', 'Fåglar'], ['kvarn', 'Väderkvarnen'],
+    ['stuga', 'Stugan'], ['rokhus', 'Huset'], ['fyrKlick', 'Fyren'], ['forsKlick', 'Forsen'], ['himlakropp', 'Solen eller månen'], ['bat', 'Båten'], ['ko', 'Kor'], ['hast', 'Hästen']];
+  function petNamn(p) {
+    var klasser = ''; for (var e = p, i = 0; e && i < 5; e = e.parentNode, i++) klasser += ' ' + ((e.getAttribute && e.getAttribute('class')) || '');
+    for (var j = 0; j < PET_NAMN.length; j++) if (new RegExp('(^|\\s)' + PET_NAMN[j][0] + '(\\s|-|[A-Z]|$)').test(klasser)) return PET_NAMN[j][1];
+    if (/🇸🇪/.test(p.getAttribute('data-tecken') || '')) return 'Flaggan';
+    return p.classList.contains('vicka') ? 'Träd och buskar' : 'Annat i landskapet';
+  }
   bg.addEventListener('pointerdown', function (e) {
     var p = e.target.closest && e.target.closest('.petbar'); if (!p) return;
     if (p.classList.contains('kvarn')) snabba(p.querySelector('.kvarnVingar'), 14, 6000);
     if (p.classList.contains('petad')) return;
+    if (window.analys) try { analys('tryck', 'Landskapet', petNamn(p)); } catch (x) {}
     p.classList.add('petad');
     var tid = p.classList.contains('ballong') ? 4500 : p.classList.contains('fagelreakt') ? 5100 : p.classList.contains('stuga') || p.classList.contains('kvarn') ? 3500 : 1300;
     setTimeout(function () { p.classList.remove('petad'); }, tid);
