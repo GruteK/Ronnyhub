@@ -51,7 +51,7 @@
   #rad.tom { display: none; }
   .kort.vicka { animation: vicka 3.2s ease-in-out infinite; }
   @keyframes vicka { 0%, 100% { transform: translateY(0) rotate(0); } 25% { transform: translateY(-6px) rotate(-1.2deg); } 75% { transform: translateY(-3px) rotate(1.2deg); } }
-  /* Fasta platser: Spel, Fler quiz och de vanliga quizen står still */
+  /* Fasta platser: Spel, Quiz-kortet och bildspelen står still */
   #fast { display: flex; gap: 14px; padding: 12px 26px 18px; margin-bottom: auto; overflow: hidden; flex-wrap: nowrap; }
   #rad { margin-top: 0; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; padding: 12px 0 18px;
     -webkit-mask-image: linear-gradient(90deg, transparent, #000 40px, #000 calc(100% - 40px), transparent); }
@@ -347,11 +347,13 @@ function visaKort() {
   document.getElementById('tomt').style.display = kort.length ? 'none' : 'block';
   // Nytt från familjen rör sig – allt annat har fasta platser
   var nya = [], ovriga = [];
-  kort.forEach(function (k, i) { if (!vilar(k)) (k.ny ? nya : ovriga).push(kortHtml(k, i, false)); });
+  // Quizen ligger samlade bakom Quiz-kortet; bara nya quiz syns på hemskärmen. Bildspel har egna fasta platser.
+  kort.forEach(function (k, i) { if (vilar(k)) return; if (k.ny) nya.push(kortHtml(k, i, false)); else if (k.typ !== 'quiz') ovriga.push(kortHtml(k, i, false)); });
+  var antalQuiz = kort.filter(function (k) { return k.typ === 'quiz'; }).length;
   fast.innerHTML = '<button class="kort spel" data-i="spel"><div class="ikon">🎲</div><div class="titel">Spel</div><div class="fran">4 i rad och memory</div></button>' +
-    '<button class="kort fler" data-i="fler"><div class="ikon">📚</div><div class="titel">Fler quiz</div><div class="fran">Alla ' + kort.length + ' st</div></button>' +
+    '<button class="kort fler" data-i="fler"><div class="ikon">📚</div><div class="titel">Quiz</div><div class="fran">' + antalQuiz + ' st att välja på</div></button>' +
     ovriga.join('');
-  // Kort som inte får plats helt tas bort (de finns under Fler quiz)
+  // Kort som inte får plats helt tas bort (de finns under Quiz-kortet)
   var bredd = fast.clientWidth - 26;
   Array.prototype.slice.call(fast.children).forEach(function (b) { if (b.offsetLeft + b.offsetWidth > bredd) fast.removeChild(b); });
   var html = nya.join('');
