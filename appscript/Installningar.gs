@@ -113,7 +113,7 @@ function apiSparaInstallningar(nyckel, in_) {
 function apiAterstallInstallningar(nyckel) {
   var a = adminKrav_(nyckel);
   delProp_('INSTALLNINGAR'); delProp_('FBK_ID');
-  try { CacheService.getScriptCache().removeAll(['DAGEN', 'KAMEROR2']); } catch (e) {}
+  try { CacheService.getScriptCache().removeAll(['DAGEN', 'KAMEROR3']); } catch (e) {}
   logg_(a.namn, 'Återställde inställningarna', '');
   return apiInstallningar(nyckel);
 }
