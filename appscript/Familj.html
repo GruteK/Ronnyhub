@@ -380,8 +380,21 @@
   .instHuvud { padding: 12px 16px; }
   /* ===== Mobilversionen: menyn längst ner, kompakt topp, större knappar (html.mobil sätts av mobilKoll) ===== */
   #mobilNav { display: none; }
-  html.mobil #mobilNav { display: flex; position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; background: var(--topp); border-top: 1px solid var(--linje);
-    padding: 4px 4px calc(4px + env(safe-area-inset-bottom)); }
+  html.mobil #mobilNav { display: flex; background: var(--topp); padding: 2px 4px 4px; touch-action: none; }
+  #mDra, #mDraBg { display: none; }
+  html.mobil #mDra { display: flex; flex-direction: column; position: fixed; left: 0; right: 0; bottom: 0; z-index: 32; transform: translateY(100%); transition: transform .34s cubic-bezier(.2,.8,.2,1); will-change: transform; }
+  html.mobil #mDraBg { display: block; position: fixed; inset: 0; z-index: 31; background: rgba(0,0,0,.5); opacity: 0; pointer-events: none; transition: opacity .34s ease; -webkit-backdrop-filter: blur(2px); backdrop-filter: blur(2px); }
+  html.mobil body:has(#ark:not(.gom)) #mDra, html.mobil body:has(#redigera:not(.gom)) #mDra, html.mobil body:has(#skarmVy:not(.gom)) #mDra { display: none; }
+  .m-dra-grepp { display: flex; align-items: center; justify-content: center; height: 22px; padding-top: 4px; background: var(--topp); border-top: 1px solid color-mix(in srgb, var(--dyn) 25%, var(--linje));
+    border-radius: 16px 16px 0 0; box-shadow: 0 -10px 30px rgba(0,0,0,.18); cursor: grab; touch-action: none; -webkit-tap-highlight-color: transparent; position: relative; }
+  .m-dra-streck { width: 38px; height: 4px; border-radius: 4px; background: color-mix(in srgb, var(--text) 30%, transparent); }
+  .m-dra-txt { position: absolute; right: 14px; top: 5px; display: inline-flex; align-items: center; gap: 4px; font-size: 11px; font-weight: 700; color: var(--mjuk); letter-spacing: .3px; transition: opacity .2s; }
+  .m-dra-txt .ik { width: 13px; height: 13px; }
+  #mDra.oppen .m-dra-txt { opacity: 0; }
+  .m-dra-panel { height: min(78vh, calc(100vh - 120px)); height: min(78dvh, calc(100dvh - 120px)); background: var(--bg); border-top: 1px solid var(--linje); padding-bottom: env(safe-area-inset-bottom); box-sizing: border-box; }
+  .m-dra-inre { height: 100%; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; padding: 12px 14px 24px; box-sizing: border-box; }
+  .m-dra-inre .startHej { margin: 2px 0 12px; }
+  body.m-dra-last { overflow: hidden; }
   html.mobil #mobilNav button { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 3px; background: none; border: 0; border-radius: 10px; padding: 8px 2px 6px;
     color: color-mix(in srgb, var(--mjuk) 85%, transparent); font-size: 11px; font-weight: 600; white-space: nowrap; min-height: 0; }
   html.mobil #mobilNav button .ik { width: 23px; height: 23px; }
@@ -393,7 +406,7 @@
   html.mobil .topp .rubrik h1 { font-size: 19px; flex: 1; flex-basis: auto; }
   html.mobil .toppK span { display: none; } html.mobil .toppK { padding: 8px 10px; }
   html.mobil #temaKnapp .ner { display: none; }
-  html.mobil .sida { padding: 14px 12px calc(96px + env(safe-area-inset-bottom)); }
+  html.mobil .sida { padding: 14px 12px calc(120px + env(safe-area-inset-bottom)); }
   html.mobil .kort { padding: 14px; border-radius: 14px; }
   html.mobil button { min-height: 44px; } html.mobil button.liten { min-height: 38px; }
   html.mobil input, html.mobil select, html.mobil textarea { font-size: 16px; }
@@ -402,7 +415,7 @@
   html.mobil .startHej { font-size: 20px; }
   html.mobil #mobilNav .ik { opacity: 1; }
   html.mobil .topp .vandLinje { display: none !important; }
-  #mobilNav { overflow-x: clip; } #mobilNav .vandLinje { top: 0; bottom: auto; }
+  #mDra { overflow-x: clip; } #mDra .vandLinje { top: 0; bottom: auto; z-index: 2; }
   .mobFlikar { display: flex; flex-wrap: wrap; gap: 6px 18px; margin-top: 4px; }
   #temaKnapp .ner { width: 12px; height: 12px; margin-left: -2px; } #temaKnapp.oppen .ner { transform: rotate(180deg); }
   @media (max-width: 760px) { #temaKnapp span { display: none; } }
@@ -488,7 +501,14 @@
     </div>
     <div class="flikar" id="flikar"></div>
   </div><div class="vandLinje" aria-hidden="true"><i></i></div></div>
-  <nav id="mobilNav" aria-label="Meny"></nav>
+  <!-- Mobilversionen: menyn längst ner med ett grepp. Dra upp (eller tryck på greppet/Skapa) så kommer panelen med allt man kan skapa. Samma idé som i Service 2027. -->
+  <div id="mDraBg" class="m-dra-bg"></div>
+  <div id="mDra" class="m-dra">
+    <div class="vandLinje" aria-hidden="true"><i></i></div>
+    <div class="m-dra-grepp" id="mDraGrepp" role="button" tabindex="0" aria-label="Dra upp för att skapa något"><span class="m-dra-streck"></span><span class="m-dra-txt" id="mDraTxt"></span></div>
+    <nav id="mobilNav" aria-label="Meny"></nav>
+    <div class="m-dra-panel" id="mDraPanel"><div class="m-dra-inre" id="mDraInre"></div></div>
+  </div>
   <div class="sida">
 
     <!-- Min sida: Ronnys reaktioner på det man har gjort, tips, besök och meddelanden -->
@@ -1027,7 +1047,7 @@ function laddaUtseende() {
   api('apiUtseende', NYCKEL).then(function (u) {
     if (!START.som) { lsSkriv('rh_uts', { farger: u.farger, linje: u.linje, glod: u.glod, fart: u.fart, mobil: u.mobil }); lsSkriv('rh_temaStd', u.tema); }
     var varMobil = arMobil(); utsTillampa(u); mobilKoll();
-    if (!varMobil && arMobil() && FLIK_NU === 'start') visaFlik(mobInst().start);
+    if (!varMobil && arMobil() && FLIK_NU === 'start' && mobInst().start !== 'skapa') visaFlik(mobInst().start);
     if (START.som || !lsLas('rh_temaEget', false)) sattTema(u.tema); else sattTema(temaNu());
     if (u.anvStd && document.getElementById('utsFarger')) ritaUtsInst();
   }).catch(function () {});
@@ -1054,7 +1074,8 @@ function mobilKoll() {
     return '<button data-f="' + x[0] + '">' + ik(x[2]) + '<span>' + MOB_KORT[x[0]] + '</span></button>';
   }).join('');
   if (JAG.admin) knappar += '<button data-mer="1" aria-haspopup="true">' + ik('reglage') + '<span>Mer</span></button>';
-  document.getElementById('mobilNav').innerHTML = knappar + '<div class="vandLinje" aria-hidden="true"><i></i></div>';   // färglinjen vandrar ovanför menyn
+  document.getElementById('mobilNav').innerHTML = knappar;
+  draBygg();
   mobilMarkera();
 }
 function mobilMarkera() {
@@ -1068,8 +1089,67 @@ document.getElementById('mobilNav').addEventListener('click', function (e) {
     var mm = document.getElementById('ufMeny'); if (mm) { var r = b.getBoundingClientRect(); mm.style.top = Math.max(8, r.top - mm.offsetHeight - 6) + 'px'; }
     return;
   }
-  visaFlik(b.getAttribute('data-f'));
+  if (b.getAttribute('data-f') === 'skapa') { draOppna(!DRA.oppen); return; }
+  draOppna(false); visaFlik(b.getAttribute('data-f'));
 });
+
+/* Panelen som dras upp från menyn längst ner (som i Service 2027): greppet eller menyn följer fingret, ett tryck på greppet öppnar/stänger. */
+var DRA = { oppen: false, y: 0, drar: false, aktiv: false, start: 0, y0: 0, lastY: 0, lastT: 0, v: 0, blockKlick: 0, byggd: false };
+function draBygg() {
+  var inre = document.getElementById('mDraInre');
+  inre.innerHTML = '<div class="startHej">Vad vill du göra för Ronny idag?</div><div class="startKnappar">' + document.querySelector('#flik-skapa .startKnappar').innerHTML + '</div>' +
+    '<div class="startSma tre">' + document.querySelector('#flik-skapa .startSma').innerHTML + '</div>';
+  document.getElementById('mDraTxt').innerHTML = ik('plus') + 'Skapa';
+  if (DRA.byggd) { draSatt(DRA.oppen ? 0 : draMax(), false); return; }
+  DRA.byggd = true;
+  [document.getElementById('mDraGrepp'), document.getElementById('mobilNav')].forEach(function (el) {
+    el.addEventListener('touchstart', draStart, { passive: true });
+    el.addEventListener('touchmove', draFlytta, { passive: false });
+    el.addEventListener('touchend', draSlapp); el.addEventListener('touchcancel', draSlapp);
+    el.addEventListener('mousedown', function (e) { draStart(e); var mv = function (e2) { draFlytta(e2); }, up = function (e3) { document.removeEventListener('mousemove', mv); document.removeEventListener('mouseup', up); draSlapp(e3); }; document.addEventListener('mousemove', mv); document.addEventListener('mouseup', up); });
+  });
+  document.getElementById('mDra').addEventListener('click', function (e) { if (Date.now() < DRA.blockKlick) { e.stopPropagation(); e.preventDefault(); } }, true);
+  document.getElementById('mDraGrepp').addEventListener('click', function () { draOppna(!DRA.oppen); });
+  document.getElementById('mDraGrepp').addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); draOppna(!DRA.oppen); } });
+  document.getElementById('mDraBg').addEventListener('click', function () { draOppna(false); });
+  inre.addEventListener('click', function (e) { if (e.target.closest('button')) setTimeout(function () { draOppna(false); }, 0); });   // valt något: stäng panelen
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && DRA.oppen) draOppna(false); });
+  window.addEventListener('resize', function () { draSatt(DRA.oppen ? 0 : draMax(), false); });
+  draSatt(draMax(), false);
+}
+function draMax() { var p = document.getElementById('mDraPanel'); return p ? p.offsetHeight : 0; }
+function draSatt(y, anim) {
+  var w = document.getElementById('mDra'), bg = document.getElementById('mDraBg'), max = draMax();
+  y = Math.max(0, Math.min(max, y)); DRA.y = y;
+  w.style.transition = anim ? '' : 'none'; w.style.transform = 'translateY(' + y + 'px)';
+  var p = max ? 1 - y / max : 0;
+  bg.style.transition = anim ? '' : 'none'; bg.style.opacity = String(p); bg.style.pointerEvents = p > .02 ? 'auto' : 'none';
+  w.classList.toggle('oppen', p > .5);
+}
+function draOppna(oppna) {
+  if (!DRA.byggd) return;
+  DRA.oppen = !!oppna;
+  document.body.classList.toggle('m-dra-last', DRA.oppen);
+  document.querySelectorAll('#mobilNav button[data-f="skapa"]').forEach(function (b) { b.classList.toggle('vald', DRA.oppen || FLIK_NU === 'skapa'); });
+  requestAnimationFrame(function () { draSatt(oppna ? 0 : draMax(), true); });
+}
+function draPunkt(e) { var t = e.touches && e.touches[0] || e.changedTouches && e.changedTouches[0] || e; return t.clientY; }
+function draStart(e) { DRA.drar = false; DRA.start = draPunkt(e); DRA.y0 = DRA.y; DRA.lastT = Date.now(); DRA.lastY = DRA.start; DRA.aktiv = true; }
+function draFlytta(e) {
+  if (!DRA.aktiv) return;
+  var y = draPunkt(e), dy = y - DRA.start;
+  if (!DRA.drar) { if (Math.abs(dy) < 8) return; DRA.drar = true; }
+  if (e.cancelable) e.preventDefault();
+  DRA.v = (y - DRA.lastY) / Math.max(1, Date.now() - DRA.lastT); DRA.lastY = y; DRA.lastT = Date.now();
+  draSatt(DRA.y0 + dy, false);
+}
+function draSlapp() {
+  if (!DRA.aktiv) return; DRA.aktiv = false;
+  if (!DRA.drar) return;
+  DRA.drar = false; DRA.blockKlick = Date.now() + 350;
+  var v = DRA.v || 0;
+  draOppna(v < -0.35 ? true : v > 0.35 ? false : DRA.y < draMax() / 2);
+}
 document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('.vyVal button'); if (b) { if (!START.som) lsSkriv('rh_vy', b.getAttribute('data-vy')); mobilKoll(); } });
 window.addEventListener('resize', mobilKoll);
 mobilKoll();
@@ -1193,7 +1273,7 @@ function startaHuvud() {
   var ikFor = { skapa: 'plus', start: 'hus', mitt: 'lista', allt: 'bild', analys: 'matare', anv: 'folk', inst: 'reglage', skript: 'kod' };
   document.getElementById('flikar').innerHTML = f.map(function (x) { return '<button data-f="' + x[0] + '">' + ik(ikFor[x[0]]) + '<span>' + x[1] + '</span></button>'; }).join('');
   var sk = document.getElementById('skriptKnapp'); sk.innerHTML = ik('kod'); sk.classList.toggle('gom', !JAG.admin);
-  mobilKoll(); visaFlik(arMobil() ? mobInst().start : 'start'); laddaUtseende();
+  mobilKoll(); visaFlik(arMobil() && mobInst().start !== 'skapa' ? mobInst().start : 'start'); laddaUtseende();
   document.getElementById('minFodd').value = JAG.fodd || '';
   document.getElementById('minFodd').max = new Date().toISOString().slice(0, 10);
   if (JAG.visaSom) { somRemsa(); return; }
