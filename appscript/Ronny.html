@@ -137,15 +137,15 @@
   .kort .ny { position: absolute; top: -10px; right: -6px; background: #e8463a; color: #fff; font-weight: 800; font-size: 16px;
     padding: 4px 10px; border-radius: 14px; transform: rotate(6deg); box-shadow: 0 4px 10px rgba(0,0,0,.25); }
   /* Dockan längst ner (som på Android): de vanliga korten på en rad */
-  #dock { align-self: center; display: flex; gap: 12px; padding: 10px 14px; margin: 0 16px 14px; max-width: calc(100% - 32px); overflow-x: auto; scrollbar-width: none;
+  #dock { align-self: center; display: flex; gap: 10px; padding: 8px 12px; margin: 0 16px 14px; max-width: calc(100% - 32px); overflow-x: auto; scrollbar-width: none;
     background: rgba(20, 23, 29, .62); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); border-radius: 30px; box-shadow: var(--skugga); pointer-events: auto; }
   #dock:empty { display: none; }
   #dock::-webkit-scrollbar { display: none; }
-  #dock .kort { width: 112px; height: 104px; padding: 6px; border-radius: 22px; }
-  #dock .kort .ikon { font-size: 40px; } #dock .kort .titel { font-size: 16px; margin-top: 2px; } #dock .kort .fran { display: none; }
-  #dock .kort .bildIkon { height: 44px; }
+  #dock .kort { width: 98px; height: 90px; padding: 5px; border-radius: 20px; }
+  #dock .kort .ikon { font-size: 34px; } #dock .kort .titel { font-size: 14.5px; margin-top: 2px; } #dock .kort .fran { display: none; }
+  #dock .kort .bildIkon { height: 38px; }
   #dock .kort .ny, #dock .kort .gjort { top: -8px; font-size: 12px; padding: 2px 8px; }
-  @media (max-width: 900px), (orientation: portrait) { #dock { gap: 8px; padding: 8px 10px; } #dock .kort { width: 96px; height: 92px; } #dock .kort .ikon { font-size: 34px; } #dock .kort .titel { font-size: 14px; } }
+  @media (max-width: 900px), (orientation: portrait) { #dock { gap: 8px; padding: 8px 10px; } #dock .kort { width: 86px; height: 80px; } #dock .kort .ikon { font-size: 30px; } #dock .kort .titel { font-size: 13px; } }
   #tomt { display: none; margin: 6vh auto 0; background: var(--kort); border-radius: 28px; padding: 26px 36px; font-size: 30px; text-align: center; box-shadow: var(--skugga); }
 
   /* Pratbubblan med minnen från familjen */

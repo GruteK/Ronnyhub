@@ -42,6 +42,13 @@
   #htBokstaver { margin-top: 26px; }
   #htBokstaver button { width: 104px; height: 116px; border-radius: 20px; background: #f4efe3; color: #2a2622; font-size: 70px; font-weight: 800; box-shadow: var(--skugga); }
   #htBokstaver button.anvand { visibility: hidden; }
+  #htNiva { display: flex; gap: 26px; flex-wrap: wrap; justify-content: center; margin-top: 10px; }
+  #htNiva button { width: 300px; min-height: 250px; border-radius: 30px; background: var(--kort); color: #fff; box-shadow: var(--skugga); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; padding: 18px; }
+  #htNiva button b { font-size: 40px; } #htNiva button .stjarnor { font-size: 40px; color: var(--gul); letter-spacing: 4px; }
+  #htNiva button small { font-size: 22px; color: var(--mjuk); line-height: 1.35; }
+  #htNiva button.senast { box-shadow: 0 0 0 5px var(--gul), var(--skugga); }
+  #hitta.langt #htLuckor div { width: 74px; height: 92px; font-size: 52px; } #hitta.langt #htBokstaver button { width: 84px; height: 98px; font-size: 56px; }
+  #hitta.langt #htLuckor, #hitta.langt #htBokstaver { gap: 10px; }
   #htBokstaver button.tips { background: #ffe27a; box-shadow: 0 0 0 6px rgba(255, 226, 122, .55), var(--skugga); }
   #htBokstaver button.skaka { animation: skaka .4s; background: #f0b0a8; }
   @keyframes skaka { 25% { transform: translateX(-10px); } 75% { transform: translateX(10px); } }
@@ -84,6 +91,7 @@
 <div id="hitta" class="lage spelLage">
   <button class="hemknapp" onclick="visaSpelMeny()">‹ Spel</button>
   <div class="spelRubrik">Hitta ordet</div>
+  <div id="htNiva"></div>
   <div class="ledtrad" id="htLedtrad"></div>
   <div id="htLuckor"></div>
   <div id="htBokstaver"></div>
@@ -297,7 +305,8 @@ function svaraOrdsprak(b, ratt) {
   }
 }
 
-/* Hitta ordet: bokstäverna ligger huller om buller, Ronny trycker dem i rätt ordning */
+/* Hitta ordet: bokstäverna ligger huller om buller, Ronny trycker dem i rätt ordning.
+ * Tre nivåer: Lätt = korta ord, Mellan = lite längre, Svår = långa ord, ingen bild och två extra bokstäver som inte hör till ordet. */
 var HITTA_ORD = [
   ['TRAKTOR', '🚜', 'Den kör man på gården'], ['ÄLG', '🫎', 'Skogens konung'], ['HARE', '🐇', 'Den har långa öron'],
   ['PUCK', '🏒', 'Den skjuter man i mål i hockey'], ['SKIDOR', '⛷️', 'Dem har man på fötterna i spåret'], ['KAFFE', '☕', 'Gott till fikat'],
@@ -308,19 +317,50 @@ var HITTA_ORD = [
   ['HÄST', '🐴', 'Den kan man rida på'], ['JUL', '🎄', 'Då kommer tomten'], ['MÅL', '🥅', 'Dit vill man skjuta pucken'],
   ['KLOCKA', '🕰️', 'Den visar vad tiden är'], ['SVAMP', '🍄', 'Kantarell är en sådan'], ['FÅGEL', '🐦', 'Den flyger och kvittrar'],
   ['MJÖLK', '🥛', 'Vit och god, kommer från kon'], ['BRÖD', '🍞', 'Det bakar man i ugnen'], ['SJÖ', '🏞️', 'Där kan man bada och fiska'],
-  ['VANTAR', '🧤', 'Dem har man på händerna när det är kallt']
+  ['VANTAR', '🧤', 'Dem har man på händerna när det är kallt'], ['LINGON', '🫐', 'Röda bär som är goda till köttbullar'],
+  ['BLÅBÄR', '🫐', 'Små blå bär i skogen'], ['DOMARE', '🧑‍⚖️', 'Han blåser i pipan på matchen'], ['GRAN', '🌲', 'Ett barrträd'],
+  ['MÅLVAKT', '🥅', 'Han står i mål och tar pucken'], ['KANTARELL', '🍄', 'En gul svamp som är god i smör'],
+  ['FÄRJESTAD', '🏒', 'Laget från Karlstad som du håller på'], ['SKIDSKYTTE', '🎯', 'Man åker skidor och skjuter prick'],
+  ['PLÅTSLAGARE', '🔨', 'Ditt yrke – du lade tak och plåt'], ['MIDSOMMAR', '🌼', 'Då dansar man runt stången'],
+  ['JULGRAN', '🎄', 'Den klär man inne i stugan i december'], ['MOTORSÅG', '🪚', 'Med den fäller man träd'],
+  ['SNÖSKOTER', '❄️', 'Den kör man på snön'], ['ISHOCKEY', '🏒', 'Sporten med klubba och puck'], ['ÅSKVÄDER', '⛈️', 'Det blixtrar och mullrar'],
+  ['ORIENTERING', '🧭', 'Man springer i skogen med karta och kompass'], ['KORVSTROGANOFF', '🍲', 'En gryta med korv, tomat och grädde']
 ];
-var HT = { lista: [], nr: 0, pos: 0, ord: '' }, HT_RUNDA = 5;
+var HT_NIVAER = [
+  { namn: 'Lätt', stj: '★', min: 1, max: 4, info: 'Korta ord med bild' },
+  { namn: 'Mellan', stj: '★★', min: 5, max: 6, info: 'Lite längre ord med bild' },
+  { namn: 'Svår', stj: '★★★', min: 7, max: 99, info: 'Långa ord, ingen bild och två extra bokstäver' }
+];
+var HT = { lista: [], nr: 0, pos: 0, ord: '', niva: 0, fel: 0 }, HT_RUNDA = 5;
+/* Först väljer Ronny nivå */
 function startaHitta() {
-  HT.lista = blanda(HITTA_ORD).slice(0, HT_RUNDA); HT.nr = 0;
-  visaLage('hitta'); visaHitta();
+  visaLage('hitta');
+  var senast = lsLas('rh_hittaNiva', 0);
+  document.getElementById('hitta').classList.remove('langt');
+  ['htLedtrad', 'htLuckor', 'htBokstaver'].forEach(function (id) { document.getElementById(id).innerHTML = ''; });
+  document.getElementById('htKnappar').style.display = 'none';
+  document.getElementById('htNiva').style.display = 'flex';
+  document.getElementById('htNiva').innerHTML = HT_NIVAER.map(function (n, i) {
+    return '<button class="' + (i === senast ? 'senast' : '') + '" onclick="hittaNiva(' + i + ')"><span class="stjarnor">' + n.stj + '</span><b>' + n.namn + '</b><small>' + n.info + '</small></button>';
+  }).join('');
+  document.getElementById('htInfo').textContent = 'Hur svårt ska det vara?';
+  prata('Hur svårt ska det vara? Välj lätt, mellan eller svår.');
+}
+function hittaNiva(i) {
+  var n = HT_NIVAER[i]; HT.niva = i; lsSkriv('rh_hittaNiva', i);
+  HT.lista = blanda(HITTA_ORD.filter(function (o) { var l = o[0].length; return l >= n.min && l <= n.max; })).slice(0, HT_RUNDA); HT.nr = 0;
+  document.getElementById('htNiva').style.display = 'none';
+  visaHitta();
 }
 function visaHitta() {
-  var o = HT.lista[HT.nr]; HT.ord = o[0]; HT.pos = 0;
-  document.getElementById('htLedtrad').innerHTML = '<span class="bild">' + esc(o[1]) + '</span>' + esc(o[2]);
+  var o = HT.lista[HT.nr], svar = HT.niva === 2; HT.ord = o[0]; HT.pos = 0; HT.fel = 0;
+  document.getElementById('hitta').classList.toggle('langt', o[0].length > 8 || (svar && o[0].length > 6));
+  document.getElementById('htLedtrad').innerHTML = (svar ? '' : '<span class="bild">' + esc(o[1]) + '</span>') + esc(o[2]);
   document.getElementById('htLuckor').innerHTML = o[0].split('').map(function () { return '<div></div>'; }).join('');
   // Blanda tills ordet inte står rätt från början
-  var b = o[0].split(''), x = b; for (var n = 0; n < 8 && x.join('') === o[0]; n++) x = blanda(b);
+  var b = o[0].split('');
+  if (svar) { var extra = blanda('AEIOULNRSTKMGBDÅÄÖ'.split('').filter(function (c) { return o[0].indexOf(c) < 0; })).slice(0, 2); b = b.concat(extra); }
+  var x = b; for (var n = 0; n < 8 && x.slice(0, o[0].length).join('') === o[0]; n++) x = blanda(b);
   var box = document.getElementById('htBokstaver'); box.innerHTML = '';
   x.forEach(function (c) {
     var k = document.createElement('button'); k.textContent = c;
@@ -336,14 +376,16 @@ function tryckBokstav(k, c) {
   if (c !== HT.ord[HT.pos]) {
     k.classList.remove('skaka'); void k.offsetWidth; k.classList.add('skaka');
     setTimeout(function () { k.classList.remove('skaka'); }, 450);
-    // Efter ett fel lyser nästa bokstav upp som hjälp
+    // Efter ett fel lyser nästa bokstav upp som hjälp (på Svår först efter två fel i rad)
+    HT.fel++;
+    if (HT.niva === 2 && HT.fel < 2) { document.getElementById('htInfo').textContent = 'Inte den – försök igen!'; return; }
     var ratt = Array.prototype.filter.call(document.querySelectorAll('#htBokstaver button'), function (b) { return b.textContent === HT.ord[HT.pos] && !b.classList.contains('anvand'); })[0];
     if (ratt) { ratt.classList.add('tips'); setTimeout(function () { ratt.classList.remove('tips'); }, 1800); }
     document.getElementById('htInfo').textContent = 'Nästa bokstav är ' + HT.ord[HT.pos];
     prata('Nästa bokstav är ' + HT.ord[HT.pos]);
     return;
   }
-  k.classList.add('anvand');
+  k.classList.add('anvand'); HT.fel = 0;
   var l = document.getElementById('htLuckor').children[HT.pos]; l.textContent = c; l.classList.add('fylld');
   HT.pos++;
   if (HT.pos < HT.ord.length) return;
@@ -352,7 +394,7 @@ function tryckBokstav(k, c) {
   prata('Ja! ' + HT.ord.toLowerCase() + '.' + (sista ? ' Bra jobbat, Ronny! Du hittade alla orden.' : ''));
   document.getElementById('htInfo').textContent = sista ? 'Bra jobbat! Du hittade alla orden 🌟' : 'Rätt! 🎉';
   kn.style.display = 'flex';
-  kn.innerHTML = sista ? '<button class="stor gul" onclick="startaHitta()">Fler ord</button><button class="stor" onclick="hem()">🏠 Hem</button>'
+  kn.innerHTML = sista ? '<button class="stor gul" onclick="hittaNiva(HT.niva)">Fler ord</button><button class="stor" onclick="startaHitta()">Byt nivå</button><button class="stor" onclick="hem()">🏠 Hem</button>'
     : '<button class="stor gul" onclick="HT.nr++; visaHitta()">Nästa ord ›</button>';
 }
 
