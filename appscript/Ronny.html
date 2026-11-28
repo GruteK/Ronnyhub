@@ -746,6 +746,19 @@ document.getElementById('dagInnehall').addEventListener('click', function (e) {
   }).catch(function () { mer.innerHTML = '<p class="mjuk">Det gick inte att hämta mer just nu.</p>'; });
 });
 
+/* Djur som familjen skickar från Inställningar: frågar servern var 5:e sekund (när sidan syns). */
+var djurNr = -1;
+function djurFraga() {
+  if (document.hidden || !START.r) return;
+  api('apiDjurKo', START.r, djurNr).then(function (k) {
+    if (!k) return;
+    var forsta = djurNr < 0; djurNr = k.n;
+    if (forsta || !window.bakgrundSkicka) return;
+    (k.lista || []).forEach(function (typ, i) { setTimeout(function () { window.bakgrundSkicka(typ); }, i * 1800); });
+  }).catch(function () {});
+}
+setInterval(djurFraga, 5000); setTimeout(djurFraga, 1500);
+
 /* Var 8:e sekund: växla Bilder-kortet mellan ikonen och ett slumpat foto (bilden laddas klart innan den visas). */
 var fotoVisas = false;
 setInterval(function () {

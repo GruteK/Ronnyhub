@@ -117,3 +117,29 @@ function apiAterstallInstallningar(nyckel) {
   logg_(a.namn, 'Återställde inställningarna', '');
   return apiInstallningar(nyckel);
 }
+
+/* ---------- Skicka djur nu: superadmin trycker, Ronnys platta visar djuret inom ett par sekunder ----------
+ * Kön ligger i cachen (bara de senaste 30, i 15 minuter). Plattan frågar var 5:e sekund (snabbt: bara cache). */
+var DJUR_TYPER = ['radjur', 'kanin', 'alg', 'algNara', 'bjorn', 'bjornNara', 'faglar', 'fjaril', 'bat', 'farja'];
+function djurKo_() { try { return JSON.parse(CacheService.getScriptCache().get('DJUR_KO') || 'null') || { n: 0, lista: [] }; } catch (e) { return { n: 0, lista: [] }; } }
+function apiSkickaDjur(nyckel, typer) {
+  adminKrav_(nyckel);
+  typer = (Array.isArray(typer) ? typer : [typer]).filter(function (t) { return DJUR_TYPER.indexOf(t) >= 0; }).slice(0, 12);
+  if (!typer.length) throw new Error('Okänt djur.');
+  var las = LockService.getScriptLock(); las.tryLock(5000);
+  try {
+    var ko = djurKo_();
+    typer.forEach(function (t) { ko.n++; ko.lista.push({ n: ko.n, typ: t }); });
+    ko.lista = ko.lista.slice(-30);
+    CacheService.getScriptCache().put('DJUR_KO', JSON.stringify(ko), 900);
+    return 'Skickat! Syns på Ronnys platta inom några sekunder.';
+  } finally { try { las.releaseLock(); } catch (e) {} }
+}
+/** Ronnys platta: djur efter nummer "efter". Första gången (efter = -1) bara senaste numret, så gamla djur inte spelas upp igen. */
+function apiDjurKo(r, efter) {
+  ronnyKrav_(r);
+  var ko = djurKo_();
+  efter = Number(efter);
+  if (!(efter >= 0) || efter > ko.n) return { n: ko.n, lista: [] };
+  return { n: ko.n, lista: ko.lista.filter(function (x) { return x.n > efter; }).map(function (x) { return x.typ; }) };
+}

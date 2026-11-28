@@ -280,6 +280,18 @@
         <b>⚙️ Inställningar för Ronnys sida</b>
         <div class="mjuk">Allt sparas direkt när du ändrar något, och plattan får det inom en minut. Nyheterna hämtas om nästa gång Ronny öppnar Idag-rutan.</div>
       </div>
+      <div class="kort" id="djurKort">
+        <b>🦌 Skicka djur nu</b>
+        <div class="mjuk">Vet du att Ronny tittar? Tryck så kommer djuret förbi på hans platta inom några sekunder. Tryck flera gånger för fler.</div>
+        <div class="rad djurKnappar" style="margin-top:10px">
+          <button data-djur="radjur">🦌 Rådjur</button><button data-djur="kanin">🐇 Harar</button>
+          <button data-djur="alg">🫎 Älg</button><button data-djur="algNara">🫎 Älg nära</button>
+          <button data-djur="bjorn">🐻 Björn</button><button data-djur="bjornNara">🐻 Björn nära</button>
+          <button data-djur="faglar">🐦 Fågelflock</button><button data-djur="fjaril">🦋 Fjäril</button>
+          <button data-djur="bat">🚣 Fiskebåt</button><button data-djur="farja">⛴️ Finlandsfärja</button>
+          <button class="huvud" data-djur="massor">🎉 Massor av djur</button>
+        </div>
+      </div>
       <div id="instInnehall" class="mjuk">Laddar …</div>
       <div class="kort" id="algKort">
         <b>🫎 Älgen på Ronnys sida</b>
@@ -655,6 +667,13 @@ function laddaInst() {
   api('apiInstallningar', NYCKEL).then(ritaInst).catch(fel);
   api('apiAdminOversikt', NYCKEL).then(function (r) { document.getElementById('algTakt').value = r.alg || 'ibland'; }).catch(function () {});
 }
+document.getElementById('djurKort').addEventListener('click', function (e) {
+  var b = e.target.closest('button[data-djur]'); if (!b) return;
+  var t = b.getAttribute('data-djur');
+  var typer = t === 'massor' ? ['radjur', 'kanin', 'faglar', 'radjur', 'fjaril', 'kanin', 'alg', 'faglar', Math.random() < .5 ? 'bjorn' : 'algNara'] : [t];
+  b.disabled = true;
+  api('apiSkickaDjur', NYCKEL, typer).then(function (m) { medd(m); }).catch(fel).then(function () { b.disabled = false; });
+});
 function ritaInst(r) {
   INST = r.inst; INST_KALLOR = r.kallor; INST_KAMEROR = r.kameror || []; INST_EGNA_STATUS = r.egnaStatus || [];
   var i = INST;
