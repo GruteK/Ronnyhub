@@ -76,20 +76,20 @@
   /* Idag-rutan (tryck på klockan) */
   #topp { cursor: pointer; } #topp:active { transform: scale(.98); }
   #dag { align-items: center; justify-content: center; background: rgba(12, 16, 22, .6); }
-  #dagRuta { background: #1e2128; border-radius: 36px; box-shadow: var(--skugga); padding: 34px 44px 30px; width: min(980px, 95vw); max-height: 92vh; overflow-y: auto; }
-  #dagRuta h1 { margin: 0; font-size: 42px; text-align: center; }
-  #dagRuta .under { text-align: center; font-size: 23px; color: var(--mjuk); margin: 6px 0 22px; }
+  #dagRuta { background: #1e2128; border-radius: 36px; box-shadow: var(--skugga); padding: 40px 52px 36px; width: min(1000px, 96vw); max-height: 92vh; overflow-y: auto; }
+  #dagRuta h1 { margin: 0; font-size: 44px; text-align: center; letter-spacing: .01em; }
+  #dagRuta .under { text-align: center; font-size: 23px; color: var(--mjuk); margin: 10px 0 32px; }
   /* Varje del är ett eget lugnt kort med gott om luft */
-  .dagDel { background: rgba(255,255,255,.05); border-radius: 24px; padding: 20px 26px 22px; margin-bottom: 18px; }
-  .dagDel h2 { margin: 0 0 12px; font-size: 22px; color: var(--rutaText); text-transform: uppercase; letter-spacing: .06em; }
-  .dagDel .dagStor { font-size: 30px; font-weight: 700; line-height: 1.4; margin-bottom: 8px; }
-  .dagDel .rad2 { font-size: 26px; line-height: 1.55; margin-top: 8px; }
+  .dagDel { background: rgba(255,255,255,.05); border-radius: 26px; padding: 28px 34px 30px; margin-bottom: 28px; }
+  .dagDel h2 { margin: 0 0 18px; font-size: 22px; color: var(--rutaText); text-transform: uppercase; letter-spacing: .06em; }
+  .dagDel .dagStor { font-size: 31px; font-weight: 700; line-height: 1.5; margin-bottom: 12px; }
+  .dagDel .rad2 { font-size: 27px; line-height: 1.65; margin-top: 14px; }
   .dagDel .mjuk { color: var(--mjuk); }
-  .vaderDelar { display: flex; gap: 14px; flex-wrap: wrap; margin: 14px 0 10px; }
-  .vaderDelar div { flex: 1; min-width: 150px; background: rgba(255,255,255,.07); border-radius: 20px; padding: 14px 12px; text-align: center; font-size: 22px; line-height: 1.4; }
+  .vaderDelar { display: flex; gap: 18px; flex-wrap: wrap; margin: 20px 0 18px; }
+  .vaderDelar div { flex: 1; min-width: 150px; background: rgba(255,255,255,.07); border-radius: 20px; padding: 18px 14px; text-align: center; font-size: 23px; line-height: 1.5; }
   .vaderDelar b { display: block; font-size: 36px; margin: 6px 0; }
-  .nyhet { margin-top: 18px; } .nyhet:first-of-type { margin-top: 4px; }
-  .nyhet b { display: block; font-size: 27px; line-height: 1.35; } .nyhet span { display: block; font-size: 22px; line-height: 1.5; color: var(--mjuk); margin-top: 4px; }
+  .nyhet { margin-top: 26px; padding-top: 22px; border-top: 1px solid rgba(255,255,255,.08); } .nyhet:first-of-type { margin-top: 0; padding-top: 0; border-top: 0; }
+  .nyhet b { display: block; font-size: 27px; line-height: 1.35; } .nyhet span { display: block; font-size: 22px; line-height: 1.6; color: var(--mjuk); margin-top: 8px; }
   #dagRuta .stang { display: block; margin: 16px auto 0; }
 
   /* Dagens matmeny */
