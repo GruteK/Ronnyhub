@@ -175,7 +175,7 @@ function apiDjurKo(r, efter) {
  * den vandrande färglinjen och dess glöd, och vilket tema familjen får från början (för alla eller per person).
  * Var och en kan ändå byta tema själv på sin enhet. */
 var UTS_TEMAN = ['auto', 'ljus', 'mork', 'dyn'];
-var UTS_STD = { farger: ['#7c5cff', '#00b4d8', '#2ec4b6', '#ff6b6b'], linje: true, glod: 50, fart: 8, langd: 32, tjock: 3.5, glas: 30, kortGlas: 0, kortBlur: 14, mKortGlas: 0, mKortBlur: 14, mKortFarg: '', std: 'auto', anvStd: {},
+var UTS_STD = { farger: ['#7c5cff', '#00b4d8', '#2ec4b6', '#ff6b6b'], linje: true, glod: 50, fart: 8, langd: 32, tjock: 3.5, glas: 30, kortGlas: 0, kortBlur: 14, mKortGlas: 35, mKortBlur: 16, mKortFarg: '', std: 'auto', anvStd: {},
   // Mobilversionen: visas på skärmar smalare än grans punkter. flikar = knapparna i menyn längst ner, start = fliken som öppnas först.
   mobil: { pa: true, flikar: ['start', 'skapa', 'mitt', 'konto'], start: 'start', grans: 700 } };
 var MOB_FLIKAR = ['start', 'skapa', 'mitt', 'konto'];
@@ -223,7 +223,7 @@ function apiSparaUtseende(nyckel, in_) {
   ny.langd = in_.langd === undefined ? g.langd : tal(in_.langd, 8, 80, UTS_STD.langd);
   ny.glas = in_.glas === undefined ? g.glas : tal(in_.glas, 0, 85, UTS_STD.glas);
   ny.kortGlas = in_.kortGlas === undefined ? g.kortGlas : tal(in_.kortGlas, 0, 80, 0);
-  ny.mKortGlas = in_.mKortGlas === undefined ? g.mKortGlas : tal(in_.mKortGlas, 0, 80, 0);
+  ny.mKortGlas = in_.mKortGlas === undefined ? g.mKortGlas : tal(in_.mKortGlas, 0, 80, 35);
   ny.mKortBlur = in_.mKortBlur === undefined ? g.mKortBlur : tal(in_.mKortBlur, 0, 40, 14);
   ny.mKortFarg = in_.mKortFarg === undefined ? g.mKortFarg : (/^#[0-9a-f]{6}$/i.test(String(in_.mKortFarg)) ? String(in_.mKortFarg).toLowerCase() : '');
   ny.kortBlur = in_.kortBlur === undefined ? g.kortBlur : tal(in_.kortBlur, 0, 40, 14);

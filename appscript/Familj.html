@@ -454,6 +454,11 @@
     background-image: radial-gradient(1000px 560px at 0% 0%, color-mix(in srgb, var(--dyn) 17%, transparent), transparent 70%),
       radial-gradient(900px 640px at 100% 100%, color-mix(in srgb, var(--dyn2) 13%, transparent), transparent 70%); }
   :root[data-tema="dyn"] body { background: transparent; }
+  /* Med frostat glas behöver glaset något att visa igenom: svaga färgfält i bakgrunden även i ljust och mörkt tema */
+  :root.glasKort:not(.mobil):not([data-tema="dyn"]), :root.mGlasKort.mobil:not([data-tema="dyn"]) { min-height: 100%; background-color: var(--bg); background-repeat: no-repeat; background-attachment: fixed;
+    background-image: radial-gradient(900px 600px at 0% 0%, color-mix(in srgb, var(--dyn) 16%, transparent), transparent 70%),
+      radial-gradient(800px 700px at 100% 60%, color-mix(in srgb, var(--dyn2) 13%, transparent), transparent 70%); }
+  :root.glasKort:not(.mobil):not([data-tema="dyn"]) body, :root.mGlasKort.mobil:not([data-tema="dyn"]) body { background: transparent; }
   :root[data-tema="dyn"] .topp { background: color-mix(in srgb, var(--topp) 86%, var(--dyn)); }
   :root[data-tema="dyn"] .kort { border-color: color-mix(in srgb, var(--linje) 72%, var(--dyn)); }
   :root[data-tema="dyn"] button.huvud { background: var(--dyn); border-color: var(--dyn); color: #fff; }
@@ -1097,7 +1102,7 @@ function utsTillampa(u) {
   var lang = u.langd || 32; r.style.setProperty('--vlang', lang + '%'); r.style.setProperty('--vslut', (100 / lang).toFixed(3));
   r.style.setProperty('--vtjock', (u.tjock || 3.5) + 'px');
   var kg = u.kortGlas || 0; r.classList.toggle('glasKort', kg > 0); r.style.setProperty('--kortOp', (100 - kg) + '%'); r.style.setProperty('--kortBlur', (u.kortBlur === undefined ? 14 : u.kortBlur) + 'px');
-  var mg = u.mKortGlas || 0; r.classList.toggle('mGlasKort', mg > 0); r.style.setProperty('--mKortOp', (100 - mg) + '%'); r.style.setProperty('--mKortBlur', (u.mKortBlur === undefined ? 14 : u.mKortBlur) + 'px');
+  var mg = u.mKortGlas === undefined ? 35 : u.mKortGlas; r.classList.toggle('mGlasKort', mg > 0); r.style.setProperty('--mKortOp', (100 - mg) + '%'); r.style.setProperty('--mKortBlur', (u.mKortBlur === undefined ? 16 : u.mKortBlur) + 'px');
   if (u.mKortFarg) r.style.setProperty('--mKortFarg', u.mKortFarg); else r.style.removeProperty('--mKortFarg');
   var glas = u.glas === undefined ? 30 : u.glas; r.style.setProperty('--glasOp', (100 - glas) + '%'); r.style.setProperty('--glasOp2', Math.round((100 - glas) * 0.8) + '%');
   utsLoopKoll();
@@ -1488,7 +1493,7 @@ function ritaUtsInst() {
   document.getElementById('mobPa').checked = !!m.pa;
   document.getElementById('mobFlikar').innerHTML = MOB_FLIKAR.map(function (x) { return '<label class="kryss"><input type="checkbox" data-mf="' + x[0] + '"' + (m.flikar.indexOf(x[0]) >= 0 ? ' checked' : '') + '> ' + x[1] + '</label>'; }).join('');
   document.getElementById('mobStart').innerHTML = MOB_FLIKAR.filter(function (x) { return x[0] !== 'konto'; }).map(function (x) { return '<option value="' + x[0] + '"' + (m.start === x[0] ? ' selected' : '') + '>' + x[1] + '</option>'; }).join('');
-  var mkg = UTS.mKortGlas || 0, mkb = UTS.mKortBlur === undefined ? 14 : UTS.mKortBlur;
+  var mkg = UTS.mKortGlas === undefined ? 35 : UTS.mKortGlas, mkb = UTS.mKortBlur === undefined ? 16 : UTS.mKortBlur;
   document.getElementById('mobKortGlas').value = mkg; document.getElementById('mobKortGlasV').textContent = mkg + ' %';
   document.getElementById('mobKortBlur').value = mkb; document.getElementById('mobKortBlurV').textContent = mkb + ' px';
   document.getElementById('mobKortFarg').value = UTS.mKortFarg || (arMorkt() ? '#1b1b1b' : '#ffffff');
@@ -1693,7 +1698,7 @@ function skarmInstRita() {
       '<b class="rub">✨ Färglinjen</b><label class="kryss"><input type="checkbox" data-ski="linje"' + (UTS.linje ? ' checked' : '') + '> Visa färglinjen</label>' +
       regl('glod', 'Glöd', 0, 100, 1, UTS.glod, ' %') + regl('langd', 'Längd', 8, 80, 1, UTS.langd || 32, ' %') + regl('tjock', 'Bredd', 1, 10, 0.5, UTS.tjock || 3.5, ' px') +
       '<b class="rub">🧊 Frostat glas</b>' + regl('kortGlas', 'Genomskinlighet', 0, 80, 1, UTS.kortGlas || 0, ' %') + regl('kortBlur', 'Oskärpa', 0, 40, 1, UTS.kortBlur === undefined ? 14 : UTS.kortBlur, ' px') +
-      '<b class="rub">📱 Mobilen</b>' + regl('mKortGlas', 'Glas på korten', 0, 80, 1, UTS.mKortGlas || 0, ' %') + regl('mKortBlur', 'Oskärpa på korten', 0, 40, 1, UTS.mKortBlur === undefined ? 14 : UTS.mKortBlur, ' px') +
+      '<b class="rub">📱 Mobilen</b>' + regl('mKortGlas', 'Glas på korten', 0, 80, 1, UTS.mKortGlas === undefined ? 35 : UTS.mKortGlas, ' %') + regl('mKortBlur', 'Oskärpa på korten', 0, 40, 1, UTS.mKortBlur === undefined ? 16 : UTS.mKortBlur, ' px') +
       '<label>Glasets färgton</label><input type="color" data-ski="mKortFarg" value="' + (UTS.mKortFarg || '#1b1b1b') + '" style="width:60px;height:34px">' +
       regl('glas', 'Genomskinlig svepmeny', 0, 85, 1, gl, ' %') +
       '<div class="mjuk">Ändringarna sparas direkt och gäller hela familjen. Sidan till vänster laddas om när du släpper reglaget. Ett tema som någon har valt själv på sin telefon går före standardtemat.</div>';
