@@ -52,6 +52,8 @@
   .pill.live { background: var(--pillLive); color: var(--pillLiveT); } .pill.utkast { background: var(--pillUtk); color: var(--pillUtkT); } .pill.dold { background: var(--rodYta); color: var(--rod); }
   .pill.fast { background: var(--pillFast); color: var(--bla); }
   .pill.ai { background: #6b4fc8; color: #fff; }
+  .pill.gillat { background: #f2b62e; color: #3a2a00; }
+  .veckTumme { display: block; max-width: 160px; max-height: 110px; border-radius: 10px; margin: 6px 0; object-fit: cover; }
   .flikar { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 16px; }
   .flikar button { background: transparent; border: 1.5px solid var(--linje); }
   .flikar button.vald { background: var(--text); color: var(--valdText); border-color: var(--text); }
@@ -188,7 +190,8 @@
       <div class="kort" style="background:var(--kortGron)">
         <b>Gör något fint till Ronny ❤️</b>
         <div class="mjuk">Det du väljer att visa dyker upp på Ronnys surfplatta. Nytt från familjen visas först.</div>
-        <div class="rad" style="margin-top:10px"><button class="huvud" onclick="nytt('quiz')">＋ Nytt quiz</button><button class="bla" onclick="nytt('bildspel')">＋ Nytt bildspel</button></div>
+        <div class="rad" style="margin-top:10px"><button class="huvud" onclick="nytt('quiz')">＋ Nytt quiz</button><button class="bla" onclick="nytt('bildspel')">＋ Nytt bildspel</button><button onclick="nytt('veckans')">🔍 Veckans bild</button></div>
+        <div class="mjuk" style="margin-top:8px">Veckans bild: ett gammalt foto där Ronny får gissa "Vem är det här?" och sedan se svaret. En ny bild visas varje vecka.</div>
       </div>
       <div class="kort" id="minneKort" style="background:var(--kortGul)">
         <b id="minneRubrik">💬 Kommer du ihåg …?</b>
@@ -211,7 +214,7 @@
         <div class="rad" style="margin-top:10px"><button onclick="startBilder()">🖼️ Hämta bilder nu</button></div>
         <div class="mjuk" style="margin-top:6px">Frågor utan bild får automatiskt en bild från nätet inom 10 minuter. Egna bilder rörs aldrig.</div>
         <div class="rad" style="margin-top:10px"><button onclick="nollaSpelad()">🔄 Nollställ antal visningar</button></div>
-        <div class="mjuk" style="margin-top:6px">Sätter "Ronny har öppnat det" till 0 på alla quiz och bildspel, och visar quiz som vilar efter att ha gjorts. Bra när du har testat klart själv.</div>
+        <div class="mjuk" style="margin-top:6px">Sätter "Ronny har öppnat det" och 👍 till 0 på alla quiz och bildspel, och visar quiz som vilar efter att ha gjorts. Bra när du har testat klart själv.</div>
       </div>
       <div id="alltLista"></div>
     </div>
@@ -318,8 +321,8 @@
     <div class="kort">
       <label>Namn (visas på Ronnys kort)</label>
       <input type="text" id="redTitel" maxlength="60" placeholder="t.ex. Sommaren på Väddö">
-      <label>Bild på kortet</label>
-      <div class="ikonval" id="ikonval"></div>
+      <div id="ikonRuta"><label>Bild på kortet</label>
+      <div class="ikonval" id="ikonval"></div></div>
     </div>
     <div id="redInnehall"></div>
     <div id="redLaggTill"></div>
@@ -566,9 +569,10 @@ function hitta(id) { return LISTA.filter(function (o) { return o.id === id; })[0
 function postHtml(o, admin) {
   var pills = '<span class="pill ' + (o.status === 'live' ? 'live">Visas för Ronny' : 'utkast">Utkast') + '</span>' +
     (o.dold ? ' <span class="pill dold">Dold av admin</span>' : '') + (o.fast ? ' <span class="pill fast">📌 Fäst</span>' : '') +
-    (o.skapare === 'claude' ? ' <span class="pill ai" title="Gjort av AI (Claude), inte av familjen">🤖 AI-gjort</span>' : '');
-  var minne = o.typ === 'minne';
-  var antal = o.typ === 'quiz' ? (o.data.fragor || []).length + ' frågor' : minne ? 'pratbubbla' : (o.data.bilder || []).length + ' bilder';
+    (o.skapare === 'claude' ? ' <span class="pill ai" title="Gjort av AI (Claude), inte av familjen">🤖 AI-gjort</span>' : '') +
+    (o.gillat ? ' <span class="pill gillat">👍 Ronny gillade det' + (o.gillat > 1 ? ' ' + o.gillat + ' ggr' : '') + '</span>' : '');
+  var minne = o.typ === 'minne', veckans = o.typ === 'veckans';
+  var antal = o.typ === 'quiz' ? (o.data.fragor || []).length + ' frågor' : minne ? 'pratbubbla' : veckans ? esc(o.data.svar) : (o.data.bilder || []).length + ' bilder';
   var k = '<button class="liten" data-g="red">✏️ Ändra</button>' +
     (o.status === 'live' ? '<button class="liten" data-g="utkast">Göm</button>' : '<button class="liten huvud" data-g="live">❤️ Visa för Ronny</button>');
   if (admin) {
@@ -579,7 +583,8 @@ function postHtml(o, admin) {
   }
   k += '<button class="liten rod" data-g="bort">Ta bort</button>';
   return '<div class="kort post" data-id="' + esc(o.id) + '"><div class="ikon">' + esc(o.ikon) + '</div><div class="info"><b>' + esc(minne ? o.data.text : o.titel) + '</b><br>' + pills +
-    '<div class="mjuk">' + (o.typ === 'quiz' ? 'Quiz' : minne ? 'Minne' : 'Bildspel') + ' · ' + antal + ' · av ' + esc(o.skapare === 'claude' ? 'AI (Claude)' : o.skaparNamn) + ' · ändrad ' + datum(o.andrad) +
+    (veckans && o.data.bild ? '<img class="veckTumme" src="' + esc(bildUrl(o.data.bild, 300)) + '">' : '') +
+    '<div class="mjuk">' + (o.typ === 'quiz' ? 'Quiz' : minne ? 'Minne' : veckans ? 'Veckans bild' : 'Bildspel') + ' · ' + antal + ' · av ' + esc(o.skapare === 'claude' ? 'AI (Claude)' : o.skaparNamn) + ' · ändrad ' + datum(o.andrad) +
     (minne ? '' : ' · Ronny har öppnat det ' + (o.spelad || 0) + ' ggr') + '</div></div><div class="knappar">' + k + '</div></div>';
 }
 function ritaListor() {
@@ -757,13 +762,15 @@ function sparaMinne(status) {
 }
 
 function nytt(typ) {
+  if (typ === 'veckans') { oppnaRed({ typ: typ, titel: 'Veckans bild', ikon: '🔍', data: { bild: null, fraga: 'Vem är det här?', svar: '', berattelse: '' } }); return; }
   oppnaRed({ typ: typ, titel: '', ikon: typ === 'quiz' ? '❓' : '🖼️', data: typ === 'quiz' ? { fragor: [tomFraga()] } : { bilder: [] } });
 }
 function tomFraga() { return { fraga: '', svar: ['', '', '', ''], ratt: 0, ledtrad: '', berattelse: '', bild: null, ingenBild: false }; }
 function oppnaRed(o) {
   RED = JSON.parse(JSON.stringify(o));
   if (RED.typ === 'quiz') RED.data.fragor.forEach(function (f) { while (f.svar.length < 4) f.svar.push(''); });
-  document.getElementById('redRubrik').textContent = (o.id ? 'Ändra ' : 'Nytt ') + (o.typ === 'quiz' ? 'quiz' : 'bildspel');
+  document.getElementById('redRubrik').textContent = o.typ === 'veckans' ? (o.id ? 'Ändra veckans bild' : 'Veckans bild') : (o.id ? 'Ändra ' : 'Nytt ') + (o.typ === 'quiz' ? 'quiz' : 'bildspel');
+  visa('ikonRuta', o.typ !== 'veckans');
   document.getElementById('redTitel').value = RED.titel || '';
   document.getElementById('ikonval').innerHTML = IKONER.map(function (i) { return '<button data-i="' + i + '" class="' + (i === RED.ikon ? 'vald' : '') + '">' + i + '</button>'; }).join('');
   document.getElementById('redInfo').textContent = o.id && o.skaparNamn ? 'Gjord av ' + (o.skapare === 'claude' ? 'AI (Claude) 🤖' : o.skaparNamn) : '';
@@ -782,6 +789,15 @@ function ritaRed() {
   if (RED.typ === 'quiz') {
     box.innerHTML = RED.data.fragor.map(fragaHtml).join('');
     lagg.innerHTML = '<button class="huvud" style="width:100%;padding:16px" onclick="laggTillFraga()">＋ Lägg till fråga</button>';
+  } else if (RED.typ === 'veckans') {
+    var v = RED.data;
+    box.innerHTML = '<div class="kort" data-i="0">' +
+      (v.bild ? '<img class="vald" src="' + esc(bildUrl(v.bild, 600)) + '"><div class="rad"><button class="liten bla" data-g="ladda">📷 Byt bild</button></div>'
+        : '<div class="mjuk">Ett gammalt foto passar bäst, gärna med Ronny eller någon han känner igen.</div><div class="rad" style="margin-top:8px"><button class="bla" data-g="ladda">📷 Välj bild</button></div>') +
+      '<label>Frågan</label><input type="text" data-f="fraga" maxlength="120" value="' + esc(v.fraga) + '" placeholder="Vem är det här?">' +
+      '<label>Svaret (visas när Ronny trycker)</label><input type="text" data-f="svar" maxlength="200" value="' + esc(v.svar) + '" placeholder="t.ex. Det är du och Cissi på Väddö 1978">' +
+      '<label>Berätta mer (valfritt)</label><textarea data-f="berattelse" maxlength="500" placeholder="t.ex. Ni hade precis varit ute och fiskat abborre.">' + esc(v.berattelse) + '</textarea></div>';
+    lagg.innerHTML = '';
   } else {
     box.innerHTML = RED.data.bilder.map(bsHtml).join('') || '<div class="kort mjuk" style="text-align:center">Inga bilder än.</div>';
     lagg.innerHTML = '<button class="huvud" style="width:100%;padding:16px" onclick="document.getElementById(\'filValFlera\').click()">📷 Lägg till bilder</button>';
@@ -831,7 +847,8 @@ document.getElementById('redInnehall').addEventListener('input', function (e) {
     var q = RED.data.fragor[i];
     if (f === 'fraga' || f === 'ledtrad' || f === 'berattelse' || f === 'sok') q[f] = el.value;
     if (f === 'svar') q.svar[Number(el.getAttribute('data-j'))] = el.value;
-  } else if (f === 'text') RED.data.bilder[i].text = el.value;
+  } else if (RED.typ === 'veckans') { if (f === 'fraga' || f === 'svar' || f === 'berattelse') RED.data[f] = el.value; }
+  else if (f === 'text') RED.data.bilder[i].text = el.value;
 });
 document.getElementById('redInnehall').addEventListener('change', function (e) {
   var el = e.target, kort = el.closest('[data-i]'); if (!kort) return;
@@ -845,6 +862,7 @@ var laddaFor = null;
 document.getElementById('redInnehall').addEventListener('click', function (e) {
   var b = e.target.closest('button[data-g]'); if (!b) return;
   var kort = b.closest('[data-i]'), i = Number(kort.getAttribute('data-i')), g = b.getAttribute('data-g');
+  if (RED.typ === 'veckans') { if (g === 'ladda') { laddaFor = 'veckans'; document.getElementById('filVal').value = ''; document.getElementById('filVal').click(); } return; }
   var lista = RED.typ === 'quiz' ? RED.data.fragor : RED.data.bilder;
   if (g === 'upp' && i > 0) { lista.splice(i - 1, 0, lista.splice(i, 1)[0]); ritaRed(); }
   if (g === 'ner' && i < lista.length - 1) { lista.splice(i + 1, 0, lista.splice(i, 1)[0]); ritaRed(); }
@@ -895,7 +913,7 @@ function laddaUpp(fil) {
 document.getElementById('filVal').addEventListener('change', function () {
   var fil = this.files[0]; if (!fil || laddaFor === null) return;
   var i = laddaFor; upptagen('Laddar upp bilden …');
-  laddaUpp(fil).then(function (b) { upptagen(false); var q = RED.data.fragor[i]; q.bild = b; q.bildAuto = false; q.ingenBild = false; q.forslag = null; q.valdForslag = null; ritaRed(); }).catch(fel);
+  laddaUpp(fil).then(function (b) { upptagen(false); if (i === 'veckans') { RED.data.bild = b; ritaRed(); return; } var q = RED.data.fragor[i]; q.bild = b; q.bildAuto = false; q.ingenBild = false; q.forslag = null; q.valdForslag = null; ritaRed(); }).catch(fel);
 });
 document.getElementById('filValFlera').addEventListener('change', function () {
   var filer = Array.prototype.slice.call(this.files); this.value = '';
@@ -912,6 +930,11 @@ document.getElementById('filValFlera').addEventListener('change', function () {
 /* Spara: hämtar först valda/automatiska webbilder, sedan sparas allt */
 function sparaRed(status) {
   RED.titel = document.getElementById('redTitel').value.trim();
+  if (RED.typ === 'veckans') {
+    if (!RED.data.bild) { medd('Välj en bild först.', true); return; }
+    if (!String(RED.data.svar).trim()) { medd('Skriv svaret, t.ex. vem som är på bilden.', true); return; }
+    RED.titel = RED.titel || 'Veckans bild';
+  }
   if (!RED.titel) { medd('Ge det ett namn först.', true); document.getElementById('redTitel').focus(); return; }
   var steg = Promise.resolve();
   if (RED.typ === 'quiz') {
@@ -933,6 +956,7 @@ function sparaRed(status) {
       q.svar.forEach(function (s, j) { if (String(s).trim()) { if (j === q.ratt) ratt = svar.length; svar.push(s); } });
       return { fraga: q.fraga, svar: svar, ratt: ratt, ledtrad: q.ledtrad, berattelse: q.berattelse, bild: q.bild, bildSok: q.bildSok || '' };
     });
+    else if (RED.typ === 'veckans') ut.data = { bild: RED.data.bild, fraga: RED.data.fraga, svar: RED.data.svar, berattelse: RED.data.berattelse };
     else ut.data.bilder = RED.data.bilder;
     if (RED.typ === 'quiz') {
       var fel1 = RED.data.fragor.findIndex(function (q) { return !String(q.svar[q.ratt] || '').trim(); });

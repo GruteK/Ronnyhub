@@ -1,4 +1,4 @@
-<!-- Spel.html – minispel på Ronnys sida: 4 i rad mot datorn och memory. Ingår i Ronny.html. -->
+<!-- Spel.html – minispel på Ronnys sida: 4 i rad mot datorn, memory och pussel av familjens bilder. Ingår i Ronny.html. -->
 <style>
   .spelLage { flex-direction: column; align-items: center; justify-content: center; background: rgba(12, 16, 22, .78);
     backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); padding: 86px 20px 20px; }
@@ -37,6 +37,17 @@
   #memBrade button.vand .fram { visibility: visible; }
   #memBrade button.vand::after { content: none; }
   #memBrade button.hittad { background: #d9f3d9; }
+  /* Pussel: familjens bilder i rutor, tryck på två rutor så byter de plats */
+  #pusselRad { display: flex; gap: 24px; align-items: center; justify-content: center; }
+  #pusselBrade { display: grid; gap: 3px; background: #111; border-radius: 14px; padding: 3px; box-shadow: var(--skugga); touch-action: manipulation; }
+  #pusselBrade button { background-repeat: no-repeat; border-radius: 6px; padding: 0; transition: transform .2s, box-shadow .2s; }
+  #pusselBrade button.vald { transform: scale(.9); box-shadow: 0 0 0 5px #f2b62e; z-index: 2; }
+  #pusselBrade button.ratt { cursor: default; }
+  #pusselBrade.klart { gap: 0; padding: 0; } #pusselBrade.klart button { border-radius: 0; }
+  #pusselFacit { border-radius: 14px; box-shadow: var(--skugga); opacity: .95; }
+  #pusselFacit small { display: block; }
+  #pusselText { font-size: 24px; color: #fff; text-align: center; max-width: 900px; margin-top: 8px; min-height: 0; }
+  @media (orientation: portrait) { #pusselRad { flex-direction: column; } }
   @media (orientation: portrait) { #memBrade { grid-template-columns: repeat(3, min(14vh, 26vw, 140px)); } #memBrade button { height: min(14vh, 26vw, 140px); } }
 </style>
 
@@ -47,6 +58,7 @@
   <div id="spelVal">
     <button onclick="startaFyra()"><span class="ikon">🔴🟡</span>4 i rad<small>Mot datorn</small></button>
     <button onclick="startaMemory()"><span class="ikon">🃏</span>Memory<small>Hitta paren</small></button>
+    <button onclick="startaPussel()" id="pusselVal"><span class="ikon">🧩</span>Pussel<small>Familjens bilder</small></button>
   </div>
 </div>
 
@@ -66,6 +78,16 @@
   <div id="memBrade"></div>
   <div class="spelInfo" id="memInfo"></div>
   <div class="spelKnappar" id="memKnappar" style="display:none"><button class="stor gul" onclick="startaMemory()">Spela igen</button><button class="stor" onclick="hem()">🏠 Hem</button></div>
+</div>
+
+<!-- Pussel -->
+<div id="pussel" class="lage spelLage">
+  <button class="hemknapp" onclick="visaSpelMeny()">‹ Spel</button>
+  <div class="spelRubrik">Pussel</div>
+  <div id="pusselRad"><div id="pusselBrade"></div><img id="pusselFacit" alt=""></div>
+  <div class="spelInfo" id="pusselInfo"></div>
+  <div id="pusselText"></div>
+  <div class="spelKnappar" id="pusselKnappar" style="display:none"><button class="stor gul" onclick="startaPussel()">En bild till</button><button class="stor" onclick="hem()">🏠 Hem</button></div>
 </div>
 
 <script>
@@ -183,5 +205,80 @@ document.getElementById('memBrade').addEventListener('click', function (e) {
   } else {
     setTimeout(function () { a.classList.remove('vand'); c.classList.remove('vand'); MEM.vanda = []; MEM.last = false; }, 1400);
   }
+});
+
+/* ================= Pussel: en bild från familjen delas i 3 × 3 rutor. Tryck på två rutor så byter de plats.
+ * Rutor som hamnat rätt sitter fast, så det blir lättare och lättare. ================= */
+var PU = { n: 3, ordning: [], vald: -1, bild: null, klart: false, senaste: '' };
+function pusselBilder() {
+  var ut = [], egna = [];
+  ((DATA && DATA.kort) || []).forEach(function (k) {
+    var d = k.data || {};
+    if (k.typ === 'bildspel') (d.bilder || []).forEach(function (b) { if (b.id) egna.push({ bild: b, text: b.text || '' }); });
+    if (k.typ === 'veckans' && d.bild) egna.push({ bild: d.bild, text: '' });   // svaret avslöjas inte här
+    if (k.typ === 'quiz') (d.fragor || []).forEach(function (f) { if (f.bild) ut.push({ bild: f.bild, text: '' }); });
+  });
+  return egna.length ? egna : ut;     // helst familjens egna foton
+}
+function startaPussel() {
+  var alla = pusselBilder();
+  if (!alla.length) { prata('Det finns inga bilder att pussla med än.'); return; }
+  var urval = alla.filter(function (b) { return b.bild.id !== PU.senaste; });
+  var val = (urval.length ? urval : alla)[Math.floor(Math.random() * (urval.length || alla.length))];
+  PU = { n: 3, ordning: [], vald: -1, bild: val, klart: false, senaste: val.bild.id };
+  document.getElementById('pusselKnappar').style.display = 'none';
+  document.getElementById('pusselText').textContent = '';
+  document.getElementById('pusselInfo').textContent = 'Laddar bilden …';
+  visaLage('pussel');
+  var url = bildUrl(val.bild, 1200), img = new Image();
+  img.onload = function () { ritaPussel(url, img.naturalWidth / img.naturalHeight || 4 / 3); };
+  img.onerror = function () { document.getElementById('pusselInfo').textContent = 'Bilden ville inte komma fram. Prova en till.'; document.getElementById('pusselKnappar').style.display = 'flex'; };
+  img.src = url;
+}
+function ritaPussel(url, kvot) {
+  var n = PU.n, staende = window.innerHeight > window.innerWidth;
+  var maxB = staende ? window.innerWidth * .9 : window.innerWidth * .62, maxH = window.innerHeight * (staende ? .5 : .66);
+  var b = Math.min(maxB, maxH * kvot), h = b / kvot, rb = Math.floor(b / n), rh = Math.floor(h / n);
+  // Blanda tills ingen bit (nästan) ligger rätt från början
+  var o; do { o = blanda(Array.apply(null, Array(n * n)).map(function (_, i) { return i; })); } while (o.filter(function (x, i) { return x === i; }).length > 1);
+  PU.ordning = o;
+  var br = document.getElementById('pusselBrade'); br.className = '';
+  br.style.gridTemplateColumns = 'repeat(' + n + ', ' + rb + 'px)';
+  br.innerHTML = o.map(function () { return '<button style="width:' + rb + 'px;height:' + rh + 'px;background-image:url(\'' + url + '\');background-size:' + (rb * n) + 'px ' + (rh * n) + 'px"></button>'; }).join('');
+  var f = document.getElementById('pusselFacit'); f.src = url; f.style.width = Math.round(staende ? b * .38 : b * .34) + 'px'; f.style.display = '';
+  pusselRita();
+  document.getElementById('pusselInfo').textContent = 'Tryck på två bitar så byter de plats';
+  prata('Pussel. Tryck på två bitar så byter de plats. Den lilla bilden visar hur det ska se ut.');
+}
+function pusselRita() {
+  var n = PU.n, knappar = document.querySelectorAll('#pusselBrade button');
+  knappar.forEach(function (k, plats) {
+    var bit = PU.ordning[plats], rb = parseFloat(k.style.width), rh = parseFloat(k.style.height);
+    k.style.backgroundPosition = (-(bit % n) * rb) + 'px ' + (-Math.floor(bit / n) * rh) + 'px';
+    k.classList.toggle('ratt', bit === plats); k.classList.toggle('vald', plats === PU.vald);
+  });
+}
+document.getElementById('pusselBrade').addEventListener('click', function (e) {
+  var k = e.target.closest('button'); if (!k || PU.klart) return;
+  var plats = Array.prototype.indexOf.call(this.children, k);
+  if (PU.ordning[plats] === plats) return;               // sitter redan rätt
+  if (PU.vald < 0) { PU.vald = plats; pusselRita(); return; }
+  if (PU.vald === plats) { PU.vald = -1; pusselRita(); return; }
+  var a = PU.vald, t = PU.ordning[a]; PU.ordning[a] = PU.ordning[plats]; PU.ordning[plats] = t; PU.vald = -1;
+  pusselRita();
+  var kvar = PU.ordning.filter(function (x, i) { return x !== i; }).length;
+  if (kvar) {
+    var ratt = (PU.ordning[a] === a ? 1 : 0) + (PU.ordning[plats] === plats ? 1 : 0);
+    document.getElementById('pusselInfo').textContent = ratt ? (ratt === 2 ? 'Två bitar på rätt plats! 👍' : 'En bit på rätt plats! 👍') + ' ' + kvar + ' kvar' : 'Tryck på två bitar så byter de plats';
+    return;
+  }
+  PU.klart = true;
+  document.getElementById('pusselBrade').className = 'klart';
+  document.getElementById('pusselFacit').style.display = 'none';
+  document.getElementById('pusselInfo').textContent = '🎉 Klart! Bra jobbat, Ronny!';
+  document.getElementById('pusselText').textContent = PU.bild.text || '';
+  document.getElementById('pusselKnappar').style.display = 'flex';
+  hjartan(document.getElementById('pusselBrade'));
+  prata('Klart! Bra jobbat, Ronny! ' + (PU.bild.text || ''));
 });
 </script>

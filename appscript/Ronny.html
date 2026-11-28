@@ -179,6 +179,26 @@
     font-size: 44px; font-weight: 800; box-shadow: var(--skugga); z-index: 3; }
   #bsVanster { left: 18px; } #bsHoger { right: 18px; }
 
+  /* Tumme upp: Ronny visar att han gillade något */
+  .gilla { background: #f2b62e; color: #2a2622; font-size: 28px; font-weight: 800; border-radius: 26px; padding: 14px 28px; box-shadow: var(--skugga); margin-top: 14px; }
+  .gilla.tack { background: #2f6a4a; color: #fff; }
+  #bsGilla { position: absolute; top: 18px; left: 50%; transform: translateX(-50%); margin: 0; font-size: 24px; padding: 12px 24px; }
+  #bubbGilla { display: block; font-size: 21px; padding: 8px 18px; margin-top: 12px; border-radius: 18px; }
+
+  /* Veckans bild */
+  #veckans { flex-direction: column; align-items: center; justify-content: safe center; background: rgba(12, 16, 22, .82); padding: 80px 30px 20px; gap: 14px; overflow-y: auto; }
+  #veckans.visat #veckBild { max-height: 36vh; } #veckans.visat #veckFraga { font-size: 30px; }
+  #veckans .gilla { margin-top: 0; }
+  #veckans.visa { display: flex; }
+  #veckBild { max-width: 92vw; max-height: 56vh; border-radius: 20px; box-shadow: var(--skugga); background: #222; }
+  #veckFraga { font-size: 40px; font-weight: 800; color: #fff; text-align: center; text-shadow: 0 2px 8px rgba(0,0,0,.5); }
+  #veckSvar { display: none; background: var(--kort); border-radius: 26px; padding: 18px 30px; max-width: 900px; text-align: center; box-shadow: var(--skugga); }
+  #veckSvar b { display: block; font-size: 32px; color: var(--rutaText); } #veckSvar span { display: block; font-size: 26px; line-height: 1.5; margin-top: 8px; }
+  #veckans.visat #veckSvar { display: block; } #veckans.visat #veckVisa { display: none; }
+  #veckans .knappar { display: flex; gap: 16px; flex-wrap: wrap; justify-content: center; }
+  .kort.veckans { background: linear-gradient(160deg, rgba(120, 80, 160, .95), rgba(30, 33, 40, .95)); }
+  .kort.veckans .bildIkon { width: 72%; height: 52px; border-radius: 10px; object-fit: cover; margin-bottom: 4px; }
+
   /* Hjärtan vid rätt svar */
   .hjarta { position: fixed; z-index: 9; font-size: 54px; pointer-events: none; animation: hjarta 2.2s ease-out forwards; }
   @keyframes hjarta { from { transform: translateY(0) scale(.6); opacity: 1; } to { transform: translateY(-380px) scale(1.3); opacity: 0; } }
@@ -210,7 +230,7 @@
   <div id="fast"></div>
 </div>
 <button id="flyttKlar" class="stor" onclick="slutaFlytt()">✓ Klar</button>
-<div id="bubbla"><span id="bubbText"></span><span class="fran" id="bubbFran"></span><span class="lyssna" id="bubbLyssna">🔊 Tryck så läser jag</span></div>
+<div id="bubbla"><span id="bubbText"></span><span class="fran" id="bubbFran"></span><span class="lyssna" id="bubbLyssna">🔊 Tryck så läser jag</span><button class="gilla" id="bubbGilla">👍 Fint minne</button></div>
 
 <!-- Quiz -->
 <div id="quiz" class="lage">
@@ -255,6 +275,7 @@
     <div class="ikon">🌟</div>
     <h1>Bra jobbat, Ronny!</h1>
     <p id="slutText"></p>
+    <button class="gilla" id="slutGilla" onclick="gilla(aktiv && aktiv.id, this)">👍 Det här gillade jag</button><br>
     <button class="stor gul" onclick="spelaIgen()">Spela igen</button>
     <button class="stor" onclick="hem()">🏠 Hem</button>
   </div>
@@ -268,6 +289,20 @@
   <button class="talknapp" onclick="vaxlaTal()">🔊</button>
   <button class="pil" id="bsVanster" onclick="bsSteg(-1)">‹</button>
   <button class="pil" id="bsHoger" onclick="bsSteg(1)">›</button>
+  <button class="gilla" id="bsGilla" onclick="gilla(aktiv && aktiv.id, this)">👍 Gillar</button>
+</div>
+
+<!-- Veckans bild -->
+<div id="veckans" class="lage">
+  <button class="hemknapp" onclick="hem()">🏠 Hem</button>
+  <button class="talknapp" onclick="vaxlaTal()">🔊</button>
+  <img id="veckBild" alt="">
+  <div id="veckFraga">Vem är det här?</div>
+  <div id="veckSvar"><b id="veckSvarText"></b><span id="veckBer"></span><span class="mjuk" id="veckFran" style="font-size:21px"></span></div>
+  <div class="knappar">
+    <button class="stor gul" id="veckVisa" onclick="visaVeckansSvar()">Visa svaret</button>
+    <button class="gilla" id="veckGilla" onclick="gilla(VECKANS && VECKANS.id, this)">👍 Den gillade jag</button>
+  </div>
 </div>
 
 <?!= include('Gemensam') ?>
@@ -379,7 +414,7 @@ function kortHtml(k, i, medGjort) {
   return '<button class="kort" data-i="' + i + '">' + (k.ny ? '<span class="ny">Ny!</span>' : '') + gjort +
     '<div class="ikon">' + esc(k.ikon || '❓') + '</div><div class="titel">' + esc(k.titel) + '</div>' +
     (k.fran ? '<div class="fran">från ' + esc(k.fran) + '</div>' : '') +
-    '<div class="typ">' + (k.typ === 'bildspel' ? '🖼️ Bilder' : '❓ Quiz') + '</div></button>';
+    '<div class="typ">' + (k.typ === 'bildspel' ? '🖼️ Bilder' : k.typ === 'veckans' ? '🔍 Veckans bild' : '❓ Quiz') + '</div></button>';
 }
 function visaKort() {
   var spar = document.getElementById('spar'), fast = document.getElementById('fast'), kort = (DATA && DATA.kort) || [];
@@ -387,9 +422,10 @@ function visaKort() {
   // Nytt från familjen rör sig – allt annat har fasta platser
   var nya = [], ovriga = [];
   // Quizen ligger samlade bakom Quiz-kortet; bara nya quiz syns på hemskärmen. Bildspel har egna fasta platser.
-  kort.forEach(function (k, i) { if (vilar(k)) return; if (k.ny) nya.push(kortHtml(k, i, false)); else if (k.typ !== 'quiz') ovriga.push(kortHtml(k, i, false)); });
+  kort.forEach(function (k, i) { if (vilar(k) || k.typ === 'veckans') return; if (k.ny) nya.push(kortHtml(k, i, false)); else if (k.typ !== 'quiz') ovriga.push(kortHtml(k, i, false)); });
   var antalQuiz = kort.filter(function (k) { return k.typ === 'quiz'; }).length;
-  fast.innerHTML = '<button class="kort spel" data-i="spel"><div class="ikon">🎲</div><div class="titel">Spel</div><div class="fran">4 i rad och memory</div></button>' +
+  fast.innerHTML = '<button class="kort spel" data-i="spel"><div class="ikon">🎲</div><div class="titel">Spel</div><div class="fran">4 i rad, memory, pussel</div></button>' +
+    veckansKort() +
     '<button class="kort fler" data-i="fler"><div class="ikon">📚</div><div class="titel">Quiz</div><div class="fran">' + antalQuiz + ' st att välja på</div></button>' +
     ovriga.join('');
   var html = nya.join('');
@@ -492,6 +528,7 @@ function kortKlick(e) {
   if (b.getAttribute('data-i') === 'fler') { visaAlla(); return; }
   if (b.getAttribute('data-i') === 'mat') { visaMeny(); return; }
   if (b.getAttribute('data-i') === 'spel') { visaSpelMeny(); return; }
+  if (b.getAttribute('data-i') === 'veckans') { visaVeckans(); return; }
   var k = DATA.kort[Number(b.getAttribute('data-i'))]; if (k) oppna(k);
 }
 /* ---------- Dagens matmeny (hämtas från Liljegårdens kök en gång om dagen) ---------- */
@@ -608,7 +645,7 @@ function visaDagen(tyst) {
 function visaAlla() {
   gomBubbla();
   var kort = (DATA && DATA.kort) || [];
-  document.getElementById('allaLista').innerHTML = kort.map(function (k, i) { return kortHtml(k, i, true); }).join('');
+  document.getElementById('allaLista').innerHTML = kort.map(function (k, i) { return k.typ === 'veckans' ? '' : kortHtml(k, i, true); }).join('');
   document.getElementById('allaLista').scrollTop = 0;
   visaLage('alla'); prata('Här är alla quiz och bilder.');
 }
@@ -668,6 +705,7 @@ function visaBubbla() {
   document.getElementById('bubbText').textContent = m.text;
   document.getElementById('bubbFran').textContent = m.fran ? '– ' + m.fran + ' ❤️' : '';
   document.getElementById('bubbLyssna').style.display = tal ? '' : 'none';
+  gillaKnapp(document.getElementById('bubbGilla'), '👍 Fint minne'); document.getElementById('bubbGilla').style.display = m.id && /^m_/.test(m.id) ? '' : 'none';
   document.getElementById('bubbla').classList.add('visa');
   clearTimeout(bubbTimer); bubbTimer = setTimeout(gomBubbla, 40000);
 }
@@ -675,6 +713,11 @@ function gomBubbla() {
   clearTimeout(bubbTimer); bubbMinne = null;
   document.getElementById('bubbla').classList.remove('visa');
 }
+document.getElementById('bubbGilla').addEventListener('click', function (e) {
+  e.stopPropagation(); if (!bubbMinne) return;
+  gilla(bubbMinne.id, this);
+  clearTimeout(bubbTimer); bubbTimer = setTimeout(gomBubbla, 4000);
+});
 document.getElementById('bubbla').addEventListener('click', function () {
   if (!bubbMinne) return;
   if (bubbLast || !tal) { gomBubbla(); if (window.speechSynthesis) speechSynthesis.cancel(); return; }
@@ -744,6 +787,7 @@ function nasta() {
   // Klart! Quizet vilar ett par dagar på startsidan
   if (DATA) { DATA.klar = DATA.klar || {}; DATA.klar[aktiv.id] = Date.now(); }
   api('apiRonnyKlar', START.r, aktiv.id).then(function (k) { if (DATA && k) DATA.klar = k; }).catch(function () {});
+  gillaKnapp(document.getElementById('slutGilla'), '👍 Det här gillade jag');
   document.getElementById('slutText').textContent = aktiv.fran ? 'Det här quizet gjorde ' + aktiv.fran + ' åt dig. ❤️' : 'Du klarade alla frågorna! ❤️';
   visaLage('slut');
   prata('Bra jobbat, Ronny! ' + (aktiv.fran ? 'Det här quizet gjorde ' + aktiv.fran + ' åt dig.' : ''));
@@ -761,7 +805,53 @@ function hjartan(el) {
 }
 
 /* ---------- Bildspel ---------- */
-function startaBildspel() { bsIndex = 0; visaLage('bildspel'); visaBild(); }
+function startaBildspel() { bsIndex = 0; gillaKnapp(document.getElementById('bsGilla'), '👍 Gillar'); visaLage('bildspel'); visaBild(); }
+
+/* ---------- Tumme upp: familjen ser i sin lista vad Ronny gillade ---------- */
+function gillaKnapp(b, text) { b.classList.remove('tack'); b.disabled = false; b.textContent = text; }
+function gilla(id, knapp) {
+  if (!id || knapp.classList.contains('tack')) return;
+  knapp.classList.add('tack'); knapp.disabled = true; knapp.textContent = '❤️ Tack! Familjen får veta';
+  hjartan(knapp);
+  prata('Vad roligt att du gillade det! Jag säger till familjen.');
+  api('apiRonnyGilla', START.r, id).catch(function () {});
+}
+
+/* ---------- Veckans bild: ett foto från familjen, "Vem är det här?" ----------
+ * En ny bild som familjen lagt in visas första veckan; annars byts bilden varje måndag. */
+var VECKANS = null;
+function veckoNr(d) { var t = new Date(d.getFullYear(), d.getMonth(), d.getDate()); t.setDate(t.getDate() + 3 - (t.getDay() + 6) % 7); var v1 = new Date(t.getFullYear(), 0, 4); return 1 + Math.round(((t - v1) / 864e5 - 3 + (v1.getDay() + 6) % 7) / 7); }
+function veckansVal() {
+  var v = ((DATA && DATA.kort) || []).filter(function (k) { return k.typ === 'veckans' && k.data && k.data.bild; });
+  if (!v.length) return null;
+  var nya = v.filter(function (k) { return k.ny; });
+  if (nya.length) return nya[0];
+  return v[veckoNr(new Date()) % v.length];
+}
+function veckansKort() {
+  VECKANS = veckansVal(); if (!VECKANS) return '';
+  return '<button class="kort veckans" data-i="veckans">' + (VECKANS.ny ? '<span class="ny">Ny!</span>' : '') +
+    '<img class="bildIkon" src="' + esc(bildUrl(VECKANS.data.bild, 300)) + '" alt=""><div class="titel">Veckans bild</div><div class="fran">Vem är det här?</div></button>';
+}
+function visaVeckans() {
+  var v = VECKANS = veckansVal(); if (!v) return;
+  aktiv = v; gomBubbla();
+  api('apiRonnySpelat', START.r, v.id).catch(function () {});
+  var el = document.getElementById('veckans'); el.classList.remove('visat');
+  document.getElementById('veckBild').src = bildUrl(v.data.bild, 1600);
+  document.getElementById('veckFraga').textContent = v.data.fraga || 'Vem är det här?';
+  document.getElementById('veckSvarText').textContent = v.data.svar;
+  document.getElementById('veckBer').textContent = v.data.berattelse || '';
+  document.getElementById('veckFran').textContent = v.fran ? 'Bilden kommer från ' + v.fran + ' ❤️' : '';
+  gillaKnapp(document.getElementById('veckGilla'), '👍 Den gillade jag');
+  visaLage('veckans');
+  prata('Veckans bild. ' + (v.data.fraga || 'Vem är det här?') + ' Titta noga, och tryck på visa svaret när du vill.');
+}
+function visaVeckansSvar() {
+  var v = VECKANS; if (!v) return;
+  document.getElementById('veckans').classList.add('visat');
+  prata(v.data.svar + '. ' + (v.data.berattelse || ''));
+}
 function visaBild() {
   clearTimeout(bsTimer);
   var b = (aktiv.data.bilder || [])[bsIndex]; if (!b) { hem(); return; }
@@ -793,7 +883,7 @@ function hamta() {
     if (!aktiv && fore !== JSON.stringify(d.kort)) visaKort();
     // Ladda bilderna i förväg så att de finns i plattans minne
     d.kort.slice(0, 12).forEach(function (k) {
-      ((k.data && k.data.fragor) || (k.data && k.data.bilder) || []).slice(0, 10).forEach(function (f) {
+      ((k.data && k.data.fragor) || (k.data && k.data.bilder) || (k.data && k.data.bild ? [{ bild: k.data.bild }] : [])).slice(0, 10).forEach(function (f) {
         var b = f.bild || (f.id ? f : null); if (b) { var i = new Image(); i.src = bildUrl(b, b === f ? 1920 : 1400); }
       });
     });

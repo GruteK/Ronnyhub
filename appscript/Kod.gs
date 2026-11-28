@@ -341,7 +341,8 @@ function namnKarta_() {
 function utan_(o, namn) {
   return {
     id: o.id, typ: o.typ, titel: o.titel, ikon: o.ikon, skapare: o.skapare, skaparNamn: namn[o.skapare] || o.skapare,
-    status: o.status, dold: o.dold, fast: o.fast, prio: o.prio, skapad: o.skapad, andrad: o.andrad, spelad: o.spelad, data: o.data
+    status: o.status, dold: o.dold, fast: o.fast, prio: o.prio, skapad: o.skapad, andrad: o.andrad, spelad: o.spelad, data: o.data,
+    gillat: (gillatMinne_()[o.id] || [0])[0]
   };
 }
 
@@ -389,6 +390,14 @@ function rensaMinne_(d) {
   if (t.replace(/^kommer du ihåg( när)?( vi)?\s*(…|\.\.\.)?/i, '').trim().length < 3) throw new Error('Skriv minnet först.');
   return { text: t };
 }
+/** Veckans bild: ett gammalt foto, "Vem är det här?" och ett svar som Ronny får se när han trycker. */
+function rensaVeckans_(d) {
+  var bild = rensaBild_(d.bild);
+  if (!bild) throw new Error('Välj en bild först.');
+  var svar = text_(d.svar, 200);
+  if (!svar) throw new Error('Skriv svaret, t.ex. vem som är på bilden.');
+  return { bild: bild, fraga: text_(d.fraga, 120) || 'Vem är det här?', svar: svar, berattelse: text_(d.berattelse, 500) };
+}
 function rensaBild_(b) {
   if (!b || !/^[\w-]{10,100}$/.test(String(b.id || ''))) return null;
   return { id: String(b.id), kalla: text_(b.kalla, 200) };
@@ -402,9 +411,10 @@ function agareKrav_(a, o) {
 function apiSpara(nyckel, in_) {
   var a = anvKrav_(nyckel);
   in_ = in_ || {};
-  var typ = in_.typ === 'bildspel' || in_.typ === 'minne' ? in_.typ : 'quiz';
-  var data = typ === 'quiz' ? rensaQuiz_(in_.data || {}) : typ === 'bildspel' ? rensaBildspel_(in_.data || {}) : rensaMinne_(in_.data || {});
-  var titel = typ === 'minne' ? text_(data.text, 60) : text_(in_.titel, 60);
+  var typ = ['bildspel', 'minne', 'veckans'].indexOf(in_.typ) >= 0 ? in_.typ : 'quiz';
+  var d = in_.data || {};
+  var data = typ === 'quiz' ? rensaQuiz_(d) : typ === 'bildspel' ? rensaBildspel_(d) : typ === 'veckans' ? rensaVeckans_(d) : rensaMinne_(d);
+  var titel = typ === 'minne' ? text_(data.text, 60) : text_(in_.titel, 60) || (typ === 'veckans' ? 'Veckans bild' : '');
   if (!titel) throw new Error('Skriv ett namn.');
   var status = in_.status === 'live' ? 'live' : 'utkast';
   return las_(function () {
@@ -413,9 +423,9 @@ function apiSpara(nyckel, in_) {
       o = innHamta_(in_.id);
       agareKrav_(a, o);
     } else {
-      o = { id: ({ quiz: 'q_', bildspel: 'b_', minne: 'm_' })[typ] + slump_(10), typ: typ, skapare: a.id, skapad: nu, spelad: 0, prio: 0, fast: false, dold: false };
+      o = { id: ({ quiz: 'q_', bildspel: 'b_', minne: 'm_', veckans: 'v_' })[typ] + slump_(10), typ: typ, skapare: a.id, skapad: nu, spelad: 0, prio: 0, fast: false, dold: false };
     }
-    o.titel = titel; o.ikon = typ === 'minne' ? '💬' : text_(in_.ikon, 8) || (typ === 'quiz' ? '❓' : '🖼️');
+    o.titel = titel; o.ikon = typ === 'minne' ? '💬' : typ === 'veckans' ? '🔍' : text_(in_.ikon, 8) || (typ === 'quiz' ? '❓' : '🖼️');
     o.status = status; o.andrad = nu; o.data = data;
     innSkriv_(o);
     if (typ === 'quiz' && data.fragor.some(function (f) { return !f.bild; })) { try { startaAutoBilder_(); } catch (e) { console.error(e); } }
@@ -660,16 +670,38 @@ function apiRonnySpelat(r, id) {
   return true;
 }
 
+/* ---------- Tumme upp: Ronny trycker 👍 på det han gillar, och familjen ser det i sin lista ---------- */
+function gillatLista_() {
+  var g = {}; try { g = JSON.parse(prop_('RONNY_GILLAT') || '{}') || {}; } catch (e) {}
+  return g;
+}
+var GILLAT_ = null;
+function gillatMinne_() { if (!GILLAT_) GILLAT_ = gillatLista_(); return GILLAT_; }
+function apiRonnyGilla(r, id) {
+  ronnyKrav_(r);
+  id = String(id || ''); if (!/^[\w-]{1,60}$/.test(id)) return false;
+  var titel = '';
+  las_(function () {
+    var g = gillatLista_(), o = innHamta_(id);
+    if (!o) return;
+    titel = o.typ === 'minne' ? o.data.text : o.titel;
+    g[id] = [((g[id] || [0])[0] || 0) + 1, Date.now()];
+    setProp_('RONNY_GILLAT', JSON.stringify(g));
+  });
+  if (titel) logg_('Ronny', '👍 Gillade', titel);
+  return !!titel;
+}
+
 /** Admin: nollställ hur många gånger allt har öppnats, och vilka quiz som vilar (t.ex. efter egna tester). */
 function apiNollaSpelad(nyckel) {
   var a = adminKrav_(nyckel), n = 0;
   las_(function () {
     var sh = flik_('Innehall', INN_KOL), kol = INN_KOL.indexOf('spelad') + 1;
     innAlla_().forEach(function (o) { if (o.spelad) { sh.getRange(o._rad, kol).setValue(0); n++; } });
-    delProp_('RONNY_KLAR');
+    delProp_('RONNY_KLAR'); delProp_('RONNY_GILLAT');
   });
   logg_(a.namn, 'Nollställde antal visningar', n + ' st');
-  return 'Klart! Räknarna står på 0 och alla quiz syns igen på Ronnys sida.';
+  return 'Klart! Räknarna och tummarna står på 0, och alla quiz syns igen på Ronnys sida.';
 }
 
 /* När Ronny har gjort klart ett quiz vilar det ett par dagar (syns bara under "Fler quiz"). */
