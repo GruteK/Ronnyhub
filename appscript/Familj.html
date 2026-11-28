@@ -248,6 +248,9 @@
         <input type="text" id="ronnyLank" readonly style="margin-top:8px">
         <div class="rad" style="margin-top:8px"><button onclick="kopiera('ronnyLank')">Kopiera</button><button id="oppnaRonny" class="bla">Öppna Ronnys sida</button>
           <button class="rod" onclick="nyRonnyLank()">Ny länk (den gamla slutar fungera)</button></div>
+        <label>Ronnys sida på beta (för att testa – ge den inte till Ronny)</label>
+        <input type="text" id="ronnyLankBeta" readonly>
+        <div class="rad" style="margin-top:8px"><button onclick="kopiera('ronnyLankBeta')">Kopiera</button><button id="oppnaRonnyBeta" class="bla">Öppna Ronnys sida (beta)</button></div>
         <label>Familjens länk (skicka till familjen)</label>
         <input type="text" id="familjLank" readonly>
         <div class="rad" style="margin-top:8px"><button onclick="kopiera('familjLank')">Kopiera</button></div>
@@ -818,7 +821,9 @@ function ritaAnv(r) {
   document.getElementById('familjLank').value = r.familjLank || '(publicera först – se Skriptfiler)';
   document.getElementById('ramUrl').value = r.ramUrl || '';
   document.getElementById('algTakt').value = r.alg || 'ibland';
-  document.getElementById('oppnaRonny').onclick = function () { var u = START.beta && r.ronnyLankBeta ? r.ronnyLankBeta : r.ronnyLank; if (u) window.open(u, '_blank'); };
+  document.getElementById('oppnaRonny').onclick = function () { if (r.ronnyLank) window.open(r.ronnyLank, '_blank'); };
+  document.getElementById('ronnyLankBeta').value = r.ronnyLankBeta || '(ingen beta publicerad än)';
+  document.getElementById('oppnaRonnyBeta').onclick = function () { if (r.ronnyLankBeta) window.open(r.ronnyLankBeta, '_blank'); };
   ritaAnvTabell(r.anv);
 }
 function koppVal(lista, cls, vald, utom, tom) {
