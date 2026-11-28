@@ -165,7 +165,7 @@
 <!-- ============ Inloggning ============ -->
 <div id="inlogg" class="gom">
   <div class="kort">
-    <h1 style="margin:0 0 4px">🦌 Ronnys Hub</h1>
+    <h1 style="margin:0 0 4px" onclick="tillRonny()">🦌 Ronnys Hub</h1>
     <div class="mjuk" id="inloggText">Vem är du? Tryck på ditt namn.</div>
     <div id="namnLista" class="trad"></div>
     <div id="pinRuta" class="gom">
@@ -427,6 +427,15 @@ function datum(ms) { if (!ms) return ''; var d = new Date(ms); return d.getDate(
 function kopiera(id) { var el = document.getElementById(id); el.select(); try { navigator.clipboard.writeText(el.value); } catch (e) { document.execCommand('copy'); } medd('Kopierat!'); }
 
 /* ---------- Inloggning ---------- */
+/* Dolt: hamnar Ronnys platta på familjens inloggning tar ett tryck på rubriken "Ronnys Hub" honom tillbaka till sin sida.
+ * Ronnys sida sparar sin länk på plattan; ramen (GitHub-sidan) minns den också. */
+function tillRonny() {
+  var r = lsLas('rh_ronnylank', '');
+  ramSkicka({ typ: 'rh-ronny' });
+  if (!r) return;
+  var url = String(START.ramSida || '').replace(/[?#].*$/, '') + '?r=' + encodeURIComponent(r);
+  setTimeout(function () { try { window.top.location.href = url; } catch (e) { window.open(url, '_top'); } }, 150);
+}
 function visaInlogg() {
   visa('huvud', false); visa('redigera', false); visa('inlogg', true);
   if (START.felLank) document.getElementById('inloggText').textContent = 'Länken till Ronnys sida gäller inte längre. Be Niklas om en ny. Eller logga in här:';

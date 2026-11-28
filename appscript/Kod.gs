@@ -48,7 +48,8 @@ function doGet(e) {
     beta: p.beta === '1',
     testdag: /^\d{2}-\d{2}(-\d{2})?$/.test(String(p.testdag || '')) ? String(p.testdag) : '',
     app: APP_NAMN,
-    ram: ramUrsprung_()
+    ram: ramUrsprung_(),
+    ramSida: prop_('RAM_URL') || 'https://grutek.github.io/Ronnyhub/'
   });
   return t.evaluate()
     .setTitle(arRonny ? 'Ronnys Hub' : 'Ronnys Hub – familjen')
