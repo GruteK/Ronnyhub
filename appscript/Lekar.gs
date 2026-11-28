@@ -25,7 +25,8 @@ var KAMERA_ORD = [
   [/watering hole|africa|safari/i, 'Vattenhål i Afrika', '🦒'], [/penguin/i, 'Pingviner', '🐧'], [/aquarium|reef|fish|jelly/i, 'Akvarium', '🐠'],
   [/horse|pony/i, 'Hästar', '🐴'], [/farm|goat|chicken|cow/i, 'Bondgård', '🐄'], [/moose|elk|deer|wildlife|nature/i, 'Djur i naturen', '🦌']
 ];
-var KAMERA_HUVUD = { 'User-Agent': 'Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36', 'Accept-Language': 'sv-SE,sv;q=0.9,en;q=0.8' };
+// Datorns webbläsare: mobilsidan (m.youtube.com) packar datan annorlunda
+var KAMERA_HUVUD = { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36', 'Accept-Language': 'sv-SE,sv;q=0.9,en;q=0.8' };
 
 /** Gör om en länk från inställningarna till en kamera: YouTube-länk, @kanal eller bildadress. */
 function kameraFranLank_(namn, lank) {
@@ -64,13 +65,15 @@ function ytStrommar_(k, sok, diag) {
   var r = UrlFetchApp.fetch(url, { muteHttpExceptions: true, followRedirects: true, headers: KAMERA_HUVUD });
   if (r.getResponseCode() !== 200) throw new Error(vem + ' svarade ' + r.getResponseCode());
   var html = r.getContentText(), ut = [], sett = {};
+  // Mobilsidan skriver datan som '\x7b\x22…': packa upp den
+  if (!/"(videoRenderer|lockupViewModel)"/.test(html) && html.indexOf('\\x22') >= 0) html = html.replace(/\\x([0-9a-fA-F]{2})/g, function (m, h) { return String.fromCharCode(parseInt(h, 16)); });
   var lagg = function (id, bit, titel) {
     if (!/^[\w-]{11}$/.test(id) || sett[id] || !/"style":"LIVE"|BADGE_STYLE_TYPE_LIVE_NOW|"LIVE"|"isLive":true/.test(bit)) return;
     sett[id] = 1; ut.push({ id: id, titel: String(titel || '').replace(/\\u0026/g, '&').replace(/\\"/g, '"') });
   };
-  var vr = html.split('"videoRenderer":{"videoId":"');
+  var vr = html.split(/"(?:videoRenderer|compactVideoRenderer|gridVideoRenderer|videoWithContextRenderer)":\{"videoId":"/);
   vr.slice(1).forEach(function (d) {
-    var bit = d.slice(0, 6000), t = bit.match(/"title":\{"runs":\[\{"text":"((?:[^"\\]|\\.)*)"/) || bit.match(/"title":\{"simpleText":"((?:[^"\\]|\\.)*)"/);
+    var bit = d.slice(0, 6000), t = bit.match(/"(?:title|headline)":\{"runs":\[\{"text":"((?:[^"\\]|\\.)*)"/) || bit.match(/"(?:title|headline)":\{"simpleText":"((?:[^"\\]|\\.)*)"/);
     lagg(d.slice(0, 11), bit, t && t[1]);
   });
   // Nyare sidformat (lockupViewModel)
@@ -79,7 +82,12 @@ function ytStrommar_(k, sok, diag) {
     var bit = d.slice(0, 8000), id = bit.match(/"contentId":"([\w-]{11})"/), t = bit.match(/"title":\{"content":"((?:[^"\\]|\\.)*)"/);
     if (id) lagg(id[1], bit, t && t[1]);
   });
-  if (diag) diag.push('    ' + vem + ': sidan ' + Math.round(html.length / 1024) + ' kB, ' + (vr.length - 1) + '+' + (lv.length - 1) + ' videor, ' + ut.length + ' live' + (/consent\.(youtube|google)/.test(html) && !ut.length ? ' (samtyckessida?)' : ''));
+  if (diag) diag.push('    ' + vem + ': sidan ' + Math.round(html.length / 1024) + ' kB' + (html.indexOf('m.youtube.com') >= 0 ? ' (mobil)' : '') + ', ' + (vr.length - 1) + '+' + (lv.length - 1) + ' videor, ' + ut.length + ' live' + (/consent\.(youtube|google)/.test(html) && !ut.length ? ' (samtyckessida?)' : ''));
+  if (diag && !ut.length) {
+    // Ledtråd till hur sidan ser ut, så att läsningen kan rättas
+    var vid = html.split('"videoId":"').length - 1, i0 = html.indexOf('"videoId":"');
+    diag.push('      videoId på sidan: ' + vid + (i0 >= 0 ? ', runt första: ' + html.slice(Math.max(0, i0 - 160), i0 + 40).replace(/\s+/g, ' ') : ', början: ' + html.slice(0, 200).replace(/\s+/g, ' ')));
+  }
   if (!ut.length) throw new Error(vem + ': inga sändningar just nu');
   return ut;
 }
