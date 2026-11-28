@@ -210,8 +210,8 @@
           <button onclick="skript('apiPubliceraBeta')">🧪 Publicera beta</button>
           <button class="huvud" onclick="if (confirm('Skicka beta till live? Ronny och familjen får den nya versionen när sidan laddas om.')) skript('apiSkickaLive')">🚀 Skicka beta till live</button>
         </div>
-        <label class="kryss"><input type="checkbox" id="autoImp" onchange="autoImport()"> Automatisk import var 5:e minut</label>
-        <label class="kryss"><input type="checkbox" id="autoPubl" onchange="autoImport()"> … och publicera beta efter importen</label>
+        <label class="kryss"><input type="checkbox" id="autoImp" onchange="autoImport()" disabled> Automatisk import var 5:e minut</label>
+        <label class="kryss"><input type="checkbox" id="autoPubl" onchange="autoImport()" disabled> … och publicera beta efter importen</label>
         <pre class="logg" id="skriptLogg" style="margin-top:12px">Här visas resultatet.</pre>
       </div>
     </div>
@@ -475,7 +475,9 @@ function laddaSkript() {
     document.getElementById('skriptStatus').innerHTML = h;
     document.getElementById('autoImp').checked = s.autoImport.pa;
     document.getElementById('autoPubl').checked = s.autoImport.publicera;
-  }).catch(fel);
+    // Rutorna går att ändra först när det sparade läget har laddats
+    document.getElementById('autoImp').disabled = document.getElementById('autoPubl').disabled = false;
+  }).catch(function (e) { document.getElementById('skriptStatus').textContent = 'Kunde inte läsa läget: ' + (e && e.message || e); fel(e); });
 }
 function skript(fn, arg) {
   upptagen('Arbetar …');
@@ -483,6 +485,8 @@ function skript(fn, arg) {
     upptagen(false); document.getElementById('skriptLogg').textContent = 'Fel: ' + e.message; });
 }
 function autoImport() {
+  var i = document.getElementById('autoImp'), p = document.getElementById('autoPubl');
+  if (p.checked && !i.checked) i.checked = true;   // publicera efter import kräver att importen är på
   api('apiAutoImport', NYCKEL, document.getElementById('autoImp').checked, document.getElementById('autoPubl').checked).then(function () { medd('Sparat.'); laddaSkript(); }).catch(fel);
 }
 
