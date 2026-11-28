@@ -23,8 +23,8 @@ var KAMEROR_STD = [
   { namn: 'Älgvandringen', ikon: '🫎', sok: 'den stora älgvandringen live', flera: 1, krav: /älgvandring|algvandring|moose migration/i },
   { namn: 'Kolmården', ikon: '🐬', sok: 'Kolmården live', flera: 1, krav: /kolm[aå]rden/i },
   { namn: 'Gävlebocken', ikon: '🐐', sok: 'Gävlebocken live', flera: 1, krav: /gävlebock|gavlebock|gävle ?goat|gavle ?goat/i },
-  { namn: 'Fjällen', ikon: '🏔️', sok: 'Åre Sälen fjällen live webcam', flera: 1, krav: /(^|[^a-zåäö])åre([^a-zåäö]|$)|sälen|salen|fjäll|abisko|riksgr[äa]nsen|vemdalen/i },
-  { namn: 'Svensk natur', ikon: '🦅', sok: 'Sverige live kamera natur', flera: 2, krav: /sverige|sweden|swedish|svensk|havsörn|fiskgjuse|uggla|räv/i }
+  { namn: 'Fjällen', ikon: '🏔️', sok: 'Sweden ski resort live webcam', flera: 1, krav: /(^|[^a-zåäö])åre([^a-zåäö]|$)|sälen|salen|fjäll|abisko|riksgr[äa]nsen|vemdalen/i },
+  { namn: 'Svensk natur', ikon: '🦅', sok: 'Sverige live kamera natur', flera: 2, krav: /sverige|sweden|swedish|svensk|havsörn|fiskgjuse|uggla|räv|naturum|getterön|storforsen/i }
 ];
 // Engelska kamerarubriker → korta svenska namn. Bara sändningar som passar någon av dessa tas med.
 var KAMERA_ORD = [
@@ -121,7 +121,7 @@ function bildKoll_(url) {
 
 /** Kollar alla kameror och returnerar de som fungerar: [{namn, ikon, yt?: videoId, bild?: url}]. Sparas sex timmar. */
 function kameror_(tvinga) {
-  var c = CacheService.getScriptCache(), sparat = c.get('KAMEROR6');
+  var c = CacheService.getScriptCache(), sparat = c.get('KAMEROR7');
   if (sparat && !tvinga) return JSON.parse(sparat);
   var inst = typeof inst_ === 'function' ? inst_() : {}, diag = [], ut = [], status = {};
   var lista = KAMEROR_STD.filter(function (k, i) { return !(inst.kameraAv || {})[i]; })
@@ -158,7 +158,7 @@ function kameror_(tvinga) {
   ut.forEach(function (k) { delete k.fran; });
   // Hittades inget provas det igen om 20 minuter i stället för sex timmar
   var tid = ut.length ? 6 * 3600 : 1200;
-  c.put('KAMEROR6', JSON.stringify(ut), tid);
+  c.put('KAMEROR7', JSON.stringify(ut), tid);
   c.put('KAMERA_STATUS', JSON.stringify(status), tid);
   try {
     var text = new Date().toISOString() + '  (' + ut.length + ' kameror fungerar)\n' + diag.join('\n'), m = rhMapp_(), f = m.getFilesByName('kamera-diagnos.txt');
