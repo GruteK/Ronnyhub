@@ -10,7 +10,7 @@
   #bjText { position: absolute; left: 50%; top: 45%; transform: translate(-50%, -50%); font-size: 50px; font-weight: 900; color: #fff; text-shadow: 0 4px 14px rgba(0,0,0,.7); pointer-events: none; white-space: nowrap; opacity: 0; transition: opacity .3s; }
   #bjText.visa { opacity: 1; }
   #bjHjalp { position: absolute; left: 50%; bottom: 6%; transform: translateX(-50%); background: rgba(20,14,10,.82); color: #fff; border-radius: 22px; padding: 14px 26px; font-size: 26px; font-weight: 700; line-height: 1.45; text-align: center; pointer-events: none; transition: opacity .4s; max-width: 92%; }
-  #bjHjalp.gom { opacity: 0; }
+  #bjHjalp.gom { opacity: 0; visibility: hidden; }
   #bjHjalp b { color: var(--gul); }
   #bjNere { display: flex; gap: 16px; align-items: center; justify-content: center; min-height: 70px; flex-wrap: wrap; }
   #bjNere .stor { margin-top: 0; }
@@ -169,12 +169,14 @@ function bjSikta(e) {
   var m = bjMatt(); BJ.sikte = { x: (e.clientX - m.rect.left - m.ox) / m.s, y: (e.clientY - m.rect.top - m.oy) / m.s };
 }
 var bjBord = document.getElementById('bjBord');
-bjBord.addEventListener('pointerdown', function (e) { bjSikta(e); bjBord._drar = true; });
+function bjGomHjalp() { document.getElementById('bjHjalp').classList.add('gom'); }
+bjBord.addEventListener('pointerdown', function (e) { bjGomHjalp(); bjSikta(e); bjBord._drar = true; });
 bjBord.addEventListener('pointermove', function (e) { if (bjBord._drar) bjSikta(e); });
 window.addEventListener('pointerup', function () { bjBord._drar = false; });
 /* Håll in Stöt! så fylls kraftmätaren, släpp så går stöten */
 var bjKnapp = document.getElementById('bjStot');
 bjKnapp.addEventListener('pointerdown', function (e) {
+  bjGomHjalp();
   if (BJ.rullar || !BJ.igang || BJ.laddar) return;
   BJ.laddar = performance.now(); bjKnapp.classList.add('gul');
   try { bjKnapp.setPointerCapture(e.pointerId); } catch (x) {}
@@ -188,7 +190,6 @@ function bjStota(kraft) {
   var fart = 3 + (typeof kraft === 'number' ? kraft : .6) * 13;
   vit.vx = dx / l * fart / 4; vit.vy = dy / l * fart / 4;   // fyra delsteg per bildruta
   BJ.denna = []; BJ.rullar = true; BJ.stotar++;
-  if (BJ.stotar >= 2) document.getElementById('bjHjalp').classList.add('gom');
   bjInfo('');
 }
 function bjEfterStot() {
