@@ -192,8 +192,8 @@
   .kort .ny { position: absolute; top: -10px; right: -6px; background: #e8463a; color: #fff; font-weight: 800; font-size: 16px;
     padding: 4px 10px; border-radius: 14px; transform: rotate(6deg); box-shadow: 0 4px 10px rgba(0,0,0,.25); }
   /* Dockan längst ner (som på Android): de vanliga korten på en rad */
-  #dock { align-self: center; display: flex; gap: 10px; padding: 8px 12px; margin: 0 16px 14px; max-width: calc(100% - 32px); overflow-x: auto; scrollbar-width: none;
-    border-radius: 30px; pointer-events: auto;
+  #dock { align-self: center; display: flex; gap: 10px; padding: 8px 14px; margin: 0; max-width: 100%; overflow-x: auto; scrollbar-width: none;
+    border-radius: 26px 26px 0 0; border-bottom: 0 !important; pointer-events: auto;   /* ligger dikt an mot nederkanten */
     /* Frostat glas: landskapet syns suddigt bakom, med en ljus kant och ett svagt glansskikt upptill. Korten själva är täta så att texten är lätt att läsa. */
     /* Samma mörka glas som klockrutan */
     background: linear-gradient(170deg, rgba(255,255,255,.10), rgba(255,255,255,0) 60%), color-mix(in srgb, color-mix(in srgb, var(--panel) 75%, #000) 76%, transparent);
