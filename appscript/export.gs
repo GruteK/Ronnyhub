@@ -159,25 +159,44 @@ function importeraSkriptfiler_(nya) {
         if (f.name === n.namn && f.type !== n.typ) throw new Error('Det finns redan en fil som heter ' + n.namn + ' men av annan typ.');
       });
     });
-    var ersatts = filer.filter(function (f) { return nya.some(function (n) { return n.namn === f.name && n.typ === f.type; }); });
-    steg_(3, 'Sparar säkerhetskopia i Backup …');
-    var backup = sparaBackup_(ersatts);
-    var andrade = [], tillagda = [];
+    // Bara filer som faktiskt är ändrade säkerhetskopieras, skrivs in och exporteras (snabbare synk)
+    var lika = function (a, b) { return String(a || '').replace(/\r\n/g, '\n') === String(b || '').replace(/\r\n/g, '\n'); };
+    var ersatts = [], andrade = [], tillagda = [], oforandrade = [], skrivna = [];
     nya.forEach(function (n) {
-      var finns = filer.filter(function (f) { return f.name === n.namn && f.type === n.typ; })[0];
-      if (finns) { finns.source = n.kalla; andrade.push(n.namn + filandelse_(n.typ)); }
-      else { filer.push({ name: n.namn, type: n.typ, source: n.kalla }); tillagda.push(n.namn + filandelse_(n.typ)); }
+      var finns = filer.filter(function (f) { return f.name === n.namn && f.type === n.typ; })[0], namn = n.namn + filandelse_(n.typ);
+      if (finns && lika(finns.source, n.kalla)) { oforandrade.push(namn); return; }
+      if (finns) { ersatts.push({ name: finns.name, type: finns.type, source: finns.source }); finns.source = n.kalla; andrade.push(namn); }
+      else { filer.push({ name: n.namn, type: n.typ, source: n.kalla }); tillagda.push(namn); }
+      skrivna.push(n);
     });
-    steg_(4, 'Skriver in de nya filerna …');
-    skriptApi_(skriptBas_() + '/content', 'put', { files: filer.map(function (f) { return { name: f.name, type: f.type, source: f.source }; }) });
+    var backup = '';
+    if (ersatts.length) { steg_(3, 'Sparar säkerhetskopia av ' + ersatts.length + ' ändrade fil' + (ersatts.length === 1 ? '' : 'er') + ' …'); backup = sparaBackup_(ersatts); }
+    if (skrivna.length) {
+      steg_(4, 'Skriver in ' + skrivna.length + ' fil' + (skrivna.length === 1 ? '' : 'er') + ' …');
+      skriptApi_(skriptBas_() + '/content', 'put', { files: filer.map(function (f) { return { name: f.name, type: f.type, source: f.source }; }) });
+    }
     steg_(5, 'Städar Import-mappen …');
     nya.forEach(function (n) { [n.fil].concat(n.aldre).forEach(markeraImporterad_); });
-    steg_(6, 'Exporterar till Drive …');
-    try { exporteraSkriptfiler_(true, true); } catch (e) { console.error('Export efter import: ' + e); }
+    if (skrivna.length) {
+      steg_(6, 'Sparar de ändrade filerna i Drive …');
+      try { exporteraAndrade_(skrivna); } catch (e) { console.error('Export efter import: ' + e); }
+    }
     try { CacheService.getScriptCache().remove('RH_OK'); } catch (e) {}
     return (andrade.length ? 'Ersatta: ' + andrade.join(', ') + '\n' : '') + (tillagda.length ? 'Nya: ' + tillagda.join(', ') + '\n' : '') +
-      'Säkerhetskopia: Backup/' + backup;
+      (oforandrade.length ? 'Oförändrade (hoppades över): ' + oforandrade.join(', ') + '\n' : '') +
+      (backup ? 'Säkerhetskopia: Backup/' + backup : 'Ingen säkerhetskopia behövdes');
   } finally { las.releaseLock(); }
+}
+
+/** Efter en import: skriv bara de ändrade filerna till Kod-mappen (i stället för att gå igenom alla). */
+function exporteraAndrade_(skrivna) {
+  var mapp = rhMapp_('Kod');
+  skrivna.forEach(function (n) {
+    var namn = n.namn + filandelse_(n.typ) + '.txt', it = mapp.getFilesByName(namn), f = null;
+    while (it.hasNext()) { var x = it.next(); if (!x.isTrashed()) { f = x; break; } }
+    if (f) f.setContent(n.kalla); else mapp.createFile(namn, n.kalla, MimeType.PLAIN_TEXT);
+  });
+  try { PropertiesService.getScriptProperties().setProperty('EXPORT_ANDRAD', skriptApi_(skriptBas_()).updateTime || ''); } catch (e) {}
 }
 
 function markeraImporterad_(fil) {
