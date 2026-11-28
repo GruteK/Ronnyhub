@@ -723,6 +723,16 @@
   function idag() {
     var d = new Date(), t = String(window.RH_TESTDAG || '').match(/^(\d{2})-(\d{2})(?:-(\d{2}))?$/);
     if (t) d = new Date(d.getFullYear(), Number(t[1]) - 1, Number(t[2]), t[3] ? Number(t[3]) : d.getHours(), d.getMinutes());
+    else {
+      // Tema och tid på dygnet går att välja i Admin → Inställningar (för att prova)
+      var y = d.getFullYear(), tema = inst('tema', 'auto'), dygn = inst('dygn', 'auto'), p;
+      var TEMA = { jul: [12, 24], nyar: [12, 31, 22], lucia: [12, 13], valborg: [4, 30, 21], nationaldag: [6, 6], vinter: [1, 20], var: [4, 20], sommar: [7, 15], host: [10, 10] };
+      if (tema === 'pask') { p = paskdag(y); d = new Date(y, p.getMonth(), p.getDate(), d.getHours(), d.getMinutes()); }
+      else if (tema === 'midsommar') { p = new Date(y, 5, 19); while (p.getDay() !== 5) p.setDate(p.getDate() + 1); d = new Date(y, 5, p.getDate(), d.getHours(), d.getMinutes()); }
+      else if (TEMA[tema]) d = new Date(y, TEMA[tema][0] - 1, TEMA[tema][1], TEMA[tema][2] !== undefined && dygn === 'auto' ? TEMA[tema][2] : d.getHours(), d.getMinutes());
+      var DYGN = { morgon: 8, dag: 13, kvall: 19, natt: 23 };
+      if (DYGN[dygn] !== undefined) d = new Date(d.getFullYear(), d.getMonth(), d.getDate(), DYGN[dygn], 0);
+    }
     return d;
   }
   function paskdag(y) {
@@ -750,7 +760,7 @@
   }
   /* Inställningar från familjesidan (Admin → Inställningar); Ronnys sida sätter window.RH_INST */
   function inst(k, std) { var i = window.RH_INST || {}; return i[k] === undefined ? std : i[k]; }
-  function hogtidNu(d) { return inst('hogtider', true) ? hogtid(d) : {}; }
+  function hogtidNu(d) { return inst('hogtider', true) || inst('tema', 'auto') !== 'auto' ? hogtid(d) : {}; }
   window.ronnyHogtid = function () { return hogtidNu(idag()); };
 
   /* ---------- Rådjuren blir renar på julen ---------- */

@@ -12,6 +12,8 @@ var INST_STD = {
   hogtider: true,          // jul, midsommar … i bakgrunden och hälsningar
   gardsfolk: true,         // folk som pysslar runt stugan (skottar, hugger ved, krattar, klipper gräset)
   batar: true,             // en fiskebåt ibland och Finlandsfärjan en gång om dagen
+  tema: 'auto',           // temabakgrund att prova: 'auto' = dagens datum, annars en högtid eller årstid
+  dygn: 'auto',           // tid på dygnet att prova: 'auto' = riktig tid, annars morgon, dag, kvall eller natt
   miljo: 'auto',           // landskapet: 'auto' = byts varje vecka, annars ett fast (norrtalje, hav, skog, bergigt, stockholm, norge)
   // Klockrutan
   klockHalsning: true, klockDatum: true, klockVader: true, klockIdag: true,
@@ -73,6 +75,8 @@ function apiSparaInstallningar(nyckel, in_) {
     if (typeof std === 'boolean') ny[k] = !!v;
     else if (k === 'djur' || k === 'bubblor') ny[k] = INST_TAKTER.indexOf(v) >= 0 ? v : std;
     else if (k === 'lag') ny[k] = text_(v, 40) || std;
+    else if (k === 'tema') ny[k] = ['auto', 'jul', 'nyar', 'lucia', 'pask', 'valborg', 'nationaldag', 'midsommar', 'vinter', 'var', 'sommar', 'host'].indexOf(v) >= 0 ? v : std;
+    else if (k === 'dygn') ny[k] = ['auto', 'morgon', 'dag', 'kvall', 'natt'].indexOf(v) >= 0 ? v : std;
     else if (k === 'miljo') ny[k] = ['auto', 'norrtalje', 'hav', 'skog', 'bergigt', 'stockholm', 'norge'].indexOf(v) >= 0 ? v : std;
     else if (k === 'kallor') { ny.kallor = {}; Object.keys(INST_STD.kallor).forEach(function (x) { ny.kallor[x] = !!(v || {})[x]; }); }
     else if (k === 'egnaKallor') {
