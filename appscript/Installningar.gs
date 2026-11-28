@@ -15,6 +15,7 @@ var INST_STD = {
   batar: true,             // en fiskebåt ibland och Finlandsfärjan en gång om dagen
   tema: 'auto',           // temabakgrund att prova: 'auto' = dagens datum, annars en högtid eller årstid
   dygn: 'auto',           // tid på dygnet att prova: 'auto' = riktig tid, annars morgon, dag, kvall eller natt
+  nattMorker: 70,          // hur mörk bakgrunden blir på natten (0 = som förut, 100 = nästan svart)
   ikonStil: 'nuvarande',
   glasGenom: 24,           // hur genomskinligt glaset på Ronnys kort, klockruta och docka är (0 = tätt)
   glasFarg: '',
@@ -114,6 +115,7 @@ function apiSparaInstallningar(nyckel, in_) {
     else if (k === 'nyDagar') ny[k] = tal(v, 1, 30, std);
     else if (k === 'glasGenom') ny[k] = tal(v, 0, 90, std);
     else if (k === 'glasOskarpa') ny[k] = tal(v, 0, 40, std);
+    else if (k === 'nattMorker') ny[k] = tal(v, 0, 100, std);
     else if (k === 'glasFarg') ny[k] = /^#[0-9a-f]{6}$/i.test(String(v)) ? String(v).toLowerCase() : '';
     else if (k === 'foddDagar') ny[k] = tal(v, 0, 14, std);
     else if (k === 'antalSport') ny[k] = tal(v, 0, 10, std);

@@ -111,7 +111,29 @@ function apiMeny(r) {
   if (!m) { try { menyKoll_(); } catch (e) {} m = menyIdag_(); }
   // Familjens svar om favoritmat ger en kommentar, t.ex. "Oj, det är ju en av dina favoriter!"
   if (m) { try { m.kommentar = typeof matKommentar_ === 'function' ? matKommentar_(m.ratter) : null; } catch (e) { m.kommentar = null; } }
+  // Veckokalendern: favoriter och sådant han inte gillar (enligt familjens svar om Ronny)
+  if (m) { try { m.markering = matMarkeringar_(menyAllaNamn_(m)); } catch (e) { m.markering = {}; } }
   return m;
+}
+
+/** Alla rättnamn i den sparade menyn (idag och veckan). */
+function menyAllaNamn_(m) {
+  var n = {};
+  ((m && m.ratter) || []).forEach(function (r) { n[r.namn] = 1; });
+  Object.keys((m && m.vecka) || {}).forEach(function (k) { m.vecka[k].forEach(function (r) { n[r.namn] = 1; }); });
+  return Object.keys(n);
+}
+/** Familjesidan: Ronnys mat idag och framåt, [{ datum, ratter: ['Lunch: …', …] }]. */
+function apiMenyVecka(nyckel) {
+  anvKrav_(nyckel);
+  var m = null; try { m = JSON.parse(prop_('MENY') || 'null'); } catch (e) {}
+  var idag = ymd_(new Date()), v = (m && m.vecka) || {};
+  if (m && m.datum === idag && m.ratter && m.ratter.length && !v[idag]) v[idag] = m.ratter;
+  var dagar = Object.keys(v).filter(function (k) { return k >= idag; }).sort().slice(0, 7);
+  var mark = {}; try { mark = matMarkeringar_(menyAllaNamn_({ vecka: v })); } catch (e) {}
+  return dagar.map(function (k) {
+    return { datum: k, ratter: v[k].map(function (r) { var x = mark[r.namn] || {}; return { namn: r.namn, fav: x.fav || [], ogillar: x.ogillar || [] }; }) };
+  });
 }
 
 /** Admin: hämta om menyn direkt och visa resultatet (för felsökning). */
