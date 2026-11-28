@@ -23,6 +23,9 @@
 <div id="vanta"><div class="djur">🦌</div><div id="vantaText">Ronnys Hub laddas …</div></div>
 <script src="config.js"></script>
 <script>
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function () {});
+</script>
+<script>
   // Ramen visar Apps Script-sidan i hela fönstret, utan Googles varningsrad.
   // Allt efter ? i adressen (t.ex. ?r=<Ronnys nyckel>) skickas vidare till sidan.
   (function () {
