@@ -31,17 +31,17 @@
   #rad { margin-top: 2vh; margin-bottom: auto; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; padding: 12px 0 18px;
     -webkit-mask-image: linear-gradient(90deg, transparent, #000 40px, #000 calc(100% - 40px), transparent); }
   #rad::-webkit-scrollbar { display: none; }
-  #spar { display: flex; gap: 26px; padding: 0 30px; width: max-content; }
-  .kort { width: 260px; height: 280px; flex: none; background: var(--kort); border-radius: 30px; box-shadow: var(--skugga);
-    display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 18px; position: relative;
+  #spar { display: flex; gap: 18px; padding: 0 26px; width: max-content; }
+  .kort { width: 185px; height: 200px; flex: none; background: var(--kort); border-radius: 22px; box-shadow: var(--skugga);
+    display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 12px; position: relative;
     transition: transform .2s; }
   .kort:active { transform: scale(.96); }
-  .kort .ikon { font-size: 96px; line-height: 1.1; }
-  .kort .titel { font-size: 29px; font-weight: 700; margin-top: 10px; line-height: 1.15; }
-  .kort .fran { font-size: 22px; color: var(--mjuk); margin-top: 8px; }
-  .kort .typ { font-size: 19px; color: var(--bla); margin-top: 6px; font-weight: 600; }
-  .kort .ny { position: absolute; top: -10px; right: -6px; background: #e8463a; color: #fff; font-weight: 800; font-size: 22px;
-    padding: 6px 14px; border-radius: 18px; transform: rotate(6deg); box-shadow: 0 4px 10px rgba(0,0,0,.25); }
+  .kort .ikon { font-size: 64px; line-height: 1.1; }
+  .kort .titel { font-size: 21px; font-weight: 700; margin-top: 6px; line-height: 1.15; }
+  .kort .fran { font-size: 16px; color: var(--mjuk); margin-top: 5px; }
+  .kort .typ { font-size: 15px; color: var(--bla); margin-top: 4px; font-weight: 600; }
+  .kort .ny { position: absolute; top: -10px; right: -6px; background: #e8463a; color: #fff; font-weight: 800; font-size: 16px;
+    padding: 4px 10px; border-radius: 14px; transform: rotate(6deg); box-shadow: 0 4px 10px rgba(0,0,0,.25); }
   #tomt { display: none; margin: 6vh auto 0; background: var(--kort); border-radius: 28px; padding: 26px 36px; font-size: 30px; text-align: center; box-shadow: var(--skugga); }
 
   /* Pratbubblan med minnen från familjen */
@@ -107,7 +107,7 @@
   @media (max-width: 900px), (orientation: portrait) {
     #quiz { flex-direction: column; } #qBildRuta { flex: 0 0 32%; } #qSvar { grid-template-columns: 1fr; } .svar { min-height: 80px; font-size: 27px; }
     #qFraga { font-size: 30px; } #klocka { font-size: 48px; } #halsning { font-size: 26px; } #datum { font-size: 21px; } #vader { font-size: 19px; }
-    .kort { width: 220px; height: 250px; } .kort .ikon { font-size: 76px; } .kort .titel { font-size: 24px; }
+    .kort { width: 160px; height: 178px; } .kort .ikon { font-size: 54px; } .kort .titel { font-size: 19px; }
   }
 </style>
 </head>
