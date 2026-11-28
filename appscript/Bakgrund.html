@@ -90,6 +90,11 @@
   #bakgrund.blasigt .tvatt > g { animation-duration: 1s; }
   #bakgrund .tvatt { transition: opacity 6s; }
   #bakgrund.natt .tvatt, #bakgrund.regn .tvatt, #bakgrund.snomark .tvatt, #bakgrund.storm .tvatt { opacity: 0; }
+  /* Gatlamporna vid stugan: tända från eftermiddagen till förmiddagen */
+  #lampLjus { opacity: 0; transition: opacity 6s; pointer-events: none; }
+  #lampLjus.tand { opacity: 1; }
+  @keyframes lampFlimmer { 0%, 100% { opacity: 1; } 50% { opacity: .88; } }
+  #lampLjus .sken { animation: lampFlimmer 5s ease-in-out infinite; }
   #bakgrund .petbar { pointer-events: auto; cursor: pointer; }
   #bakgrund .traff { fill: transparent; pointer-events: all; }
   #bakgrund.natt .dag-only, #bakgrund:not(.natt) .natt-only, #bakgrund.mulet #sol { pointer-events: none !important; }
@@ -472,6 +477,15 @@
     <rect x="460" y="683" width="3" height="8" fill="#2d5a3e"/>
     <path d="M493,690 V670 h8 v5 h-8" fill="#d8262f" stroke="#d8262f" stroke-width="2"/>
   </g>
+  <!-- Gatlampor vid grusgången -->
+  <g>
+    <g transform="translate(366,680) scale(.85)"><rect x="-2.5" y="-72" width="5" height="72" fill="#2f3338"/><rect x="-5" y="-4" width="10" height="4" fill="#2f3338"/>
+      <path d="M0,-70 q0,-10 12,-10" stroke="#2f3338" stroke-width="3" fill="none"/>
+      <path d="M5,-76 L19,-76 L17,-62 L7,-62 Z" fill="#c9d1d6" stroke="#2f3338" stroke-width="1.5"/><path d="M4,-76 L12,-83 L20,-76 Z" fill="#2f3338"/></g>
+    <g transform="translate(426,812) scale(1.15)"><rect x="-2.5" y="-72" width="5" height="72" fill="#2f3338"/><rect x="-5" y="-4" width="10" height="4" fill="#2f3338"/>
+      <path d="M0,-70 q0,-10 12,-10" stroke="#2f3338" stroke-width="3" fill="none"/>
+      <path d="M5,-76 L19,-76 L17,-62 L7,-62 Z" fill="#c9d1d6" stroke="#2f3338" stroke-width="1.5"/><path d="M4,-76 L12,-83 L20,-76 Z" fill="#2f3338"/></g>
+  </g>
   <!-- Stenar (Roslagsgranit) -->
   <path d="M1172,722 q4,-26 30,-26 q28,2 30,26 z" fill="#9c9891"/><path d="M1184,705 q10,-6 18,-2" stroke="#b8b4ad" stroke-width="3" fill="none"/>
   <path d="M818,948 q6,-20 26,-22 q22,0 26,22 z" fill="#8f8b84"/>
@@ -638,6 +652,12 @@
   <g id="fonsterLjus" transform="translate(330,560)" opacity="0" style="pointer-events:none;transition:opacity 4s">
     <circle cx="29" cy="28" r="34" fill="url(#fonsterSken)"/><circle cx="91" cy="28" r="34" fill="url(#fonsterSken)"/>
     <rect x="21" y="21" width="16" height="14" fill="#ffd76a"/><rect x="83" y="21" width="16" height="14" fill="#ffd76a"/>
+  </g>
+  <g id="lampLjus">
+    <g transform="translate(366,680) scale(.85)"><circle class="sken" cx="12" cy="-68" r="38" fill="url(#fonsterSken)"/><ellipse cx="12" cy="0" rx="34" ry="8" fill="#ffd76a" opacity=".2"/>
+      <path d="M7,-75 L17,-75 L15.5,-63 L8.5,-63 Z" fill="#ffe38a"/></g>
+    <g transform="translate(426,812) scale(1.15)"><circle class="sken" cx="12" cy="-68" r="38" fill="url(#fonsterSken)"/><ellipse cx="12" cy="0" rx="34" ry="8" fill="#ffd76a" opacity=".2"/>
+      <path d="M7,-75 L17,-75 L15.5,-63 L8.5,-63 Z" fill="#ffe38a"/></g>
   </g>
   <g id="raketer"></g>
   <rect id="dimma" y="380" width="1600" height="620" fill="url(#dimmaGrad)" style="pointer-events:none"/>
@@ -1338,6 +1358,13 @@
     var annan = typer.filter(function (t) { return t !== typ; })[0];
     if (annan && Math.random() < .35) setTimeout(function () { folkSyssla(annan, FOLK_PLATS[annan] + (Math.random() * 16 - 8), 120 + Math.random() * 100); }, 8000);
   }
+  /* Gatlamporna: släckta mellan 10 och 16, tända resten av dygnet */
+  function gatlampor() {
+    var d = idag(), t = d.getHours() + d.getMinutes() / 60;
+    document.getElementById('lampLjus').classList.toggle('tand', t < 10 || t >= 16);
+  }
+  gatlampor(); setInterval(gatlampor, 60000);
+  window.bakgrundLampor = gatlampor;   // för test
   window.bakgrundFolk = gardsfolk;   // för test och "Skicka djur nu"
   window.bakgrundFolkSyssla = folkSyssla;   // för test
   (function folkPlanera() {
