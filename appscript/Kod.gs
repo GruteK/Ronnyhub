@@ -18,7 +18,7 @@ var LOGG_KOL = ['tid', 'vem', 'handling', 'detalj'];
 var SES_DAGAR = 90;     // så länge man är inloggad på sin telefon
 var NY_DAGAR = 7;       // så länge något räknas som "Ny!" på Ronnys sida (kan ändras under Inställningar)
 function nyDagar_() { try { return typeof inst_ === 'function' ? inst_().nyDagar : NY_DAGAR; } catch (e) { return NY_DAGAR; } }
-var SAKER_V = '5';      // höjs när sakerstall_ ska köras om
+var SAKER_V = '6';      // höjs när sakerstall_ ska köras om
 
 /* [id, namn, relation, roll, förälder (id), partner till (id)] – styr släktträdet på inloggningssidan */
 var START_ANV = [
@@ -146,6 +146,10 @@ function sakerstall_() {
     if (prop_('STARTQUIZ_V') === '1' && typeof uppgraderaStartquiz2_ === 'function') {
       uppgraderaStartquiz2_();
       setProp_('STARTQUIZ_V', '2');
+    }
+    if (prop_('STARTQUIZ_V') === '2' && typeof laggInStartquiz_ === 'function') {
+      laggInStartquiz_(8);   // version 3: fler startquiz på samma teman i andra svårighetsgrader
+      setProp_('STARTQUIZ_V', '3');
     }
     if (!prop_('RONNY_NYCKEL')) setProp_('RONNY_NYCKEL', slump_(24));
     try { startaAutoBilder_(); } catch (e) { console.error(e); }

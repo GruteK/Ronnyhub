@@ -161,8 +161,246 @@ var STARTQUIZ = [
       ['Vilket svenskt företag gjorde de första mjölkpaketen i papp?', ['Tetra Pak', 'Ikea', 'Electrolux', 'Ericsson'], 0,
         'De första paketen såg ut som små pyramider.', 'Tetra Pak från Lund – de första tetraedriska grädd- och mjölkpaketen kom på 50-talet.', 'Tetra Pak carton']
     ]
+  },
+  /* ===== Version 3: fler quiz på samma teman, i andra svårighetsgrader ===== */
+  {
+    titel: 'Mer om Roslagen', ikon: '⛴️', niva: 2, fragor: [
+      ['Vilken konstnär och författare hade sitt sommarhem i Grisslehamn?', ['Albert Engström', 'Carl Larsson', 'Anders Zorn', 'Bruno Liljefors'], 0,
+        'Han ritade gubbar med stora skägg och skrev roliga historier.', 'Albert Engströms gård i Grisslehamn är museum idag. Han älskade Roslagen och folket där.', 'Grisslehamn harbour'],
+      ['Till vilken hamn på Åland går färjan från Grisslehamn?', ['Eckerö', 'Mariehamn', 'Åbo', 'Helsingfors'], 0,
+        'Den ligger längst västerut på Åland.', 'Eckerölinjen tar dig över Ålands hav på ett par timmar.', 'ferry Åland sea'],
+      ['Vad kallas folk som kommer från Roslagen?', ['Rospiggar', 'Gutar', 'Skåningar', 'Norrlänningar'], 0,
+        'Ordet börjar som Roslagen.', 'Rospiggar! Gutar är förresten de som kommer från Gotland.', 'Roslagen fishing village'],
+      ['Vad heter den största orten på Väddö, där bron går över kanalen?', ['Älmsta', 'Hallstavik', 'Rimbo', 'Östhammar'], 0,
+        'Namnet börjar på Ä.', 'I Älmsta finns affärerna, bron över Väddö kanal och båtarna som ligger förtöjda längs kajen.', 'Väddö canal bridge'],
+      ['Vad heter det lilla tåget som går från Stockholms östra station ut mot Roslagen?', ['Roslagsbanan', 'Saltsjöbanan', 'Inlandsbanan', 'Malmbanan'], 0,
+        'Det har samma namn som landskapet.', 'Roslagsbanan är smalspårig och har gått sedan 1800-talet. Förr gick den ända upp till Norrtälje.', 'narrow gauge train Sweden'],
+      ['Vad tillverkas i det stora bruket i Hallstavik?', ['Papper', 'Bilar', 'Stål', 'Glas'], 0,
+        'Det görs av träd från skogen.', 'Hallsta pappersbruk gör tidningspapper, och många i trakten har jobbat där.', 'paper mill'],
+      ['Vilket hav ligger mellan Väddö och Åland?', ['Ålands hav', 'Kattegatt', 'Skagerrak', 'Bottenviken'], 0,
+        'Det har samma namn som ögruppen på andra sidan.', 'Ålands hav kan vara både blankt och stormigt. Från Väddö ser man solen gå upp över det.', 'Baltic sea sunrise']
+    ]
+  },
+  {
+    titel: 'Kluriga Roslagsfrågor', ikon: '⚓', niva: 3, fragor: [
+      ['Vilken kung gav Norrtälje stadsrättigheter år 1622?', ['Gustav II Adolf', 'Gustav Vasa', 'Karl XII', 'Oscar II'], 0,
+        'Han stupade senare vid Lützen.', 'Gustav II Adolf gjorde Norrtälje till stad, och där byggdes ett stort gevärsfaktori.', 'Norrtälje old town'],
+      ['Vad tillverkades i den stora fabriken i Norrtälje på 1600-talet?', ['Gevär', 'Porslin', 'Klockor', 'Segel'], 0,
+        'Soldaterna behövde dem i krigen.', 'Norrtälje gevärsfaktori gjorde vapen åt armén. Byggnaderna finns kvar vid ån.', 'old musket'],
+      ['Vad rodde man över Ålands hav från Grisslehamn i flera hundra år?', ['Posten', 'Kungen', 'Mjölken', 'Timmer'], 0,
+        'Det handlade om brev.', 'Postrodden! Bönderna på Väddö fick ro posten till Åland, även i storm och is. Idag är det en kapprodd varje år.', 'rowing boat sea'],
+      ['Var kommer namnet Roslagen ifrån?', ['Roddarlagen som skulle ro åt kungen', 'Rosorna längs kusten', 'En kung som hette Ros', 'Ett skepp som hette Rosa'], 0,
+        'Det har med båtar att göra.', 'Kustborna var indelade i "rodslag" som skulle ställa upp med roddare och båtar åt kungen i ofred.', 'viking longboat'],
+      ['Från vilken hamn i Norrtälje kommun går de stora färjorna till Mariehamn och Estland?', ['Kapellskär', 'Nynäshamn', 'Oxelösund', 'Gävle'], 0,
+        'Hamnen ligger längst ut mot havet öster om Norrtälje.', 'Från Kapellskär går stora färjor ut över Östersjön dygnet runt.', 'Baltic sea ferry'],
+      ['Vad tillverkade Pythagoras verkstad i Norrtälje?', ['Båtmotorer', 'Cyklar', 'Radioapparater', 'Symaskiner'], 0,
+        'Fiskarna i skärgården behövde dem.', 'Pythagoras gjorde glödkulemotorer som puttrade i fiskebåtarna. Verkstaden är museum idag.', 'old boat engine']
+    ]
+  },
+  {
+    titel: 'Plåtslagarens kunskap', ikon: '🏠', niva: 2, fragor: [
+      ['Vad kallas plåten som är vanligast på tak i Sverige?', ['Förzinkad stålplåt', 'Guldplåt', 'Blyplåt', 'Aluminiumfolie'], 0,
+        'Den är behandlad så att den inte rostar.', 'Förzinkad stålplåt, ofta målad röd, svart eller grön. Den håller i många år.', 'metal roof Sweden'],
+      ['Varför förzinkar man stålplåt?', ['Så att den inte rostar', 'Så att den blir mjukare', 'Så att den luktar gott', 'Så att den blir lättare'], 0,
+        'Regn och snö är plåtens fiende.', 'Zinken skyddar stålet mot rost, så att taket håller i årtionden.', 'galvanized steel sheet'],
+      ['Vad heter röret som leder vattnet från hängrännan ner till marken?', ['Stupröret', 'Avloppsröret', 'Ventilationsröret', 'Skorstenen'], 0,
+        'Vattnet "störtar" ner genom det.', 'Stuprör och hängrännor hör ihop. Det är ett noggrant jobb att få fallet rätt.', 'downspout'],
+      ['Vilken färg får ett koppartak efter många år?', ['Grönt', 'Rött', 'Svart', 'Vitt'], 0,
+        'Tänk på gamla kyrktorn.', 'Kopparn får en grön ärg med tiden. Därför är så många kyrktak gröna.', 'copper roof patina church'],
+      ['Vad kallas plåten runt skorstenen som gör att det blir tätt mot taket?', ['Skorstensbeslag', 'Takfönster', 'Snörasskydd', 'Fotplåt'], 0,
+        'Det är ett beslag runt skorstenen.', 'Skorstensbeslaget måste vikas och falsas precis rätt, annars läcker det in vid första regnet.', 'chimney flashing roof'],
+      ['Vad sätter man på taket så att snön inte rasar ner på folk?', ['Snörasskydd', 'Hängränna', 'Takfönster', 'Väderkvarn'], 0,
+        'Det är galler eller rör nere vid takfoten.', 'Snörasskydd är viktigt där folk går under taket. En plåtslagare har monterat många.', 'snow guard roof'],
+      ['Vad kallas plåten som täcker brädan längs takets gavel?', ['Vindskivebeslag', 'Hängränna', 'Fönsterbleck', 'Nockplåt'], 0,
+        'Brädan kallas vindskiva.', 'Vindskivebeslaget skyddar brädan mot regn och sol så att den inte ruttnar.', 'roof gable trim']
+    ]
+  },
+  {
+    titel: 'Kluriga plåtslagarfrågor', ikon: '🛠️', niva: 3, fragor: [
+      ['Vad kallas den högsta linjen på taket, där takfallen möts?', ['Nock', 'Takfot', 'Gavel', 'Ränndal'], 0,
+        'Där sitter nockplåten.', 'Nocken är takets topp. Nockplåten måste sitta stadigt mot vinden.', 'roof ridge'],
+      ['Vad kallas vinkeln där två takfall möts inåt och vattnet samlas?', ['Ränndal', 'Nock', 'Takfot', 'Vindskiva'], 0,
+        'Vattnet rinner i den som i en dal.', 'Ränndalen är ett av de svåraste ställena att få tätt. Där syns om plåtslagaren kan sitt jobb.', 'roof valley metal'],
+      ['Vilken metall smälter man med lödkolven när man löder plåt?', ['Tenn', 'Järn', 'Koppar', 'Silver'], 0,
+        'Det finns tennsoldater gjorda av samma metall.', 'Tennet smälter lätt och fyller skarven. Med en varm lödkolv blir det tätt.', 'soldering iron tin'],
+      ['Vad strök man på plåten innan lödningen så att tennet skulle fästa?', ['Lödvatten', 'Linolja', 'Terpentin', 'Tjära'], 0,
+        'Det är en vätska med "löd" i namnet.', 'Lödvattnet gör plåten ren så att tennet flyter ut fint. Det luktade speciellt i verkstaden!', 'soldering flux'],
+      ['Vilken fals är tätast och används på flacka tak?', ['Dubbelfals', 'Enkelfals', 'Hakfals', 'Ingen fals'], 0,
+        'Den viks två gånger.', 'Dubbelfalsen viks två varv och håller vattnet ute även när taket lutar lite.', 'double lock standing seam'],
+      ['Vad kallas maskinen som bockar långa, raka kanter på plåt?', ['Kantvik', 'Valsverk', 'Svarv', 'Hyvel'], 0,
+        'Den viker kanten.', 'Med kantviken får man raka, fina bockningar på långa plåtar.', 'sheet metal brake'],
+      ['Vad kallas de små plåtremsorna som håller fast falsplåten utan att synas?', ['Häften', 'Spikar', 'Klämmor', 'Skruvar'], 0,
+        'Ordet låter som en bok med få sidor.', 'Häftena falsas in i skarven och spikas i underlaget. Glidande häften låter plåten röra sig när det blir varmt och kallt.', 'standing seam clip']
+    ]
+  },
+  {
+    titel: 'Mer om gården', ikon: '🌾', niva: 2, fragor: [
+      ['Vad kallas maskinen som både skär och tröskar säden?', ['Skördetröska', 'Slåttermaskin', 'Balpress', 'Harv'], 0,
+        'Den gör två saker på en gång.', 'Skördetröskan skär, tröskar och spottar ut halmen bakom sig. En stor maskin på åkern i augusti.', 'combine harvester'],
+      ['Vad gör man med en harv?', ['Smular sönder jorden efter plöjningen', 'Mjölkar korna', 'Klipper får', 'Sågar ved'], 0,
+        'Den har pinnar som drar i jorden.', 'Först plöjer man, sedan harvar man så att jorden blir fin innan sådden.', 'harrow tractor field'],
+      ['Vilken säd ger oss havregrynsgröt?', ['Havre', 'Vete', 'Råg', 'Korn'], 0,
+        'Namnet finns i ordet havregryn.', 'Havre är också bra hästfoder. Hästarna älskar den.', 'oat field'],
+      ['Vad kallas en ung ko som inte har fått någon kalv än?', ['Kviga', 'Stut', 'Tjur', 'Sto'], 0,
+        'Ordet börjar på K.', 'En kviga blir ko när hon får sin första kalv.', 'heifer'],
+      ['Vad finns i de vita plastbalarna på åkrarna på hösten?', ['Gräs till vinterfoder', 'Potatis', 'Sand', 'Ved'], 0,
+        'Korna äter det när det är snö ute.', 'Ensilage! Gräset syras i plasten och blir godt vinterfoder åt korna.', 'silage bales field'],
+      ['Vad kallas hästens unge?', ['Föl', 'Kalv', 'Kid', 'Valp'], 0,
+        'Ordet är kort och börjar på F.', 'Fölet kan stå och gå bara någon timme efter att det är fött.', 'foal'],
+      ['Vad kallas en kastrerad tjur som föds upp för kött?', ['Stut', 'Kviga', 'Bagge', 'Galt'], 0,
+        'Ordet rimmar på slut.', 'Förr användes stutar också som dragdjur innan traktorerna kom.', 'steer cattle']
+    ]
+  },
+  {
+    titel: 'Kluriga gårdsfrågor', ikon: '🐄', niva: 3, fragor: [
+      ['Vad kallas det när man låter en åker vila ett år?', ['Träda', 'Slåtter', 'Skörd', 'Dränering'], 0,
+        'Åkern får ligga i träda.', 'Förr lät man åkrarna ligga i träda för att jorden skulle hämta sig.', 'fallow field'],
+      ['Ungefär hur länge är en ko dräktig?', ['Nio månader', 'Tre månader', 'Sex veckor', 'Ett och ett halvt år'], 0,
+        'Ungefär lika länge som en människa.', 'Runt 280 dagar, nästan som för oss människor.', 'cow and calf'],
+      ['Vad kallas golvet mitt i ladan där man tröskade för hand förr?', ['Logen', 'Skullen', 'Båset', 'Fähuset'], 0,
+        'Man kunde köra in med vagnen där.', 'På logen tröskade man med slagor, och där kunde man också dansa logdans!', 'old Swedish barn'],
+      ['Vad tröskade man säden med för hand förr i tiden?', ['Slaga', 'Lie', 'Räfsa', 'Grep'], 0,
+        'Det är två käppar som sitter ihop med en läderrem.', 'Med slagan slog man på axen så att kornen lossnade. Ett tungt arbete!', 'threshing flail'],
+      ['Vad kallades högarna av sädeskärvar som ställdes på åkern för att torka?', ['Skylar', 'Hässjor', 'Stackar', 'Balar'], 0,
+        'Ordet låter nästan som skyla.', 'Man ställde kärvarna lutade mot varandra i skylar. Hässjorna var för höet.', 'sheaves stooks field'],
+      ['Vad heter den vanliga svenska röd-vita mjölkkorasen?', ['SRB', 'Holstein', 'Highland', 'Jersey'], 0,
+        'Förkortningen står för Svensk Röd och vit Boskap.', 'SRB-kor är röda och vita och kända för god mjölk. Holstein är de svartvita.', 'red and white dairy cow'],
+      ['Vilken maskin pressar halm och hö till fyrkantiga balar?', ['Balpress', 'Slåtterkross', 'Strängläggare', 'Gödselspridare'], 0,
+        'Namnet säger vad den gör med balarna.', 'Småbalarna från balpressen var tunga att lyfta upp på vagnen i sommarvärmen.', 'square hay bales']
+    ]
+  },
+  {
+    titel: 'Mer om 50- och 60-talet', ikon: '🎸', niva: 2, fragor: [
+      ['Vilken popgrupp från Liverpool slog igenom 1963?', ['The Beatles', 'ABBA', 'The Rolling Stones', 'Hep Stars'], 0,
+        'De sjöng "She Loves You" och "Yesterday".', 'The Beatles! Hela världen drabbades av Beatlemania, och de spelade i Sverige redan hösten 1963.', 'Beatles 1963'],
+      ['Vem blev den första människan i rymden 1961?', ['Jurij Gagarin', 'Neil Armstrong', 'Buzz Aldrin', 'John Glenn'], 0,
+        'Han kom från Sovjetunionen.', 'Jurij Gagarin åkte ett varv runt jorden i sin rymdkapsel Vostok.', 'Vostok rocket'],
+      ['Vem var först med att gå på månen 1969?', ['Neil Armstrong', 'Jurij Gagarin', 'Louis Armstrong', 'John F. Kennedy'], 0,
+        'Han har samma efternamn som en känd jazztrumpetare.', '"Ett litet steg för en människa." Många satt uppe på natten och såg det på tv.', 'moon landing 1969'],
+      ['Vilken amerikansk president mördades i Dallas 1963?', ['John F. Kennedy', 'Richard Nixon', 'Dwight Eisenhower', 'Ronald Reagan'], 0,
+        'Han kallades ofta JFK.', 'Alla minns var de var när de hörde om Kennedy, den 22 november 1963.', 'John F Kennedy'],
+      ['Vem sjöng "Flottarkärlek" och blev folkkär 1951?', ['Snoddas', 'Elvis', 'Lasse Lönndahl', 'Sven-Ingvars'], 0,
+        'Han var bandyspelare från Hälsingland.', 'Gösta "Snoddas" Nordgren blev Sveriges första riktiga idol efter att ha sjungit i radion.', 'old radio 1950s'],
+      ['Vilken Saab kom 1960 och vann rallyn över hela världen?', ['Saab 96', 'Saab 900', 'Saab 9-5', 'Saab 9000'], 0,
+        'Det är ett tvåsiffrigt nummer.', 'Saab 96 med Erik Carlsson bakom ratten vann Monte Carlo-rallyt två gånger.', 'Saab 96 classic'],
+      ['Vilken Astrid Lindgren-figur fick egen tv-serie 1969?', ['Pippi Långstrump', 'Emil i Lönneberga', 'Karlsson på taket', 'Ronja Rövardotter'], 0,
+        'Hon var världens starkaste flicka.', 'Inger Nilsson spelade Pippi, med hästen Lilla Gubben och apan Herr Nilsson.', 'Villa Villekulla']
+    ]
+  },
+  {
+    titel: 'Kluriga frågor om förr', ikon: '📺', niva: 3, fragor: [
+      ['Vilken pension blev det stor strid och folkomröstning om 1957?', ['ATP', 'Barnbidraget', 'Folkpensionen', 'Sjukpenningen'], 0,
+        'Det är tre bokstäver.', 'Allmän tilläggspension, ATP, infördes 1960 efter en av de häftigaste politiska striderna i Sverige.', 'Swedish parliament 1950s'],
+      ['I vilket 60-talsband spelade Benny Andersson innan ABBA?', ['Hep Stars', 'Hootenanny Singers', 'Tages', 'Shanes'], 0,
+        'Hootenanny Singers var Björns band.', 'Hep Stars var Sveriges största popband med låtar som "Cadillac" och "Sunny Girl".', 'Swedish pop band 1960s'],
+      ['Vad hette Volvos populära familjebil som kom 1956?', ['Amazon', 'Duett', 'Volvo 144', 'Volvo 240'], 0,
+        'Den har samma namn som en stor flod i Sydamerika.', 'Volvo Amazon var både vacker och tålig. Många finns kvar och rullar än idag.', 'Volvo Amazon'],
+      ['Vem skrev "Sjösala vals" och "Calle Schewens vals"?', ['Evert Taube', 'Cornelis Vreeswijk', 'Lasse Dahlquist', 'Povel Ramel'], 0,
+        'Han var sjöman och reste jorden runt.', 'Evert Taube skrev visor om Roslagen och skärgården. "Rönnerdahl han skuttar..."', 'Swedish archipelago summer'],
+      ['Vilket år byggdes Berlinmuren?', ['1961', '1949', '1968', '1975'], 0,
+        'I början av 60-talet.', 'Muren delade Berlin i nästan trettio år, tills den föll 1989.', 'Berlin Wall'],
+      ['Vilken svensk skådespelerska vann en Oscar för filmen "Anastasia" 1956?', ['Ingrid Bergman', 'Greta Garbo', 'Anita Ekberg', 'Bibi Andersson'], 0,
+        'Hon spelade också i "Casablanca".', 'Ingrid Bergman vann tre Oscar under sin karriär.', 'Hollywood 1950s film'],
+      ['Vem efterträdde Tage Erlander som statsminister 1969?', ['Olof Palme', 'Thorbjörn Fälldin', 'Ingvar Carlsson', 'Gunnar Sträng'], 0,
+        'Han hade varit Erlanders närmaste man.', 'Olof Palme var bara 42 år när han blev statsminister.', 'Rosenbad Stockholm']
+    ]
+  },
+  {
+    titel: 'Mer om djuren i skogen', ikon: '🦫', niva: 2, fragor: [
+      ['Vilket djur bygger dammar av pinnar i bäckarna?', ['Bävern', 'Grävlingen', 'Haren', 'Räven'], 0,
+        'Den har en platt svans och stora framtänder.', 'Bävern fäller träd med tänderna och bygger både damm och hydda.', 'beaver dam'],
+      ['Vilken stor grå fågel dansar vid Hornborgasjön på våren?', ['Tranan', 'Storken', 'Svanen', 'Gråhägern'], 0,
+        'Den ropar med ett trumpetande "krrroo".', 'Tusentals tranor samlas och dansar där varje april.', 'common crane dance'],
+      ['Vilken fågel spelar på myrarna på våren och har en stjärt som en lyra?', ['Orren', 'Skatan', 'Kråkan', 'Duvan'], 0,
+        'Tuppen är svart och blank med röda ögonbryn.', 'Orrspel tidigt på morgonen är något av det vackraste man kan höra i skogen.', 'black grouse lek'],
+      ['Vad kallas rävens unge?', ['Valp', 'Kalv', 'Kid', 'Föl'], 0,
+        'Samma ord som för hundens unge.', 'Rävvalparna leker utanför lyan på försommaren.', 'fox cubs'],
+      ['Vilken fågel bygger bo av lera inne i ladugården?', ['Ladusvalan', 'Blåmesen', 'Göken', 'Hackspetten'], 0,
+        'Den har lång kluven stjärt och flyger snabbt.', 'Ladusvalan kommer tillbaka till samma ladugård år efter år.', 'barn swallow nest'],
+      ['Vilket är Sveriges största rovdjur?', ['Björnen', 'Vargen', 'Lodjuret', 'Järven'], 0,
+        'Den sover hela vintern i ett ide.', 'Björnen kan väga över 300 kilo. Den äter mest bär, myror och växter.', 'brown bear forest'],
+      ['Vad kallas älgens hona?', ['Älgko', 'Älgsto', 'Älggumma', 'Älghöna'], 0,
+        'Samma ord som för en hona hos kor.', 'Älgkon får ofta tvillingkalvar i maj eller juni.', 'moose cow calf']
+    ]
+  },
+  {
+    titel: 'Kluriga djurfrågor', ikon: '🦉', niva: 3, fragor: [
+      ['Vilken är Sveriges största uggla?', ['Berguven', 'Kattugglan', 'Hornugglan', 'Sparvugglan'], 0,
+        'Den bor gärna i branta berg.', 'Berguven har orange ögon och tofsar på huvudet. Den kan ta både harar och kråkor.', 'eagle owl'],
+      ['Vad kallas grävlingens bo under jorden?', ['Gryt', 'Lya', 'Ide', 'Kula'], 0,
+        'Ordet är kort och börjar på G.', 'Ett grävlingsgryt kan ha många gångar och användas i hundratals år.', 'badger sett'],
+      ['Vad kallas älghorn med breda plattor?', ['Skovelhorn', 'Stånghorn', 'Spjuthorn', 'Kronhorn'], 0,
+        'Plattorna liknar en skovel eller skyffel.', 'Skovelhorn är vanligast i norr. Stånghorn har bara spetsar.', 'moose antlers'],
+      ['Ungefär hur mycket kan en stor älgtjur väga?', ['500 kilo', '100 kilo', '250 kilo', '1 500 kilo'], 0,
+        'Ungefär som en liten bil.', 'En stor tjur kan väga ännu mer. Älgen är skogens konung.', 'bull moose'],
+      ['Vilken fågel har blå fläckar på vingen och varnar hela skogen när någon kommer?', ['Nötskrikan', 'Skatan', 'Kajan', 'Blåmesen'], 0,
+        'Den kallas ibland skogens polis.', 'Nötskrikan gömmer ekollon och hasselnötter till vintern, och hittar de flesta igen.', 'Eurasian jay'],
+      ['Vilken är Sveriges största hackspett?', ['Spillkråkan', 'Större hackspett', 'Gröngölingen', 'Mindre hackspett'], 0,
+        'Den är svart med röd hjässa och heter något med kråka.', 'Spillkråkan är stor som en kråka och hackar ut stora fyrkantiga hål i gamla träd.', 'black woodpecker'],
+      ['Hur många kid får en rådjursget oftast?', ['Två', 'Ett', 'Fem', 'Åtta'], 0,
+        'Lika många som ett par.', 'Oftast tvillingar! De ligger gömda i gräset medan mamma betar.', 'roe deer fawns']
+    ]
+  },
+  {
+    titel: 'Lätta sportfrågor', ikon: '⛸️', niva: 1, fragor: [
+      ['Vad har man på fötterna när man spelar ishockey?', ['Skridskor', 'Träskor', 'Gummistövlar', 'Tofflor'], 0,
+        'De har en vass skena under.', 'Skridskor! Och skenorna måste slipas ofta.', 'ice hockey skates'],
+      ['Vad skjuter man in i målet i ishockey?', ['En puck', 'En fotboll', 'En tennisboll', 'En kotte'], 0,
+        'Den är svart, rund och platt.', 'Pucken är gjord av hårt gummi och kan flyga över 150 km i timmen.', 'hockey puck goal'],
+      ['Vad bär skidskyttarna på ryggen?', ['Ett gevär', 'En ryggsäck med mat', 'En gitarr', 'Ett paraply'], 0,
+        'De stannar och skjuter på tavlor.', 'Ett litet gevär som de skjuter med vid skjutvallen, liggande och stående.', 'biathlete rifle'],
+      ['Vilka färger har Sveriges landslagströjor?', ['Gult och blått', 'Rött och vitt', 'Grönt och svart', 'Rosa och lila'], 0,
+        'Samma färger som flaggan.', 'Blågult! Heja Sverige!', 'Swedish flag'],
+      ['Vad får den som vinner ett OS-lopp?', ['En guldmedalj', 'En silvermedalj', 'En bronsmedalj', 'En pokal i papp'], 0,
+        'Den är gul och glänser.', 'Guld till ettan, silver till tvåan och brons till trean.', 'gold medal'],
+      ['Vad heter skidloppet från Sälen till Mora?', ['Vasaloppet', 'Göta kanal-loppet', 'Tjejvasan i Skåne', 'Stockholm Marathon'], 0,
+        'Det har fått sitt namn efter Gustav Vasa.', 'Vasaloppet åks första söndagen i mars, och tusentals åker med.', 'Vasaloppet start'],
+      ['Hur ofta är det vinter-OS?', ['Vart fjärde år', 'Varje år', 'Vartannat år', 'Vart tionde år'], 0,
+        'Lika ofta som det är fotbolls-VM.', 'Vart fjärde år samlas hela världen för vinter-OS.', 'Olympic rings snow'],
+      ['Vilket lag från Karlstad håller du på?', ['Färjestad', 'Djurgården', 'Frölunda', 'Brynäs'], 0,
+        'Laget förkortas FBK.', 'Färjestad! Heja FBK!', 'ice hockey arena crowd']
+    ]
+  },
+  {
+    titel: 'Lätta frågor om Sverige', ikon: '🏰', niva: 1, fragor: [
+      ['Vad heter Sveriges huvudstad?', ['Stockholm', 'Göteborg', 'Malmö', 'Uppsala'], 0,
+        'Där bor kungen och där ligger riksdagen.', 'Stockholm är byggt på fjorton öar, där Mälaren möter havet.', 'Stockholm old town'],
+      ['Vilka färger har den svenska flaggan?', ['Blått och gult', 'Rött och vitt', 'Grönt och vitt', 'Svart och rött'], 0,
+        'Samma som landslagströjan.', 'Ett gult kors på blå botten.', 'Swedish flag waving'],
+      ['Vilken dag är Sveriges nationaldag?', ['6 juni', '24 december', '1 maj', '31 december'], 0,
+        'Det är i början av sommaren.', 'Den 6 juni firar vi Sverige med flaggor och sång.', 'Swedish national day'],
+      ['Vad heter Sveriges största sjö?', ['Vänern', 'Vättern', 'Mälaren', 'Siljan'], 0,
+        'Den ligger vid Karlstad, där Färjestad spelar!', 'Vänern är så stor att man inte ser andra stranden.', 'lake Vänern'],
+      ['Vilket djur kallas skogens konung?', ['Älgen', 'Haren', 'Ekorren', 'Grodan'], 0,
+        'Den är störst i skogen och har stora horn.', 'Älgen! Stor och ståtlig.', 'moose forest'],
+      ['Vad heter pengarna i Sverige?', ['Kronor', 'Euro', 'Dollar', 'Pund'], 0,
+        'Det finns en krona på mynten.', 'Kronor och ören, sedan 1873.', 'Swedish krona coins'],
+      ['Vad dansar man runt på midsommarafton?', ['Midsommarstången', 'Julgranen', 'Brasan', 'Flaggstången'], 0,
+        'Den är klädd med löv och blommor.', 'Små grodorna, små grodorna... Och sedan sill, potatis och jordgubbar.', 'maypole Sweden'],
+      ['Vad heter Sveriges kung?', ['Carl XVI Gustaf', 'Gustav Vasa', 'Karl XII', 'Oscar II'], 0,
+        'Han har varit kung sedan 1973.', 'Carl XVI Gustaf är den kung som har suttit längst på tronen i Sveriges historia.', 'Stockholm Royal Palace']
+    ]
+  },
+  {
+    titel: 'Kluriga frågor om Sverige', ikon: '👑', niva: 3, fragor: [
+      ['Vilket år blev Gustav Vasa kung?', ['1523', '1397', '1611', '1718'], 0,
+        'Det är den 6 juni det året vi firar på nationaldagen.', 'Gustav Vasa valdes till kung i Strängnäs den 6 juni 1523.', 'Gustav Vasa'],
+      ['Vilken kung stupade vid Lützen 1632?', ['Gustav II Adolf', 'Karl XII', 'Gustav III', 'Karl XI'], 0,
+        'Han kallades Lejonet från Norden.', 'Gustav II Adolf föll i dimman på slagfältet i Tyskland.', 'Gustavus Adolphus'],
+      ['Vilken kung sköts vid Fredriksten i Norge 1718?', ['Karl XII', 'Gustav II Adolf', 'Gustav III', 'Oscar I'], 0,
+        'Han var krigarkung och var aldrig gift.', 'Karl XII dog i löpgraven, och än idag bråkar man om vem som sköt.', 'Charles XII'],
+      ['Vilket år gick Sverige med i EU?', ['1995', '1972', '1986', '2002'], 0,
+        'I mitten av 90-talet.', 'Efter en folkomröstning 1994 blev Sverige medlem den 1 januari 1995.', 'European Union flag'],
+      ['Vilket år delades Nobelpriset ut för första gången?', ['1901', '1866', '1920', '1945'], 0,
+        'Det var precis när ett nytt århundrade började.', 'Alfred Nobel, som uppfann dynamiten, gav sina pengar till priset.', 'Nobel medal'],
+      ['Vilket år fick Sverige en riksdag med bara en kammare?', ['1971', '1921', '1946', '1990'], 0,
+        'Det var i början av 70-talet.', 'Före 1971 hade riksdagen två kammare, första och andra kammaren.', 'Swedish parliament'],
+      ['Vilket år hände Stockholms blodbad?', ['1520', '1658', '1809', '1389'], 0,
+        'Det var tre år innan Gustav Vasa blev kung.', 'Kristian Tyrann lät avrätta ett åttiotal personer på Stortorget i Stockholm.', 'Stortorget Stockholm']
+    ]
   }
 ];
+
 
 /** Körs av sakerstall_ (Kod.gs). Lägger in startquizen som live, sist i Ronnys ordning.
  * fran: hoppa över de första (redan inlagda) – används när nya quiz läggs till senare. */
