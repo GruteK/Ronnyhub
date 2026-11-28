@@ -100,6 +100,10 @@
   .vaderDelar div { flex: 1; min-width: 150px; background: rgba(255,255,255,.07); border-radius: 20px; padding: 18px 14px; text-align: center; font-size: 23px; line-height: 1.5; }
   .vaderDelar b { display: block; font-size: 36px; margin: 6px 0; }
   .nyhet { margin-top: 26px; padding-top: 22px; border-top: 1px solid rgba(255,255,255,.08); } .nyhet:first-of-type { margin-top: 0; padding-top: 0; border-top: 0; }
+  .nyhet.kanMer { cursor: pointer; }
+  .nyMerKnapp { margin-top: 10px; font-size: 19px; font-weight: 700; color: #ffd36b; }
+  .nyMer { display: none; } .nyhet.oppen .nyMer { display: block; }
+  .nyMer p { font-size: 22px; line-height: 1.6; margin: 12px 0 0; } .nyMer p.mjuk { color: var(--mjuk); }
   .nyhet b { display: block; font-size: 27px; line-height: 1.35; } .nyhet span { display: block; font-size: 22px; line-height: 1.6; color: var(--mjuk); margin-top: 8px; }
   #dagRuta .stang { display: block; margin: 16px auto 0; }
 
@@ -710,12 +714,31 @@ function visaDagen(tyst) {
   }
   // Nyheter: mest sport (bara rubrik och några rader, aldrig länkar)
   var ny = inst('dagNyheter') ? (DAGEN && DAGEN.nyheter) || [] : [];
-  if (ny.length) delar.push('<div class="dagDel"><h2>📰 Sport och nyheter</h2>' + ny.map(function (n) { return '<div class="nyhet"><b>' + (n.viktig ? '📣 ' : '') + esc(n.titel) + '</b>' + (n.text ? '<span>' + esc(n.text) + '</span>' : '') + '</div>'; }).join('') + '</div>');
+  if (ny.length) delar.push('<div class="dagDel"><h2>📰 Sport och nyheter</h2>' + ny.map(function (n, i) {
+    return '<div class="nyhet' + (n.lank ? ' kanMer' : '') + '" data-ny="' + i + '"><b>' + (n.viktig ? '📣 ' : '') + esc(n.titel) + '</b>' + (n.text ? '<span>' + esc(n.text) + '</span>' : '') +
+      (n.lank ? '<div class="nyMerKnapp">▼ Tryck för att läsa mer</div><div class="nyMer"></div>' : '') + '</div>';
+  }).join('') + '</div>');
   document.getElementById('dagInnehall').innerHTML = delar.join('');
   document.getElementById('dagRuta').scrollTop = 0;
   visaLage('dag');
   if (!tyst) prata(tal2.join(' '));
 }
+
+/* Tryck på en nyhet: mer text ur artikeln (hämtas av servern, aldrig länkar). Tryck igen: stäng. */
+document.getElementById('dagInnehall').addEventListener('click', function (e) {
+  var el = e.target.closest('.nyhet.kanMer'); if (!el) return;
+  var n = ((DAGEN && DAGEN.nyheter) || [])[Number(el.getAttribute('data-ny'))]; if (!n) return;
+  var mer = el.querySelector('.nyMer'), knapp = el.querySelector('.nyMerKnapp');
+  if (el.classList.contains('oppen')) { el.classList.remove('oppen'); knapp.textContent = '▼ Tryck för att läsa mer'; return; }
+  el.classList.add('oppen'); knapp.textContent = '▲ Tryck för att stänga';
+  if (mer.getAttribute('data-klar')) return;
+  mer.innerHTML = '<p class="mjuk">Hämtar mer text …</p>';
+  api('apiNyhetMer', START.r, n.lank).then(function (r) {
+    var st = (r && r.stycken) || [];
+    mer.setAttribute('data-klar', '1');
+    mer.innerHTML = st.length ? st.map(function (x) { return '<p>' + esc(x) + '</p>'; }).join('') : '<p class="mjuk">Det fanns ingen mer text om det här.</p>';
+  }).catch(function () { mer.innerHTML = '<p class="mjuk">Det gick inte att hämta mer just nu.</p>'; });
+});
 
 function visaAlla(typ) {
   gomBubbla(); typ = typ || 'quiz';
