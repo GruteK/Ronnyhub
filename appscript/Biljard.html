@@ -1,0 +1,209 @@
+<!-- Biljard.html – Ronnys sida: biljard sett uppifrån. Tryck (eller dra) på bordet för att sikta, tryck "Stöt!" för att skjuta.
+     Mål: få ner alla färgade bollar. Ensam (så få stötar som möjligt) eller två spelare (flest bollar vinner). Ingår i Ronny.html efter Bowling.html. -->
+<style>
+  #biljard { flex-direction: column; align-items: center; padding: 78px 14px 12px; background: #2a1f1a; gap: 8px; touch-action: none; user-select: none; -webkit-user-select: none; }
+  #bjTavla { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; min-height: 50px; }
+  .bjSpelare { background: #3a2e27; color: #fff; font-size: 26px; font-weight: 800; border-radius: 16px; padding: 8px 22px; }
+  .bjSpelare.tur { background: var(--gul); color: #2a2622; }
+  #bjBord { flex: 1; width: 100%; min-height: 0; position: relative; }
+  #bjCanvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+  #bjText { position: absolute; left: 50%; top: 45%; transform: translate(-50%, -50%); font-size: 50px; font-weight: 900; color: #fff; text-shadow: 0 4px 14px rgba(0,0,0,.7); pointer-events: none; white-space: nowrap; opacity: 0; transition: opacity .3s; }
+  #bjText.visa { opacity: 1; }
+  #bjNere { display: flex; gap: 16px; align-items: center; justify-content: center; min-height: 70px; flex-wrap: wrap; }
+  #bjNere .stor { margin-top: 0; }
+  #bjInfo { font-size: 24px; font-weight: 700; color: #fff; }
+  #bjKraft { width: 220px; height: 26px; border-radius: 13px; background: #3a2e27; overflow: hidden; border: 3px solid #5a4a3e; }
+  #bjKraft div { height: 100%; width: 50%; background: linear-gradient(90deg, #4bb04b, #f2b62e, #e0503a); }
+</style>
+
+<div id="biljard" class="lage">
+  <button class="hemknapp" onclick="bjStopp(); visaSpelMeny()">‹ Spel</button>
+  <button class="hemknapp" id="bjLage" onclick="bjStart(!BJ.tva)" style="left:auto;right:18px">👥 Två spelare</button>
+  <div id="bjTavla"></div>
+  <div id="bjBord"><canvas id="bjCanvas"></canvas><div id="bjText"></div></div>
+  <div id="bjNere"><div id="bjInfo"></div><div id="bjKraft"><div></div></div><button class="stor" id="bjStot" onclick="bjStota()">🎱 Stöt!</button></div>
+</div>
+
+<script>
+/* ================= Biljard =================
+ * Bordet är 1000 × 500 enheter. Bollarna rullar, studsar mot vallarna och mot varandra, och faller ner i de sex hålen.
+ * Sikte: tryck eller dra på bordet så pekar kön dit. Kraft: på Lätt alltid lagom, annars pendlar kraftmätaren och "Stöt!" tar den kraft som visas. */
+var BJ_NIVAER = [
+  { namn: 'Lätt', stj: '★', info: 'Fem bollar, stora hål och siktlinjen visar vart bollen tar vägen', bollar: 5, r: 20, hal: 40, kraftFast: .6, linje: 2, period: 0 },
+  { namn: 'Mellan', stj: '★★', info: 'Åtta bollar. Tryck när kraftmätaren är lagom', bollar: 8, r: 17, hal: 33, linje: 1, period: 2600 },
+  { namn: 'Svår', stj: '★★★', info: 'Tio bollar, mindre hål och kort siktlinje', bollar: 10, r: 16, hal: 28, linje: 0, period: 1700 }
+];
+var BJ_FARGER = ['#f2c12e', '#2f6fd0', '#d8342c', '#7a3fb0', '#f07a24', '#2a9a4a', '#8a2a2a', '#222222', '#e86f9a', '#3ac0c8'];
+var BJ_W = 1000, BJ_H = 500;
+var BJ = { niva: 0, tva: false, spelare: [], tur: 0, bollar: [], vit: null, sikte: { x: 700, y: 250 }, rullar: false, igang: false, raf: 0, start: 0, stotar: 0, denna: [] };
+function biljardMeny() { valjNiva('Biljard', BJ_NIVAER, 'rh_biljardNiva', function (i) { BJ.niva = i; bjStart(BJ.tva); }); }
+function bjStopp() { BJ.igang = false; cancelAnimationFrame(BJ.raf); }
+function bjStart(tva) {
+  bjStopp();
+  if (typeof tva === 'boolean') BJ.tva = tva;
+  document.getElementById('bjLage').textContent = BJ.tva ? '🙋 En spelare' : '👥 Två spelare';
+  var nv = BJ_NIVAER[BJ.niva];
+  BJ.spelare = [{ namn: 'Ronny', poang: 0 }]; if (BJ.tva) BJ.spelare.push({ namn: 'Gäst', poang: 0 });
+  BJ.tur = 0; BJ.stotar = 0; BJ.rullar = false;
+  // Triangeln med färgade bollar
+  BJ.bollar = []; var r = nv.r, n = nv.bollar, rad = 0, i = 0;
+  while (i < n) { for (var j = 0; j <= rad && i < n; j++, i++) BJ.bollar.push({ x: 680 + rad * r * 1.8, y: BJ_H / 2 + (j - rad / 2) * r * 2.08, vx: 0, vy: 0, f: BJ_FARGER[i], r: r, inne: false }); rad++; }
+  BJ.vit = { x: 250, y: BJ_H / 2, vx: 0, vy: 0, f: '#fbfaf5', r: r, inne: false, vit: true }; BJ.bollar.push(BJ.vit);
+  BJ.sikte = { x: 680, y: BJ_H / 2 };
+  document.getElementById('bjStot').textContent = '🎱 Stöt!'; document.getElementById('bjStot').onclick = bjStota;
+  document.getElementById('bjKraft').style.visibility = nv.period ? 'visible' : 'hidden';
+  visaLage('biljard'); gomBubbla();
+  bjRitaTavla(); bjInfo();
+  BJ.igang = true; BJ.start = performance.now();
+  BJ.raf = requestAnimationFrame(bjLoop);
+}
+function bjRitaTavla() {
+  document.getElementById('bjTavla').innerHTML = BJ.spelare.length > 1 ? BJ.spelare.map(function (s, i) { return '<div class="bjSpelare' + (i === BJ.tur ? ' tur' : '') + '">' + esc(s.namn) + ': ' + s.poang + ' 🎱</div>'; }).join('')
+    : '<div class="bjSpelare">🎱 ' + BJ.spelare[0].poang + ' av ' + BJ_NIVAER[BJ.niva].bollar + ' nere · ' + BJ.stotar + ' stötar</div>';
+}
+function bjInfo(t) { document.getElementById('bjInfo').textContent = t !== undefined ? t : (BJ.spelare.length > 1 ? BJ.spelare[BJ.tur].namn + 's tur. ' : '') + 'Tryck på bordet för att sikta'; }
+function bjKraft(nu) { var nv = BJ_NIVAER[BJ.niva]; return nv.period ? .15 + .85 * (.5 - .5 * Math.cos((nu - BJ.start) / nv.period * Math.PI * 2)) : nv.kraftFast; }
+
+/* ----- Mått och ritning ----- */
+function bjMatt() {
+  var c = document.getElementById('bjCanvas'), r = c.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
+  if (c.width !== Math.round(r.width * dpr) || c.height !== Math.round(r.height * dpr)) { c.width = Math.round(r.width * dpr); c.height = Math.round(r.height * dpr); }
+  var kant = 40, s = Math.min((r.width - 8) / (BJ_W + 2 * kant), (r.height - 8) / (BJ_H + 2 * kant));
+  return { c: c, ctx: c.getContext('2d'), dpr: dpr, s: s, ox: (r.width - BJ_W * s) / 2, oy: (r.height - BJ_H * s) / 2, kant: kant, rect: r };
+}
+function bjHal() { var h = BJ_NIVAER[BJ.niva].hal; return [[0, 0], [BJ_W / 2, -h * .3], [BJ_W, 0], [0, BJ_H], [BJ_W / 2, BJ_H + h * .3], [BJ_W, BJ_H]]; }
+function bjRita(nu) {
+  var m = bjMatt(), ctx = m.ctx, nv = BJ_NIVAER[BJ.niva];
+  ctx.setTransform(m.dpr, 0, 0, m.dpr, 0, 0); ctx.clearRect(0, 0, m.rect.width, m.rect.height);
+  ctx.setTransform(m.dpr * m.s, 0, 0, m.dpr * m.s, m.dpr * m.ox, m.dpr * m.oy);
+  // Ram och duk
+  ctx.fillStyle = '#6b3f22'; bjRund(ctx, -m.kant, -m.kant, BJ_W + 2 * m.kant, BJ_H + 2 * m.kant, 30); ctx.fill();
+  ctx.fillStyle = '#2f8a4a'; ctx.fillRect(0, 0, BJ_W, BJ_H);
+  ctx.strokeStyle = 'rgba(255,255,255,.12)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(250, 0); ctx.lineTo(250, BJ_H); ctx.stroke();
+  ctx.fillStyle = '#e8d9a8'; [250, 500, 750].forEach(function (x) { ctx.beginPath(); ctx.arc(x, -m.kant / 2, 4, 0, 7); ctx.arc(x, BJ_H + m.kant / 2, 4, 0, 7); ctx.fill(); });
+  ctx.fillStyle = '#111'; bjHal().forEach(function (h) { ctx.beginPath(); ctx.arc(h[0], h[1], nv.hal, 0, Math.PI * 2); ctx.fill(); });
+  // Siktlinje och kö
+  var vit = BJ.vit;
+  if (!BJ.rullar && !vit.inne && BJ.igang) {
+    var dx = BJ.sikte.x - vit.x, dy = BJ.sikte.y - vit.y, l = Math.hypot(dx, dy) || 1; dx /= l; dy /= l;
+    var tr = bjStraale(vit, dx, dy), langd = nv.linje === 0 ? Math.min(tr.t, 160) : tr.t;
+    ctx.strokeStyle = 'rgba(255,255,255,.85)'; ctx.lineWidth = 3; ctx.setLineDash([12, 10]);
+    ctx.beginPath(); ctx.moveTo(vit.x, vit.y); ctx.lineTo(vit.x + dx * langd, vit.y + dy * langd); ctx.stroke(); ctx.setLineDash([]);
+    if (nv.linje >= 1 && tr.boll) {
+      var gx = vit.x + dx * tr.t, gy = vit.y + dy * tr.t;
+      ctx.strokeStyle = 'rgba(255,255,255,.7)'; ctx.beginPath(); ctx.arc(gx, gy, vit.r, 0, Math.PI * 2); ctx.stroke();
+      if (nv.linje >= 2) {   // vart den träffade bollen tar vägen
+        var nx = tr.boll.x - gx, ny = tr.boll.y - gy, nl = Math.hypot(nx, ny) || 1;
+        ctx.strokeStyle = 'rgba(255, 230, 90, .9)'; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(tr.boll.x, tr.boll.y); ctx.lineTo(tr.boll.x + nx / nl * 260, tr.boll.y + ny / nl * 260); ctx.stroke();
+      }
+    }
+    var kr = bjKraft(nu), bak = 30 + kr * 70;
+    ctx.strokeStyle = '#d9b26a'; ctx.lineWidth = 10; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(vit.x - dx * (vit.r + bak * .3), vit.y - dy * (vit.r + bak * .3)); ctx.lineTo(vit.x - dx * (vit.r + bak * .3 + 380), vit.y - dy * (vit.r + bak * .3 + 380)); ctx.stroke();
+    ctx.strokeStyle = '#3a2a1a'; ctx.beginPath(); ctx.moveTo(vit.x - dx * (vit.r + bak * .3 + 280), vit.y - dy * (vit.r + bak * .3 + 280)); ctx.lineTo(vit.x - dx * (vit.r + bak * .3 + 380), vit.y - dy * (vit.r + bak * .3 + 380)); ctx.stroke();
+    ctx.lineCap = 'butt';
+    document.querySelector('#bjKraft div').style.width = Math.round(kr * 100) + '%';
+  }
+  // Bollar
+  BJ.bollar.forEach(function (b) {
+    if (b.inne) return;
+    ctx.fillStyle = 'rgba(0,0,0,.3)'; ctx.beginPath(); ctx.arc(b.x + 4, b.y + 5, b.r, 0, Math.PI * 2); ctx.fill();
+    var g = ctx.createRadialGradient(b.x - b.r * .35, b.y - b.r * .35, b.r * .1, b.x, b.y, b.r); g.addColorStop(0, '#fff'); g.addColorStop(.25, b.f); g.addColorStop(1, b.f);
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2); ctx.fill();
+  });
+}
+function bjRund(ctx, x, y, w, h, r) { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
+function bjStraale(vit, dx, dy) {   // hur långt vita bollen går rakt fram innan den träffar en boll eller en vall
+  var bast = 1e9, boll = null;
+  BJ.bollar.forEach(function (b) {
+    if (b === vit || b.inne) return;
+    var px = b.x - vit.x, py = b.y - vit.y, proj = px * dx + py * dy; if (proj <= 0) return;
+    var d2 = px * px + py * py - proj * proj, rr = (vit.r + b.r) * (vit.r + b.r); if (d2 > rr) return;
+    var t = proj - Math.sqrt(rr - d2); if (t < bast) { bast = t; boll = b; }
+  });
+  var tv = Math.min(dx > 0 ? (BJ_W - vit.r - vit.x) / dx : dx < 0 ? (vit.r - vit.x) / dx : 1e9, dy > 0 ? (BJ_H - vit.r - vit.y) / dy : dy < 0 ? (vit.r - vit.y) / dy : 1e9);
+  return tv < bast ? { t: tv, boll: null } : { t: bast, boll: boll };
+}
+
+/* ----- Fysik ----- */
+function bjSteg() {
+  var nv = BJ_NIVAER[BJ.niva], hal = bjHal(), rorlig = false;
+  BJ.bollar.forEach(function (b) {
+    if (b.inne) return;
+    b.x += b.vx; b.y += b.vy;
+    b.vx *= .9935; b.vy *= .9935;
+    var v = Math.hypot(b.vx, b.vy); if (v < .04) { b.vx = 0; b.vy = 0; } else rorlig = true;
+    for (var i = 0; i < hal.length; i++) if (Math.hypot(b.x - hal[i][0], b.y - hal[i][1]) < nv.hal) { b.inne = true; b.vx = b.vy = 0; BJ.denna.push(b); return; }
+    if (b.x < b.r) { b.x = b.r; b.vx = -b.vx * .8; } if (b.x > BJ_W - b.r) { b.x = BJ_W - b.r; b.vx = -b.vx * .8; }
+    if (b.y < b.r) { b.y = b.r; b.vy = -b.vy * .8; } if (b.y > BJ_H - b.r) { b.y = BJ_H - b.r; b.vy = -b.vy * .8; }
+  });
+  for (var i = 0; i < BJ.bollar.length; i++) for (var j = i + 1; j < BJ.bollar.length; j++) {
+    var a = BJ.bollar[i], b = BJ.bollar[j]; if (a.inne || b.inne) continue;
+    var dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy), min = a.r + b.r;
+    if (d >= min || d === 0) continue;
+    var nx = dx / d, ny = dy / d, over = (min - d) / 2;
+    a.x -= nx * over; a.y -= ny * over; b.x += nx * over; b.y += ny * over;
+    var rel = (a.vx - b.vx) * nx + (a.vy - b.vy) * ny; if (rel <= 0) continue;
+    a.vx -= rel * nx * .97; a.vy -= rel * ny * .97; b.vx += rel * nx * .97; b.vy += rel * ny * .97;
+    rorlig = true;
+  }
+  return rorlig;
+}
+function bjLoop(nu) {
+  if (!BJ.igang) return;
+  if (!document.getElementById('biljard').classList.contains('visa')) { bjStopp(); return; }
+  if (BJ.rullar) {
+    var rorlig = false; for (var s = 0; s < 4; s++) rorlig = bjSteg() || rorlig;
+    if (!rorlig) { BJ.rullar = false; bjEfterStot(); }
+  }
+  bjRita(nu);
+  BJ.raf = requestAnimationFrame(bjLoop);
+}
+
+/* ----- Sikta och stöta ----- */
+function bjSikta(e) {
+  if (BJ.rullar || !BJ.igang) return;
+  var m = bjMatt(); BJ.sikte = { x: (e.clientX - m.rect.left - m.ox) / m.s, y: (e.clientY - m.rect.top - m.oy) / m.s };
+}
+var bjBord = document.getElementById('bjBord');
+bjBord.addEventListener('pointerdown', function (e) { bjSikta(e); bjBord._drar = true; });
+bjBord.addEventListener('pointermove', function (e) { if (bjBord._drar) bjSikta(e); });
+window.addEventListener('pointerup', function () { bjBord._drar = false; });
+function bjStota() {
+  if (BJ.rullar || !BJ.igang) return;
+  var vit = BJ.vit, dx = BJ.sikte.x - vit.x, dy = BJ.sikte.y - vit.y, l = Math.hypot(dx, dy); if (l < 1) return;
+  var fart = 3 + bjKraft(performance.now()) * 13;
+  vit.vx = dx / l * fart / 4; vit.vy = dy / l * fart / 4;   // fyra delsteg per bildruta
+  BJ.denna = []; BJ.rullar = true; BJ.stotar++;
+  bjInfo('');
+}
+function bjEfterStot() {
+  var sp = BJ.spelare[BJ.tur], farg = BJ.denna.filter(function (b) { return !b.vit; }).length, vitNere = BJ.vit.inne;
+  sp.poang += farg;
+  var kvar = BJ.bollar.filter(function (b) { return !b.vit && !b.inne; }).length;
+  if (vitNere) {   // vita bollen tillbaka på sin plats
+    BJ.vit.inne = false; BJ.vit.x = 250; BJ.vit.y = BJ_H / 2;
+    while (BJ.bollar.some(function (b) { return b !== BJ.vit && !b.inne && Math.hypot(b.x - BJ.vit.x, b.y - BJ.vit.y) < b.r * 2.2; })) BJ.vit.y += BJ.vit.r * 2.4;
+  }
+  bjText(vitNere ? 'Vita bollen gick ner 😅' : farg > 1 ? farg + ' bollar i hålet! 🎉' : farg === 1 ? 'I hålet! 🎱' : '');
+  if (BJ.spelare.length > 1 && (farg === 0 || vitNere)) BJ.tur = 1 - BJ.tur;
+  bjRitaTavla();
+  if (!kvar) { setTimeout(bjSlut, 1200); return; }
+  BJ.start = performance.now();
+  bjInfo();
+}
+function bjText(t) { var e = document.getElementById('bjText'); if (!t) return; e.textContent = t; e.classList.add('visa'); clearTimeout(e._t); e._t = setTimeout(function () { e.classList.remove('visa'); }, 1600); }
+function bjSlut() {
+  var t;
+  if (BJ.spelare.length > 1) { var a = BJ.spelare[0].poang, b = BJ.spelare[1].poang; t = a === b ? 'Oavgjort, ' + a + ' mot ' + b + '!' : (a > b ? 'Ronny vann! 🏆 ' : 'Gästen vann! ') + a + ' mot ' + b; }
+  else {
+    var nyckel = 'rh_biljardBast' + BJ.niva, bast = lsLas(nyckel, 0), rekord = !bast || BJ.stotar < bast;
+    if (rekord) lsSkriv(nyckel, BJ.stotar);
+    t = 'Alla nere på ' + BJ.stotar + (BJ.stotar === 1 ? ' stöt' : ' stötar') + '! 🎉' + (rekord && bast ? ' Nytt rekord!' : '');
+  }
+  bjInfo(t); bjText(BJ.spelare.length > 1 ? t.split('!')[0] + '!' : 'Alla nere! 🎉');
+  BJ.igang = false; bjRita(performance.now());
+  document.getElementById('bjStot').textContent = '🔁 Spela igen'; document.getElementById('bjStot').onclick = function () { bjStart(BJ.tva); };
+  prata(t);
+}
+</script>

@@ -1,0 +1,176 @@
+<!-- Dart.html – Ronnys sida: dart. Siktet vandrar långsamt över tavlan, tryck "Kasta!" (eller på tavlan) när det är där du vill.
+     Tre pilar per omgång, poängen läggs ihop. Ensam (rekord per nivå) eller två spelare (flest poäng vinner). Ingår i Ronny.html efter Biljard.html. -->
+<style>
+  #dart { flex-direction: column; align-items: center; padding: 78px 14px 12px; background: #23303a; gap: 8px; touch-action: none; user-select: none; -webkit-user-select: none; }
+  #dtTavla { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; min-height: 50px; }
+  .dtSpelare { background: #34444f; color: #fff; font-size: 26px; font-weight: 800; border-radius: 16px; padding: 8px 22px; }
+  .dtSpelare.tur { background: var(--gul); color: #2a2622; }
+  #dtBord { flex: 1; width: 100%; min-height: 0; position: relative; }
+  #dtCanvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+  #dtText { position: absolute; left: 50%; top: 12%; transform: translateX(-50%); font-size: 54px; font-weight: 900; color: #fff; text-shadow: 0 4px 14px rgba(0,0,0,.8); pointer-events: none; white-space: nowrap; opacity: 0; transition: opacity .3s; }
+  #dtText.visa { opacity: 1; }
+  #dtNere { display: flex; gap: 16px; align-items: center; justify-content: center; min-height: 70px; flex-wrap: wrap; }
+  #dtNere .stor { margin-top: 0; }
+  #dtInfo { font-size: 26px; font-weight: 700; color: #fff; }
+  #dtPilar { font-size: 34px; letter-spacing: 4px; min-width: 120px; text-align: center; }
+</style>
+
+<div id="dart" class="lage">
+  <button class="hemknapp" onclick="dtStopp(); visaSpelMeny()">‹ Spel</button>
+  <button class="hemknapp" id="dtLage" onclick="dtStart(!DT.tva)" style="left:auto;right:18px">👥 Två spelare</button>
+  <div id="dtTavla"></div>
+  <div id="dtBord"><canvas id="dtCanvas"></canvas><div id="dtText"></div></div>
+  <div id="dtNere"><div id="dtInfo"></div><div id="dtPilar"></div><button class="stor" id="dtKast" onclick="dtKasta()">🎯 Kasta!</button></div>
+</div>
+
+<script>
+/* ================= Dart =================
+ * Tavlan ritas med radien 1. Siktet rör sig i en mjuk slinga runt mitten; hur stor och hur snabb slingan är beror på nivån.
+ * Poäng som på en riktig tavla: talet i sektorn, dubbelringen ytterst ×2, trippelringen ×3, grön mitt 25 och röd prick 50. */
+var DT_NIVAER = [
+  { namn: 'Lätt', stj: '★', info: 'Siktet rör sig sakta och nära mitten. Fem omgångar', vidd: .5, fart: .45, sprid: 0, omg: 5 },
+  { namn: 'Mellan', stj: '★★', info: 'Siktet rör sig lite mer. Sju omgångar', vidd: .78, fart: .75, sprid: .02, omg: 7 },
+  { namn: 'Svår', stj: '★★★', info: 'Siktet far runt hela tavlan. Tio omgångar', vidd: .95, fart: 1.1, sprid: .045, omg: 10 }
+];
+var DT_SEKT = [20, 1, 18, 4, 13, 6, 10, 15, 2, 17, 3, 19, 7, 16, 11, 14, 9, 12, 5, 8];
+var DT = { niva: 0, tva: false, spelare: [], tur: 0, omg: 1, pilar: [], kvar: 3, igang: false, raf: 0, t0: 0, flyg: null, vantar: false };
+function dartMeny() { valjNiva('Dart', DT_NIVAER, 'rh_dartNiva', function (i) { DT.niva = i; dtStart(DT.tva); }); }
+function dtStopp() { DT.igang = false; cancelAnimationFrame(DT.raf); }
+function dtStart(tva) {
+  dtStopp();
+  if (typeof tva === 'boolean') DT.tva = tva;
+  document.getElementById('dtLage').textContent = DT.tva ? '🙋 En spelare' : '👥 Två spelare';
+  DT.spelare = [{ namn: 'Ronny', poang: 0 }]; if (DT.tva) DT.spelare.push({ namn: 'Gäst', poang: 0 });
+  DT.tur = 0; DT.omg = 1; DT.pilar = []; DT.kvar = 3; DT.flyg = null; DT.vantar = false;
+  var k = document.getElementById('dtKast'); k.textContent = '🎯 Kasta!'; k.onclick = dtKasta;
+  visaLage('dart'); gomBubbla();
+  dtRitaTavla(); dtInfo();
+  DT.igang = true; DT.t0 = performance.now() + Math.random() * 4000;
+  DT.raf = requestAnimationFrame(dtLoop);
+}
+function dtRitaTavla() {
+  var nv = DT_NIVAER[DT.niva];
+  document.getElementById('dtTavla').innerHTML = (DT.spelare.length > 1 ? DT.spelare.map(function (s, i) { return '<div class="dtSpelare' + (i === DT.tur ? ' tur' : '') + '">' + esc(s.namn) + ': ' + s.poang + '</div>'; }).join('')
+    : '<div class="dtSpelare">🎯 ' + DT.spelare[0].poang + ' poäng</div>') + '<div class="dtSpelare">Omgång ' + Math.min(DT.omg, nv.omg) + ' av ' + nv.omg + '</div>';
+  document.getElementById('dtPilar').textContent = '🎯'.repeat(DT.kvar) + '·'.repeat(3 - DT.kvar);
+}
+function dtInfo(t) { document.getElementById('dtInfo').textContent = t !== undefined ? t : (DT.spelare.length > 1 ? DT.spelare[DT.tur].namn + 's tur' : 'Tryck när siktet är rätt'); }
+
+/* Siktets läge (i tavlans enheter) vid tiden nu */
+function dtSikte(nu) {
+  var nv = DT_NIVAER[DT.niva], t = (nu - DT.t0) / 1000 * nv.fart;
+  return { x: nv.vidd * (.75 * Math.sin(t * 1.3) + .25 * Math.sin(t * 3.1 + 1)), y: nv.vidd * (.75 * Math.sin(t * 1.7 + 2) + .25 * Math.cos(t * 2.3)) };
+}
+function dtPoang(x, y) {
+  var r = Math.hypot(x, y);
+  if (r <= .037) return { p: 50, txt: 'Mitt i prick! 50' };
+  if (r <= .094) return { p: 25, txt: 'Grön mitt! 25' };
+  if (r > 1) return { p: 0, txt: 'Utanför 😅' };
+  var vinkel = Math.atan2(x, -y) * 180 / Math.PI; if (vinkel < 0) vinkel += 360;
+  var tal = DT_SEKT[Math.floor(((vinkel + 9) % 360) / 18)];
+  if (r >= .953) return { p: tal * 2, txt: 'Dubbel ' + tal + '! ' + tal * 2 };
+  if (r >= .582 && r <= .629) return { p: tal * 3, txt: 'Trippel ' + tal + '! ' + tal * 3 };
+  return { p: tal, txt: String(tal) };
+}
+
+/* ----- Ritning ----- */
+function dtMatt() {
+  var c = document.getElementById('dtCanvas'), r = c.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
+  if (c.width !== Math.round(r.width * dpr) || c.height !== Math.round(r.height * dpr)) { c.width = Math.round(r.width * dpr); c.height = Math.round(r.height * dpr); }
+  var R = Math.min(r.width, r.height) / 2 / 1.22;
+  return { c: c, ctx: c.getContext('2d'), dpr: dpr, R: R, cx: r.width / 2, cy: r.height / 2, rect: r };
+}
+function dtRita(nu) {
+  var m = dtMatt(), ctx = m.ctx;
+  ctx.setTransform(m.dpr, 0, 0, m.dpr, 0, 0); ctx.clearRect(0, 0, m.rect.width, m.rect.height);
+  ctx.setTransform(m.dpr * m.R, 0, 0, m.dpr * m.R, m.dpr * m.cx, m.dpr * m.cy);
+  // Svart kant med siffror
+  ctx.fillStyle = '#1b1b1b'; ctx.beginPath(); ctx.arc(0, 0, 1.2, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#fff'; ctx.font = 'bold 0.12px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  DT_SEKT.forEach(function (tal, i) { var v = i * Math.PI / 10; ctx.fillText(tal, Math.sin(v) * 1.1, -Math.cos(v) * 1.1); });
+  // Sektorerna
+  var ringar = [[1, .953, 'f'], [.953, .629, 'b'], [.629, .582, 'f'], [.582, .094, 'b']];
+  DT_SEKT.forEach(function (tal, i) {
+    var a0 = -Math.PI / 2 + (i - .5) * Math.PI / 10, a1 = a0 + Math.PI / 10, jamn = i % 2 === 0;
+    ringar.forEach(function (rg) {
+      ctx.fillStyle = rg[2] === 'f' ? (jamn ? '#d8342c' : '#2a9a4a') : (jamn ? '#1e1e1e' : '#f1e6c8');
+      ctx.beginPath(); ctx.arc(0, 0, rg[0], a0, a1); ctx.arc(0, 0, rg[1], a1, a0, true); ctx.closePath(); ctx.fill();
+    });
+  });
+  ctx.fillStyle = '#2a9a4a'; ctx.beginPath(); ctx.arc(0, 0, .094, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#d8342c'; ctx.beginPath(); ctx.arc(0, 0, .037, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = 'rgba(200,200,200,.55)'; ctx.lineWidth = .006;
+  [1, .953, .629, .582, .094].forEach(function (r) { ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.stroke(); });
+  // Pilar som sitter i tavlan
+  DT.pilar.forEach(function (p) { dtPil(ctx, p.x, p.y, 1); });
+  // Pil i luften
+  if (DT.flyg) {
+    var f = Math.min(1, (nu - DT.flyg.start) / 320), x = DT.flyg.x, y = DT.flyg.y + (1 - f) * 1.1;
+    dtPil(ctx, x, y, 1 + (1 - f) * 1.6);
+    if (f >= 1) { var p = DT.flyg; DT.flyg = null; dtTraff(p); }
+  }
+  // Siktet
+  if (DT.igang && !DT.flyg && !DT.vantar) {
+    var s = dtSikte(nu);
+    ctx.strokeStyle = '#ffe14d'; ctx.lineWidth = .02; ctx.shadowColor = 'rgba(0,0,0,.8)'; ctx.shadowBlur = 6;
+    ctx.beginPath(); ctx.arc(s.x, s.y, .09, 0, Math.PI * 2); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(s.x - .16, s.y); ctx.lineTo(s.x - .04, s.y); ctx.moveTo(s.x + .04, s.y); ctx.lineTo(s.x + .16, s.y);
+    ctx.moveTo(s.x, s.y - .16); ctx.lineTo(s.x, s.y - .04); ctx.moveTo(s.x, s.y + .04); ctx.lineTo(s.x, s.y + .16); ctx.stroke();
+    ctx.shadowBlur = 0;
+  }
+}
+function dtPil(ctx, x, y, s) {   // pilen sedd snett bakifrån: spets i träffpunkten, fjädrar nedåt höger
+  ctx.save(); ctx.translate(x, y); ctx.scale(s, s);
+  ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.beginPath(); ctx.ellipse(.012, .012, .02, .012, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = '#c9c9c9'; ctx.lineWidth = .014; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(.07, .1); ctx.stroke();
+  ctx.strokeStyle = '#2f6fd0'; ctx.lineWidth = .03; ctx.beginPath(); ctx.moveTo(.06, .085); ctx.lineTo(.11, .16); ctx.stroke();
+  ctx.fillStyle = '#f2c12e'; ctx.beginPath(); ctx.moveTo(.11, .16); ctx.lineTo(.18, .2); ctx.lineTo(.15, .26); ctx.lineTo(.1, .2); ctx.closePath(); ctx.fill();
+  ctx.restore();
+}
+function dtLoop(nu) {
+  if (!DT.igang) return;
+  if (!document.getElementById('dart').classList.contains('visa')) { dtStopp(); return; }
+  dtRita(nu);
+  DT.raf = requestAnimationFrame(dtLoop);
+}
+
+/* ----- Kasta ----- */
+document.getElementById('dtBord').addEventListener('pointerdown', function () { dtKasta(); });
+function dtKasta() {
+  if (!DT.igang || DT.flyg || DT.vantar || DT.kvar < 1) return;
+  var nv = DT_NIVAER[DT.niva], s = dtSikte(performance.now()), v = Math.random() * Math.PI * 2, d = Math.random() * nv.sprid;
+  DT.flyg = { x: s.x + Math.cos(v) * d, y: s.y + Math.sin(v) * d, start: performance.now() };
+  DT.kvar--; dtRitaTavla();
+}
+function dtTraff(p) {
+  var tr = dtPoang(p.x, p.y), sp = DT.spelare[DT.tur];
+  if (tr.p > 0) DT.pilar.push(p);
+  sp.poang += tr.p; dtText(tr.txt); dtRitaTavla();
+  if (DT.kvar > 0) return;
+  // Omgången för den här spelaren är slut
+  DT.vantar = true;
+  setTimeout(function () {
+    if (!DT.igang) return;
+    DT.pilar = []; DT.kvar = 3;
+    if (DT.spelare.length > 1 && DT.tur === 0) DT.tur = 1;
+    else { DT.tur = 0; DT.omg++; }
+    if (DT.omg > DT_NIVAER[DT.niva].omg) { dtSlut(); return; }
+    DT.vantar = false; dtRitaTavla(); dtInfo();
+    if (DT.spelare.length > 1) dtText(DT.spelare[DT.tur].namn + 's tur');
+  }, 1700);
+}
+function dtText(t) { var e = document.getElementById('dtText'); e.textContent = t; e.classList.add('visa'); clearTimeout(e._t); e._t = setTimeout(function () { e.classList.remove('visa'); }, 1500); }
+function dtSlut() {
+  var t;
+  if (DT.spelare.length > 1) { var a = DT.spelare[0].poang, b = DT.spelare[1].poang; t = a === b ? 'Oavgjort, ' + a + ' mot ' + b + '!' : (a > b ? 'Ronny vann! 🏆 ' : 'Gästen vann! ') + a + ' mot ' + b; }
+  else {
+    var nyckel = 'rh_dartBast' + DT.niva, bast = lsLas(nyckel, 0), p = DT.spelare[0].poang, rekord = p > bast;
+    if (rekord) lsSkriv(nyckel, p);
+    t = p + ' poäng! 🎯' + (rekord && bast ? ' Nytt rekord!' : bast && !rekord ? ' (Rekord: ' + bast + ')' : '');
+  }
+  dtInfo(t); dtText(DT.spelare.length > 1 ? t.split('!')[0] + '!' : DT.spelare[0].poang + ' poäng!');
+  DT.igang = false; DT.vantar = false; dtRitaTavla(); dtRita(performance.now());
+  var k = document.getElementById('dtKast'); k.textContent = '🔁 Spela igen'; k.onclick = function () { dtStart(DT.tva); };
+  prata(t);
+}
+</script>
