@@ -12,24 +12,27 @@
 
 var APP_NAMN = 'Ronnys Hub';
 var RONNY_FODD = '1946-01-07';
-var ANV_KOL = ['id', 'namn', 'relation', 'roll', 'pinHash', 'salt', 'skapad', 'senast'];
+var ANV_KOL = ['id', 'namn', 'relation', 'roll', 'pinHash', 'salt', 'skapad', 'senast', 'foralder', 'partner'];
 var INN_KOL = ['id', 'typ', 'titel', 'ikon', 'skapare', 'status', 'dold', 'fast', 'prio', 'skapad', 'andrad', 'spelad', 'data'];
 var LOGG_KOL = ['tid', 'vem', 'handling', 'detalj'];
 var SES_DAGAR = 90;     // så länge man är inloggad på sin telefon
 var NY_DAGAR = 7;       // så länge något räknas som "Ny!" på Ronnys sida
-var SAKER_V = '1';      // höjs när sakerstall_ ska köras om
+var SAKER_V = '2';      // höjs när sakerstall_ ska köras om
 
+/* [id, namn, relation, roll, förälder (id), partner till (id)] – styr släktträdet på inloggningssidan */
 var START_ANV = [
-  ['ronny', 'Ronny', 'Pappa och morfar', 'ronny'],
-  ['niklas', 'Niklas', 'Svärson', 'admin'],
-  ['jessi', 'Jessi', 'Dotter', 'familj'],
-  ['cissi', 'Cissi', 'Dotter', 'familj'],
-  ['nicke', 'Nicke', 'Svärson', 'familj'],
-  ['mackan', 'Mackan', 'Dotterson', 'familj'],
-  ['ralle', 'Ralle', 'Dotterson', 'familj'],
-  ['ellen', 'Ellen', 'Ihop med Ralle', 'familj'],
-  ['nika', 'Nika', 'Ihop med Mackan', 'familj']
+  ['ronny', 'Ronny', 'Pappa och morfar', 'ronny', '', ''],
+  ['jessi', 'Jessi', 'Dotter', 'familj', 'ronny', ''],
+  ['niklas', 'Niklas', 'Jessis pojkvän', 'admin', '', 'jessi'],
+  ['cissi', 'Cissi', 'Dotter', 'familj', 'ronny', ''],
+  ['nicke', 'Nicke', 'Cissis sambo', 'familj', '', 'cissi'],
+  ['mackan', 'Mackan', 'Dotterson', 'familj', 'cissi', ''],
+  ['nika', 'Nika', 'Mackans flickvän', 'familj', '', 'mackan'],
+  ['ralle', 'Ralle', 'Dotterson', 'familj', 'cissi', ''],
+  ['ellen', 'Ellen', 'Ralles flickvän', 'familj', '', 'ralle']
 ];
+/* Gamla relationstexter från första versionen som byts ut automatiskt (bara om ingen har ändrat dem). */
+var GAMLA_REL = { niklas: 'Svärson', nicke: 'Svärson', ellen: 'Ihop med Ralle', nika: 'Ihop med Mackan' };
 
 /* ============================== Sidorna ============================== */
 
@@ -129,8 +132,9 @@ function sakerstall_() {
     if (!rader_('Anvandare', ANV_KOL).length) {
       var nu = Date.now();
       flik_('Anvandare', ANV_KOL).getRange(2, 1, START_ANV.length, ANV_KOL.length)
-        .setValues(START_ANV.map(function (a) { return [a[0], a[1], a[2], a[3], '', '', nu, '']; }));
+        .setValues(START_ANV.map(function (a) { return [a[0], a[1], a[2], a[3], '', '', nu, '', a[4], a[5]]; }));
     }
+    tradUppgradera_();
     if (prop_('STARTQUIZ_V') !== '1' && typeof laggInStartquiz_ === 'function') {
       laggInStartquiz_();
       setProp_('STARTQUIZ_V', '1');
@@ -152,7 +156,21 @@ function anvAlla_() {
 }
 function anvHamta_(id) { return anvAlla_().filter(function (a) { return a.id === String(id); })[0] || null; }
 function anvPublik_(a) {
-  return { id: a.id, namn: a.namn, relation: a.relation, roll: a.roll, harKod: !!a.pinHash, admin: a.roll === 'admin' };
+  return { id: a.id, namn: a.namn, relation: a.relation, roll: a.roll, harKod: !!a.pinHash, admin: a.roll === 'admin',
+    foralder: String(a.foralder || ''), partner: String(a.partner || '') };
+}
+
+/** Version 2: kolumnerna foralder/partner för släktträdet. Fyller i dem för familjen som fanns från början. */
+function tradUppgradera_() {
+  var sh = flik_('Anvandare', ANV_KOL);
+  var rubrik = sh.getRange(1, 1, 1, ANV_KOL.length).getValues()[0];
+  if (rubrik[8] !== 'foralder') sh.getRange(1, 1, 1, ANV_KOL.length).setValues([ANV_KOL]).setFontWeight('bold');
+  var start = {}; START_ANV.forEach(function (a) { start[a[0]] = a; });
+  anvAlla_().forEach(function (a) {
+    var s = start[a.id]; if (!s) return;
+    if (!a.foralder && !a.partner && (s[4] || s[5])) sh.getRange(a._rad, 9, 1, 2).setValues([[s[4], s[5]]]);
+    if (GAMLA_REL[a.id] && a.relation === GAMLA_REL[a.id]) sh.getRange(a._rad, 3).setValue(s[2]);
+  });
 }
 function hash_(salt, pin) {
   return Utilities.base64Encode(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, salt + '|' + pin, Utilities.Charset.UTF_8));
@@ -184,7 +202,7 @@ function adminKrav_(nyckel) {
 /** Namnen på inloggningssidan. */
 function apiAnvandarLista() {
   sakerstall_();
-  return anvAlla_().filter(function (a) { return a.roll !== 'ronny'; }).map(anvPublik_);
+  return anvAlla_().map(anvPublik_);   // Ronny är med för trädet men går inte att välja
 }
 
 function apiLoggaIn(id, pin, pin2) {
@@ -442,17 +460,23 @@ function apiAnvSpara(nyckel, u) {
   var roll = u.roll === 'admin' ? 'admin' : 'familj';
   return las_(function () {
     var sh = flik_('Anvandare', ANV_KOL), alla = anvAlla_();
+    var finns = function (id) { return !id || alla.some(function (y) { return y.id === id; }); };
+    var foralder = String(u.foralder || ''), partner = String(u.partner || '');
+    if (!finns(foralder) || !finns(partner)) throw new Error('Hittar inte personen i släktträdet.');
+    if (foralder && partner) partner = '';   // en plats i trädet: antingen barn till någon eller partner till någon
+    if (u.id && (foralder === u.id || partner === u.id)) throw new Error('Man kan inte kopplas till sig själv.');
     if (u.id) {
       var x = anvHamta_(u.id); if (!x) throw new Error('Hittar inte användaren.');
       if (x.roll === 'ronny') roll = 'ronny';
       if (x.id === a.id && roll !== 'admin') throw new Error('Du kan inte ta bort din egen adminbehörighet.');
       sh.getRange(x._rad, 2, 1, 3).setValues([[sakra_(namn), sakra_(rel), roll]]);
+      if (x.roll !== 'ronny') sh.getRange(x._rad, 9, 1, 2).setValues([[foralder, partner]]);
       logg_(a.namn, 'Ändrade användare', namn);
     } else {
       var id = namn.toLowerCase().replace(/å|ä/g, 'a').replace(/ö/g, 'o').replace(/[^a-z0-9]/g, '') || 'anv';
       var bas = id, n = 2;
       while (alla.some(function (y) { return y.id === id; })) id = bas + (n++);
-      sh.appendRow([id, sakra_(namn), sakra_(rel), roll, '', '', Date.now(), '']);
+      sh.appendRow([id, sakra_(namn), sakra_(rel), roll, '', '', Date.now(), '', foralder, partner]);
       logg_(a.namn, 'Lade till användare', namn);
     }
     return anvAlla_().map(anvPublik_);
