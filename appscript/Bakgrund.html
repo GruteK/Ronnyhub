@@ -1018,10 +1018,21 @@
     var steg = (a.playbackRate - 1) / (ms / 100);
     elem._sakta = setInterval(function () { a.playbackRate = Math.max(1, a.playbackRate - steg); if (a.playbackRate <= 1) clearInterval(elem._sakta); }, 100);
   }
+  /* Vad Ronny tryckte på, för analysen (klassnamn på elementet eller närmaste grupp) */
+  var PET_NAMN = [['tomte', 'Tomten'], ['snogubbe', 'Snögubben'], ['kalke', 'Kälken'], ['ballong', 'Ballonger'], ['paket', 'Paket'], ['flaska', 'Champagnen'], ['brasa', 'Brasan'],
+    ['kvastFlyg', 'Påskkärringen'], ['kanin', 'Harar'], ['radjur', 'Rådjur'], ['alg', 'Älg'], ['bjorn', 'Björn'], ['far', 'Får'], ['fagelreakt', 'Fåglar'], ['kvarn', 'Väderkvarnen'],
+    ['stuga', 'Stugan'], ['rokhus', 'Huset'], ['fyrKlick', 'Fyren'], ['forsKlick', 'Forsen'], ['himlakropp', 'Solen eller månen'], ['bat', 'Båten'], ['ko', 'Kor'], ['hast', 'Hästen']];
+  function petNamn(p) {
+    var klasser = ''; for (var e = p, i = 0; e && i < 5; e = e.parentNode, i++) klasser += ' ' + ((e.getAttribute && e.getAttribute('class')) || '');
+    for (var j = 0; j < PET_NAMN.length; j++) if (new RegExp('(^|\\s)' + PET_NAMN[j][0] + '(\\s|-|[A-Z]|$)').test(klasser)) return PET_NAMN[j][1];
+    if (/🇸🇪/.test(p.getAttribute('data-tecken') || '')) return 'Flaggan';
+    return p.classList.contains('vicka') ? 'Träd och buskar' : 'Annat i landskapet';
+  }
   bg.addEventListener('pointerdown', function (e) {
     var p = e.target.closest && e.target.closest('.petbar'); if (!p) return;
     if (p.classList.contains('kvarn')) snabba(p.querySelector('.kvarnVingar'), 14, 6000);
     if (p.classList.contains('petad')) return;
+    if (window.analys) try { analys('tryck', 'Landskapet', petNamn(p)); } catch (x) {}
     p.classList.add('petad');
     var tid = p.classList.contains('ballong') ? 4500 : p.classList.contains('fagelreakt') ? 5100 : p.classList.contains('stuga') || p.classList.contains('kvarn') ? 3500 : 1300;
     setTimeout(function () { p.classList.remove('petad'); }, tid);

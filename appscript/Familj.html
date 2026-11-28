@@ -226,6 +226,20 @@
   #rostKlar { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-top: 10px; } #rostKlar.gom { display: none; }
   #rostKlar audio { flex: 1; min-width: 220px; }
   .meddRad .rost { font-weight: 700; }
+  /* Analys */
+  .anPeriod button.vald { background: var(--text, #2a2622); color: var(--bg, #fff); }
+  .anSiffror { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; }
+  .anSiffror div { background: var(--kort2, rgba(0,0,0,.04)); border-radius: 14px; padding: 10px 14px; }
+  .anSiffror b { display: block; font-size: 26px; }
+  .anRad { display: grid; grid-template-columns: minmax(110px, 38%) 1fr auto; gap: 10px; align-items: center; padding: 4px 0; font-size: 15px; }
+  .anRad .namn { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .anStapel { height: 14px; border-radius: 7px; background: #3f9a57; min-width: 3px; }
+  .anStapel.bla { background: #2f6fd0; } .anStapel.rosa { background: #c2416b; } .anStapel.gul { background: #e0a21b; }
+  .anRad .tal { font-variant-numeric: tabular-nums; color: var(--mjuk); white-space: nowrap; }
+  .anStaplar { display: flex; align-items: flex-end; gap: 3px; height: 120px; margin-top: 8px; }
+  .anStaplar div { flex: 1; background: #2f6fd0; border-radius: 4px 4px 0 0; min-height: 2px; position: relative; }
+  .anAxel { display: flex; gap: 3px; font-size: 11px; color: var(--mjuk); } .anAxel span { flex: 1; text-align: center; overflow: hidden; }
+  .anTips li { margin: 4px 0; }
   /* Förhandsvisning i mobil-/plattstorlek (Inställningar → Visa på skärm) */
   #skarmVy { position: fixed; inset: 0; z-index: 70; background: #15181d; display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 10px; }
   #skarmVy .rad { justify-content: center; flex-wrap: wrap; gap: 8px; }
@@ -302,6 +316,11 @@
         <button onclick="nytt('veckans')">🔍 Veckans bild</button>
         <button onclick="visaFlik('mitt')">📂 Mina saker</button>
         <button onclick="visaFlik('konto')">⚙️ Inställningar</button>
+      </div>
+      <div class="kort startInfo gom" id="tipsKort">
+        <b>💡 Tips: det här uppskattar Ronny</b>
+        <ul id="tipsLista" class="anTips" style="margin:6px 0 0;padding-left:20px"></ul>
+        <div class="mjuk" style="font-size:13px">Räknas fram automatiskt från vad Ronny öppnar, gillar och trycker på den senaste månaden.</div>
       </div>
       <div class="kort startInfo">
         <b>🗓️ Dina besök</b>
@@ -423,6 +442,21 @@
     </div>
 
     <!-- Admin: inställningar för Ronnys sida -->
+    <div id="flik-analys" class="gom">
+      <div class="kort" style="background:var(--kortGron)">
+        <b>📊 Vad Ronny använder</b>
+        <div class="mjuk">Här syns vad Ronny öppnar, hur länge han håller på, vad han trycker på och reagerar på, och när på dygnet han är aktiv. Använd det för att se vad som är värt att göra mer av.</div>
+        <div class="rad anPeriod" style="margin-top:10px"><button data-d="7">7 dagar</button><button data-d="30" class="vald">30 dagar</button><button data-d="90">90 dagar</button><button data-d="365">Ett år</button>
+          <button onclick="laddaAnalys()">🔄 Uppdatera</button></div>
+      </div>
+      <div id="anInnehall"><div class="mjuk" style="text-align:center;padding:20px">Hämtar …</div></div>
+      <div class="kort">
+        <b>🗑️ Nollställ statistiken</b>
+        <div class="mjuk">Tömmer analysen och sätter "Ronny har öppnat det" och 👍 till 0 på allt. Gör det när ni har testat klart, innan Ronny börjar använda sidan. Det går inte att ångra.</div>
+        <div class="rad" style="margin-top:10px"><button class="rod" onclick="nollaAnalys()">Nollställ all statistik</button></div>
+      </div>
+    </div>
+
     <div id="flik-inst" class="gom">
       <div class="kort" style="background:var(--kortGron)">
         <b>⚙️ Inställningar för Ronnys sida</b>
@@ -724,7 +758,7 @@ function startaHuvud() {
   visa('inlogg', false); visa('huvud', true);
   document.getElementById('hej').textContent = 'Hej ' + JAG.namn + '! 👋';
   var f = [['start', '🏠 Min sida'], ['mitt', 'Mitt och allas']];
-  if (JAG.admin) f.push(['allt', '📋 Ronnys sida'], ['anv', '👥 Användare'], ['inst', '⚙️ Inställningar'], ['skript', '🛠️ Skriptfiler']);
+  if (JAG.admin) f.push(['allt', '📋 Ronnys sida'], ['analys', '📊 Analys'], ['anv', '👥 Användare'], ['inst', '⚙️ Inställningar'], ['skript', '🛠️ Skriptfiler']);
   document.getElementById('flikar').innerHTML = f.map(function (x) { return '<button data-f="' + x[0] + '">' + x[1] + '</button>'; }).join('');
   visaFlik('start');
   document.getElementById('minFodd').value = JAG.fodd || '';
@@ -793,14 +827,16 @@ function sparaMinFodd() {
 document.getElementById('flikar').addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) visaFlik(b.getAttribute('data-f')); });
 function visaFlik(f) {
   if (ARK) stangArk();
-  ['start', 'mitt', 'allt', 'anv', 'inst', 'skript', 'konto'].forEach(function (x) { visa('flik-' + x, x === f); });
+  ['start', 'mitt', 'allt', 'analys', 'anv', 'inst', 'skript', 'konto'].forEach(function (x) { visa('flik-' + x, x === f); });
   document.querySelectorAll('#flikar button').forEach(function (b) { b.classList.toggle('vald', b.getAttribute('data-f') === f); });
   if (f === 'mitt' || f === 'allt' || f === 'start') laddaLista();
   if (f === 'mitt' || f === 'start') laddaMedd();
+  if (f === 'start') laddaTips();
   window.scrollTo(0, 0);
   if (f === 'anv') laddaAnv();
   if (f === 'skript') laddaSkript();
   if (f === 'inst') laddaInst();
+  if (f === 'analys') laddaAnalys();
 }
 
 /* ---------- Inställningar (superadmin) ---------- */
@@ -896,6 +932,79 @@ function skarmVrid() { SKARM.liggande = !SKARM.liggande; skarmRita(); }
 function skarmLadda() { var f = document.getElementById('skarmFrame'); if (SKARM.url) { f.src = 'about:blank'; setTimeout(function () { f.src = SKARM.url; }, 50); } }
 function skarmNyFlik() { if (SKARM.url) window.open(SKARM.url, '_blank'); }
 function skarmStang() { document.getElementById('skarmVy').classList.add('gom'); document.getElementById('skarmFrame').src = 'about:blank'; SKARM.url = ''; }
+
+/* ---------- Analys (admin) ---------- */
+var AN_DAGAR = 30;
+document.addEventListener('click', function (e) {
+  var b = e.target.closest && e.target.closest('.anPeriod button[data-d]'); if (!b) return;
+  AN_DAGAR = Number(b.getAttribute('data-d'));
+  document.querySelectorAll('.anPeriod button[data-d]').forEach(function (x) { x.classList.toggle('vald', x === b); });
+  laddaAnalys();
+});
+function anTid(sek) {
+  sek = Math.round(sek || 0);
+  if (sek < 60) return sek + ' s';
+  if (sek < 3600) return Math.round(sek / 60) + ' min';
+  var h = Math.floor(sek / 3600), m = Math.round((sek % 3600) / 60); return h + ' h' + (m ? ' ' + m + ' min' : '');
+}
+function anLista(rubrik, lista, farg, tal, tom) {
+  if (!lista.length) return '<div class="kort"><b>' + rubrik + '</b><div class="mjuk">' + (tom || 'Inget än.') + '</div></div>';
+  var max = Math.max.apply(null, lista.map(function (x) { return x.varde; })) || 1;
+  return '<div class="kort"><b>' + rubrik + '</b>' + lista.map(function (x) {
+    return '<div class="anRad"><span class="namn" title="' + esc(x.namn) + '">' + esc(x.namn) + '</span><div class="anStapel ' + (farg || '') + '" style="width:' + Math.max(1, Math.round(x.varde / max * 100)) + '%"></div><span class="tal">' + esc(tal(x)) + '</span></div>';
+  }).join('') + '</div>';
+}
+function laddaAnalys() {
+  var box = document.getElementById('anInnehall');
+  box.innerHTML = '<div class="mjuk" style="text-align:center;padding:20px">Hämtar …</div>';
+  Promise.all([api('apiAnalys', NYCKEL, AN_DAGAR), api('apiMittInnehall', NYCKEL).catch(function () { return { lista: [] }; })]).then(function (r) { ritaAnalys(r[0], r[1].lista || []); }).catch(fel);
+}
+function ritaAnalys(a, innehall) {
+  var h = '', aktivaDagar = a.dag.filter(function (d) { return d.n || d.sek; }).length;
+  var oppnat = a.sidor.reduce(function (s, x) { return s + x.oppnat; }, 0), tryck = a.tryck.reduce(function (s, x) { return s + x.n; }, 0), reakt = a.reakt.reduce(function (s, x) { return s + x.n; }, 0);
+  h += '<div class="kort"><div class="anSiffror">' +
+    '<div><b>' + anTid(a.totalSek) + '</b>total tid</div><div><b>' + aktivaDagar + '</b>aktiva dagar' + (a.dag.length < a.dagar ? ' (av ' + a.dag.length + ' visade)' : '') + '</div>' +
+    '<div><b>' + oppnat + '</b>gånger öppnat något</div><div><b>' + tryck + '</b>tryck i landskapet</div><div><b>' + reakt + '</b>reaktioner</div></div>' +
+    (a.antal ? '' : '<div class="mjuk" style="margin-top:8px">Ingen statistik än för den här perioden. Den börjar samlas så fort Ronnys platta har fått den nya versionen.</div>') + '</div>';
+  // Tips: vad används mest och minst
+  var funk = a.sidor.filter(function (x) { return x.namn && !/^(Aviseringar|Spelmenyn|Quizlistan)$/.test(x.namn); });
+  if (funk.length >= 2) {
+    var topp = funk.slice(0, 3).map(function (x) { return x.namn; }), botten = funk.slice(-2).reverse().map(function (x) { return x.namn; });
+    var tryckTopp = a.tryck[0] && a.tryck[0].namn;
+    h += '<div class="kort anTips"><b>💡 Värt att satsa på</b><ul>' +
+      '<li>Mest tid går till <b>' + esc(topp.join(', ')) + '</b>. Mer av det är troligen uppskattat.</li>' +
+      '<li>Minst använt just nu: ' + esc(botten.join(' och ')) + '.</li>' +
+      (tryckTopp ? '<li>Han trycker oftast på <b>' + esc(tryckTopp) + '</b> i landskapet.</li>' : '') +
+      (a.timme.some(function (t) { return t.sek || t.n; }) ? '<li>Mest aktiv runt klockan <b>' + anToppTimme(a.timme) + '</b>, en bra tid för nya meddelanden och quiz.</li>' : '') + '</ul></div>';
+  }
+  h += anLista('⏱️ Tid per del av sidan', funk.map(function (x) { return { namn: x.namn, varde: x.sek || x.oppnat, x: x }; }), '', function (y) { return anTid(y.x.sek) + ' · ' + y.x.oppnat + ' ggr'; });
+  h += anLista('⭐ Mest använda (quiz, spel, kameror …)', a.saker.slice(0, 20).map(function (x) { var d = x.namn.split('|'); return { namn: d[1] + ' (' + d[0] + ')', varde: x.sek || x.oppnat, x: x }; }), 'bla', function (y) { return anTid(y.x.sek) + ' · ' + y.x.oppnat + ' ggr'; });
+  // Innehållet: öppnat och gillat (räknas på servern för varje quiz och bildspel)
+  var inn = innehall.filter(function (o) { return o.typ !== 'minne' && (o.spelad || o.gillat); }).sort(function (x, y) { return (y.spelad + 3 * y.gillat) - (x.spelad + 3 * x.gillat); }).slice(0, 15);
+  h += anLista('👍 Quiz och bildspel: öppnat och gillat (hela tiden)', inn.map(function (o) { return { namn: (o.ikon || '') + ' ' + o.titel + (o.skapare === 'claude' ? ' (AI)' : ' (' + (o.skaparNamn || '') + ')'), varde: o.spelad + 3 * o.gillat, o: o }; }), 'gul', function (y) { return y.o.spelad + ' ggr' + (y.o.gillat ? ' · 👍 ' + y.o.gillat : ''); });
+  h += anLista('🦌 Trycker på i landskapet', a.tryck.map(function (x) { return { namn: x.namn, varde: x.n, x: x }; }), 'rosa', function (y) { return y.x.n + ' ggr'; });
+  h += anLista('❤️ Reaktioner', a.reakt.map(function (x) { return { namn: x.namn, varde: x.n, x: x }; }), 'rosa', function (y) { return y.x.n + ' ggr'; });
+  h += anLista('✅ Klarade quiz', a.klar.map(function (x) { return { namn: x.namn.replace(/^Quiz – /, ''), varde: x.n, x: x }; }), '', function (y) { return y.x.n + ' ggr'; });
+  // Tid på dygnet och per dag
+  var maxT = Math.max.apply(null, a.timme.map(function (t) { return t.sek + t.n * 30; })) || 1;
+  h += '<div class="kort"><b>🕐 När på dygnet</b><div class="mjuk">Tid och tryck per timme</div><div class="anStaplar">' + a.timme.map(function (t, i) {
+    return '<div title="' + i + ':00 · ' + anTid(t.sek) + ' · ' + t.n + ' händelser" style="height:' + Math.round((t.sek + t.n * 30) / maxT * 100) + '%"></div>'; }).join('') + '</div>' +
+    '<div class="anAxel">' + a.timme.map(function (t, i) { return '<span>' + (i % 3 === 0 ? i : '') + '</span>'; }).join('') + '</div></div>';
+  var dagar = a.dag.slice(-Math.min(a.dag.length, a.dagar));
+  var maxD = Math.max.apply(null, dagar.map(function (d) { return d.sek + d.n * 30; })) || 1;
+  h += '<div class="kort"><b>📅 Per dag</b><div class="mjuk">Tid och tryck per dag' + (a.dagar > 60 ? ' (senaste 60 dagarna)' : '') + '</div><div class="anStaplar">' + dagar.map(function (d) {
+    return '<div title="' + d.dag + ' · ' + anTid(d.sek) + ' · ' + d.n + ' händelser" style="background:#3f9a57;height:' + Math.round((d.sek + d.n * 30) / maxD * 100) + '%"></div>'; }).join('') + '</div>' +
+    '<div class="anAxel">' + dagar.map(function (d, i) { return '<span>' + (i % Math.ceil(dagar.length / 8) === 0 ? Number(d.dag.slice(8)) + '/' + Number(d.dag.slice(5, 7)) : '') + '</span>'; }).join('') + '</div></div>';
+  document.getElementById('anInnehall').innerHTML = h;
+}
+function anToppTimme(t) { var b = 0; t.forEach(function (x, i) { if (x.sek + x.n * 30 > t[b].sek + t[b].n * 30) b = i; }); return b + '–' + (b + 1); }
+function nollaAnalys() {
+  fraga('Nollställa all statistik? Analysen töms och "öppnat" och 👍 sätts till 0 på allt. Det går inte att ångra.', 'Nollställ', true).then(function (ja) {
+    if (!ja) return;
+    upptagen('Nollställer …');
+    Promise.all([api('apiAnalysNollstall', NYCKEL), api('apiNollaSpelad', NYCKEL)]).then(function () { upptagen(false); medd('Klart! All statistik står på noll.'); laddaAnalys(); }).catch(fel);
+  });
+}
 
 function laddaInst() {
   api('apiInstallningar', NYCKEL).then(ritaInst).catch(fel);
@@ -1713,6 +1822,16 @@ function rostLyssna(id, knapp) {
 function startMedd() { oppnaArk('meddKort', '💌 Skriv till Ronny'); setTimeout(function () { document.getElementById('meddText').focus(); }, 200); }
 function startMinne() { nyttMinne(); oppnaArk('minneKort', '💬 Kommer du ihåg …?'); }
 function nyRadHtml(ikon, text, knapp) { return '<div class="rad2"><span>' + ikon + '</span><span class="t">' + text + '</span>' + (knapp || '') + '</div>'; }
+var TIPS_HAMTAT = 0;
+function laddaTips() {
+  if (Date.now() - TIPS_HAMTAT < 10 * 60000) return;
+  TIPS_HAMTAT = Date.now();
+  api('apiFamiljTips', NYCKEL).then(function (r) {
+    var t = (r && r.tips) || [];
+    document.getElementById('tipsLista').innerHTML = t.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('');
+    document.getElementById('tipsKort').classList.toggle('gom', !t.length);
+  }).catch(function () {});
+}
 function ritaStart() {
   if (!JAG) return;
   var h = new Date().getHours();

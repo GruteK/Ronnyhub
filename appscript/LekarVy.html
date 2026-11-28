@@ -161,7 +161,7 @@ function kamMedd(t) { document.getElementById('kamMedd').textContent = t || ''; 
 function visaKamera(i) {
   stoppaKamera();
   var k = KAMEROR[i]; if (!k) return;
-  kamNu = i;
+  kamNu = i; if (window.analysSida) analysSida('kameror', k.namn || '');
   var grupp = kamGruppFor(k), gv = document.querySelector('#kamGrupper button.vald');
   if (!document.querySelector('#kamVal button[data-k="' + i + '"]') || (gv && gv.getAttribute('data-g') !== grupp)) visaKamGrupp(grupp, true);
   document.querySelectorAll('#kamVal button').forEach(function (b) { b.classList.toggle('vald', Number(b.getAttribute('data-k')) === i); });

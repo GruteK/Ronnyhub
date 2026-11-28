@@ -1060,9 +1060,51 @@ var senastRord = Date.now();
 ['touchstart', 'pointerdown', 'keydown'].forEach(function (h) { document.addEventListener(h, function () { senastRord = Date.now(); }, { passive: true }); });
 setInterval(function () { if ((aktiv || document.querySelector('.lage.visa')) && Date.now() - senastRord > inst('hemEfter') * 60000) hem(); }, 30000);  // tillbaka hem efter 10 min utan tryck
 
-function visaLage(id) { document.querySelectorAll('.lage').forEach(function (l) { l.classList.toggle('visa', l.id === id); }); }
+function visaLage(id) { document.querySelectorAll('.lage').forEach(function (l) { l.classList.toggle('visa', l.id === id); }); analysSida(id); }
+/* ---------- Analys: vad Ronny använder och hur länge (admin ser det under Analys på familjesidan) ----------
+ * Händelserna samlas i en kö på plattan och skickas några minuter i taget, så att inget märks för Ronny och inget försvinner utan nät. */
+var AN_NAMN = { quiz: 'Quiz', bildspel: 'Bildspel', veckans: 'Veckans bild', alla: 'Quizlistan', dag: 'Idag-rutan', meny: 'Maten', avis: 'Aviseringar', slut: 'Quiz', spelMeny: 'Spelmenyn', nivaVal: 'Spelmenyn',
+  fyra: '4 i rad', memory: 'Memory', pussel: 'Pussel', femfel: 'Finn fem fel', poker: 'Poker', solitar: 'Solitär', bowling: 'Bowling', lerduvor: 'Lerduvor', biljard: 'Biljard', dart: 'Dart',
+  kameror: 'Kameror', dagFraga: 'Dagens fråga', ordsprak: 'Ordspråk', hitta: 'Hitta ordet' };
+var AN = { id: '', namn: '', detalj: '', start: 0, senast: Date.now(), nasta: '', ko: lsLas('rh_analys', []) || [], skickar: false };
+function analys(typ, sida, detalj, sek) {
+  AN.ko.push({ t: Date.now(), typ: typ, sida: sida || '', detalj: detalj || '', sek: sek || 0 });
+  if (AN.ko.length > 1500) AN.ko = AN.ko.slice(-1500);
+  lsSkriv('rh_analys', AN.ko);
+}
+function analysAvsluta() {
+  if (!AN.id || !AN.start) return;
+  // Har ingen rört plattan på länge räknas bara tiden fram till sista trycket (plus en minut), utom för saker man bara tittar på
+  var slut = Date.now(), tittar = /^(kameror|bildspel)$/.test(AN.id);
+  if (!tittar && slut - AN.senast > 10 * 60000) slut = Math.max(AN.start, AN.senast + 60000);
+  var sek = Math.round((slut - AN.start) / 1000);
+  if (sek >= 3) analys('tid', AN.namn, AN.detalj, Math.min(sek, 3 * 3600));
+  AN.start = 0;
+}
+function analysSida(id, detalj) {
+  id = id || '';
+  var namn = id ? AN_NAMN[id] || id : '';
+  if (namn === AN.namn && detalj === undefined && AN.start) { AN.id = id; return; }   // t.ex. nivåval → spelmeny, frågor → "klar"
+  analysAvsluta();
+  AN.id = id; AN.namn = namn; AN.detalj = detalj !== undefined ? detalj : AN.nasta; AN.nasta = '';
+  AN.start = id && !document.hidden ? Date.now() : 0;
+  if (id && !/^(avis|slut|nivaVal)$/.test(id)) analys('oppna', namn, AN.detalj);
+}
+function analysSkicka() {
+  if (AN.skickar || !AN.ko.length || !START.r) return;
+  var del = AN.ko.slice(0, 300); AN.skickar = true;
+  api('apiRonnyAnalys', START.r, del).then(function () {
+    AN.ko = AN.ko.slice(del.length); lsSkriv('rh_analys', AN.ko); AN.skickar = false;
+  }).catch(function () { AN.skickar = false; });
+}
+setInterval(analysSkicka, 3 * 60000); setTimeout(analysSkicka, 20000);
+document.addEventListener('pointerdown', function () { AN.senast = Date.now(); }, true);
+document.addEventListener('visibilitychange', function () {
+  if (document.hidden) { analysAvsluta(); analysSkicka(); }
+  else if (AN.id) { AN.start = Date.now(); AN.senast = Date.now(); }
+});
 function oppna(k) {
-  aktiv = k; gomBubbla();
+  aktiv = k; gomBubbla(); AN.nasta = k.titel || '';
   api('apiRonnySpelat', START.r, k.id).catch(function () {});
   if (k.typ === 'bildspel') startaBildspel(); else startaQuiz();
 }
@@ -1114,13 +1156,13 @@ function gomBubbla() {
 }
 document.getElementById('bubbGilla').addEventListener('click', function (e) {
   e.stopPropagation(); if (!bubbMinne) return;
-  minneReagerat(bubbMinne);
+  minneReagerat(bubbMinne); analys('reakt', 'Pratbubblan', '👍 ' + String(bubbMinne.text || '').slice(0, 60));
   gilla(bubbMinne.id, this);
   clearTimeout(bubbTimer); bubbTimer = setTimeout(gomBubbla, 4000);
 });
 document.getElementById('bubbla').addEventListener('click', function () {
   if (!bubbMinne) return;
-  minneReagerat(bubbMinne);
+  minneReagerat(bubbMinne); analys('reakt', 'Pratbubblan', 'Tryckte: ' + String(bubbMinne.text || '').slice(0, 60));
   if (bubbLast || !talPa()) { gomBubbla(); if (window.speechSynthesis) speechSynthesis.cancel(); return; }
   bubbLast = true;
   prata(bubbMinne.text + (bubbMinne.fran ? '. Hälsningar från ' + bubbMinne.fran + '.' : ''));
@@ -1192,6 +1234,7 @@ function nasta() {
   if (qIndex < qOrdning.length) { visaFraga(); return; }
   // Klart! Quizet vilar ett par dagar på startsidan
   if (DATA) { DATA.klar = DATA.klar || {}; DATA.klar[aktiv.id] = Date.now(); }
+  analys('klar', 'Quiz', aktiv.titel || '');
   api('apiRonnyKlar', START.r, aktiv.id).then(function (k) { if (DATA && k) DATA.klar = k; }).catch(function () {});
   gillaKnapp(document.getElementById('slutGilla'), '👍 Det här gillade jag');
   document.getElementById('slutText').textContent = aktiv.fran ? 'Det här quizet gjorde ' + aktiv.fran + ' åt dig. ❤️' : 'Du klarade alla frågorna! ❤️';
@@ -1217,6 +1260,8 @@ function startaBildspel() { bsIndex = 0; gillaKnapp(document.getElementById('bsG
 function gillaKnapp(b, text) { b.classList.remove('tack'); b.disabled = false; b.textContent = text; }
 function gilla(id, knapp) {
   if (!id || knapp.classList.contains('tack')) return;
+  var gk = ((DATA && DATA.kort) || []).filter(function (k) { return k.id === id; })[0];
+  if (gk) analys('reakt', gk.typ === 'bildspel' ? 'Bildspel' : gk.typ === 'veckans' ? 'Veckans bild' : 'Quiz', '👍 ' + (gk.titel || ''));
   knapp.classList.add('tack'); knapp.disabled = true; knapp.textContent = '❤️ Tack! Familjen får veta';
   hjartan(knapp);
   prata('Vad roligt att du gillade det! Jag säger till familjen.');
@@ -1324,13 +1369,14 @@ function meddSpela(id) {
     a.onended = function () { if (meddSpelare === a) meddSpelare = null; if (k) k.textContent = '🔁 Lyssna igen'; };
     a.play().catch(function () { if (k) k.textContent = '▶️ Tryck igen för att lyssna'; });
   };
+  analys('reakt', 'Meddelanden', 'Lyssnade på röstmeddelande');
   if (meddLjudMinne[id]) { spela(meddLjudMinne[id]); return; }
   if (k) { k.disabled = true; k.textContent = '⏳ Hämtar …'; }
   api('apiRonnyMeddLjud', START.r, id).then(function (l) { meddLjudMinne[id] = l; spela(l); })
     .catch(function () { if (k) { k.disabled = false; k.textContent = '▶️ Försök igen'; } });
 }
 function meddTack(id) {
-  meddStoppa();
+  meddStoppa(); analys('reakt', 'Meddelanden', 'Tack' + ((meddelanden().filter(function (x) { return x.id === id; })[0] || {}).fran ? ' till ' + meddelanden().filter(function (x) { return x.id === id; })[0].fran : ''));
   meddTackad[id] = Date.now(); lsSkriv('rh_medd_tack', meddTackad);
   api('apiRonnyMeddSett', START.r, id).catch(function () {});
   hem();
