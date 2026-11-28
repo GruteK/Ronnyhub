@@ -174,7 +174,7 @@ function apiKameror(r) {
 }
 
 /* ---------- Dagens fråga ----------
- * En lätt fråga om Ronnys liv varje dag. Han skriver (eller pratar in med mikrofonen på tangentbordet) sitt svar,
+ * En lätt fråga om Ronnys liv varje dag. Han skriver (eller pratar in med mikrofonknappen) sitt svar,
  * och familjen läser svaren på sin sida. Fliken DagensFraga: id, datum, fraga, svar, tid. */
 var DF_KOL = ['id', 'datum', 'fraga', 'svar', 'tid'];   // id = datum (rader_ hoppar över rader utan id)
 var DAGENS_FRAGOR = [
@@ -221,6 +221,17 @@ function apiSvaraDagensFraga(r, svar) {
   });
   logg_('Ronny', 'Svarade på dagens fråga', fraga + ' → ' + svar);
   return { datum: datum, fraga: fraga, svar: svar };
+}
+/** Superadmin: tar bort svaret för en dag (raden tas bort, så Ronny kan svara igen om det är idag). */
+function apiTaBortDagensSvar(nyckel, datum) {
+  var jag = anvKrav_(nyckel);
+  if (jag.roll !== 'admin') throw new Error('Bara admin kan ta bort svar.');
+  datum = String(datum || '');
+  las_(function () {
+    var rad = rader_('DagensFraga', DF_KOL).filter(function (x) { return dfDatum_(x) === datum; })[0];
+    if (rad) { flik_('DagensFraga', DF_KOL).deleteRow(rad._rad); logg_(jag.namn, 'tog bort Ronnys svar', datum + ' ' + rad.svar); }
+  });
+  return apiDagensSvar(nyckel);
 }
 /** Familjen: Ronnys svar, nyast först. */
 function apiDagensSvar(nyckel) {
