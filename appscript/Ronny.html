@@ -452,7 +452,7 @@ function kortHtml(k, i, medGjort) {
       '<div class="typ">' + (k.typ === 'bildspel' ? '🖼️ Bilder' : k.typ === 'veckans' ? '🔍 Veckans bild' : '❓ Quiz') + '</div>') + '</button>';
 }
 /* Nya funktioner på Ronnys sida: datumet de kom till. De ligger bland det nya överst så länge de räknas som nya (Inställningar → "Ny!"-dagar). */
-var NYA_FUNKTIONER = { spel: '2026-11-28', kameror: '2026-11-28', dagfraga: '2026-11-28' }, NY_MARK = '<!--ny-->';
+var NYA_FUNKTIONER = {}, NY_MARK = '<!--ny-->';   // t.ex. { kameror: '2026-11-28' } – fasta kort räknas inte som nya (Niklas önskemål)
 function funktionNy(i) {
   var d = NYA_FUNKTIONER[i]; if (!d) return false;
   var dagar = (Date.now() - new Date(d + 'T00:00:00').getTime()) / 864e5;

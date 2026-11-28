@@ -44,12 +44,34 @@
   .flock { position: absolute; left: 0; font-size: 0; animation: flock linear forwards; }
   .flock svg { position: absolute; }
   @keyframes flock { from { transform: translateX(-200px); } to { transform: translateX(calc(100vw + 200px)); } }
+  /* Vädret just nu (samma prognos som Ronnys sida): mulet, regn, snö och kväll */
+  #vanta.mulet { background: linear-gradient(#9fb1c2, #c9d3dc 70%, #dfe5ea); }
+  #vanta.mulet .sol, #vanta.natt .sol { display: none; }
+  #vanta.mulet .moln { background: rgba(236, 240, 244, .95); }
+  #vanta.natt { background: linear-gradient(#0f1d3a, #24375c 70%, #33476d); color: #e8eef7; }
+  #vanta.natt #vantaText { text-shadow: 0 1px 3px rgba(0,0,0,.6); }
+  #vanta.natt .moln { background: rgba(120, 135, 165, .5); }
+  #vanta .mane { display: none; position: absolute; right: 12%; top: 9%; width: 80px; height: 80px; border-radius: 50%; background: #f4efd8; box-shadow: 0 0 40px 10px rgba(244, 239, 216, .35); }
+  #vanta .mane::after { content: ''; position: absolute; left: 22px; top: -8px; width: 80px; height: 80px; border-radius: 50%; background: #18284a; }
+  #vanta.natt:not(.mulet) .mane { display: block; }
+  #vanta .stjarna { position: absolute; width: 3px; height: 3px; border-radius: 50%; background: #fff; opacity: 0; }
+  #vanta.natt:not(.mulet) .stjarna { opacity: .85; }
+  #vanta.natt svg.ledning path { stroke: #0c0d12; }
+  .flinga { position: absolute; top: -10px; border-radius: 50%; background: #fff; opacity: .9; animation: falla linear infinite; pointer-events: none; }
+  .droppe { position: absolute; top: -30px; width: 2px; height: 22px; border-radius: 2px; background: rgba(225, 235, 248, .8); animation: falla linear infinite; pointer-events: none; }
+  @keyframes falla { to { transform: translate(var(--vind, 0px), 110vh); } }
+  /* Snön lägger sig på fåglarnas huvuden och på ledningen */
+  .fagel .snomossa { opacity: 0; transition: opacity 4s; }
+  #vanta.sno .fagel.sitter .snomossa { opacity: 1; }
+  #snoTrad { opacity: 0; transition: opacity 8s; }
+  #vanta.sno #snoTrad { opacity: 1; }
   @media (prefers-reduced-motion: reduce) { .fagel .vinge { animation: none; } }
 </style>
 </head>
 <body>
 <div id="vanta"><div class="sol"></div><div class="moln" style="top:14%;animation-delay:-20s"></div><div class="moln" style="top:30%;animation-duration:85s;animation-delay:-55s;transform:scale(.7)"></div>
-  <svg class="ledning" aria-hidden="true"><path id="trad" fill="none" stroke="#3b3a3f" stroke-width="3"/></svg>
+  <div class="mane"></div><div id="nederbord"></div>
+  <svg class="ledning" aria-hidden="true"><path id="snoTrad" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" transform="translate(0,-3)"/><path id="trad" fill="none" stroke="#3b3a3f" stroke-width="3"/></svg>
   <div id="vantaText">Ronnys Hub laddas<span class="prick">.</span><span class="prick">.</span><span class="prick">.</span></div></div>
 <script>
   /* ---------- Småfåglarna på laddskärmen ----------
@@ -73,14 +95,15 @@
         (a.kind ? '<ellipse cx="32.5" cy="16.5" rx="4.2" ry="3" fill="' + a.kind + '"/>' : '') +
         '<circle cx="35" cy="12.5" r="1.6" fill="#111"/><circle cx="35.5" cy="12" r=".5" fill="#fff"/>' +
         '<polygon points="39,13.5 45,15.5 39,17" fill="' + a.nabb + '"/>' +
-        '<ellipse class="vinge" cx="18" cy="20" rx="10" ry="5.5" fill="' + a.vinge + '"/></svg>';
+        '<ellipse class="vinge" cx="18" cy="20" rx="10" ry="5.5" fill="' + a.vinge + '"/>' +
+        '<path class="snomossa" d="M24,9 Q25,2 32,3 Q40,2 41,9 Q33,7 24,9 Z M10,15 Q18,9 26,14 Q18,13 10,15 Z" fill="#fff"/></svg>';
     }
     var B, H, platser = [], faglar = [], ivag = false;
     function tradY(x) { var u = 2 * x / B - 1; return H * .58 + H * .07 * (1 - u * u); }
     function ritaTrad() {
       B = window.innerWidth; H = window.innerHeight;
       var d = 'M -10 ' + tradY(-10); for (var x = 0; x <= B + 10; x += 20) d += ' L ' + x + ' ' + tradY(x).toFixed(1);
-      trad.setAttribute('d', d);
+      trad.setAttribute('d', d); document.getElementById('snoTrad').setAttribute('d', d);
       // Platser på ledningen, ungefär var 56:e pixel, i slumpad ordning
       platser = []; for (var px = 40; px < B - 30; px += 64) platser.push(px + (Math.random() * 14 - 7));
       platser.sort(function () { return Math.random() - .5; });
@@ -125,6 +148,41 @@
       vanta.appendChild(d); setTimeout(function () { d.remove(); }, 15000);
       setTimeout(flock, slump(4000, 8000));
     }
+    /* ---------- Vädret: senaste kända väder direkt, sedan färskt från samma prognos som Ronnys sida (Örsundsbro) ---------- */
+    function vaderIn(v) {
+      if (!v) return;
+      var k = v.kod, c = vanta.classList;
+      var sno = (k >= 71 && k <= 77) || k === 85 || k === 86, regn = !sno && ((k >= 51 && k <= 67) || (k >= 80 && k <= 82) || k >= 95);
+      c.toggle('natt', v.dag === 0); c.toggle('mulet', k >= 3 || v.moln >= 75 || sno || regn); c.toggle('sno', sno); c.toggle('regn', regn);
+      var box = document.getElementById('nederbord'); box.innerHTML = '';
+      if (!sno && !regn) return;
+      var vind = Math.max(-140, Math.min(140, (v.vind || 0) * 12)), n = sno ? 70 : 90;
+      for (var i = 0; i < n; i++) {
+        var e = document.createElement('div'); e.className = sno ? 'flinga' : 'droppe';
+        e.style.left = (Math.random() * 110 - 5) + '%';
+        if (sno) { var st = 3 + Math.random() * 6; e.style.width = e.style.height = st + 'px'; }
+        e.style.setProperty('--vind', vind + 'px');
+        e.style.animationDuration = (sno ? 6 + Math.random() * 6 : .7 + Math.random() * .5) + 's';
+        e.style.animationDelay = (-Math.random() * 10) + 's';
+        box.appendChild(e);
+      }
+    }
+    (function () {
+      for (var i = 0; i < 40; i++) { var st = document.createElement('div'); st.className = 'stjarna'; st.style.left = Math.random() * 100 + '%'; st.style.top = Math.random() * 45 + '%'; vanta.insertBefore(st, vanta.firstChild); }
+      var gammalt = null; try { gammalt = JSON.parse(localStorage.getItem('ronnyhub_vader') || 'null'); } catch (e) {}
+      if (gammalt && Date.now() - gammalt.tid < 6 * 3600e3) vaderIn(gammalt);
+      else { var h = new Date().getHours(); vaderIn({ kod: 0, dag: h >= 8 && h < 16 ? 1 : 0 }); }
+      if (!window.fetch) return;
+      fetch('https://api.open-meteo.com/v1/forecast?latitude=59.73&longitude=17.30&timezone=Europe%2FStockholm&wind_speed_unit=ms&current=weather_code,cloud_cover,wind_speed_10m,is_day')
+        .then(function (r) { return r.json(); }).then(function (j) {
+          var c = j && j.current; if (!c) return;
+          var v = { kod: c.weather_code, moln: c.cloud_cover, vind: c.wind_speed_10m, dag: c.is_day, tid: Date.now() };
+          try { localStorage.setItem('ronnyhub_vader', JSON.stringify(v)); } catch (e) {}
+          if (!ivag) vaderIn(v);
+        }).catch(function () {});
+    })();
+    window.laddVader = vaderIn;   // för test
+
     var tid = setInterval(function () { if (platser.length) nyFagel(); else clearInterval(tid); }, 380);
     nyFagel(); setTimeout(flock, 1200);
     window.faglarFlygIvag = function () {
