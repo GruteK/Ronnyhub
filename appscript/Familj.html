@@ -437,11 +437,11 @@
   .topp { overflow-x: clip; }
   .vandLinje { position: absolute; left: 0; right: 0; bottom: -1px; height: 0; z-index: 1; pointer-events: none; display: none; }
   :root.medLinje .vandLinje { display: block; }
-  .vandLinje i { position: absolute; left: 0; top: -1px; height: 2px; width: 24%; border-radius: 2px;
+  .vandLinje i { position: absolute; left: 0; top: -1.5px; height: 3.5px; width: 32%; border-radius: 3px;
     background: linear-gradient(90deg, transparent, var(--dyn) 30%, var(--dyn2) 70%, transparent);
     filter: drop-shadow(0 0 var(--glodPx) var(--dyn)) drop-shadow(0 0 calc(var(--glodPx) / 2) var(--dyn2));
     animation: vandra var(--vfart) linear infinite; }
-  @keyframes vandra { from { transform: translateX(-100%); } to { transform: translateX(417%); } }
+  @keyframes vandra { from { transform: translateX(-100%); } to { transform: translateX(313%); } }
   @media (prefers-reduced-motion: reduce) { .vandLinje i { animation-duration: calc(var(--vfart) * 3); } }
   .farger { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; }
   .farg { position: relative; } .farg input { width: 46px; height: 38px; padding: 2px; border: 1px solid var(--linje); border-radius: 10px; background: var(--falt); cursor: pointer; }
