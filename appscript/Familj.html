@@ -3,20 +3,43 @@
 <head>
 <base target="_top">
 <meta charset="utf-8">
+<script>
+  // Tema: 'ljus', 'mork' eller 'auto' (följer enheten). Sparas på enheten. Sätts direkt så att sidan inte blinkar ljust.
+  try { document.documentElement.setAttribute('data-tema', JSON.parse(localStorage.getItem('rh_tema')) || 'auto'); }
+  catch (e) { document.documentElement.setAttribute('data-tema', 'auto'); }
+</script>
 <style>
-  :root { --bg: #f4efe6; --yta: #fffdf8; --text: #2a2622; --mjuk: #776d63; --linje: #e4dccf; --gron: #3c8d4f; --rod: #c0392b; --bla: #2f6fb0; --gul: #f2b62e; }
+  :root { --bg: #f4efe6; --yta: #fffdf8; --text: #2a2622; --mjuk: #776d63; --linje: #e4dccf; --gron: #3c8d4f; --rod: #c0392b; --bla: #2f6fb0; --gul: #f2b62e;
+    --knapp: #e9e1d4; --falt: #fff; --rodYta: #f6dcd8; --fokus: #9cc6ec; --pill: #eee; --pillLive: #d9f0dc; --pillLiveT: #22652f;
+    --pillUtk: #f3ead2; --pillUtkT: #7a5a12; --pillFast: #dbe8f7; --valdText: #fff; --inloggBg: linear-gradient(#cfe7f7, #e8f2dc);
+    --ronnyBg: #fff6e0; --ronnyKant: #e8c873; --tradLinje: #c9b896; --parBg: rgba(255,255,255,.55); --bildRuta: #fffaf2; --tom: #eee;
+    --ikonVald: #e5f4e7; --fot: rgba(244, 239, 230, .96); --bild: #ddd; --medd: #2a2622; --meddT: #fff; --upptagen: rgba(255,255,255,.6);
+    --logg: #f1ebe0; --kortGron: #eef6ea; --kortGul: #fdf6e6; color-scheme: light; }
+  /* Mörkt tema – valt i Mitt konto, eller följer enheten */
+  :root[data-tema="mork"] { --bg: #15171b; --yta: #1f2228; --text: #e8e6e3; --mjuk: #a39d95; --linje: #353a42; --gron: #46a85d; --rod: #e0675a; --bla: #4f8fd6; --gul: #e0b03a;
+    --knapp: #2c3038; --falt: #262a31; --rodYta: #3d2522; --fokus: #3f6f9e; --pill: #30343b; --pillLive: #1f3d26; --pillLiveT: #8fd39c;
+    --pillUtk: #3d3420; --pillUtkT: #e0c27a; --pillFast: #1f2f45; --valdText: #15171b; --inloggBg: linear-gradient(#131a24, #15201a);
+    --ronnyBg: #3a3220; --ronnyKant: #8a7436; --tradLinje: #5a5347; --parBg: rgba(255,255,255,.04); --bildRuta: #23262c; --tom: #2c3038;
+    --ikonVald: #1f3d26; --fot: rgba(21, 23, 27, .96); --bild: #333; --medd: #e8e6e3; --meddT: #15171b; --upptagen: rgba(0,0,0,.55);
+    --logg: #15171b; --kortGron: #1b2a1f; --kortGul: #2a2619; color-scheme: dark; }
+  @media (prefers-color-scheme: dark) { :root[data-tema="auto"] { --bg: #15171b; --yta: #1f2228; --text: #e8e6e3; --mjuk: #a39d95; --linje: #353a42; --gron: #46a85d; --rod: #e0675a; --bla: #4f8fd6; --gul: #e0b03a;
+    --knapp: #2c3038; --falt: #262a31; --rodYta: #3d2522; --fokus: #3f6f9e; --pill: #30343b; --pillLive: #1f3d26; --pillLiveT: #8fd39c;
+    --pillUtk: #3d3420; --pillUtkT: #e0c27a; --pillFast: #1f2f45; --valdText: #15171b; --inloggBg: linear-gradient(#131a24, #15201a);
+    --ronnyBg: #3a3220; --ronnyKant: #8a7436; --tradLinje: #5a5347; --parBg: rgba(255,255,255,.04); --bildRuta: #23262c; --tom: #2c3038;
+    --ikonVald: #1f3d26; --fot: rgba(21, 23, 27, .96); --bild: #333; --medd: #e8e6e3; --meddT: #15171b; --upptagen: rgba(0,0,0,.55);
+    --logg: #15171b; --kortGron: #1b2a1f; --kortGul: #2a2619; color-scheme: dark; } }
   * { box-sizing: border-box; }
   html, body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.45 "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; }
   button, input, textarea, select { font: inherit; color: inherit; }
-  button { cursor: pointer; border: 0; border-radius: 12px; padding: 10px 16px; background: #e9e1d4; font-weight: 600; }
+  button { cursor: pointer; border: 0; border-radius: 12px; padding: 10px 16px; background: var(--knapp); font-weight: 600; }
   button:disabled { opacity: .5; cursor: default; }
   button.huvud { background: var(--gron); color: #fff; }
   button.bla { background: var(--bla); color: #fff; }
-  button.rod { background: #f6dcd8; color: var(--rod); }
+  button.rod { background: var(--rodYta); color: var(--rod); }
   button.liten { padding: 6px 11px; font-size: 14px; border-radius: 10px; }
-  input[type=text], input[type=password], input[type=tel], textarea, select { width: 100%; padding: 10px 12px; border: 1.5px solid var(--linje); border-radius: 12px; background: #fff; }
+  input[type=text], input[type=password], input[type=tel], textarea, select { width: 100%; padding: 10px 12px; border: 1.5px solid var(--linje); border-radius: 12px; background: var(--falt); }
   textarea { resize: vertical; min-height: 64px; }
-  input:focus, textarea:focus, select:focus { outline: 2px solid #9cc6ec; border-color: #9cc6ec; }
+  input:focus, textarea:focus, select:focus { outline: 2px solid var(--fokus); border-color: var(--fokus); }
   label { font-weight: 600; font-size: 14px; color: var(--mjuk); display: block; margin: 10px 0 4px; }
   .sida { max-width: 900px; margin: 0 auto; padding: 18px 16px 120px; }
   .rubrik { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; }
@@ -25,34 +48,34 @@
   .rad { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
   .mjuk { color: var(--mjuk); font-size: 14px; }
   .gom { display: none !important; }
-  .pill { display: inline-block; font-size: 12px; font-weight: 700; padding: 3px 9px; border-radius: 99px; background: #eee; }
-  .pill.live { background: #d9f0dc; color: #22652f; } .pill.utkast { background: #f3ead2; color: #7a5a12; } .pill.dold { background: #f6dcd8; color: var(--rod); }
-  .pill.fast { background: #dbe8f7; color: var(--bla); }
+  .pill { display: inline-block; font-size: 12px; font-weight: 700; padding: 3px 9px; border-radius: 99px; background: var(--pill); }
+  .pill.live { background: var(--pillLive); color: var(--pillLiveT); } .pill.utkast { background: var(--pillUtk); color: var(--pillUtkT); } .pill.dold { background: var(--rodYta); color: var(--rod); }
+  .pill.fast { background: var(--pillFast); color: var(--bla); }
   .flikar { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 16px; }
   .flikar button { background: transparent; border: 1.5px solid var(--linje); }
-  .flikar button.vald { background: var(--text); color: #fff; border-color: var(--text); }
+  .flikar button.vald { background: var(--text); color: var(--valdText); border-color: var(--text); }
 
   /* Inloggning */
-  #inlogg { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 20px; background: linear-gradient(#cfe7f7, #e8f2dc); }
+  #inlogg { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 20px; background: var(--inloggBg); }
   #inlogg .kort { width: 100%; max-width: 760px; }
   /* Släktträdet */
   .trad { margin-top: 14px; overflow-x: auto; padding-bottom: 6px; text-align: center; }
-  .trad .ronnyRuta { display: inline-block; background: #fff6e0; border: 2px solid #e8c873; border-radius: 16px; padding: 10px 22px; font-weight: 700; font-size: 19px; }
+  .trad .ronnyRuta { display: inline-block; background: var(--ronnyBg); border: 2px solid var(--ronnyKant); border-radius: 16px; padding: 10px 22px; font-weight: 700; font-size: 19px; }
   .trad .ronnyRuta small { display: block; font-weight: 400; color: var(--mjuk); font-size: 12px; }
   .trad ul { display: flex; justify-content: center; list-style: none; margin: 0; padding: 18px 0 0; position: relative; }
   .trad li { display: flex; flex-direction: column; align-items: center; position: relative; padding: 18px 4px 0; }
-  .trad ul::before { content: ''; position: absolute; top: 0; left: 50%; height: 18px; border-left: 2px solid #c9b896; }
-  .trad li::before, .trad li::after { content: ''; position: absolute; top: 0; right: 50%; width: 50%; height: 18px; border-top: 2px solid #c9b896; }
-  .trad li::after { right: auto; left: 50%; border-left: 2px solid #c9b896; }
+  .trad ul::before { content: ''; position: absolute; top: 0; left: 50%; height: 18px; border-left: 2px solid var(--tradLinje); }
+  .trad li::before, .trad li::after { content: ''; position: absolute; top: 0; right: 50%; width: 50%; height: 18px; border-top: 2px solid var(--tradLinje); }
+  .trad li::after { right: auto; left: 50%; border-left: 2px solid var(--tradLinje); }
   .trad li:only-child::before { display: none; }
   .trad li:only-child::after { border-top: 0; }
   .trad li:first-child::before, .trad li:last-child::after { border: 0 none; }
-  .trad li:last-child::before { border-right: 2px solid #c9b896; border-radius: 0 10px 0 0; }
+  .trad li:last-child::before { border-right: 2px solid var(--tradLinje); border-radius: 0 10px 0 0; }
   .trad li:first-child::after { border-radius: 10px 0 0 0; }
   .trad li:only-child::after { border-radius: 0; }
-  .trad .par { display: flex; align-items: center; gap: 4px; background: rgba(255,255,255,.55); border-radius: 16px; padding: 4px; }
+  .trad .par { display: flex; align-items: center; gap: 4px; background: var(--parBg); border-radius: 16px; padding: 4px; }
   .trad .hjarta { color: #d9667a; font-size: 14px; }
-  .trad button.p { background: #fff; border: 1.5px solid var(--linje); padding: 9px 10px; min-width: 84px; max-width: 120px; font-size: 16px; line-height: 1.2; }
+  .trad button.p { background: var(--falt); border: 1.5px solid var(--linje); padding: 9px 10px; min-width: 84px; max-width: 120px; font-size: 16px; line-height: 1.2; }
   .trad button.p small { display: block; font-weight: 400; color: var(--mjuk); font-size: 11.5px; margin-top: 2px; }
   .trad .ovrigaRubrik { margin-top: 22px; }
   .trad ul.rot { flex-wrap: wrap; gap: 8px; padding-top: 6px; }
@@ -64,6 +87,7 @@
     .trad button.p { min-width: 74px; padding: 8px 6px; font-size: 15px; }
     .trad li { padding-left: 2px; padding-right: 2px; }
   }
+  .temaVal button.vald { outline: 2px solid var(--gron); background: var(--ikonVald); }
   .anvRad { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--linje); }
   .anvRad > input { flex: 1 1 140px; min-width: 0; }
   .anvRad select { flex: 1 1 120px; width: auto; min-width: 0; padding: 7px 8px; font-size: 14px; }
@@ -88,31 +112,31 @@
   .svarRad { display: flex; gap: 8px; align-items: center; margin-bottom: 6px; }
   .svarRad input[type=radio] { width: 24px; height: 24px; flex: none; accent-color: var(--gron); }
   .svarRad .rattText { font-size: 12px; color: var(--gron); font-weight: 700; width: 34px; }
-  .bildRuta { margin-top: 10px; padding: 12px; border: 1.5px dashed var(--linje); border-radius: 14px; background: #fffaf2; }
+  .bildRuta { margin-top: 10px; padding: 12px; border: 1.5px dashed var(--linje); border-radius: 14px; background: var(--bildRuta); }
   .bildRuta img.vald { max-width: 100%; max-height: 220px; border-radius: 10px; display: block; margin-bottom: 8px; }
   .forslag { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 8px; margin-top: 10px; }
-  .forslag button { padding: 0; background: #eee; border: 3px solid transparent; overflow: hidden; height: 100px; border-radius: 12px; }
+  .forslag button { padding: 0; background: var(--tom); border: 3px solid transparent; overflow: hidden; height: 100px; border-radius: 12px; }
   .forslag button img { width: 100%; height: 100%; object-fit: cover; display: block; }
   .forslag button.vald { border-color: var(--gron); }
   .ikonval { display: flex; flex-wrap: wrap; gap: 6px; }
-  .ikonval button { font-size: 26px; padding: 4px 8px; background: #fff; border: 2px solid var(--linje); }
-  .ikonval button.vald { border-color: var(--gron); background: #e5f4e7; }
-  .fot { position: sticky; bottom: 0; background: rgba(244, 239, 230, .96); border-top: 1px solid var(--linje); padding: 12px 16px; display: flex; gap: 10px; flex-wrap: wrap; justify-content: flex-end; }
+  .ikonval button { font-size: 26px; padding: 4px 8px; background: var(--falt); border: 2px solid var(--linje); }
+  .ikonval button.vald { border-color: var(--gron); background: var(--ikonVald); }
+  .fot { position: sticky; bottom: 0; background: var(--fot); border-top: 1px solid var(--linje); padding: 12px 16px; display: flex; gap: 10px; flex-wrap: wrap; justify-content: flex-end; }
   .bsBild { display: flex; gap: 12px; align-items: flex-start; }
-  .bsBild img { width: 120px; height: 90px; object-fit: cover; border-radius: 10px; flex: none; background: #ddd; }
+  .bsBild img { width: 120px; height: 90px; object-fit: cover; border-radius: 10px; flex: none; background: var(--bild); }
   .bsBild .mitt { flex: 1; }
   .kryss { display: flex; align-items: center; gap: 8px; font-weight: 600; margin-top: 10px; cursor: pointer; }
   .kryss input { width: 22px; height: 22px; accent-color: var(--gron); }
 
-  #meddelande { position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%); background: #2a2622; color: #fff; padding: 12px 20px; border-radius: 14px;
+  #meddelande { position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%); background: var(--medd); color: var(--meddT); padding: 12px 20px; border-radius: 14px;
     z-index: 50; max-width: calc(100% - 32px); box-shadow: 0 8px 24px rgba(0,0,0,.25); white-space: pre-line; }
   #meddelande.fel { background: var(--rod); }
   #importMatare { margin: 12px 0 4px; }
-  .matare { height: 16px; border-radius: 99px; background: #e9e1d4; overflow: hidden; }
+  .matare { height: 16px; border-radius: 99px; background: var(--knapp); overflow: hidden; }
   #matareFyll { height: 100%; width: 0; border-radius: 99px; background: linear-gradient(90deg, #3c8d4f, #6cbf7c); transition: width .5s; }
   #matareFyll.fel { background: var(--rod); }
-  #upptagen { position: fixed; inset: 0; background: rgba(255,255,255,.6); z-index: 60; display: flex; align-items: center; justify-content: center; font-size: 20px; font-weight: 700; }
-  pre.logg { white-space: pre-wrap; background: #f1ebe0; padding: 10px; border-radius: 10px; font-size: 13px; max-height: 260px; overflow: auto; }
+  #upptagen { position: fixed; inset: 0; background: var(--upptagen); z-index: 60; display: flex; align-items: center; justify-content: center; font-size: 20px; font-weight: 700; }
+  pre.logg { white-space: pre-wrap; background: var(--logg); padding: 10px; border-radius: 10px; font-size: 13px; max-height: 260px; overflow: auto; }
   table { width: 100%; border-collapse: collapse; } td { padding: 6px 4px; border-bottom: 1px solid var(--linje); vertical-align: middle; }
 </style>
 </head>
@@ -138,6 +162,7 @@
   <div class="sida">
     <div class="rubrik">
       <h1 id="hej">Hej!</h1>
+      <button class="liten" id="temaKnapp" onclick="vaxlaTema()" title="Ljust eller mörkt">🌙</button>
       <button class="liten" onclick="visaFlik('konto')">⚙️ Mitt konto</button>
       <button class="liten" onclick="loggaUt()">Logga ut</button>
     </div>
@@ -145,12 +170,12 @@
 
     <!-- Mina quiz / bildspel -->
     <div id="flik-mitt">
-      <div class="kort" style="background:#eef6ea">
+      <div class="kort" style="background:var(--kortGron)">
         <b>Gör något fint till Ronny ❤️</b>
         <div class="mjuk">Det du väljer att visa dyker upp på Ronnys surfplatta. Nytt från familjen visas först.</div>
         <div class="rad" style="margin-top:10px"><button class="huvud" onclick="nytt('quiz')">＋ Nytt quiz</button><button class="bla" onclick="nytt('bildspel')">＋ Nytt bildspel</button></div>
       </div>
-      <div class="kort" id="minneKort" style="background:#fdf6e6">
+      <div class="kort" id="minneKort" style="background:var(--kortGul)">
         <b id="minneRubrik">💬 Kommer du ihåg …?</b>
         <div class="mjuk">Skriv ett minne ni har tillsammans. Det dyker upp i en pratbubbla på Ronnys sida då och då, med ditt namn under.</div>
         <textarea id="minneText" maxlength="300" style="margin-top:8px;min-height:80px">Kommer du ihåg när vi </textarea>
@@ -227,6 +252,13 @@
     <!-- Mitt konto -->
     <div id="flik-konto" class="gom">
       <div class="kort" style="max-width:420px">
+        <b>Utseende</b>
+        <div class="mjuk">Gäller den här telefonen eller datorn.</div>
+        <div class="rad temaVal" style="margin-top:10px">
+          <button data-tema="ljus">☀️ Ljust</button><button data-tema="mork">🌙 Mörkt</button><button data-tema="auto">📱 Som enheten</button>
+        </div>
+      </div>
+      <div class="kort" style="max-width:420px">
         <b>Byt kod</b>
         <label>Nuvarande kod</label><input type="password" inputmode="numeric" id="kGammal" maxlength="8">
         <label>Ny kod (4–8 siffror)</label><input type="password" inputmode="numeric" id="kNy" maxlength="8">
@@ -271,6 +303,19 @@ var IKONER = ['❓', '🦌', '🐇', '🐦', '🚜', '🔨', '🌊', '🏡', '�
 
 /* ---------- Småhjälp ---------- */
 var mTimer;
+/* ---------- Tema ---------- */
+function temaNu() { return document.documentElement.getAttribute('data-tema') || 'auto'; }
+function arMorkt() { var t = temaNu(); return t === 'mork' || (t === 'auto' && window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches); }
+function sattTema(t) {
+  document.documentElement.setAttribute('data-tema', t); lsSkriv('rh_tema', t);
+  document.querySelectorAll('.temaVal button').forEach(function (b) { b.classList.toggle('vald', b.getAttribute('data-tema') === t); });
+  var k = document.getElementById('temaKnapp'); if (k) k.textContent = arMorkt() ? '☀️' : '🌙';
+}
+function vaxlaTema() { sattTema(arMorkt() ? 'ljus' : 'mork'); }
+document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('.temaVal button'); if (b) sattTema(b.getAttribute('data-tema')); });
+sattTema(temaNu());
+try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', function () { sattTema(temaNu()); }); } catch (e) {}
+
 function medd(t, fel) {
   var m = document.getElementById('meddelande');
   m.textContent = t; m.className = fel ? 'fel' : ''; clearTimeout(mTimer);
