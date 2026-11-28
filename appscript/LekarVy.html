@@ -19,6 +19,11 @@
   #dfSvar { width: min(900px, 92vw); min-height: 150px; font-size: 30px; line-height: 1.4; border-radius: 22px; padding: 18px 22px; border: 0; background: #f4efe3; color: #2a2622; font-family: inherit; resize: none; }
   #dfTips { font-size: 22px; color: var(--mjuk); text-align: center; max-width: 900px; }
   #dfTidigare { font-size: 26px; color: #fff; background: var(--kort); border-radius: 22px; padding: 16px 26px; max-width: 900px; text-align: center; display: none; }
+  /* Stor mikrofonknapp direkt på skärmen (talet blir text i rutan). Visas bara om plattan klarar det. */
+  #dfMik { background: #2f6a4a; color: #fff; font-size: 30px; font-weight: 800; border-radius: 28px; padding: 18px 34px; box-shadow: var(--skugga); }
+  #dfMik.lyssnar { background: #c8302b; animation: dfPuls 1.2s ease-in-out infinite; }
+  @keyframes dfPuls { 0%, 100% { box-shadow: 0 0 0 0 rgba(200, 48, 43, .6), var(--skugga); } 50% { box-shadow: 0 0 0 18px rgba(200, 48, 43, 0), var(--skugga); } }
+  #dfMik.gom { display: none; }
   #dagFraga .knappar { display: flex; gap: 16px; flex-wrap: wrap; justify-content: center; }
 
   /* Ordlekar */
@@ -72,6 +77,7 @@
   <div id="dfFraga"></div>
   <div id="dfTidigare"></div>
   <textarea id="dfSvar" maxlength="1000" placeholder="Skriv ditt svar här…"></textarea>
+  <button id="dfMik" class="gom" onclick="dfMikrofon()">🎤 Tryck och prata in svaret</button>
   <div class="knappar"><button class="stor" id="dfSpara" onclick="sparaDagensSvar()">Spara svaret</button><button class="stor gul barTal" onclick="lasDagensFraga()">🔊 Läs frågan</button></div>
 </div>
 
@@ -205,11 +211,12 @@ function visaDagensFraga() {
   tid.textContent = d.svar ? '✅ Du har svarat: ”' + d.svar + '”. Du kan ändra om du vill.' : '';
   ta.value = d.svar || '';
   document.getElementById('dfSpara').textContent = d.svar ? 'Spara ändringen' : 'Spara svaret';
-  visaLage('dagFraga');
+  visaLage('dagFraga'); dfMikVisa();
   lasDagensFraga();
 }
-function lasDagensFraga() { var d = dfAktuell(); if (d) prata('Dagens fråga. ' + d.fraga + (d.svar ? '' : ' Skriv ditt svar i rutan.')); }
+function lasDagensFraga() { var d = dfAktuell(); if (d) prata('Dagens fråga. ' + d.fraga + (d.svar ? '' : DF_TAL && !lsLas('rh_mikNej', false) ? ' Skriv ditt svar, eller tryck på den gröna mikrofonknappen och prata.' : ' Skriv ditt svar i rutan.')); }
 function sparaDagensSvar() {
+  if (dfLyssnar && dfIgen) dfIgen.stop();
   var ta = document.getElementById('dfSvar'), svar = ta.value.trim(), knapp = document.getElementById('dfSpara');
   if (!svar) { dfMedd('✏️ Skriv ett svar i rutan först.'); prata('Skriv ett svar först.'); ta.focus(); return; }
   knapp.disabled = true; knapp.textContent = 'Sparar …';
@@ -221,6 +228,34 @@ function sparaDagensSvar() {
     knapp.textContent = 'Spara ändringen';
     prata('Tack, Ronny! Nu kan familjen läsa vad du svarade.');
   }).catch(function () { knapp.disabled = false; knapp.textContent = 'Försök igen'; dfMedd('Det gick inte att spara just nu. Försök igen om en stund.'); prata('Det gick inte att spara just nu. Försök igen om en stund.'); });
+}
+/* Mikrofonen: Ronny trycker på den stora knappen och pratar, det han säger skrivs in i rutan. Trycker han igen slutar den lyssna.
+ * Säger plattan nej (ingen mikrofon eller inte tillåten) göms knappen för gott på den här plattan. */
+var dfIgen = null, dfLyssnar = false;
+var DF_TAL = window.SpeechRecognition || window.webkitSpeechRecognition;
+function dfMikVisa() { document.getElementById('dfMik').classList.toggle('gom', !DF_TAL || lsLas('rh_mikNej', false)); }
+function dfMikrofon() {
+  var knapp = document.getElementById('dfMik'), ta = document.getElementById('dfSvar');
+  if (dfLyssnar && dfIgen) { dfIgen.stop(); return; }
+  try {
+    var r = new DF_TAL(), fore = ta.value.trim();
+    r.lang = 'sv-SE'; r.interimResults = true; r.continuous = true;
+    r.onresult = function (e) {
+      var t = '';
+      for (var i = 0; i < e.results.length; i++) t += e.results[i][0].transcript;
+      t = t.trim(); if (t) t = t.charAt(0).toUpperCase() + t.slice(1);
+      ta.value = (fore ? fore + ' ' : '') + t;
+    };
+    r.onerror = function (e) {
+      if (e.error === 'not-allowed' || e.error === 'service-not-allowed' || e.error === 'audio-capture') {
+        lsSkriv('rh_mikNej', true); dfMikVisa(); dfMedd('Mikrofonen fungerar inte på den här plattan. Skriv svaret i rutan i stället.');
+      } else if (e.error === 'no-speech') dfMedd('Jag hörde inget. Tryck på mikrofonen och prata igen.');
+    };
+    r.onend = function () { dfLyssnar = false; knapp.classList.remove('lyssnar'); knapp.textContent = '🎤 Tryck och prata in svaret'; };
+    r.start(); dfIgen = r; dfLyssnar = true;
+    knapp.classList.add('lyssnar'); knapp.textContent = '⏹️ Jag lyssnar … tryck när du är klar';
+    dfMedd('🎤 Prata nu – det du säger skrivs i rutan.');
+  } catch (e) { lsSkriv('rh_mikNej', true); dfMikVisa(); }
 }
 function dfMedd(t) { var e = document.getElementById('dfTidigare'); e.style.display = 'block'; e.textContent = t; }
 
