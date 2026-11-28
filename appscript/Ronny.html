@@ -195,13 +195,18 @@
   #dock { align-self: center; display: flex; gap: 10px; padding: 8px 12px; margin: 0 16px 14px; max-width: calc(100% - 32px); overflow-x: auto; scrollbar-width: none;
     border-radius: 30px; pointer-events: auto;
     /* Frostat glas: landskapet syns suddigt bakom, med en ljus kant och ett svagt glansskikt upptill. Korten själva är täta så att texten är lätt att läsa. */
-    background: linear-gradient(180deg, rgba(255,255,255,.24), rgba(255,255,255,.08) 60%), color-mix(in srgb, var(--bar) 45%, transparent);
-    -webkit-backdrop-filter: blur(22px) saturate(1.7); backdrop-filter: blur(22px) saturate(1.7);
-    border: 1px solid rgba(255,255,255,.34); box-shadow: var(--skugga), inset 0 1px 0 rgba(255,255,255,.4); }
+    /* Samma mörka glas som klockrutan */
+    background: linear-gradient(170deg, rgba(255,255,255,.10), rgba(255,255,255,0) 60%), color-mix(in srgb, color-mix(in srgb, var(--panel) 75%, #000) 76%, transparent);
+    -webkit-backdrop-filter: blur(24px) saturate(1.5); backdrop-filter: blur(24px) saturate(1.5);
+    border: 1px solid rgba(255,255,255,.12); box-shadow: var(--skugga), inset 0 1px 0 rgba(255,255,255,.18); }
   :root[data-rtema="kontrast"] #dock { background: var(--bar); border-color: rgba(255,255,255,.5); }
   #dock:empty { display: none; }
   #dock::-webkit-scrollbar { display: none; }
   #dock .kort { width: 98px; height: 90px; padding: 5px; border-radius: 20px; }
+  /* Inga färgade rutor i dockan: bara ikon och text direkt på glaset (en svag ljus yta när man trycker) */
+  #dock .kort { background: transparent !important; background-image: none !important; box-shadow: none !important; border-color: transparent !important; }
+  #dock .kort:active { background: rgba(255,255,255,.12) !important; }
+  #dock .kort .titel { text-shadow: 0 1px 6px rgba(0,0,0,.45); } #dock .kort .ikon { filter: drop-shadow(0 2px 4px rgba(0,0,0,.35)); }
   #dock .kort .ikon { font-size: 34px; } #dock .kort .titel { font-size: 14.5px; margin-top: 2px; } #dock .kort .fran { display: none; }
   #dock .kort .bildIkon { height: 38px; }
   #dock .kort .ny, #dock .kort .gjort { top: -8px; font-size: 12px; padding: 2px 8px; }
