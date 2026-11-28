@@ -731,7 +731,7 @@ function avisVaxla() {
     knapp.classList.remove('byter');
   }, 350);
 }
-setInterval(avisVaxla, 8000);
+setInterval(avisVaxla, 11000);
 /* Klockrutan: klockan, avisering 1, klockan, avisering 2 … Utan aviseringar står klockan kvar. */
 var klockNr = -1, klockAvisNu = null;
 function klockVaxla() {
@@ -752,7 +752,7 @@ function klockVaxla() {
     t.classList.remove('byter');
   }, 350);
 }
-setTimeout(function () { klockVaxla(); setInterval(klockVaxla, 8000); }, 4000);   // ur takt med matrutan
+setTimeout(function () { klockVaxla(); setInterval(klockVaxla, 11000); }, 5500);   // ur takt med matrutan
 function klockKlick() { if (klockAvisNu) visaAvis(klockAvisNu); else if (inst('klockIdag')) visaDagen(); }
 function matKnappKlick() { if (!avisNu) visaMeny(); else visaAvis(avisNu); }
 /* Popup för en avisering, som matens: mer om den som fyller år, matchen eller skidskyttet */
@@ -972,7 +972,7 @@ function djurFraga() {
 }
 setInterval(djurFraga, 5000); setTimeout(djurFraga, 1500);
 
-/* Var 8:e sekund: växla Bilder-kortet mellan ikonen och ett slumpat foto (bilden laddas klart innan den visas). */
+/* Var 11:e sekund: växla Bilder-kortet mellan ikonen och ett slumpat foto (bilden laddas klart innan den visas). */
 var fotoVisas = false;
 setInterval(function () {
   var kortEl = document.querySelectorAll('.kort.bilder'); if (!kortEl.length) return;
@@ -985,7 +985,7 @@ setInterval(function () {
     document.querySelectorAll('.kort.bilder').forEach(function (el) { var f = el.querySelector('.kortFoto'); if (f) f.style.backgroundImage = 'url("' + url + '")'; el.classList.add('visaFoto'); });
   };
   img.src = url;
-}, 8000);
+}, 11000);
 
 function visaAlla(typ) {
   gomBubbla(); typ = typ || 'quiz';
