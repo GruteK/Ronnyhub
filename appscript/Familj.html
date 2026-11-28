@@ -184,13 +184,15 @@
   /* Min sida: personlig startsida med stora knappar, byggd för mobilen först */
   .startHej { font-size: 15px; color: var(--mjuk); margin: -4px 0 14px; }
   .startKnappar { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin-bottom: 16px; }
-  @media (min-width: 700px) { .startKnappar { grid-template-columns: repeat(4, 1fr); } }
+  @media (min-width: 700px) { .startKnappar { grid-template-columns: repeat(5, 1fr); } }
+  @media (max-width: 699px) { .startKnappar .sRost { grid-column: span 2; flex-direction: row; min-height: 84px; gap: 14px; } .startKnappar .sRost small { display: block; } }
   .startKnappar button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; min-height: 128px; padding: 14px 10px;
     border-radius: 20px; font-size: 18px; line-height: 1.2; text-align: center; box-shadow: 0 2px 8px rgba(0,0,0,.08); }
   .startKnappar button .si { font-size: 44px; line-height: 1; }
   .startKnappar button small { font-weight: 400; font-size: 13px; opacity: .85; }
   .startKnappar .sQuiz { background: #3c8d4f; color: #fff; } .startKnappar .sAlbum { background: #2f6fb0; color: #fff; }
   .startKnappar .sBesok { background: #c9772b; color: #fff; } .startKnappar .sMedd { background: #b8466e; color: #fff; }
+  .startKnappar .sRost { background: #7a4fb5; color: #fff; }
   .startSma { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 16px; }
   @media (min-width: 700px) { .startSma { grid-template-columns: repeat(4, 1fr); } }
   .startSma button { padding: 14px 10px; border-radius: 16px; font-size: 16px; background: var(--yta); border: 1.5px solid var(--linje); }
@@ -315,6 +317,7 @@
         <button class="sAlbum" onclick="nytt('bildspel')"><span class="si">🖼️</span>Lägg upp bildalbum<small>Foton med text</small></button>
         <button class="sBesok" onclick="startBesok()"><span class="si">🗓️</span>Boka besök<small>Säg när du kommer</small></button>
         <button class="sMedd" onclick="startMedd()"><span class="si">💌</span>Skriv till Ronny<small>Syns på hans platta</small></button>
+        <button class="sRost" onclick="startRost()"><span class="si">🎙️</span><span>Spela in ett röstmeddelande<small style="display:block">Han hör det i hörapparaten</small></span></button>
       </div>
       <div class="startSma">
         <button onclick="startMinne()">💬 Kommer du ihåg …</button>
@@ -1855,6 +1858,10 @@ function rostLyssna(id, knapp) {
 }
 
 function startMedd() { oppnaArk('meddKort', '💌 Skriv till Ronny'); setTimeout(function () { document.getElementById('meddText').focus(); }, 200); }
+function startRost() {
+  oppnaArk('meddKort', '🎙️ Röstmeddelande till Ronny');
+  if (!ROST.spelar && !ROST.ljud) rostKnapp();   // börjar spela in direkt
+}
 function startMinne() { nyttMinne(); oppnaArk('minneKort', '💬 Kommer du ihåg …?'); }
 function nyRadHtml(ikon, text, knapp) { return '<div class="rad2"><span>' + ikon + '</span><span class="t">' + text + '</span>' + (knapp || '') + '</div>'; }
 var TIPS_HAMTAT = 0;
