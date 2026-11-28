@@ -8,10 +8,10 @@
   .spelKnappar .stor { margin-top: 6px; }
 
   /* Spelmenyn */
-  #spelVal { display: flex; gap: 26px; flex-wrap: wrap; justify-content: center; }
-  #spelVal button { width: 270px; height: 250px; background: #1e2128; border-radius: 30px; box-shadow: var(--skugga);
+  #spelVal { display: flex; gap: 20px; flex-wrap: wrap; justify-content: center; }
+  #spelVal button { width: 230px; height: 186px; background: #1e2128; border-radius: 30px; box-shadow: var(--skugga);
     display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 30px; font-weight: 800; }
-  #spelVal button .ikon { font-size: 96px; line-height: 1.1; }
+  #spelVal button .ikon { font-size: 66px; line-height: 1.1; white-space: nowrap; }
   #spelVal button small { font-size: 18px; font-weight: 600; color: var(--mjuk); margin-top: 6px; }
   #spelVal button:active { transform: scale(.96); }
 
@@ -27,9 +27,17 @@
   @keyframes falla { from { transform: translateY(-300px); } to { transform: translateY(0); } }
   @keyframes blinkaVinst { 0%, 100% { transform: scale(1); } 50% { transform: scale(.82); } }
 
+  /* Gemensamt nivåval (4 i rad, Memory, Pussel, Ordspråk) */
+  #nvKnappar { display: flex; gap: 26px; flex-wrap: wrap; justify-content: center; margin-top: 10px; }
+  #nvKnappar button { width: 300px; min-height: 250px; border-radius: 30px; background: var(--kort); color: #fff; box-shadow: var(--skugga); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; padding: 18px; }
+  #nvKnappar button b { font-size: 40px; } #nvKnappar button .stjarnor { font-size: 40px; color: var(--gul); letter-spacing: 4px; }
+  #nvKnappar button small { font-size: 22px; color: var(--mjuk); line-height: 1.35; }
+  #nvKnappar button.senast { box-shadow: 0 0 0 5px var(--gul), var(--skugga); }
+
   /* Memory */
-  #memBrade { display: grid; grid-template-columns: repeat(4, min(17vh, 20vw, 140px)); gap: 14px; }
-  #memBrade button { height: min(17vh, 20vw, 140px); border-radius: 22px; font-size: min(10vh, 12vw, 82px); background: #2f6a4a;
+  #memBrade { --m: min(17vh, 20vw, 140px); display: grid; grid-template-columns: repeat(4, var(--m)); gap: 14px; }
+  #memBrade.svar { --m: min(14vh, 17vw, 120px); }
+  #memBrade button { height: var(--m); border-radius: 22px; font-size: min(10vh, 12vw, 82px); background: #2f6a4a;
     box-shadow: var(--skugga); position: relative; transition: transform .3s, background .3s; }
   #memBrade button .fram { visibility: hidden; }
   #memBrade button::after { content: '🌿'; position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: .6em; opacity: .55; }
@@ -48,7 +56,7 @@
   #pusselFacit small { display: block; }
   #pusselText { font-size: 24px; color: #fff; text-align: center; max-width: 900px; margin-top: 8px; min-height: 0; }
   @media (orientation: portrait) { #pusselRad { flex-direction: column; } }
-  @media (orientation: portrait) { #memBrade { grid-template-columns: repeat(3, min(14vh, 26vw, 140px)); } #memBrade button { height: min(14vh, 26vw, 140px); } }
+  @media (orientation: portrait) { #memBrade { --m: min(14vh, 26vw, 140px); grid-template-columns: repeat(4, var(--m)); } #memBrade.svar { --m: min(12vh, 21vw, 120px); } }
 </style>
 
 <!-- Spelmenyn -->
@@ -56,22 +64,37 @@
   <button class="hemknapp" onclick="hem()">🏠 Hem</button>
   <div class="spelRubrik">🎲 Vad vill du spela?</div>
   <div id="spelVal">
-    <button onclick="startaFyra()"><span class="ikon">🔴🟡</span>4 i rad<small>Mot datorn</small></button>
-    <button onclick="startaMemory()"><span class="ikon">🃏</span>Memory<small>Hitta paren</small></button>
-    <button onclick="startaPussel()" id="pusselVal"><span class="ikon">🧩</span>Pussel<small>Familjens bilder</small></button>
+    <button onclick="fyraMeny()"><span class="ikon">🔴🟡</span>4 i rad<small>Datorn eller varandra</small></button>
+    <button onclick="memoryMeny()"><span class="ikon">🃏</span>Memory<small>Hitta paren</small></button>
+    <button onclick="pusselMeny()" id="pusselVal"><span class="ikon">🧩</span>Pussel<small>Familjens bilder</small></button>
     <button onclick="startaFemFel()"><span class="ikon">🔍</span>Finn fem fel<small>Vad skiljer?</small></button>
-    <button onclick="startaOrdsprak()" class="ordlek"><span class="ikon">📜</span>Ordspråk<small>Hur slutar det?</small></button>
+    <button onclick="startaPoker()"><span class="ikon">🂡</span>Poker<small>Fem kort mot datorn</small></button>
+    <button onclick="startaSolitar()"><span class="ikon">♠️</span>Solitär<small>Patiens</small></button>
+    <button onclick="bowlingMeny()"><span class="ikon">🎳</span>Bowling<small>Själv eller två</small></button>
+    <button onclick="lerduvorMeny()"><span class="ikon">🦆</span>Lerduvor<small>Skjut vid havet</small></button>
+    <button onclick="biljardMeny()"><span class="ikon">🎱</span>Biljard<small>Själv eller två</small></button>
+    <button onclick="dartMeny()"><span class="ikon">🎯</span>Dart<small>Själv eller två</small></button>
+    <button onclick="ordsprakMeny()" class="ordlek"><span class="ikon">📜</span>Ordspråk<small>Hur slutar det?</small></button>
     <button onclick="startaHitta()" class="ordlek"><span class="ikon">🔤</span>Hitta ordet<small>Stora bokstäver</small></button>
   </div>
+</div>
+
+<!-- Nivåval -->
+<div id="nivaVal" class="lage spelLage">
+  <button class="hemknapp" onclick="visaSpelMeny()">‹ Spel</button>
+  <div class="spelRubrik" id="nvRubrik"></div>
+  <div id="nvKnappar"></div>
+  <div class="spelInfo">Hur svårt ska det vara?</div>
 </div>
 
 <!-- 4 i rad -->
 <div id="fyra" class="lage spelLage">
   <button class="hemknapp" onclick="visaSpelMeny()">‹ Spel</button>
+  <button class="hemknapp" id="fyraLage" onclick="startaFyra(!FY.tva)" style="left:auto;right:18px">👥 Spela mot varandra</button>
   <div class="spelRubrik">4 i rad</div>
   <div id="firaBrade"></div>
   <div class="spelInfo" id="fyraInfo"></div>
-  <div class="spelKnappar" id="fyraKnappar" style="display:none"><button class="stor gul" onclick="startaFyra()">Spela igen</button><button class="stor" onclick="hem()">🏠 Hem</button></div>
+  <div class="spelKnappar" id="fyraKnappar" style="display:none"><button class="stor gul" onclick="startaFyra()">Spela igen</button><button class="stor" id="fyraByt" onclick="fyraMeny()">Byt nivå</button><button class="stor" onclick="hem()">🏠 Hem</button></div>
 </div>
 
 <!-- Memory -->
@@ -80,7 +103,7 @@
   <div class="spelRubrik">Memory</div>
   <div id="memBrade"></div>
   <div class="spelInfo" id="memInfo"></div>
-  <div class="spelKnappar" id="memKnappar" style="display:none"><button class="stor gul" onclick="startaMemory()">Spela igen</button><button class="stor" onclick="hem()">🏠 Hem</button></div>
+  <div class="spelKnappar" id="memKnappar" style="display:none"><button class="stor gul" onclick="startaMemory()">Spela igen</button><button class="stor" onclick="memoryMeny()">Byt nivå</button><button class="stor" onclick="hem()">🏠 Hem</button></div>
 </div>
 
 <!-- Pussel -->
@@ -90,16 +113,34 @@
   <div id="pusselRad"><div id="pusselBrade"></div><img id="pusselFacit" alt=""></div>
   <div class="spelInfo" id="pusselInfo"></div>
   <div id="pusselText"></div>
-  <div class="spelKnappar" id="pusselKnappar" style="display:none"><button class="stor gul" onclick="startaPussel()">En bild till</button><button class="stor" onclick="hem()">🏠 Hem</button></div>
+  <div class="spelKnappar" id="pusselKnappar" style="display:none"><button class="stor gul" onclick="startaPussel()">En bild till</button><button class="stor" onclick="pusselMeny()">Byt nivå</button><button class="stor" onclick="hem()">🏠 Hem</button></div>
 </div>
 
 <script>
 function visaSpelMeny() { gomBubbla(); visaLage('spelMeny'); }
+/* Nivåval före spelet: nivaer = [{ namn, stj, info }], nyckel = var valet sparas, klar(i) startar spelet. */
+var NV_KLAR = null;
+function valjNiva(rubrik, nivaer, nyckel, klar) {
+  var senast = lsLas(nyckel, 0); NV_KLAR = function (i) { lsSkriv(nyckel, i); klar(i); };
+  document.getElementById('nvRubrik').textContent = rubrik;
+  document.getElementById('nvKnappar').innerHTML = nivaer.map(function (n, i) {
+    return '<button class="' + (i === senast ? 'senast' : '') + '" onclick="NV_KLAR(' + i + ')"><span class="stjarnor">' + n.stj + '</span><b>' + n.namn + '</b><small>' + n.info + '</small></button>';
+  }).join('');
+  visaLage('nivaVal');
+}
 
 /* ================= 4 i rad: Ronny är gul, datorn röd. Datorn spelar snällt så att Ronny ofta kan vinna. ================= */
-var FY = { b: [], tur: 'gul', slut: false, last: false };
+var FY = { b: [], tur: 'gul', slut: false, last: false, tva: false, niva: 0 };
+var FY_NIVAER = [
+  { namn: 'Lätt', stj: '★', info: 'Datorn missar ibland att stoppa dig' },
+  { namn: 'Mellan', stj: '★★', info: 'Datorn vinner när den kan och stoppar dig oftast' },
+  { namn: 'Svår', stj: '★★★', info: 'Datorn tänker ett drag framåt' }
+];
+function fyraMeny() { valjNiva('4 i rad mot datorn', FY_NIVAER, 'rh_fyraNiva', function (i) { FY.niva = i; startaFyra(false); }); }   // tva = två spelare på samma platta
 var FY_R = 6, FY_K = 7;
-function startaFyra() {
+function startaFyra(tva) {
+  if (typeof tva === 'boolean') FY.tva = tva;
+  document.getElementById('fyraLage').textContent = FY.tva ? '🤖 Spela mot datorn' : '👥 Spela mot varandra';
   FY.b = []; for (var r = 0; r < FY_R; r++) { FY.b.push([]); for (var k = 0; k < FY_K; k++) FY.b[r].push(''); }
   FY.tur = 'gul'; FY.slut = false; FY.last = false;
   var br = document.getElementById('firaBrade'); br.innerHTML = '';
@@ -107,7 +148,13 @@ function startaFyra() {
     var h = document.createElement('div'); h.className = 'hal'; h.setAttribute('data-r', r2); h.setAttribute('data-k', k2); br.appendChild(h);
   }
   document.getElementById('fyraKnappar').style.display = 'none';
-  document.getElementById('fyraInfo').textContent = 'Du är gul 🟡 – tryck där du vill lägga';
+  if (FY.tva) {
+    document.getElementById('fyraByt').style.display = 'none';
+    document.getElementById('fyraInfo').textContent = 'Två spelare: gul 🟡 börjar, sedan röd 🔴';
+    visaLage('fyra'); prata('Fyra i rad för två. Gul börjar.'); return;
+  }
+  document.getElementById('fyraByt').style.display = '';
+  document.getElementById('fyraInfo').textContent = 'Du är gul 🟡 – tryck där du vill lägga (' + FY_NIVAER[FY.niva].namn.toLowerCase() + ')';
   visaLage('fyra'); prata('Fyra i rad. Du är gul. Tryck där du vill lägga.');
 }
 function fyLedig(k) { for (var r = FY_R - 1; r >= 0; r--) if (!FY.b[r][k]) return r; return -1; }
@@ -142,7 +189,34 @@ function fySlut(text, tal, vinnRad) {
   document.getElementById('fyraKnappar').style.display = 'flex';
   prata(tal);
 }
-/* Datorns drag: vinner ibland, stoppar Ronny ibland, annars ett lagom drag. */
+/* Svår: lägg inte så att Ronny kan vinna ovanpå, och bygg helst egna rader mot mitten. */
+function fySmart(fria) {
+  var bast = fria[0], bastP = -1e9;
+  fria.forEach(function (k) {
+    var r = fyLedig(k), p = 4 - Math.abs(3 - k) + Math.random();
+    FY.b[r][k] = 'rod';
+    if (r > 0) { FY.b[r - 1][k] = 'gul'; if (fyVinst(FY.b, 'gul')) p -= 100; FY.b[r - 1][k] = ''; }
+    p += 3 * fyHot('rod') - 2 * fyHot('gul');
+    FY.b[r][k] = '';
+    if (p > bastP) { bastP = p; bast = k; }
+  });
+  return bast;
+}
+/* Hur många öppna tre-i-rad (med en tom plats) en färg har */
+function fyHot(farg) {
+  var n = 0, dir = [[0, 1], [1, 0], [1, 1], [1, -1]];
+  for (var r = 0; r < FY_R; r++) for (var k = 0; k < FY_K; k++) for (var d = 0; d < 4; d++) {
+    var egna = 0, tom = 0;
+    for (var i = 0; i < 4; i++) {
+      var rr = r + dir[d][0] * i, kk = k + dir[d][1] * i;
+      if (rr < 0 || rr >= FY_R || kk < 0 || kk >= FY_K) { egna = -9; break; }
+      if (FY.b[rr][kk] === farg) egna++; else if (!FY.b[rr][kk]) tom++; else { egna = -9; break; }
+    }
+    if (egna === 3 && tom === 1) n++;
+  }
+  return n;
+}
+/* Datorns drag: hur bra den spelar beror på nivån. */
 function fyDator() {
   var fria = []; for (var k = 0; k < FY_K; k++) if (fyLedig(k) >= 0) fria.push(k);
   function provar(farg) {
@@ -152,9 +226,11 @@ function fyDator() {
     }
     return -1;
   }
-  var val = -1, vinn = provar('rod'), stopp = provar('gul');
-  if (vinn >= 0 && Math.random() < .55) val = vinn;
-  else if (stopp >= 0 && Math.random() < .6) val = stopp;
+  var val = -1, vinn = provar('rod'), stopp = provar('gul'), n = FY.niva;
+  var pVinn = [.55, 1, 1][n], pStopp = [.5, .85, 1][n];
+  if (vinn >= 0 && Math.random() < pVinn) val = vinn;
+  else if (stopp >= 0 && Math.random() < pStopp) val = stopp;
+  else if (n === 2) val = fySmart(fria);
   else {
     // Lite dragning mot mitten
     var vikt = fria.map(function (k) { return 4 - Math.abs(3 - k) + Math.random() * 3; });
@@ -168,8 +244,19 @@ function fyDator() {
   document.getElementById('fyraInfo').textContent = 'Din tur 🟡';
 }
 document.getElementById('firaBrade').addEventListener('click', function (e) {
-  var h = e.target.closest('.hal'); if (!h || FY.slut || FY.last || FY.tur !== 'gul') return;
+  var h = e.target.closest('.hal'); if (!h || FY.slut || FY.last) return;
   var k = Number(h.getAttribute('data-k'));
+  if (FY.tva) {   // två spelare: turas om
+    var farg = FY.tur, namn = farg === 'gul' ? 'Gul 🟡' : 'Röd 🔴';
+    if (!fyLagg(k, farg)) { prata('Den raden är full. Prova en annan.'); return; }
+    var v2 = fyVinst(FY.b, farg);
+    if (v2) { fySlut('🎉 ' + namn + ' vann! Fyra i rad!', (farg === 'gul' ? 'Gul' : 'Röd') + ' vann! Fyra i rad!', v2); hjartan(document.getElementById('firaBrade')); return; }
+    if (fyFull()) { fySlut('Oavgjort! 🤝', 'Det blev oavgjort!'); return; }
+    FY.tur = farg === 'gul' ? 'rod' : 'gul';
+    document.getElementById('fyraInfo').textContent = (FY.tur === 'gul' ? 'Gul 🟡' : 'Röd 🔴') + 's tur';
+    return;
+  }
+  if (FY.tur !== 'gul') return;
   if (!fyLagg(k, 'gul')) { prata('Den raden är full. Prova en annan.'); return; }
   var v = fyVinst(FY.b, 'gul');
   if (v) { fySlut('🎉 Du vann, Ronny! Fyra i rad!', 'Du vann, Ronny! Fyra i rad! Bra spelat!', v); hjartan(document.getElementById('firaBrade')); return; }
@@ -181,10 +268,17 @@ document.getElementById('firaBrade').addEventListener('click', function (e) {
 
 /* ================= Memory: 6 par med djur och saker från gården ================= */
 var MEM_BILDER = ['🦌', '🐇', '🚜', '🐄', '🌲', '🐦', '🐟', '🍎', '⛵', '🏡', '🐴', '🍓'];
-var MEM = { vanda: [], hittade: 0, drag: 0, last: false };
+var MEM = { vanda: [], hittade: 0, drag: 0, last: false, par: 6, tid: 1400, niva: 1 };
+var MEM_NIVAER = [
+  { namn: 'Lätt', stj: '★', info: '4 par, korten syns länge', par: 4, tid: 2000 },
+  { namn: 'Mellan', stj: '★★', info: '6 par', par: 6, tid: 1400 },
+  { namn: 'Svår', stj: '★★★', info: '8 par, korten vänds fort tillbaka', par: 8, tid: 900 }
+];
+function memoryMeny() { valjNiva('Memory', MEM_NIVAER, 'rh_memoryNiva', function (i) { MEM.niva = i; startaMemory(); }); }
 function startaMemory() {
-  var urval = blanda(MEM_BILDER.slice()).slice(0, 6), kort = blanda(urval.concat(urval));
-  MEM = { vanda: [], hittade: 0, drag: 0, last: false };
+  var nv = MEM_NIVAER[MEM.niva], urval = blanda(MEM_BILDER.slice()).slice(0, nv.par), kort = blanda(urval.concat(urval));
+  MEM = { vanda: [], hittade: 0, drag: 0, last: false, par: nv.par, tid: nv.tid, niva: MEM.niva };
+  document.getElementById('memBrade').className = nv.par > 6 ? 'svar' : '';
   document.getElementById('memBrade').innerHTML = kort.map(function (b, i) { return '<button data-b="' + b + '"><span class="fram">' + b + '</span></button>'; }).join('');
   document.getElementById('memKnappar').style.display = 'none';
   document.getElementById('memInfo').textContent = 'Vänd två kort och hitta paren';
@@ -199,20 +293,29 @@ document.getElementById('memBrade').addEventListener('click', function (e) {
   if (a.getAttribute('data-b') === c.getAttribute('data-b')) {
     setTimeout(function () {
       a.classList.add('hittad'); c.classList.add('hittad'); MEM.vanda = []; MEM.last = false; MEM.hittade++;
-      if (MEM.hittade === 6) {
+      if (MEM.hittade === MEM.par) {
         document.getElementById('memInfo').textContent = '🎉 Alla par hittade på ' + MEM.drag + ' drag! Bra jobbat, Ronny!';
         document.getElementById('memKnappar').style.display = 'flex';
         hjartan(document.getElementById('memBrade')); prata('Bra jobbat, Ronny! Du hittade alla paren.');
-      } else document.getElementById('memInfo').textContent = 'Ett par! 👍 ' + MEM.hittade + ' av 6';
+      } else document.getElementById('memInfo').textContent = 'Ett par! 👍 ' + MEM.hittade + ' av ' + MEM.par;
     }, 450);
   } else {
-    setTimeout(function () { a.classList.remove('vand'); c.classList.remove('vand'); MEM.vanda = []; MEM.last = false; }, 1400);
+    setTimeout(function () { a.classList.remove('vand'); c.classList.remove('vand'); MEM.vanda = []; MEM.last = false; }, MEM.tid);
   }
 });
 
 /* ================= Pussel: en bild från familjen delas i 3 × 3 rutor. Tryck på två rutor så byter de plats.
  * Rutor som hamnat rätt sitter fast, så det blir lättare och lättare. ================= */
-var PU = { n: 3, ordning: [], vald: -1, bild: null, klart: false, senaste: '' };
+var PU = { n: 3, ordning: [], vald: -1, bild: null, klart: false, senaste: '' }, PU_N = 3;
+var PU_NIVAER = [
+  { namn: 'Lätt', stj: '★', info: '3 × 3 bitar', n: 3 },
+  { namn: 'Mellan', stj: '★★', info: '4 × 4 bitar', n: 4 },
+  { namn: 'Svår', stj: '★★★', info: '5 × 5 bitar', n: 5 }
+];
+function pusselMeny() {
+  if (!pusselBilder().length) { prata('Det finns inga bilder att pussla med än.'); return; }
+  valjNiva('Pussel', PU_NIVAER, 'rh_pusselNiva', function (i) { PU_N = PU_NIVAER[i].n; startaPussel(); });
+}
 function pusselBilder() {
   var ut = [], egna = [];
   ((DATA && DATA.kort) || []).forEach(function (k) {
@@ -228,7 +331,7 @@ function startaPussel() {
   if (!alla.length) { prata('Det finns inga bilder att pussla med än.'); return; }
   var urval = alla.filter(function (b) { return b.bild.id !== PU.senaste; });
   var val = (urval.length ? urval : alla)[Math.floor(Math.random() * (urval.length || alla.length))];
-  PU = { n: 3, ordning: [], vald: -1, bild: val, klart: false, senaste: val.bild.id };
+  PU = { n: PU_N, ordning: [], vald: -1, bild: val, klart: false, senaste: val.bild.id };
   document.getElementById('pusselKnappar').style.display = 'none';
   document.getElementById('pusselText').textContent = '';
   document.getElementById('pusselInfo').textContent = 'Laddar bilden …';

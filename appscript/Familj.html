@@ -44,6 +44,7 @@
   .sida { max-width: 900px; margin: 0 auto; padding: 18px 16px 120px; }
   .rubrik { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; }
   .rubrik h1 { font-size: 24px; margin: 0; flex: 1; }
+  @media (max-width: 560px) { .rubrik h1 { flex-basis: 100%; font-size: 22px; } }
   .kort { background: var(--yta); border: 1px solid var(--linje); border-radius: 18px; padding: 16px; margin-bottom: 14px; }
   .rad { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
   .mjuk { color: var(--mjuk); font-size: 14px; }
@@ -117,6 +118,10 @@
   .post .knappar { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
   @media (max-width: 640px) { .post { flex-wrap: wrap; } .post .knappar { width: 100%; justify-content: flex-start; } }
   /* Listorna: två kort bredvid varandra när det finns plats */
+  .tittaLista { margin: 8px 0 0; padding-left: 22px; font-size: 15px; }
+  .tittaLista li { margin: 3px 0; }
+  .tittaBilder { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+  .tittaBilder img { width: 76px; height: 76px; object-fit: cover; border-radius: 8px; }
   .postGrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(380px, 1fr)); gap: 0 14px; align-items: start; }
   .postGrid .post { flex-wrap: wrap; align-items: flex-start; }
   .postGrid .post .knappar { width: 100%; justify-content: flex-start; }
@@ -176,7 +181,81 @@
   #dialogJa.farlig { background: var(--rod); color: #fff; }
   #upptagen { position: fixed; inset: 0; background: var(--upptagen); z-index: 60; display: flex; align-items: center; justify-content: center; font-size: 20px; font-weight: 700; }
   pre.logg { white-space: pre-wrap; background: var(--logg); padding: 10px; border-radius: 10px; font-size: 13px; max-height: 260px; overflow: auto; }
+  /* Min sida: personlig startsida med stora knappar, byggd för mobilen först */
+  .startHej { font-size: 15px; color: var(--mjuk); margin: -4px 0 14px; }
+  .startKnappar { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin-bottom: 16px; }
+  @media (min-width: 700px) { .startKnappar { grid-template-columns: repeat(4, 1fr); } }
+  .startKnappar button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; min-height: 128px; padding: 14px 10px;
+    border-radius: 20px; font-size: 18px; line-height: 1.2; text-align: center; box-shadow: 0 2px 8px rgba(0,0,0,.08); }
+  .startKnappar button .si { font-size: 44px; line-height: 1; }
+  .startKnappar button small { font-weight: 400; font-size: 13px; opacity: .85; }
+  .startKnappar .sQuiz { background: #3c8d4f; color: #fff; } .startKnappar .sAlbum { background: #2f6fb0; color: #fff; }
+  .startKnappar .sBesok { background: #c9772b; color: #fff; } .startKnappar .sMedd { background: #b8466e; color: #fff; }
+  .startSma { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 16px; }
+  @media (min-width: 700px) { .startSma { grid-template-columns: repeat(4, 1fr); } }
+  .startSma button { padding: 14px 10px; border-radius: 16px; font-size: 16px; background: var(--yta); border: 1.5px solid var(--linje); }
+  .startInfo .rad2 { display: flex; gap: 10px; align-items: center; padding: 9px 0; border-top: 1px solid var(--linje); }
+  .startInfo .rad2:first-of-type { border-top: 0; }
+  .startInfo .rad2 .t { flex: 1; min-width: 0; }
+  .startInfo .tom { color: var(--mjuk); font-size: 15px; padding: 6px 0; }
+  /* Arket: ett kort (besök, meddelande, minne) öppnat i helskärm från Min sida */
+  #ark { position: fixed; inset: 0; background: var(--bg); overflow-y: auto; z-index: 20; }
+  #ark .arkTopp { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; gap: 10px; padding: 12px 16px; background: var(--fot); border-bottom: 1px solid var(--linje); }
+  #ark .arkTopp b { flex: 1; font-size: 19px; }
+  #ark .arkInne { max-width: 640px; margin: 0 auto; padding: 16px 16px 80px; }
+  #ark .kort { border: 0; padding: 4px 0; background: transparent !important; }
+  #ark .kort > b:first-child { display: none; }
+  #ark input, #ark textarea, #ark select { font-size: 17px; }
+  #ark .rad > button.huvud { flex: 1 1 100%; padding: 16px; font-size: 18px; }
+  .meddDagar { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 4px; }
+  .meddDagar button { background: transparent; border: 1.5px solid var(--linje); padding: 8px 12px; }
+  .meddDagar button.vald { background: var(--text); color: var(--valdText); border-color: var(--text); }
+  .meddRad { padding: 10px 0; border-top: 1px solid var(--linje); }
+  .meddRad:first-child { margin-top: 12px; }
+  .meddRad .mt { white-space: pre-line; }
+  .meddRad .rad { margin-top: 6px; }
   table { width: 100%; border-collapse: collapse; } td { padding: 6px 4px; border-bottom: 1px solid var(--linje); vertical-align: middle; }
+  /* Förhandsgranskning: så här ser det ut på Ronnys platta */
+  /* Prata in meddelandet (tal blir text, Ronny läser texten) */
+  .mikKnapp { display: block; width: 100%; margin-top: 10px; padding: 16px; font-size: 20px; font-weight: 800; border-radius: 16px; background: #c2416b; color: #fff; }
+  .mikKnapp.lyssnar { background: #e8463a; animation: mikPuls 1.2s ease-in-out infinite; }
+  @keyframes mikPuls { 50% { transform: scale(1.02); box-shadow: 0 0 0 8px rgba(232,70,58,.25); } }
+  #meddMikInfo, #rostInfo { margin-top: 6px; }
+  #meddMik { margin-top: 6px; }
+  #meddMik.lyssnar { background: #e8463a; color: #fff; }
+  #rostKlar { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-top: 10px; } #rostKlar.gom { display: none; }
+  #rostKlar audio { flex: 1; min-width: 220px; }
+  .meddRad .rost { font-weight: 700; }
+  /* Förhandsvisning i mobil-/plattstorlek (Inställningar → Visa på skärm) */
+  #skarmVy { position: fixed; inset: 0; z-index: 70; background: #15181d; display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 10px; }
+  #skarmVy .rad { justify-content: center; flex-wrap: wrap; gap: 8px; }
+  #skarmVy select, #skarmVy button { font-size: 16px; width: auto; margin: 0; }
+  #skarmVy button.vald { background: var(--bla, #2f6fd0); color: #fff; }
+  #skarmYta { flex: 1; width: 100%; min-height: 0; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+  #skarmRam { position: relative; flex: none; border: 12px solid #111; border-radius: 34px; box-shadow: 0 20px 60px rgba(0,0,0,.6); background: #000; transform-origin: center center; }
+  #skarmRam iframe { display: block; border: 0; border-radius: 22px; background: #7cc0ef; }
+  #skarmInfo { color: #ccc; font-size: 14px; }
+  #forhands { position: fixed; inset: 0; z-index: 60; background: rgba(10, 12, 16, .82); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 14px; }
+  #fhRubrik { color: #fff; font-weight: 800; font-size: 18px; }
+  #fhPlatta { width: min(96vw, 980px, calc((100vh - 150px) * 1.6)); aspect-ratio: 16 / 10; border-radius: 22px; border: 10px solid #111; box-shadow: 0 10px 40px rgba(0,0,0,.6);
+    background: linear-gradient(#7fb6e2 0 46%, #4f7f9e 46% 52%, #6f9a52 52%); position: relative; overflow: hidden; color: #fff; font-family: inherit; }
+  #fhPlatta .fhLager { position: absolute; inset: 0; background: rgba(12, 16, 22, .8); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2.2%; padding: 4%; text-align: center; }
+  #fhPlatta img { max-width: 80%; max-height: 46%; border-radius: 12px; object-fit: contain; background: #222; }
+  #fhPlatta .fhUtanBild { width: 50%; height: 34%; border-radius: 12px; background: #2a2f38; display: flex; align-items: center; justify-content: center; font-size: clamp(11px, 1.6vw, 16px); color: #b8c0c8; padding: 10px; }
+  #fhPlatta .fhFraga { font-size: clamp(15px, 2.8vw, 28px); font-weight: 800; text-shadow: 0 2px 6px rgba(0,0,0,.5); }
+  #fhPlatta .fhSvar { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; width: 80%; }
+  #fhPlatta .fhSvar button, #fhPlatta .fhKnapp { background: #2a2f38; color: #ffe08a; font-size: clamp(13px, 2.1vw, 22px); font-weight: 800; border-radius: 14px; padding: 10px; border: 0; }
+  #fhPlatta .fhSvar button.ratt { background: #3c8d4f; color: #fff; } #fhPlatta .fhSvar button.fel { opacity: .4; }
+  #fhPlatta .fhRuta { background: #2a2f38; border-radius: 16px; padding: 12px 20px; max-width: 86%; font-size: clamp(13px, 2vw, 20px); line-height: 1.4; }
+  #fhPlatta .fhRuta b { display: block; color: #ffe08a; font-size: 1.15em; }
+  #fhPlatta .fhText { position: absolute; left: 6%; right: 6%; bottom: 5%; background: rgba(0,0,0,.6); border-radius: 12px; padding: 8px 14px; font-size: clamp(13px, 2vw, 20px); }
+  #fhPlatta .fhHel { position: absolute; inset: 0; background: #000; display: flex; align-items: center; justify-content: center; }
+  #fhPlatta .fhHel img { max-width: 100%; max-height: 100%; border-radius: 0; }
+  #fhPlatta .fhBubbla { position: absolute; left: 6%; top: 30%; max-width: 62%; background: #fffdf8; color: #2a2622; border-radius: 22px; padding: 14px 20px; font-size: clamp(14px, 2.3vw, 24px); font-weight: 700; text-align: left; box-shadow: 0 6px 20px rgba(0,0,0,.35); }
+  #fhPlatta .fhBubbla small { display: block; font-size: .7em; color: #776d63; margin-top: 6px; }
+  #fhPlatta .fhRakna { position: absolute; top: 3%; right: 4%; font-size: clamp(11px, 1.6vw, 16px); color: #ccc; }
+  #fhNav { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
+  #fhNav button { font-size: 16px; }
 </style>
 </head>
 <body>
@@ -209,8 +288,37 @@
     </div>
     <div class="flikar" id="flikar"></div>
 
+    <!-- Min sida: stora knappar för det man oftast vill göra -->
+    <div id="flik-start" class="gom">
+      <div class="startHej" id="startHej">Vad vill du göra för Ronny idag?</div>
+      <div class="startKnappar">
+        <button class="sQuiz" onclick="nytt('quiz')"><span class="si">❓</span>Gör ett quiz<small>Frågor med bilder</small></button>
+        <button class="sAlbum" onclick="nytt('bildspel')"><span class="si">🖼️</span>Lägg upp bildalbum<small>Foton med text</small></button>
+        <button class="sBesok" onclick="startBesok()"><span class="si">🗓️</span>Boka besök<small>Säg när du kommer</small></button>
+        <button class="sMedd" onclick="startMedd()"><span class="si">💌</span>Skriv till Ronny<small>Syns på hans platta</small></button>
+      </div>
+      <div class="startSma">
+        <button onclick="startMinne()">💬 Kommer du ihåg …</button>
+        <button onclick="nytt('veckans')">🔍 Veckans bild</button>
+        <button onclick="visaFlik('mitt')">📂 Mina saker</button>
+        <button onclick="visaFlik('konto')">⚙️ Inställningar</button>
+      </div>
+      <div class="kort startInfo">
+        <b>🗓️ Dina besök</b>
+        <div id="startBesok"><div class="tom">Hämtar …</div></div>
+      </div>
+      <div class="kort startInfo">
+        <b>💌 Dina meddelanden till Ronny</b>
+        <div id="startMedd"><div class="tom">Hämtar …</div></div>
+      </div>
+      <div class="kort startInfo">
+        <b>📂 Det du har gjort</b>
+        <div id="startMitt"><div class="tom">Hämtar …</div></div>
+      </div>
+    </div>
+
     <!-- Mina quiz / bildspel -->
-    <div id="flik-mitt">
+    <div id="flik-mitt" class="gom">
       <div class="kort" style="background:var(--kortGron)">
         <b>Gör något fint till Ronny ❤️</b>
         <div class="mjuk">Det du väljer att visa dyker upp på Ronnys surfplatta. Nytt från familjen visas först.</div>
@@ -224,8 +332,24 @@
         <div class="rad" style="margin-top:10px">
           <button class="huvud" onclick="sparaMinne('live')">❤️ Visa för Ronny</button>
           <button onclick="sparaMinne('utkast')">Spara som utkast</button>
+          <button class="bla" onclick="forhandsMinne()">👀 Förhandsgranska</button>
           <button id="minneAvbryt" class="gom" onclick="nyttMinne()">Avbryt</button>
         </div>
+      </div>
+      <div class="kort" id="meddKort" style="background:var(--kortGul)">
+        <b>💌 Skriv till Ronny</b>
+        <div class="mjuk">Ditt meddelande dyker upp som en stor ruta på Ronnys platta, med ditt namn. När han trycker "Tack" ser du att han har läst det. Sedan finns det kvar i pratbubblan några dagar.</div>
+        <button id="rostKnapp" class="mikKnapp" onclick="rostKnapp()">🎙️ Spela in ett röstmeddelande</button>
+        <div id="rostKlar" class="gom"><audio id="rostSpela" controls></audio><button class="liten" onclick="rostTaBort()">🗑️ Spela in igen</button></div>
+        <div id="rostInfo" class="mjuk gom"></div>
+        <label id="meddTextRubrik">Eller skriv (eller båda – texten syns stort under uppspelningsknappen)</label>
+        <textarea id="meddText" maxlength="300" style="min-height:90px" placeholder="Hej pappa! Vi tänker på dig. Kram ❤️"></textarea>
+        <button id="meddMik" class="liten" onclick="meddMikrofon()">🎤 Prata in som text</button>
+        <div id="meddMikInfo" class="mjuk gom"></div>
+        <label>Hur länge ska det synas?</label>
+        <div class="meddDagar" id="meddDagar"><button data-d="1">1 dag</button><button data-d="3" class="vald">3 dagar</button><button data-d="7">En vecka</button><button data-d="14">Två veckor</button></div>
+        <div class="rad" style="margin-top:12px"><button class="huvud" onclick="skickaMedd()">💌 Skicka till Ronny</button><button class="bla" onclick="forhandsMedd()">👀 Förhandsgranska</button></div>
+        <div id="meddLista"></div>
       </div>
       <div class="kort" id="besokKort">
         <b>🗓️ När kommer du och hälsar på?</b>
@@ -303,6 +427,14 @@
       <div class="kort" style="background:var(--kortGron)">
         <b>⚙️ Inställningar för Ronnys sida</b>
         <div class="mjuk">Allt sparas direkt när du ändrar något, och plattan får det inom en minut. Nyheterna hämtas om nästa gång Ronny öppnar Idag-rutan.</div>
+      </div>
+      <div class="kort">
+        <b>📱 Familjesidan på mobil</b>
+        <div class="mjuk">Se hur familjesidan ser ut på en mobil, stående eller liggande, och tryck runt som vanligt. Välj storlek och sida uppe i rutan.</div>
+        <div class="rad" style="margin-top:10px">
+          <button class="bla" onclick="skarmVy('familjBeta', 'mobil')">📱 Visa på mobil (beta)</button>
+          <button onclick="skarmVy('familj', 'mobil')">📱 Visa på mobil (live)</button>
+        </div>
       </div>
       <div class="kort" id="djurKort">
         <b>🦌 Skicka djur nu</b>
@@ -389,6 +521,12 @@
   </div>
 </div>
 
+<!-- ============ Arket (Min sida öppnar ett kort i helskärm) ============ -->
+<div id="ark" class="gom">
+  <div class="arkTopp"><button class="liten" onclick="stangArk()">← Tillbaka</button><b id="arkRubrik"></b></div>
+  <div class="arkInne" id="arkInne"></div>
+</div>
+
 <!-- ============ Redigeraren ============ -->
 <div id="redigera" class="gom">
   <div class="sida">
@@ -408,12 +546,30 @@
     <span class="mjuk" style="margin-right:auto;align-self:center" id="redInfo"></span>
     <button onclick="stangRed()">Avbryt</button>
     <button onclick="sparaRed('utkast')">💾 Spara utkast</button>
+    <button class="bla" onclick="forhandsRed()">👀 Förhandsgranska</button>
     <button class="huvud" onclick="sparaRed('live')">❤️ Spara och visa för Ronny</button>
   </div>
 </div>
 
 <input type="file" id="filVal" accept="image/*" class="gom">
 <input type="file" id="filValFlera" accept="image/*" multiple class="gom">
+<div id="skarmVy" class="gom">
+  <div class="rad">
+    <select id="skarmSida" onchange="skarmRita()"><option value="familjBeta">Familjesidan (beta)</option><option value="familj">Familjesidan (live)</option><option value="ronnyBeta">Ronnys sida (beta)</option><option value="ronny">Ronnys sida (live)</option></select>
+    <select id="skarmStorlek" onchange="skarmRita()"></select>
+    <button onclick="skarmVrid()">🔄 Vrid</button>
+    <button onclick="skarmLadda()">↻ Ladda om</button>
+    <button onclick="skarmNyFlik()">↗ Ny flik</button>
+    <button class="huvud" onclick="skarmStang()">✕ Stäng</button>
+  </div>
+  <div id="skarmInfo"></div>
+  <div id="skarmYta"><div id="skarmRam"><iframe id="skarmFrame" title="Förhandsvisning"></iframe></div></div>
+</div>
+<div id="forhands" class="gom">
+  <div id="fhRubrik">👀 Så här ser det ut på Ronnys platta</div>
+  <div id="fhPlatta"></div>
+  <div id="fhNav"></div>
+</div>
 <div id="meddelande" class="gom"></div>
 <div id="dialog" class="gom"><div class="dialogRuta"><div id="dialogText"></div>
   <div class="rad" style="justify-content:flex-end;margin-top:18px"><button id="dialogNej">Avbryt</button><button id="dialogJa" class="huvud">OK</button></div></div></div>
@@ -567,10 +723,10 @@ function loggaUt() { api('apiLoggaUt', NYCKEL).catch(function () {}); glomNyckel
 function startaHuvud() {
   visa('inlogg', false); visa('huvud', true);
   document.getElementById('hej').textContent = 'Hej ' + JAG.namn + '! 👋';
-  var f = [['mitt', JAG.admin ? 'Mitt och allas' : 'Mina quiz och bildspel']];
+  var f = [['start', '🏠 Min sida'], ['mitt', 'Mitt och allas']];
   if (JAG.admin) f.push(['allt', '📋 Ronnys sida'], ['anv', '👥 Användare'], ['inst', '⚙️ Inställningar'], ['skript', '🛠️ Skriptfiler']);
   document.getElementById('flikar').innerHTML = f.map(function (x) { return '<button data-f="' + x[0] + '">' + x[1] + '</button>'; }).join('');
-  visaFlik('mitt');
+  visaFlik('start');
   document.getElementById('minFodd').value = JAG.fodd || '';
   document.getElementById('minFodd').max = new Date().toISOString().slice(0, 10);
   if (!JAG.fodd) fragaFodd(); else kollaOm();
@@ -636,9 +792,12 @@ function sparaMinFodd() {
 }
 document.getElementById('flikar').addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) visaFlik(b.getAttribute('data-f')); });
 function visaFlik(f) {
-  ['mitt', 'allt', 'anv', 'inst', 'skript', 'konto'].forEach(function (x) { visa('flik-' + x, x === f); });
+  if (ARK) stangArk();
+  ['start', 'mitt', 'allt', 'anv', 'inst', 'skript', 'konto'].forEach(function (x) { visa('flik-' + x, x === f); });
   document.querySelectorAll('#flikar button').forEach(function (b) { b.classList.toggle('vald', b.getAttribute('data-f') === f); });
-  if (f === 'mitt' || f === 'allt') laddaLista();
+  if (f === 'mitt' || f === 'allt' || f === 'start') laddaLista();
+  if (f === 'mitt' || f === 'start') laddaMedd();
+  window.scrollTo(0, 0);
   if (f === 'anv') laddaAnv();
   if (f === 'skript') laddaSkript();
   if (f === 'inst') laddaInst();
@@ -649,6 +808,9 @@ var INST = null, INST_KALLOR = [], INST_KAMEROR = [], INST_EGNA_STATUS = [];
 var TAKT_VAL = [['aldrig', 'Aldrig'], ['sallan', 'Sällan'], ['ibland', 'Ibland'], ['ofta', 'Ofta']];
 var INST_UI = [
   ['🌳 Bakgrunden', [
+    ['val', 'miljo', 'Landskapet bakom stugan', [['auto', 'Byts varje vecka'], ['norrtalje', 'Roslagen (Norrtälje)'], ['hav', 'Havet'], ['skog', 'Skogen'], ['bergigt', 'Fjällen'], ['stockholm', 'Stockholm'], ['norge', 'Norge']]],
+    ['val', 'tema', 'Temabakgrund (för att prova)', [['auto', 'Automatiskt efter datum'], ['fodelsedag', 'Ronnys födelsedag'], ['jul', 'Jul'], ['nyar', 'Nyårsafton (fyrverkerier)'], ['lucia', 'Lucia'], ['pask', 'Påsk'], ['valborg', 'Valborg'], ['nationaldag', 'Nationaldagen'], ['midsommar', 'Midsommar'], ['vinter', 'Vinter'], ['var', 'Vår'], ['sommar', 'Sommar'], ['host', 'Höst']]],
+    ['val', 'dygn', 'Tid på dygnet (för att prova)', [['auto', 'Riktig tid'], ['morgon', 'Morgon'], ['dag', 'Dag'], ['kvall', 'Kväll'], ['natt', 'Natt']]],
     ['val', 'djur', 'Rådjur och harar som vandrar förbi', [['aldrig', 'Aldrig'], ['sallan', 'Sällan (var 3–10:e minut)'], ['ibland', 'Ibland (var 1–3:e minut)'], ['ofta', 'Ofta (nästan hela tiden)']]],
     ['kryss', 'faglarMat', 'Fåglar kommer och tror att de ska få mat när Ronny knackar tre gånger på samma ställe'],
     ['kryss', 'vaderBakgrund', 'Vädret syns i bakgrunden (regn, snö, moln och dimma, och träden svajar när det blåser)'],
@@ -696,6 +858,45 @@ function kamStatus(st) {
   if (st === 'ok') return '<span style="color:#2f8a4a">· ✅ fungerar</span>';
   return '<span style="color:#c8352b" title="' + esc(st) + '">· ⚠️ fungerar inte just nu</span>';
 }
+/* ---------- Visa på skärm: sidan i en ram med en riktig mobils eller plattas storlek ---------- */
+var SKARMAR = { mobil: ['Mobil (vanlig)', 390, 844], liten: ['Liten mobil', 360, 740], stor: ['Stor mobil', 430, 932], platta: ['Ronnys platta (OnePlus Pad Go)', 800, 1204] };
+var SKARM = { sida: 'familjBeta', storlek: 'mobil', liggande: false, lankar: null, url: '' };
+function skarmVy(sida, storlek) {
+  SKARM.sida = sida; SKARM.storlek = storlek; SKARM.liggande = storlek === 'platta';
+  var sel = document.getElementById('skarmStorlek');
+  sel.innerHTML = Object.keys(SKARMAR).map(function (k) { return '<option value="' + k + '">' + SKARMAR[k][0] + '</option>'; }).join('');
+  document.getElementById('skarmVy').classList.remove('gom');
+  var klar = function (r) {
+    var beta = r.ronnyLankBeta ? r.ronnyLankBeta.replace(/&r=.*$/, '') : '';   // betans adress med ?beta=1
+    SKARM.lankar = { ronny: r.ronnyLank, ronnyBeta: r.ronnyLankBeta || r.ronnyLank, familj: r.familjLank, familjBeta: beta || r.familjLank };
+    skarmRita(true);
+  };
+  if (SKARM.lankar) skarmRita(true); else { document.getElementById('skarmInfo').textContent = 'Hämtar länkarna …'; api('apiAdminOversikt', NYCKEL).then(klar).catch(fel); }
+}
+function skarmRita(franKod) {
+  if (franKod === true) { document.getElementById('skarmSida').value = SKARM.sida; document.getElementById('skarmStorlek').value = SKARM.storlek; }
+  else { SKARM.sida = document.getElementById('skarmSida').value; SKARM.storlek = document.getElementById('skarmStorlek').value; }
+  var s = SKARMAR[SKARM.storlek], w = SKARM.liggande ? s[2] : s[1], h = SKARM.liggande ? s[1] : s[2];
+  var f = document.getElementById('skarmFrame'), url = (SKARM.lankar && SKARM.lankar[SKARM.sida]) || '';
+  f.style.width = w + 'px'; f.style.height = h + 'px';
+  if (url && url !== SKARM.url) { SKARM.url = url; f.src = url; }
+  if (!url) document.getElementById('skarmInfo').textContent = 'Det finns ingen länk till den sidan än (publicera först).';
+  else document.getElementById('skarmInfo').textContent = s[0] + ', ' + (SKARM.liggande ? 'liggande' : 'stående') + ' · ' + w + ' × ' + h + ' punkter';
+  skarmSkala();
+}
+function skarmSkala() {
+  var ram = document.getElementById('skarmRam'), yta = document.getElementById('skarmYta');
+  if (document.getElementById('skarmVy').classList.contains('gom')) return;
+  ram.style.transform = 'none';
+  var k = Math.min(1, (yta.clientWidth - 10) / ram.offsetWidth, (yta.clientHeight - 10) / ram.offsetHeight);
+  ram.style.transform = 'scale(' + k + ')';
+}
+window.addEventListener('resize', skarmSkala);
+function skarmVrid() { SKARM.liggande = !SKARM.liggande; skarmRita(); }
+function skarmLadda() { var f = document.getElementById('skarmFrame'); if (SKARM.url) { f.src = 'about:blank'; setTimeout(function () { f.src = SKARM.url; }, 50); } }
+function skarmNyFlik() { if (SKARM.url) window.open(SKARM.url, '_blank'); }
+function skarmStang() { document.getElementById('skarmVy').classList.add('gom'); document.getElementById('skarmFrame').src = 'about:blank'; SKARM.url = ''; }
+
 function laddaInst() {
   api('apiInstallningar', NYCKEL).then(ritaInst).catch(fel);
   api('apiAdminOversikt', NYCKEL).then(function (r) { document.getElementById('algTakt').value = r.alg || 'ibland'; }).catch(function () {});
@@ -794,21 +995,44 @@ function ritaDagensSvar() {
   var l = dfVisaAlla ? DF_SVAR : DF_SVAR.slice(0, 5);
   visa('dfKort', DF_SVAR.length > 0); visa('dfFler', !dfVisaAlla && DF_SVAR.length > 5);
   document.getElementById('dfLista').innerHTML = l.map(function (x) {
-    return '<div class="dfSvar"><div class="mjuk">' + esc(x.datum) + ' · ' + esc(x.fraga) + '</div><div>”' + esc(x.svar) + '”</div></div>';
+    return '<div class="dfSvar"><div class="mjuk">' + esc(x.datum) + ' · ' + esc(x.fraga) +
+      (JAG && JAG.admin ? ' <button class="liten" style="float:right" onclick="taBortDagensSvar(\'' + esc(x.datum) + '\')" title="Ta bort svaret">🗑️</button>' : '') +
+      '</div><div>”' + esc(x.svar) + '”</div></div>';
   }).join('');
+}
+function taBortDagensSvar(datum) {
+  fraga('Ta bort Ronnys svar från ' + datum + '? Är det dagens fråga kan han svara på nytt.', 'Ta bort', true).then(function (ja) {
+    if (!ja) return;
+    api('apiTaBortDagensSvar', NYCKEL, datum).then(function (l) { DF_SVAR = l || []; ritaDagensSvar(); medd('Svaret är borttaget.'); }).catch(fel);
+  });
 }
 function laddaLista() {
   laddaDagensSvar(); laddaBesok();
-  api('apiMittInnehall', NYCKEL).then(function (r) { LISTA = r.lista; ORDNING = r.ordning; ritaListor(); }).catch(fel);
+  api('apiMittInnehall', NYCKEL).then(function (r) { LISTA = r.lista; ORDNING = r.ordning; ritaListor(); ritaStart(); }).catch(fel);
 }
 function hitta(id) { return LISTA.filter(function (o) { return o.id === id; })[0]; }
-function postHtml(o, admin) {
+/* Det andra i familjen har gjort: går att titta på men inte ändra */
+function innehallHtml(o) {
+  var d = o.data || {};
+  if (o.typ === 'quiz') return '<ol class="tittaLista">' + (d.fragor || []).map(function (f) {
+    return '<li>' + esc(f.fraga) + ' <span class="mjuk">– ' + esc((f.svar || [])[f.ratt || 0] || '') + '</span></li>';
+  }).join('') + '</ol>';
+  if (o.typ === 'bildspel') return '<div class="tittaBilder">' + (d.bilder || []).map(function (b) {
+    return '<img src="' + esc(bildUrl(b, 200)) + '" title="' + esc(b.text || '') + '">';
+  }).join('') + '</div>';
+  return '';
+}
+function postHtml(o, admin, lasbar) {
   var pills = '<span class="pill ' + (o.status === 'live' ? 'live">Visas för Ronny' : 'utkast">Utkast') + '</span>' +
     (o.dold ? ' <span class="pill dold">Dold av admin</span>' : '') + (o.fast ? ' <span class="pill fast">📌 Fäst</span>' : '') +
     (o.skapare === 'claude' ? ' <span class="pill ai" title="Gjort av AI (Claude), inte av familjen">🤖 AI-gjort</span>' : '') +
     (o.gillat ? ' <span class="pill gillat">👍 Ronny gillade det' + (o.gillat > 1 ? ' ' + o.gillat + ' ggr' : '') + '</span>' : '');
   var minne = o.typ === 'minne', veckans = o.typ === 'veckans';
   var antal = o.typ === 'quiz' ? (o.data.fragor || []).length + ' frågor' + (o.data.niva ? ' · ' + ['', '★ Lätt', '★★ Mellan', '★★★ Svår'][o.data.niva] : '') : minne ? 'pratbubbla' : veckans ? esc(o.data.svar) : (o.data.bilder || []).length + ' bilder';
+  if (lasbar) return '<div class="kort post" data-id="' + esc(o.id) + '"><div class="ikon">' + esc(o.ikon) + '</div><div class="info"><b>' + esc(minne ? o.data.text : o.titel) + '</b><br>' + pills +
+    (veckans && o.data.bild ? '<img class="veckTumme" src="' + esc(bildUrl(o.data.bild, 300)) + '">' : '') +
+    '<div class="mjuk">' + (o.typ === 'quiz' ? 'Quiz' : minne ? 'Minne' : veckans ? 'Veckans bild' : 'Bildspel') + ' · ' + antal + ' · av ' + esc(o.skapare === 'claude' ? 'AI (Claude)' : o.skaparNamn) + '</div>' +
+    '<div class="tittaInne gom"></div></div>' + (o.typ === 'quiz' || o.typ === 'bildspel' ? '<div class="knappar"><button class="liten" data-g="titta">👀 Visa</button></div>' : '') + '</div>';
   var k = '<button class="liten" data-g="red">✏️ Ändra</button>' +
     (o.status === 'live' ? '<button class="liten" data-g="utkast">Göm</button>' : '<button class="liten huvud" data-g="live">❤️ Visa för Ronny</button>');
   if (admin) {
@@ -836,9 +1060,13 @@ function filterRad(lista) {
 function grid(html) { return '<div class="postGrid">' + html + '</div>'; }
 function ritaListor() {
   var mina = JAG.admin ? LISTA : LISTA.filter(function (o) { return o.skapare === JAG.id; });
-  var minaF = mina.filter(filterOk);
-  document.getElementById('minLista').innerHTML = !mina.length ? '<div class="mjuk" style="text-align:center;padding:20px">Du har inte gjort något än. Tryck på "Nytt quiz" ovan!</div>' :
-    filterRad(mina) + grid(minaF.map(function (o) { return postHtml(o, false); }).join(''));
+  var andra = JAG.admin ? [] : LISTA.filter(function (o) { return o.skapare !== JAG.id; });
+  var minaF = mina.filter(filterOk), andraF = andra.filter(filterOk);
+  document.getElementById('minLista').innerHTML = filterRad(LISTA) + (JAG.admin ? '' : '<h3>Mitt (' + mina.length + ')</h3>') +
+    (!mina.length ? '<div class="mjuk" style="text-align:center;padding:20px">Du har inte gjort något än. Tryck på "Nytt quiz" ovan!</div>' :
+    grid(minaF.map(function (o) { return postHtml(o, false); }).join(''))) +
+    (andra.length ? '<h3>Familjens andra (' + andraF.length + ')</h3><div class="mjuk" style="margin-bottom:8px">Titta här innan du gör något nytt, så blir det inga dubbletter.</div>' +
+      grid(andraF.map(function (o) { return postHtml(o, false, true); }).join('')) : '');
   if (JAG.admin) {
     var live = ORDNING.map(hitta).filter(Boolean);
     var ovriga = LISTA.filter(function (o) { return ORDNING.indexOf(o.id) < 0; });
@@ -856,6 +1084,11 @@ function postKlick(e) {
   var b = e.target.closest('button[data-g]'); if (!b) return;
   var id = b.closest('.post').getAttribute('data-id'), o = hitta(id), g = b.getAttribute('data-g');
   var p;
+  if (g === 'titta') {
+    var ruta = b.closest('.post').querySelector('.tittaInne');
+    if (ruta.classList.contains('gom')) { ruta.innerHTML = innehallHtml(o); b.textContent = '🙈 Dölj'; } else b.textContent = '👀 Visa';
+    ruta.classList.toggle('gom'); return;
+  }
   if (g === 'red') { if (o.typ === 'minne') andraMinne(o); else oppnaRed(o); return; }
   if (g === 'live' || g === 'utkast') p = api('apiStatus', NYCKEL, id, g === 'live');
   if (g === 'upp' || g === 'ner') p = api('apiFlytta', NYCKEL, id, g === 'upp' ? -1 : 1);
@@ -1032,8 +1265,10 @@ function ritaBesok(lista) {
       (b.fran && b.fran !== b.vilka ? ' <span class="mjuk">(inlagt av ' + esc(b.fran) + ')</span>' : '') + '</span>' +
       (b.min ? '<span class="knappar"><button class="liten" onclick="redigeraBesok(\'' + b.id + '\')">✏️ Ändra</button><button class="liten" onclick="taBortBesok(\'' + b.id + '\')">Ta bort</button></span>' : '') + '</div>';
   }).join('') : '<div class="mjuk" style="margin-top:10px">Inga besök inlagda än.</div>';
+  ritaStart();
 }
 function redigeraBesok(id) {
+  if (!ARK && !document.getElementById('flik-start').classList.contains('gom')) oppnaArk('besokKort', '🗓️ Ändra besöket');
   var b = BESOK.filter(function (x) { return x.id === id; })[0]; if (!b) return;
   besokRedigerar = id;
   document.getElementById('besokDatum').value = b.datum; document.getElementById('besokTid').value = b.tid;
@@ -1046,17 +1281,74 @@ function sparaBesok() {
   var b = { id: besokRedigerar || '', datum: document.getElementById('besokDatum').value, tid: document.getElementById('besokTid').value,
     vilka: document.getElementById('besokVilka').value.trim(), text: document.getElementById('besokText').value.trim() };
   if (!b.datum) { medd('Välj vilken dag du kommer.', true); return; }
-  api('apiBesokSpara', NYCKEL, b).then(function (r) { ritaBesok(r); nyttBesok(); medd('Besöket är inlagt. Ronny ser det i veckokalendern 👋'); }).catch(fel);
+  api('apiBesokSpara', NYCKEL, b).then(function (r) { ritaBesok(r); nyttBesok(); arkKlar(); medd('Besöket är inlagt. Ronny ser det i veckokalendern 👋'); }).catch(fel);
 }
 function taBortBesok(id) {
   if (!confirm('Ta bort besöket?')) return;
   api('apiBesokTaBort', NYCKEL, id).then(function (r) { ritaBesok(r); if (besokRedigerar === id) nyttBesok(); medd('Borttaget.'); }).catch(fel);
 }
+/* ---------- Förhandsgranskning ----------
+ * Visar ungefär hur det blir på Ronnys platta innan det skickas. Bläddra med ‹ ›, "Ändra" stänger, den gröna knappen skickar. */
+var FH = null;
+function forhands(sidor, skickaText, skicka) {
+  FH = { sidor: sidor, i: 0, skickaText: skickaText, skicka: skicka };
+  document.getElementById('forhands').classList.remove('gom');
+  fhRita();
+}
+function fhStang() { document.getElementById('forhands').classList.add('gom'); FH = null; }
+function fhRita() {
+  var n = FH.sidor.length;
+  document.getElementById('fhPlatta').innerHTML = FH.sidor[FH.i] + (n > 1 ? '<div class="fhRakna">' + (FH.i + 1) + ' av ' + n + '</div>' : '');
+  document.getElementById('fhNav').innerHTML = (n > 1 ? '<button ' + (FH.i ? '' : 'disabled ') + 'onclick="FH.i--; fhRita()">‹ Förra</button><button ' + (FH.i < n - 1 ? '' : 'disabled ') + 'onclick="FH.i++; fhRita()">Nästa ›</button>' : '') +
+    '<button onclick="fhStang()">✏️ Ändra</button><button class="huvud" onclick="var f = FH.skicka; fhStang(); f()">' + FH.skickaText + '</button>';
+}
+document.getElementById('fhPlatta').addEventListener('click', function (e) {   // prova att svara, som Ronny gör
+  var b = e.target.closest('button'); if (!b) return;
+  if (b.hasAttribute('data-r')) { b.classList.add(b.getAttribute('data-r') === '1' ? 'ratt' : 'fel'); var v = this.querySelector('.fhVisaSvar'); if (v && b.getAttribute('data-r') === '1') v.classList.remove('gom'); }
+  if (b.classList.contains('fhVisa')) { b.classList.add('gom'); this.querySelector('.fhVisaSvar').classList.remove('gom'); }
+});
+function fhBild(b, text) { return b ? '<img src="' + esc(bildUrl(b, 1000)) + '" alt="">' : '<div class="fhUtanBild">' + esc(text || 'Ingen bild') + '</div>'; }
+function forhandsRed() {
+  RED.titel = document.getElementById('redTitel').value.trim();
+  var d = RED.data, sidor = [];
+  if (RED.typ === 'quiz') {
+    sidor = (d.fragor || []).map(function (q, i) {
+      var svar = q.svar.map(function (t, j) { return { t: t, r: j === q.ratt }; }).filter(function (x) { return String(x.t).trim(); });
+      return '<div class="fhLager">' + fhBild(q.bild, q.ingenBild ? 'Ingen bild' : '🌐 En bild hämtas automatiskt när du sparar') +
+        '<div class="fhFraga">' + esc(q.fraga || '(ingen fråga skriven än)') + '</div>' +
+        '<div class="fhSvar">' + svar.map(function (x) { return '<button data-r="' + (x.r ? 1 : 0) + '">' + esc(x.t) + '</button>'; }).join('') + '</div>' +
+        (q.berattelse ? '<div class="fhRuta fhVisaSvar gom">' + esc(q.berattelse) + '</div>' : '') + '</div>';
+    });
+  } else if (RED.typ === 'bildspel') {
+    sidor = (d.bilder || []).map(function (b) { return '<div class="fhHel">' + fhBild(b) + '</div>' + (b.text ? '<div class="fhText">' + esc(b.text) + '</div>' : ''); });
+  } else if (RED.typ === 'veckans') {
+    var fel = (d.fel || []).filter(function (x) { return x && String(x).trim(); }), alt = String(d.alt || '').trim();
+    var knappar = alt && fel.length ? '<div class="fhSvar">' + blanda([alt].concat(fel)).map(function (a) { return '<button data-r="' + (a === alt ? 1 : 0) + '">' + esc(a) + '</button>'; }).join('') + '</div>'
+      : '<button class="fhKnapp fhVisa">Visa svaret</button>';
+    sidor = ['<div class="fhLager">' + fhBild(d.bild, 'Välj en bild först') + '<div class="fhFraga">' + esc(d.fraga || 'Vem är det här?') + '</div>' + knappar +
+      '<div class="fhRuta fhVisaSvar gom"><b>' + esc(d.svar || '(inget svar skrivet än)') + '</b>' + esc(d.berattelse || '') + '</div></div>'];
+  }
+  if (!sidor.length) { medd('Det finns inget att visa än.', true); return; }
+  if (RED.typ !== 'veckans') sidor.unshift('<div class="fhLager"><div class="fhRuta" style="font-size:clamp(16px,3vw,30px)"><b>' + esc(RED.ikon || '') + ' ' + esc(RED.titel || '(inget namn än)') + '</b>' +
+    (RED.typ === 'quiz' ? d.fragor.length + ' frågor' : d.bilder.length + ' bilder') + ' · från ' + esc(JAG.namn) + '</div><div class="mjuk" style="color:#ccc">Så här ser kortet ut på hemskärmen</div></div>');
+  forhands(sidor, '❤️ Spara och visa för Ronny', function () { sparaRed('live'); });
+}
+function forhandsMinne() {
+  var t = document.getElementById('minneText').value.trim();
+  if (t.length < 5) { medd('Skriv minnet först.', true); return; }
+  forhands(['<div class="fhBubbla">' + esc(t) + '<small>– ' + esc(JAG.namn) + ' ❤️</small></div>'], '❤️ Visa för Ronny', function () { sparaMinne('live'); });
+}
+function forhandsMedd() {
+  var t = document.getElementById('meddText').value.trim();
+  if (t.length < 2 && !ROST.ljud) { medd('Spela in eller skriv något till Ronny först.', true); return; }
+  forhands(['<div class="fhLager"><div class="fhRuta" style="font-size:clamp(16px,3vw,30px)"><b>' + (ROST.ljud ? '🎙️ Röstmeddelande' : '💌') + ' från ' + esc(JAG.namn) + '</b>' +
+    (ROST.ljud ? '<div class="fhKnapp" style="background:#c2416b;color:#fff;margin:6px 0">▶️ Lyssna (' + rostTid(ROST.ljud.sek) + ')</div>' : '') + esc(t) + '</div><button class="fhKnapp">❤️ Tack!</button></div>'], '💌 Skicka till Ronny', skickaMedd);
+}
 function sparaMinne(status) {
   var t = document.getElementById('minneText').value.trim();
   upptagen('Sparar …');
   api('apiSpara', NYCKEL, { id: MINNE_ID || undefined, typ: 'minne', data: { text: t }, status: status }).then(function () {
-    upptagen(false); nyttMinne(); laddaLista();
+    upptagen(false); nyttMinne(); arkKlar(); laddaLista();
     medd(status === 'live' ? 'Nu kan Ronny få se minnet i en pratbubbla ❤️' : 'Sparat som utkast.');
   }).catch(fel);
 }
@@ -1096,6 +1388,9 @@ function ritaRed() {
       (v.bild ? '<img class="vald" src="' + esc(bildUrl(v.bild, 600)) + '"><div class="rad"><button class="liten bla" data-g="ladda">📷 Byt bild</button></div>'
         : '<div class="mjuk">Ett gammalt foto passar bäst, gärna med Ronny eller någon han känner igen.</div><div class="rad" style="margin-top:8px"><button class="bla" data-g="ladda">📷 Välj bild</button></div>') +
       '<label>Frågan</label><input type="text" data-f="fraga" maxlength="120" value="' + esc(v.fraga) + '" placeholder="Vem är det här?">' +
+      '<label>Svarsalternativ (valfritt): då får Ronny välja som i ett quiz</label>' +
+      '<div class="svarRad"><span class="rattText">RÄTT</span><input type="text" data-f="alt" maxlength="60" value="' + esc(v.alt || '') + '" placeholder="t.ex. Cissi"></div>' +
+      [0, 1, 2].map(function (j) { return '<div class="svarRad"><span class="rattText" style="color:var(--mjuk)">fel</span><input type="text" data-f="fel" data-j="' + j + '" maxlength="60" value="' + esc((v.fel || [])[j] || '') + '" placeholder="' + ['t.ex. Jessi', 't.ex. Moster Anna', '(valfritt)'][j] + '"></div>'; }).join('') +
       '<label>Svaret (visas när Ronny trycker)</label><input type="text" data-f="svar" maxlength="200" value="' + esc(v.svar) + '" placeholder="t.ex. Det är du och Cissi på Väddö 1978">' +
       '<label>Berätta mer (valfritt)</label><textarea data-f="berattelse" maxlength="500" placeholder="t.ex. Ni hade precis varit ute och fiskat abborre.">' + esc(v.berattelse) + '</textarea></div>';
     lagg.innerHTML = '';
@@ -1148,7 +1443,7 @@ document.getElementById('redInnehall').addEventListener('input', function (e) {
     var q = RED.data.fragor[i];
     if (f === 'fraga' || f === 'ledtrad' || f === 'berattelse' || f === 'sok') q[f] = el.value;
     if (f === 'svar') q.svar[Number(el.getAttribute('data-j'))] = el.value;
-  } else if (RED.typ === 'veckans') { if (f === 'fraga' || f === 'svar' || f === 'berattelse') RED.data[f] = el.value; }
+  } else if (RED.typ === 'veckans') { if (f === 'fraga' || f === 'svar' || f === 'berattelse' || f === 'alt') RED.data[f] = el.value; else if (f === 'fel') { RED.data.fel = RED.data.fel || []; RED.data.fel[Number(el.getAttribute('data-j'))] = el.value; } }
   else if (f === 'text') RED.data.bilder[i].text = el.value;
 });
 document.getElementById('redInnehall').addEventListener('change', function (e) {
@@ -1234,6 +1529,9 @@ function sparaRed(status) {
   if (RED.typ === 'veckans') {
     if (!RED.data.bild) { medd('Välj en bild först.', true); return; }
     if (!String(RED.data.svar).trim()) { medd('Skriv svaret, t.ex. vem som är på bilden.', true); return; }
+    var harFel = (RED.data.fel || []).some(function (x) { return x && String(x).trim(); }), harAlt = String(RED.data.alt || '').trim();
+    if (harFel && !harAlt) { medd('Skriv också det rätta alternativet, eller ta bort de felaktiga.', true); return; }
+    if (harAlt && !harFel) { medd('Skriv minst ett felaktigt alternativ, eller ta bort det rätta.', true); return; }
     RED.titel = RED.titel || 'Veckans bild';
   }
   if (!RED.titel) { medd('Ge det ett namn först.', true); document.getElementById('redTitel').focus(); return; }
@@ -1258,7 +1556,7 @@ function sparaRed(status) {
       q.svar.forEach(function (s, j) { if (String(s).trim()) { if (j === q.ratt) ratt = svar.length; svar.push(s); } });
       return { fraga: q.fraga, svar: svar, ratt: ratt, ledtrad: q.ledtrad, berattelse: q.berattelse, bild: q.bild, bildSok: q.bildSok || '' };
     });
-    else if (RED.typ === 'veckans') ut.data = { bild: RED.data.bild, fraga: RED.data.fraga, svar: RED.data.svar, berattelse: RED.data.berattelse };
+    else if (RED.typ === 'veckans') ut.data = { bild: RED.data.bild, fraga: RED.data.fraga, svar: RED.data.svar, berattelse: RED.data.berattelse, alt: RED.data.alt || '', fel: (RED.data.fel || []).filter(function (x) { return x && String(x).trim(); }) };
     else ut.data.bilder = RED.data.bilder;
     if (RED.typ === 'quiz') {
       var fel1 = RED.data.fragor.findIndex(function (q) { return !String(q.svar[q.ratt] || '').trim(); });
@@ -1270,6 +1568,209 @@ function sparaRed(status) {
     medd(status === 'live' ? 'Sparat! Nu syns det på Ronnys sida ❤️' : 'Sparat som utkast.');
     laddaLista();
   }).catch(fel);
+}
+
+/* ================= Min sida ================= */
+/* Stora knappar för det man oftast vill göra. Besök, meddelande och minne öppnas i ett ark i helskärm
+   (samma kort som under "Mina quiz och bildspel" flyttas dit och tillbaka), quiz och bildspel i redigeraren. */
+var ARK = null;
+function oppnaArk(id, rubrik) {
+  if (ARK) stangArk();
+  var k = document.getElementById(id), plats = document.createElement('div');
+  k.parentNode.insertBefore(plats, k);
+  document.getElementById('arkInne').appendChild(k);
+  document.getElementById('arkRubrik').textContent = rubrik;
+  ARK = { k: k, plats: plats };
+  visa('ark', true); document.getElementById('ark').scrollTop = 0; document.body.style.overflow = 'hidden';
+}
+function stangArk() {
+  if (!ARK) return;
+  ARK.plats.parentNode.replaceChild(ARK.k, ARK.plats); ARK = null;
+  visa('ark', false); document.body.style.overflow = '';
+  ritaStart();
+}
+function arkKlar() { if (ARK) setTimeout(stangArk, 300); }
+function startBesok() { nyttBesok(true); oppnaArk('besokKort', '🗓️ När kommer du och hälsar på?'); }
+/* ---------- Prata in meddelandet ----------
+ * Det man säger skrivs in i rutan (Ronny hör dåligt, så han får texten, inget ljud). Man kan rätta texten innan man skickar.
+ * I ramen på GitHub Pages lyssnar ramen åt sidan (Googles inre ramar släpper inte igenom mikrofonen), annars lyssnar sidan själv. */
+var MM = { lyssnar: false, igen: null, fore: '', ramFinns: false, ram: !!(window.START && START.ram && window.top !== window) };
+var MM_TAL = window.SpeechRecognition || window.webkitSpeechRecognition;
+if (MM.ram) {
+  window.addEventListener('message', function (e) {
+    if (e.origin !== START.ram) return;
+    var d = e.data || {};
+    if (d.typ === 'rh-mik-finns') MM.ramFinns = !!d.ja;
+    else if (d.typ === 'rh-mik' && MM.aktiv) mmTal(d);
+  });
+  try { window.top.postMessage({ typ: 'rh-mik-fraga' }, START.ram); } catch (e) {}
+}
+function mmInfo(t) { var e = document.getElementById('meddMikInfo'); e.textContent = t || ''; e.classList.toggle('gom', !t); }
+function mmTal(d) {
+  var knapp = document.getElementById('meddMik'), ta = document.getElementById('meddText');
+  if (d.start) { MM.lyssnar = true; knapp.classList.add('lyssnar'); knapp.textContent = '⏹️ Lyssnar … tryck när du är klar'; mmInfo('Prata nu. Det du säger skrivs i rutan, och du kan rätta det efteråt.'); }
+  else if (d.text != null) {
+    var t = String(d.text).trim(); if (t) t = t.charAt(0).toUpperCase() + t.slice(1);
+    ta.value = ((MM.fore ? MM.fore + ' ' : '') + t).slice(0, 300);
+  } else if (d.fel) {
+    if (d.fel === 'no-speech') mmInfo('Jag hörde inget. Tryck och prata igen.');
+    else mmInfo('Mikrofonen gick inte att starta här. Tips: tryck på mikrofonen på mobilens tangentbord i stället, då skrivs det du säger in i rutan.');
+  }
+  if (d.slut || d.fel) {
+    MM.lyssnar = false; MM.aktiv = false; MM.igen = null; knapp.classList.remove('lyssnar'); knapp.textContent = '🎤 Prata in som text';
+    if (d.slut && ta.value.trim() && !d.fel) mmInfo('Klart! Läs igenom texten, rätta om något blev fel, och tryck sedan Skicka.');
+  }
+}
+function meddMikrofon() {
+  if (MM.lyssnar) {
+    if (MM.ram) { try { window.top.postMessage({ typ: 'rh-mik-stopp' }, START.ram); } catch (e) {} } else if (MM.igen) MM.igen.stop();
+    return;
+  }
+  MM.fore = document.getElementById('meddText').value.trim(); MM.aktiv = true;
+  if (MM.ram && MM.ramFinns) { try { window.top.postMessage({ typ: 'rh-mik-start' }, START.ram); } catch (e) { mmTal({ fel: 'start' }); } return; }
+  if (!MM_TAL) { mmTal({ fel: 'saknas' }); return; }
+  try {
+    var r = new MM_TAL(); MM.igen = r;
+    r.lang = 'sv-SE'; r.interimResults = true; r.continuous = true;
+    r.onresult = function (e) { var t = ''; for (var i = 0; i < e.results.length; i++) t += e.results[i][0].transcript; mmTal({ text: t }); };
+    r.onerror = function (e) { mmTal({ fel: e.error || 'fel' }); };
+    r.onend = function () { mmTal({ slut: true }); };
+    r.start(); mmTal({ start: true });
+  } catch (e) { mmTal({ fel: 'start' }); }
+}
+
+/* ---------- Röstmeddelande ----------
+ * Ramen (GitHub Pages) spelar in, eftersom Googles inre ramar inte släpper igenom mikrofonen. Utan ramen försöker sidan själv.
+ * Ljudet skickas med meddelandet och sparas i Drive; Ronny får en stor uppspelningsknapp (hörapparaten via Bluetooth). */
+var ROST = { spelar: false, ljud: null, ramFinns: false, t0: 0, tick: 0, rec: null, MAX: 60 };
+if (MM.ram) {
+  window.addEventListener('message', function (e) {
+    if (e.origin !== START.ram) return;
+    var d = e.data || {};
+    if (d.typ === 'rh-ljud-finns') ROST.ramFinns = !!d.ja;
+    else if (d.typ === 'rh-ljud') rostSvar(d);
+  });
+  try { window.top.postMessage({ typ: 'rh-ljud-fraga' }, START.ram); } catch (e) {}
+}
+function rostTid(s) { s = Math.max(0, Math.round(Number(s) || 0)); return Math.floor(s / 60) + ':' + ('0' + s % 60).slice(-2); }
+function rostInfo(t) { var e = document.getElementById('rostInfo'); e.textContent = t || ''; e.classList.toggle('gom', !t); }
+function rostKnapp() {
+  var k = document.getElementById('rostKnapp');
+  if (ROST.spelar) {   // stoppa
+    if (MM.ram && ROST.ramFinns) { try { window.top.postMessage({ typ: 'rh-ljud-stopp' }, START.ram); } catch (e) {} } else if (ROST.rec) try { ROST.rec.stop(); } catch (e) {}
+    k.textContent = '⏳ Sparar inspelningen …'; return;
+  }
+  rostInfo('');
+  if (MM.ram && ROST.ramFinns) { try { window.top.postMessage({ typ: 'rh-ljud-start', max: ROST.MAX }, START.ram); } catch (e) { rostSvar({ fel: 'start' }); } return; }
+  if (!navigator.mediaDevices || !window.MediaRecorder) { rostSvar({ fel: 'saknas' }); return; }
+  navigator.mediaDevices.getUserMedia({ audio: true }).then(function (strom) {
+    var r = new MediaRecorder(strom), bitar = [], t0 = Date.now(); ROST.rec = r;
+    r.ondataavailable = function (e) { if (e.data && e.data.size) bitar.push(e.data); };
+    r.onstop = function () {
+      strom.getTracks().forEach(function (t) { t.stop(); }); ROST.rec = null;
+      var blob = new Blob(bitar, { type: r.mimeType || 'audio/webm' }), las = new FileReader();
+      las.onload = function () { rostSvar({ klar: true, mime: blob.type, sek: Math.round((Date.now() - t0) / 1000), base64: String(las.result).split(',')[1] || '' }); };
+      las.readAsDataURL(blob);
+    };
+    r.start(); setTimeout(function () { if (ROST.rec === r) r.stop(); }, ROST.MAX * 1000);
+    rostSvar({ start: true });
+  }).catch(function (e) { rostSvar({ fel: (e && e.name) || 'nekad' }); });
+}
+function rostSvar(d) {
+  var k = document.getElementById('rostKnapp');
+  if (d.start) {
+    ROST.spelar = true; ROST.t0 = Date.now(); k.classList.add('lyssnar');
+    var tick = function () { k.textContent = '⏹️ Stoppa (' + rostTid((Date.now() - ROST.t0) / 1000) + ' av ' + rostTid(ROST.MAX) + ')'; };
+    tick(); clearInterval(ROST.tick); ROST.tick = setInterval(tick, 500);
+    rostInfo('Prata nu! Tryck Stoppa när du är klar.');
+    return;
+  }
+  clearInterval(ROST.tick); ROST.spelar = false; k.classList.remove('lyssnar'); k.textContent = '🎙️ Spela in ett röstmeddelande';
+  if (d.fel) { rostInfo(/NotAllowed|nekad|Security/i.test(d.fel) ? 'Mikrofonen är inte tillåten. Tillåt mikrofonen för sidan i webbläsaren och försök igen.' : 'Det gick inte att spela in här. Öppna familjesidan via familjens länk (appen) och försök igen.'); return; }
+  if (d.klar) {
+    if (!d.base64 || d.sek < 1) { rostInfo('Inspelningen blev tom. Försök igen.'); return; }
+    ROST.ljud = { base64: d.base64, mime: d.mime, sek: d.sek };
+    var a = document.getElementById('rostSpela'); a.src = 'data:' + (d.mime || 'audio/webm') + ';base64,' + d.base64;
+    document.getElementById('rostKlar').classList.remove('gom'); k.classList.add('gom');
+    rostInfo('Klart! Lyssna gärna, skriv några ord om du vill, och tryck sedan Skicka. (' + rostTid(d.sek) + ')');
+  }
+}
+function rostTaBort() {
+  ROST.ljud = null; var a = document.getElementById('rostSpela'); a.pause(); a.removeAttribute('src');
+  document.getElementById('rostKlar').classList.add('gom'); document.getElementById('rostKnapp').classList.remove('gom'); rostInfo('');
+}
+var rostSpelare = null;
+function rostLyssna(id, knapp) {
+  knapp.disabled = true; knapp.textContent = '⏳';
+  api('apiMeddLjud', NYCKEL, id).then(function (l) {
+    if (rostSpelare) rostSpelare.pause();
+    rostSpelare = new Audio('data:' + l.mime + ';base64,' + l.base64); rostSpelare.play().catch(function () {});
+    knapp.disabled = false; knapp.textContent = '▶️ Lyssna';
+  }).catch(function (e) { knapp.disabled = false; knapp.textContent = '▶️ Lyssna'; fel(e); });
+}
+
+function startMedd() { oppnaArk('meddKort', '💌 Skriv till Ronny'); setTimeout(function () { document.getElementById('meddText').focus(); }, 200); }
+function startMinne() { nyttMinne(); oppnaArk('minneKort', '💬 Kommer du ihåg …?'); }
+function nyRadHtml(ikon, text, knapp) { return '<div class="rad2"><span>' + ikon + '</span><span class="t">' + text + '</span>' + (knapp || '') + '</div>'; }
+function ritaStart() {
+  if (!JAG) return;
+  var h = new Date().getHours();
+  document.getElementById('startHej').textContent = (h < 10 ? 'God morgon' : h < 18 ? 'Hej' : 'God kväll') + '! Vad vill du göra för Ronny idag?';
+  var mina = (BESOK || []).filter(function (b) { return b.min; });
+  if (JAG.admin) mina = mina.filter(function (b) { return b.fran === JAG.namn; });
+  document.getElementById('startBesok').innerHTML = mina.length ? mina.slice(0, 4).map(function (b) {
+    return nyRadHtml('👋', '<b>' + esc(besokNar(b)) + '</b><br><span class="mjuk">' + esc(b.vilka) + (b.text ? ' – ' + esc(b.text) : '') + '</span>',
+      '<button class="liten" onclick="redigeraBesok(\'' + b.id + '\')">Ändra</button>');
+  }).join('') + (mina.length > 4 ? '<div class="tom">… och ' + (mina.length - 4) + ' till</div>' : '')
+    : '<div class="tom">Inget besök inlagt. Tryck på "Boka besök" så ser Ronny när du kommer.</div>';
+  var mm = (MEDD || []).filter(function (m) { return m.min && m.aktiv; });
+  document.getElementById('startMedd').innerHTML = mm.length ? mm.slice(0, 3).map(function (m) {
+    return nyRadHtml(m.sett ? '❤️' : '⏳', esc(m.text.length > 70 ? m.text.slice(0, 67) + ' …' : m.text) + '<br><span class="mjuk">' + esc(meddStatus(m)) + '</span>');
+  }).join('') : '<div class="tom">Inga meddelanden just nu. Tryck på "Skriv till Ronny".</div>';
+  var egna = (LISTA || []).filter(function (o) { return o.skapare === JAG.id; });
+  var antal = function (t) { return egna.filter(function (o) { return o.typ === t; }).length; };
+  var delar = [['quiz', 'quiz', 'quiz'], ['bildspel', 'bildalbum', 'bildalbum'], ['minne', 'minne', 'minnen'], ['veckans', 'veckans bild', 'veckans bilder']]
+    .map(function (x) { var n = antal(x[0]); return n ? n + ' ' + (n === 1 ? x[1] : x[2]) : ''; }).filter(String);
+  var live = egna.filter(function (o) { return o.status === 'live' && !o.dold; }).length;
+  document.getElementById('startMitt').innerHTML = egna.length
+    ? nyRadHtml('✨', esc(delar.join(', ')) + '<br><span class="mjuk">' + live + ' av ' + egna.length + ' syns på Ronnys platta</span>', '<button class="liten" onclick="visaFlik(\'mitt\')">Visa</button>')
+    : '<div class="tom">Du har inte gjort något än. Börja med ett quiz eller ett bildalbum!</div>';
+}
+/* ---------- Meddelanden till Ronny (Meddelande.gs) ---------- */
+var MEDD = [], MEDD_DAGAR = 3;
+document.getElementById('meddDagar').addEventListener('click', function (e) {
+  var b = e.target.closest('button'); if (!b) return;
+  MEDD_DAGAR = Number(b.getAttribute('data-d'));
+  document.querySelectorAll('#meddDagar button').forEach(function (x) { x.classList.toggle('vald', x === b); });
+});
+function laddaMedd() { api('apiMeddLista', NYCKEL).then(ritaMedd).catch(function () {}); }
+function meddStatus(m) {
+  if (m.sett) return 'Ronny har läst det ❤️ ' + datum(m.sett);
+  if (!m.aktiv) return 'Syns inte längre';
+  return 'Väntar på att Ronny ser det · syns till ' + datum(m.till).replace(/ \d\d:\d\d$/, '');
+}
+function ritaMedd(l) {
+  MEDD = l || [];
+  document.getElementById('meddLista').innerHTML = MEDD.map(function (m) {
+    return '<div class="meddRad">' + (m.ljud ? '<div class="rost">🎙️ Röstmeddelande, ' + rostTid(m.ljudSek) + ' <button class="liten" onclick="rostLyssna(\'' + m.id + '\', this)">▶️ Lyssna</button></div>' : '') + '<div class="mt">' + esc(m.text) + '</div><div class="mjuk">' + (m.min ? '' : esc(m.fran) + ' · ') + esc(datum(m.skapad)) + ' · ' + esc(meddStatus(m)) + '</div>' +
+      '<div class="rad"><button class="liten" onclick="taBortMedd(\'' + m.id + '\')">Ta bort</button></div></div>';
+  }).join('');
+  ritaStart();
+}
+function skickaMedd() {
+  var t = document.getElementById('meddText').value.trim();
+  if (ROST.spelar) { medd('Tryck Stoppa först, så att inspelningen blir klar.', true); return; }
+  if (t.length < 2 && !ROST.ljud) { medd('Spela in eller skriv något till Ronny först.', true); return; }
+  upptagen('Skickar …');
+  api('apiMeddSkicka', NYCKEL, { text: t, dagar: MEDD_DAGAR, ljud: ROST.ljud || undefined }).then(function (l) {
+    upptagen(false); document.getElementById('meddText').value = ''; rostTaBort(); ritaMedd(l); arkKlar();
+    medd('Skickat! Ronny får se det på plattan inom någon minut 💌');
+  }).catch(fel);
+}
+function taBortMedd(id) {
+  fraga('Ta bort meddelandet? Det försvinner från Ronnys platta.', 'Ta bort', true).then(function (ja) {
+    if (ja) api('apiMeddTaBort', NYCKEL, id).then(function (l) { ritaMedd(l); medd('Borttaget.'); }).catch(fel);
+  });
 }
 
 /* ---------- Start ---------- */

@@ -18,7 +18,7 @@ var LOGG_KOL = ['tid', 'vem', 'handling', 'detalj'];
 var SES_DAGAR = 90;     // så länge man är inloggad på sin telefon
 var NY_DAGAR = 7;       // så länge något räknas som "Ny!" på Ronnys sida (kan ändras under Inställningar)
 function nyDagar_() { try { return typeof inst_ === 'function' ? inst_().nyDagar : NY_DAGAR; } catch (e) { return NY_DAGAR; } }
-var SAKER_V = '5';      // höjs när sakerstall_ ska köras om
+var SAKER_V = '6';      // höjs när sakerstall_ ska köras om
 
 /* [id, namn, relation, roll, förälder (id), partner till (id)] – styr släktträdet på inloggningssidan */
 var START_ANV = [
@@ -146,6 +146,10 @@ function sakerstall_() {
     if (prop_('STARTQUIZ_V') === '1' && typeof uppgraderaStartquiz2_ === 'function') {
       uppgraderaStartquiz2_();
       setProp_('STARTQUIZ_V', '2');
+    }
+    if (prop_('STARTQUIZ_V') === '2' && typeof laggInStartquiz_ === 'function') {
+      laggInStartquiz_(8);   // version 3: fler startquiz på samma teman i andra svårighetsgrader
+      setProp_('STARTQUIZ_V', '3');
     }
     if (!prop_('RONNY_NYCKEL')) setProp_('RONNY_NYCKEL', slump_(24));
     try { startaAutoBilder_(); } catch (e) { console.error(e); }
@@ -352,11 +356,11 @@ function utan_(o, namn) {
   };
 }
 
-/** Mitt innehåll (admin ser allt, i Ronnys ordning först). */
+/** Allt innehåll. Alla ser allt (så man slipper göra dubbletter), men bara skaparen och admin kan ändra (agareKrav_). */
 function apiMittInnehall(nyckel) {
   var a = anvKrav_(nyckel), namn = namnKarta_();
   var alla = innAlla_();
-  var lista = a.roll === 'admin' ? alla : alla.filter(function (o) { return o.skapare === a.id; });
+  var lista = alla.slice();
   var ordning = ordna_(alla).map(function (o) { return o.id; });
   lista.sort(function (x, y) { return y.andrad - x.andrad; });
   return { lista: lista.map(function (o) { return utan_(o, namn); }), ordning: ordning };
@@ -403,7 +407,10 @@ function rensaVeckans_(d) {
   if (!bild) throw new Error('Välj en bild först.');
   var svar = text_(d.svar, 200);
   if (!svar) throw new Error('Skriv svaret, t.ex. vem som är på bilden.');
-  return { bild: bild, fraga: text_(d.fraga, 120) || 'Vem är det här?', svar: svar, berattelse: text_(d.berattelse, 500) };
+  // Svarsalternativ som i ett quiz (valfritt): rätt alternativ + upp till tre fel
+  var alt = text_(d.alt, 60), fel = (Array.isArray(d.fel) ? d.fel : []).map(function (x) { return text_(x, 60); }).filter(String).slice(0, 3);
+  if (!alt || !fel.length) { alt = ''; fel = []; }
+  return { bild: bild, fraga: text_(d.fraga, 120) || 'Vem är det här?', svar: svar, berattelse: text_(d.berattelse, 500), alt: alt, fel: fel };
 }
 function rensaBild_(b) {
   if (!b || !/^[\w-]{10,100}$/.test(String(b.id || ''))) return null;
@@ -652,11 +659,14 @@ function apiRonny(r, sigFore) {
   // Familjens besök de närmaste sju dagarna (Besok.gs)
   var besok = [];
   try { if (typeof besokRonny_ === 'function') besok = besokRonny_(); } catch (e) { console.error('besokRonny_: ' + e); }
-  var sig = Utilities.base64Encode(Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, JSON.stringify([kort, minnen, fodelsedagar, arsdagar, besok]), Utilities.Charset.UTF_8));
+  // Familjens meddelanden till Ronny (Meddelande.gs)
+  var meddelanden = [];
+  try { if (typeof meddRonny_ === 'function') meddelanden = meddRonny_(); } catch (e) { console.error('meddRonny_: ' + e); }
+  var sig = Utilities.base64Encode(Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, JSON.stringify([kort, minnen, fodelsedagar, arsdagar, besok, meddelanden]), Utilities.Charset.UTF_8));
   var inst = typeof instRonny_ === 'function' ? instRonny_() : {};
   var vila = inst.vilaDagar === undefined ? VILA_DAGAR : inst.vilaDagar;
   if (sigFore && sigFore === sig) return { samma: true, sig: sig, alg: algTakt_(), klar: klarLista_(), vila: vila, inst: inst };
-  return { kort: kort, minnen: minnen, fodelsedagar: fodelsedagar, arsdagar: arsdagar, besok: besok, fodd: RONNY_FODD, hamtad: nu, sig: sig, alg: algTakt_(), klar: klarLista_(), vila: vila, inst: inst };
+  return { kort: kort, minnen: minnen, fodelsedagar: fodelsedagar, arsdagar: arsdagar, besok: besok, meddelanden: meddelanden, fodd: RONNY_FODD, hamtad: nu, sig: sig, alg: algTakt_(), klar: klarLista_(), vila: vila, inst: inst };
 }
 
 /** Vädret i Örsundsbro just nu (Open-Meteo, ingen nyckel). Sparas en knapp timme så att alla anrop delar på samma svar. */

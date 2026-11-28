@@ -118,7 +118,9 @@
       var d = 'M -10 ' + tradY(-10); for (var x = 0; x <= B + 10; x += 20) d += ' L ' + x + ' ' + tradY(x).toFixed(1);
       trad.setAttribute('d', d); document.getElementById('snoTrad').setAttribute('d', d);
       // Platser på ledningen, ungefär var 56:e pixel, i slumpad ordning
-      platser = []; for (var px = 40; px < B - 30; px += 64) platser.push(px + (Math.random() * 14 - 7));
+      // (smal mobilskärm: tätare, så att det blir några fåglar även där)
+      var steg = B < 600 ? 46 : 64;
+      platser = []; for (var px = 30; px < B - 24; px += steg) platser.push(px + (Math.random() * 10 - 5));
       platser.sort(function () { return Math.random() - .5; });
     }
     ritaTrad();
@@ -196,8 +198,10 @@
     })();
     window.laddVader = vaderIn;   // för test
 
-    var tid = setInterval(function () { if (platser.length) nyFagel(); else clearInterval(tid); }, 380);
-    nyFagel(); setTimeout(flock, 1200);
+    // På mobilen laddar sidan fort, så där kommer fåglarna tätare så att de hinner landa
+    var tid = setInterval(function () { if (platser.length) nyFagel(); else clearInterval(tid); }, B < 600 ? 220 : 380);
+    nyFagel(); nyFagel(); setTimeout(flock, 1200);
+    window.laddStart = Date.now();
     /* En uggla: större, brun med örontofsar, stora gula ögon och klor */
     function ugglaSvg() {
       return '<svg class="kropp" viewBox="0 0 76 66">' +
@@ -250,7 +254,7 @@
 <script src="config.js"></script>
 <script>
   // Ramens version (syns svagt i hörnet på laddskärmen) – höj den tillsammans med CACHE i sw.js.
-  var RAM_VERSION = 10;
+  var RAM_VERSION = 12;
   (function () {
     var tal = !!(window.SpeechRecognition || window.webkitSpeechRecognition);
     document.getElementById('ramVer').textContent = 'ram v' + RAM_VERSION + ' · mikrofon ' + (tal ? 'ja' : 'nej');
@@ -300,6 +304,28 @@
         r.start(); svara({ start: true });
       } catch (x) { mik = null; svara({ fel: 'start' }); }
     }
+    // Röstmeddelanden till Ronny: ramen spelar in (Googles inre ramar släpper inte igenom mikrofonen) och skickar ljudet till sidan inuti.
+    var inspelning = null;
+    function ljudStart(kalla, urspr, maxSek) {
+      function svara(m) { try { m.typ = 'rh-ljud'; kalla.postMessage(m, urspr); } catch (x) {} }
+      if (!navigator.mediaDevices || !window.MediaRecorder) { svara({ fel: 'saknas' }); return; }
+      if (inspelning) { try { inspelning.r.stop(); } catch (x) {} }
+      navigator.mediaDevices.getUserMedia({ audio: true }).then(function (strom) {
+        var typ = ['audio/webm;codecs=opus', 'audio/ogg;codecs=opus', 'audio/mp4', 'audio/webm'].filter(function (t) { return MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(t); })[0] || '';
+        var r = new MediaRecorder(strom, typ ? { mimeType: typ, audioBitsPerSecond: 32000 } : undefined), bitar = [], t0 = Date.now();
+        inspelning = { r: r };
+        r.ondataavailable = function (e) { if (e.data && e.data.size) bitar.push(e.data); };
+        r.onstop = function () {
+          strom.getTracks().forEach(function (t) { t.stop(); });
+          clearTimeout(inspelning && inspelning.tid); inspelning = null;
+          var blob = new Blob(bitar, { type: r.mimeType || typ || 'audio/webm' }), las = new FileReader();
+          las.onload = function () { svara({ klar: true, mime: blob.type, sek: Math.round((Date.now() - t0) / 1000), base64: String(las.result).split(',')[1] || '' }); };
+          las.readAsDataURL(blob);
+        };
+        r.start(); inspelning.tid = setTimeout(function () { try { r.stop(); } catch (x) {} }, (Math.min(Number(maxSek) || 60, 120)) * 1000);
+        svara({ start: true });
+      }).catch(function (e) { svara({ fel: (e && e.name) || 'nekad' }); });
+    }
     // Familjens inloggning sparas här i ramen, så att man slipper logga in igen (sidan inuti ber om den vid start).
     window.addEventListener('message', function (e) {
       if (!/^https:\/\/[\w-]+[.-]script\.googleusercontent\.com$/.test(e.origin)) return;   // t.ex. https://n-abc123-0lu-script.googleusercontent.com
@@ -310,6 +336,9 @@
         else if (d.typ === 'rh-mik-fraga') e.source.postMessage({ typ: 'rh-mik-finns', ja: !!TAL }, e.origin);
         else if (d.typ === 'rh-mik-start') mikStart(e.source, e.origin);
         else if (d.typ === 'rh-mik-stopp') { if (mik) mik.stop(); }
+        else if (d.typ === 'rh-ljud-fraga') e.source.postMessage({ typ: 'rh-ljud-finns', ja: !!(navigator.mediaDevices && window.MediaRecorder) }, e.origin);
+        else if (d.typ === 'rh-ljud-start') ljudStart(e.source, e.origin, d.max);
+        else if (d.typ === 'rh-ljud-stopp') { if (inspelning) try { inspelning.r.stop(); } catch (x) {} }
         else if (d.typ === 'rh-spara') {
           if (d.nyckel) localStorage.setItem('ronnyhub_inlogg', String(d.nyckel).slice(0, 80));
           else localStorage.removeItem('ronnyhub_inlogg');
@@ -319,7 +348,8 @@
     var f = document.createElement('iframe');
     f.src = bas + sok;
     f.allow = 'autoplay; fullscreen; camera; microphone';
-    f.onload = function () { setTimeout(function () { if (window.faglarFlygIvag) faglarFlygIvag(); else document.getElementById('vanta').style.display = 'none'; }, 400); };
+    // Laddskärmen visas minst ett par sekunder, så att fåglarna hinner landa även när sidan laddar fort (t.ex. på mobilen)
+    f.onload = function () { var vanta = Math.max(400, 2800 - (Date.now() - (window.laddStart || 0))); setTimeout(function () { if (window.faglarFlygIvag) faglarFlygIvag(); else document.getElementById('vanta').style.display = 'none'; }, vanta); };
     document.body.appendChild(f);
   })();
 </script>

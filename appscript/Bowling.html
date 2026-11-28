@@ -1,0 +1,277 @@
+<!-- Bowling.html – Ronnys sida: bowling. En pil pendlar fram och tillbaka; Ronny trycker för att rulla klotet dit pilen pekar.
+     Tre nivåer (Lätt har vallar i rännorna), ensam eller två spelare på samma platta. Ingår i Ronny.html efter Lerduvor.html. -->
+<style>
+  #bowling { flex-direction: column; align-items: center; padding: 78px 14px 12px; background: #2a1f1a; gap: 8px; touch-action: none; user-select: none; -webkit-user-select: none; }
+  #bwTavla { width: 100%; max-width: 1180px; display: flex; flex-direction: column; gap: 4px; }
+  .bwRad { display: flex; gap: 3px; align-items: stretch; }
+  .bwRad.tur .bwNamn { background: var(--gul); color: #2a2622; }
+  .bwNamn { width: 110px; flex: none; background: #3a2e27; color: #fff; font-size: 22px; font-weight: 800; border-radius: 10px; display: flex; align-items: center; justify-content: center; }
+  .bwRuta { flex: 1; background: #f6efe2; border-radius: 8px; display: flex; flex-direction: column; min-width: 0; color: #2a2622; }
+  .bwRuta.nu { box-shadow: inset 0 0 0 3px #f0a020; }
+  .bwKast { display: flex; justify-content: flex-end; font-size: 18px; font-weight: 800; height: 24px; }
+  .bwKast span { width: 24px; text-align: center; border-left: 1px solid #d8ccb8; border-bottom: 1px solid #d8ccb8; }
+  .bwSumma { font-size: 22px; font-weight: 800; text-align: center; height: 28px; line-height: 28px; }
+  .bwTotal { width: 80px; flex: none; background: #3a2e27; color: #ffe08a; font-size: 26px; font-weight: 900; border-radius: 10px; display: flex; align-items: center; justify-content: center; }
+  #bwBana { flex: 1; width: 100%; min-height: 0; position: relative; }
+  #bwCanvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+  #bwText { position: absolute; left: 50%; top: 32%; transform: translate(-50%, -50%); font-size: 58px; font-weight: 900; color: #fff; text-shadow: 0 4px 14px rgba(0,0,0,.6); pointer-events: none; white-space: nowrap; opacity: 0; transition: opacity .3s; }
+  #bwText.visa { opacity: 1; }
+  #bwNere { display: flex; gap: 14px; align-items: center; justify-content: center; min-height: 70px; }
+  #bwNere .stor { margin-top: 0; }
+  #bwInfo { font-size: 24px; font-weight: 700; color: #fff; }
+</style>
+
+<div id="bowling" class="lage">
+  <button class="hemknapp" onclick="bwStopp(); visaSpelMeny()">‹ Spel</button>
+  <button class="hemknapp" id="bwLage" onclick="bwStart(!BW.tva)" style="left:auto;right:18px">👥 Två spelare</button>
+  <div id="bwTavla"></div>
+  <div id="bwBana"><canvas id="bwCanvas"></canvas><div id="bwText"></div></div>
+  <div id="bwNere"><div id="bwInfo"></div><button class="stor" id="bwKastKnapp" onclick="bwKasta()">🎳 Rulla!</button></div>
+</div>
+
+<script>
+/* ================= Bowling =================
+ * Banan i perspektiv på en canvas. x: -1..1 över banans bredd, d: 0 (nära) .. 1 (käglorna).
+ * En pil pendlar; tryck så rullar klotet dit pilen pekar. Käglor som klotet träffar faller och kan i sin tur fälla käglor bakom. */
+var BW_NIVAER = [
+  { namn: 'Lätt', stj: '★', info: 'Vallar i rännorna, pilen går långsamt. Fem rutor', rutor: 5, period: 4200, vallar: true, brus: 0, hjalp: .35 },
+  { namn: 'Mellan', stj: '★★', info: 'Akta rännorna! Tio rutor', rutor: 10, period: 2800, vallar: false, brus: .05, hjalp: .15 },
+  { namn: 'Svår', stj: '★★★', info: 'Pilen går fort och klotet skruvar lite. Tio rutor', rutor: 10, period: 1800, vallar: false, brus: .14, hjalp: 0 }
+];
+// Käglornas plats: x och rad (rad 0 närmast)
+var BW_KAGLOR = [[0, 0], [-.29, 1], [.29, 1], [-.58, 2], [0, 2], [.58, 2], [-.87, 3], [-.29, 3], [.29, 3], [.87, 3]];
+var BW = { niva: 0, tva: false, spelare: [], tur: 0, kaglor: [], klot: null, start: 0, igang: false, raf: 0, last: false };
+function bowlingMeny() { valjNiva('Bowling', BW_NIVAER, 'rh_bowlingNiva', function (i) { BW.niva = i; bwStart(BW.tva); }); }
+function bwStopp() { BW.igang = false; cancelAnimationFrame(BW.raf); }
+function bwStart(tva) {
+  bwStopp();
+  if (typeof tva === 'boolean') BW.tva = tva;
+  document.getElementById('bwLage').textContent = BW.tva ? '🙋 En spelare' : '👥 Två spelare';
+  var kk = document.getElementById('bwKastKnapp'); kk.textContent = '🎳 Rulla!'; kk.onclick = bwKasta;
+  BW.spelare = [{ namn: 'Ronny', kast: [] }]; if (BW.tva) BW.spelare.push({ namn: 'Gäst', kast: [] });
+  BW.tur = 0; BW.klot = null; BW.last = false;
+  bwResa();
+  visaLage('bowling'); gomBubbla();
+  bwRitaTavla(); bwInfo();
+  BW.igang = true; BW.start = performance.now();
+  BW.raf = requestAnimationFrame(bwLoop);
+}
+function bwResa() { BW.kaglor = BW_KAGLOR.map(function (k) { return { x: k[0], rad: k[1], d: .9 + k[1] * .03, uppe: true, faller: 0, dir: 0 }; }); }
+
+/* ----- Poäng ----- */
+function bwLage(kast, n) {   // vilken ruta och vilket kast står spelaren på, och hur många käglor står
+  var k = 0;
+  for (var f = 0; f < n; f++) {
+    if (f < n - 1) {
+      if (k >= kast.length) return { ruta: f, kast: 0, staende: 10 };
+      if (kast[k] === 10) { k++; continue; }
+      if (k + 1 >= kast.length) return { ruta: f, kast: 1, staende: 10 - kast[k] };
+      k += 2;
+    } else {
+      var r = kast.slice(k);
+      if (r.length === 0) return { ruta: f, kast: 0, staende: 10 };
+      if (r.length === 1) return { ruta: f, kast: 1, staende: r[0] === 10 ? 10 : 10 - r[0] };
+      if (r.length === 2) {
+        if (r[0] === 10) return { ruta: f, kast: 2, staende: r[1] === 10 ? 10 : 10 - r[1] };
+        if (r[0] + r[1] === 10) return { ruta: f, kast: 2, staende: 10 };
+      }
+      return { ruta: n, klar: true };
+    }
+  }
+  return { ruta: n, klar: true };
+}
+function bwRutor(kast, n) {   // per ruta: tecken att visa och summa hittills (null om den inte går att räkna än)
+  var ut = [], k = 0, summa = 0;
+  for (var f = 0; f < n; f++) {
+    var t = [], p = null;
+    if (f < n - 1) {
+      if (k >= kast.length) { ut.push({ t: [], s: null }); continue; }
+      if (kast[k] === 10) { t = ['', 'X']; if (kast.length > k + 2) p = 10 + kast[k + 1] + kast[k + 2]; k++; }
+      else {
+        t = [kast[k] || '-'];
+        if (k + 1 < kast.length) { t.push(kast[k] + kast[k + 1] === 10 ? '/' : (kast[k + 1] || '-')); if (kast[k] + kast[k + 1] === 10) { if (kast.length > k + 2) p = 10 + kast[k + 2]; } else p = kast[k] + kast[k + 1]; }
+        k += 2;
+      }
+    } else {
+      var r = kast.slice(k);
+      r.forEach(function (v, i) {
+        var forra = t[i - 1], ny = i === 0 || forra === 'X' || forra === '/';   // står det en ny uppsättning käglor?
+        t.push(ny && v === 10 ? 'X' : !ny && r[i - 1] + v === 10 ? '/' : (v || '-'));
+      });
+      if (bwLage(kast, n).klar) p = r.reduce(function (a, b) { return a + b; }, 0);
+    }
+    if (p !== null && (f === 0 || ut[f - 1].s !== null)) { summa += p; ut.push({ t: t, s: summa }); } else ut.push({ t: t, s: null });
+  }
+  return ut;
+}
+function bwTotal(kast, n) { var r = bwRutor(kast, n), s = 0; r.forEach(function (x) { if (x.s !== null) s = x.s; }); return s; }
+function bwRitaTavla() {
+  var n = BW_NIVAER[BW.niva].rutor;
+  document.getElementById('bwTavla').innerHTML = BW.spelare.map(function (sp, i) {
+    var r = bwRutor(sp.kast, n), l = bwLage(sp.kast, n);
+    return '<div class="bwRad' + (i === BW.tur && BW.spelare.length > 1 ? ' tur' : '') + '"><div class="bwNamn">' + esc(sp.namn) + '</div>' + r.map(function (x, f) {
+      return '<div class="bwRuta' + (i === BW.tur && l.ruta === f ? ' nu' : '') + '"><div class="bwKast">' + x.t.map(function (v) { return '<span>' + v + '</span>'; }).join('') + '</div><div class="bwSumma">' + (x.s === null ? '' : x.s) + '</div></div>';
+    }).join('') + '<div class="bwTotal">' + bwTotal(sp.kast, n) + '</div></div>';
+  }).join('');
+}
+function bwInfo() {
+  var sp = BW.spelare[BW.tur], n = BW_NIVAER[BW.niva].rutor, l = bwLage(sp.kast, n);
+  document.getElementById('bwInfo').textContent = l.klar ? '' : (BW.spelare.length > 1 ? sp.namn + ' – ' : '') + 'Ruta ' + (l.ruta + 1) + ' av ' + n + (l.kast ? ', kast ' + (l.kast + 1) : '');
+  document.getElementById('bwKastKnapp').style.visibility = l.klar ? 'hidden' : 'visible';
+}
+
+/* ----- Rita banan ----- */
+function bwMatt() {
+  var c = document.getElementById('bwCanvas'), r = c.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
+  if (c.width !== Math.round(r.width * dpr) || c.height !== Math.round(r.height * dpr)) { c.width = Math.round(r.width * dpr); c.height = Math.round(r.height * dpr); }
+  var W = r.width, H = r.height;
+  return { c: c, ctx: c.getContext('2d'), dpr: dpr, W: W, H: H, halv: Math.min(W * .3, H * .42), nara: H - 14, fjarran: Math.min(W * .3, H * .42) * .42 + 6 };
+}
+function bwProj(m, x, d) { var s = 1 - .52 * d; return { x: m.W / 2 + x * m.halv * s, y: m.nara - (m.nara - m.fjarran) * (d <= 1 ? 1 - Math.pow(1 - d, 1.35) : 1 + (d - 1) * .3), s: s }; }
+function bwSikte(nu) {   // pilens mål vid käglorna: pendlar fram och tillbaka
+  var nv = BW_NIVAER[BW.niva], max = nv.vallar ? .85 : 1.15;
+  return Math.sin((nu - BW.start) / nv.period * Math.PI * 2) * max;
+}
+function bwRita(nu) {
+  var m = bwMatt(), ctx = m.ctx;
+  ctx.setTransform(m.dpr, 0, 0, m.dpr, 0, 0);
+  ctx.clearRect(0, 0, m.W, m.H);
+  var p = function (x, d) { return bwProj(m, x, d); };
+  // Rännor och bana
+  var poly = function (pts, fill) { ctx.beginPath(); pts.forEach(function (q, i) { var a = p(q[0], q[1]); if (i) ctx.lineTo(a.x, a.y); else ctx.moveTo(a.x, a.y); }); ctx.closePath(); ctx.fillStyle = fill; ctx.fill(); };
+  poly([[-1.3, 0], [1.3, 0], [1.3, 1.06], [-1.3, 1.06]], '#1a1411');
+  poly([[-1.25, 0], [-1, 0], [-1, 1.06], [-1.25, 1.06]], BW_NIVAER[BW.niva].vallar ? '#e0503a' : '#55606a');
+  poly([[1, 0], [1.25, 0], [1.25, 1.06], [1, 1.06]], BW_NIVAER[BW.niva].vallar ? '#e0503a' : '#55606a');
+  var g = ctx.createLinearGradient(0, m.nara, 0, m.fjarran); g.addColorStop(0, '#e9c48c'); g.addColorStop(1, '#c99a5e');
+  poly([[-1, 0], [1, 0], [1, 1.06], [-1, 1.06]], g);
+  ctx.strokeStyle = 'rgba(120, 80, 40, .25)'; ctx.lineWidth = 1;
+  for (var b = -1; b <= 1.001; b += .2) { var a1 = p(b, 0), a2 = p(b, 1.06); ctx.beginPath(); ctx.moveTo(a1.x, a1.y); ctx.lineTo(a2.x, a2.y); ctx.stroke(); }
+  ctx.fillStyle = '#8a3a2a';   // pilarna på banan
+  [-.6, -.3, 0, .3, .6].forEach(function (x, i) { var a = p(x, .32 + Math.abs(i - 2) * .02), s = a.s * m.halv * .05; ctx.beginPath(); ctx.moveTo(a.x, a.y - s * 1.6); ctx.lineTo(a.x + s, a.y + s); ctx.lineTo(a.x - s, a.y + s); ctx.fill(); });
+  // Sikte
+  if (!BW.klot && !BW.last) {
+    var mal = bwSikte(nu), st = p(0, .03), sl = p(mal, .88);
+    ctx.strokeStyle = 'rgba(255, 220, 60, .95)'; ctx.lineWidth = 6; ctx.setLineDash([16, 12]);
+    ctx.beginPath(); ctx.moveTo(st.x, st.y); ctx.lineTo(sl.x, sl.y); ctx.stroke(); ctx.setLineDash([]);
+    ctx.fillStyle = 'rgba(255, 220, 60, .95)'; ctx.beginPath(); ctx.arc(sl.x, sl.y, 9, 0, Math.PI * 2); ctx.fill();
+  }
+  // Käglor, bakifrån och framåt
+  BW.kaglor.slice().sort(function (a, b) { return b.d - a.d; }).forEach(function (k) {
+    if (!k.uppe && !k.faller) return;
+    var a = p(k.x, k.d), w = .24 * m.halv * a.s, h = w * 3.2, t = k.faller ? Math.max(0, Math.min(1, (nu - k.faller) / 700)) : 0;
+    if (t >= 1) return;
+    ctx.save(); ctx.translate(a.x + k.dir * t * w * 2.5, a.y - t * w); ctx.rotate(k.dir * t * 1.5); ctx.globalAlpha = 1 - t * .7;
+    ctx.fillStyle = 'rgba(0,0,0,.18)'; ctx.beginPath(); ctx.ellipse(0, 0, w * .55, w * .18, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#fffdf8'; ctx.strokeStyle = '#b8b0a4'; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(-w * .32, 0);
+    ctx.bezierCurveTo(-w * .62, -h * .3, -w * .5, -h * .5, -w * .2, -h * .66);
+    ctx.bezierCurveTo(-w * .14, -h * .74, -w * .34, -h * .86, -w * .22, -h * .96);
+    ctx.bezierCurveTo(-w * .1, -h * 1.03, w * .1, -h * 1.03, w * .22, -h * .96);
+    ctx.bezierCurveTo(w * .34, -h * .86, w * .14, -h * .74, w * .2, -h * .66);
+    ctx.bezierCurveTo(w * .5, -h * .5, w * .62, -h * .3, w * .32, 0);
+    ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#d0302a'; ctx.fillRect(-w * .2, -h * .74, w * .4, h * .035); ctx.fillRect(-w * .2, -h * .68, w * .4, h * .035);
+    ctx.restore();
+  });
+  // Klotet
+  if (BW.klot) {
+    var kl = BW.klot, dd = Math.max(0, Math.min(1.06, (nu - kl.t0) / kl.tid * 1.06)), x = bwKlotX(kl, dd), a = p(x, dd), r = .21 * m.halv * a.s;
+    if (dd < 1.06 && isFinite(a.x + a.y + r) && r > 0) {
+      ctx.fillStyle = 'rgba(0,0,0,.25)'; ctx.beginPath(); ctx.ellipse(a.x, a.y, r, r * .3, 0, 0, Math.PI * 2); ctx.fill();
+      var gk = ctx.createRadialGradient(a.x - r * .35, a.y - r * 1.3, r * .1, a.x, a.y - r, r); gk.addColorStop(0, '#6fa8ff'); gk.addColorStop(1, '#1d3f8a');
+      ctx.fillStyle = gk; ctx.beginPath(); ctx.arc(a.x, a.y - r, r, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#0d1d40'; var v = dd * 40;
+      [[0, 0], [.3, -.2], [.3, .2]].forEach(function (h) { var hx = a.x + Math.cos(v + h[1] * 3) * r * .4, hy = a.y - r - r * .35 + h[0] * r * .1; ctx.beginPath(); ctx.arc(hx + h[0] * r * .4, hy, r * .1, 0, Math.PI * 2); ctx.fill(); });
+    }
+  } else if (!BW.last) {
+    var s0 = p(0, .03), r0 = .21 * m.halv * s0.s, gk0 = ctx.createRadialGradient(s0.x - r0 * .35, s0.y - r0 * 1.3, r0 * .1, s0.x, s0.y - r0, r0);
+    gk0.addColorStop(0, '#6fa8ff'); gk0.addColorStop(1, '#1d3f8a'); ctx.fillStyle = gk0; ctx.beginPath(); ctx.arc(s0.x, s0.y - r0, r0, 0, Math.PI * 2); ctx.fill();
+  }
+}
+function bwKlotX(kl, d) {   // klotets x på avståndet d (rakt mot målet, lite skruv på Svår, i rännan om det åker av)
+  var x = kl.mal * d / .9 + kl.skruv * d * d;
+  if (kl.ranna && Math.abs(x) > 1) return (x > 0 ? 1 : -1) * 1.12;
+  return x;
+}
+function bwLoop(nu) {
+  if (!BW.igang) return;
+  if (!document.getElementById('bowling').classList.contains('visa')) { bwStopp(); return; }
+  if (BW.klot) {   // fäll käglorna när klotet kommer fram
+    var dd = (nu - BW.klot.t0) / BW.klot.tid * 1.06;
+    BW.klot.traffar.forEach(function (t) { if (!t.k.faller && dd >= t.d) { t.k.faller = nu + t.extra; t.k.uppe = false; } });
+    if (dd > 1.06 && !BW.klot.klar) { BW.klot.klar = true; setTimeout(bwEfterKast, 1100); }
+  }
+  bwRita(nu);
+  BW.raf = requestAnimationFrame(bwLoop);
+}
+
+/* ----- Kasta ----- */
+function bwKasta() {
+  if (BW.klot || BW.last || !BW.igang) return;
+  var nv = BW_NIVAER[BW.niva], nu = performance.now(), mal = bwSikte(nu);
+  mal = mal + (.15 - mal) * nv.hjalp + (Math.random() - .5) * nv.brus;
+  var kl = { mal: mal, skruv: (Math.random() - .5) * nv.brus * 2, t0: nu, tid: 1700, traffar: [], ranna: !nv.vallar };
+  if (nv.vallar) { kl.mal = Math.max(-.85, Math.min(.85, kl.mal)); kl.skruv = 0; }
+  // Hamnar klotet i rännan innan käglorna?
+  var iRannan = false;
+  for (var d = 0; d <= .9; d += .02) if (Math.abs(bwKlotX(kl, d)) > 1.0) { iRannan = true; break; }
+  if (!iRannan) {
+    var fallna = [];
+    BW.kaglor.forEach(function (k) { if (k.uppe && Math.abs(k.x - bwKlotX(kl, k.d)) < .33) { fallna.push(k); k.dir = k.x >= bwKlotX(kl, k.d) ? 1 : -1; kl.traffar.push({ k: k, d: k.d, extra: 0 }); } });
+    // Käglor som faller kan fälla käglor bakom sig
+    for (var i = 0; i < fallna.length; i++) {
+      var f = fallna[i], lut = (f.x - bwKlotX(kl, f.d)) / .33 * .45;
+      BW.kaglor.forEach(function (q) {
+        if (!q.uppe || q.rad <= f.rad || fallna.indexOf(q) >= 0) return;
+        var vant = f.x + (q.rad - f.rad) * lut * .6;
+        if (Math.abs(q.x - vant) < .3 && Math.random() < .85) { fallna.push(q); q.dir = lut >= 0 ? 1 : -1; kl.traffar.push({ k: q, d: f.d, extra: 120 + (q.rad - f.rad) * 90 }); }
+      });
+    }
+  }
+  kl.ranna = iRannan || kl.ranna;
+  kl.iRannan = iRannan;
+  BW.klot = kl;
+}
+function bwEfterKast() {
+  var kl = BW.klot, sp = BW.spelare[BW.tur], n = BW_NIVAER[BW.niva].rutor;
+  var fore = bwLage(sp.kast, n), antal = kl.traffar.length;
+  sp.kast.push(antal);
+  var efter = bwLage(sp.kast, n);
+  var text = antal === 10 && fore.staende === 10 ? 'STRIKE! 🎉' : antal === fore.staende && antal > 0 ? 'Spärr! 👏' : kl.iRannan ? 'Rännan 😅' : antal === 0 ? 'Ingen kägla' : antal === 1 ? '1 kägla' : antal + ' käglor';
+  bwText(text);
+  BW.klot = null; BW.last = true;
+  bwRitaTavla();
+  setTimeout(function () {
+    if (!BW.igang) return;
+    var bytt = efter.klar || efter.ruta !== fore.ruta;
+    if (bytt && BW.spelare.length > 1) {
+      var annan = 1 - BW.tur;
+      if (!bwLage(BW.spelare[annan].kast, n).klar) BW.tur = annan;
+    }
+    var l = bwLage(BW.spelare[BW.tur].kast, n);
+    if (BW.spelare.every(function (s) { return bwLage(s.kast, n).klar; })) { bwSlut(); return; }
+    if (l.staende === 10) bwResa();
+    BW.kaglor.forEach(function (k) { if (!k.uppe) k.faller = 0; });
+    BW.last = false; BW.start = performance.now();
+    bwRitaTavla(); bwInfo();
+  }, 1500);
+}
+function bwText(t) { var e = document.getElementById('bwText'); e.textContent = t; e.classList.add('visa'); clearTimeout(e._t); e._t = setTimeout(function () { e.classList.remove('visa'); }, 1500); }
+function bwSlut() {
+  var n = BW_NIVAER[BW.niva].rutor, poang = BW.spelare.map(function (s) { return bwTotal(s.kast, n); });
+  var t;
+  if (BW.spelare.length > 1) t = poang[0] === poang[1] ? 'Oavgjort! ' + poang[0] + ' poäng var' : (poang[0] > poang[1] ? 'Ronny vann! 🏆' : 'Gästen vann!') + ' ' + poang[0] + ' mot ' + poang[1];
+  else {
+    var nyckel = 'rh_bowlingBast' + BW.niva, bast = lsLas(nyckel, 0);
+    if (poang[0] > bast) lsSkriv(nyckel, poang[0]);
+    t = '🎳 ' + poang[0] + ' poäng!' + (poang[0] > bast && bast > 0 ? ' Nytt rekord!' : '');
+  }
+  document.getElementById('bwInfo').textContent = t;
+  document.getElementById('bwKastKnapp').style.visibility = 'visible';
+  document.getElementById('bwKastKnapp').textContent = '🔁 Spela igen';
+  document.getElementById('bwKastKnapp').onclick = function () { bwStart(BW.tva); };
+  bwText(t.split('!')[0] + '!');
+  prata(t);
+}
+document.getElementById('bwBana').addEventListener('pointerdown', bwKasta);
+</script>

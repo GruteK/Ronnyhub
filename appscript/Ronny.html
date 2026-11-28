@@ -20,7 +20,7 @@
   #vader { font-size: 24px; color: var(--mjuk); margin-top: 4px; }
   #vader:empty { display: none; }
   body.utanTal .talknapp, body.utanTal .barTal { display: none !important; }
-  body.utanHalsning #halsning, body.utanDatum #datum, body.utanVader #vader, body.utanMat #matKnapp { display: none !important; }
+  body.utanHalsning #halsning, body.utanDatum #datum, body.utanVader #vader, body.utanMat #matKnapp, body.matVilar #matKnapp { display: none !important; }
 
   /* Hälsning och klocka */
   #toppRad { display: flex; align-items: stretch; gap: 18px; margin: 22px 26px 0; max-width: calc(100% - 52px); }
@@ -63,7 +63,7 @@
   #slaktFodd { display: none; margin: 14px 26px 0; align-self: flex-start; background: var(--kort); border-radius: 22px; padding: 12px 24px;
     font-size: 27px; font-weight: 700; box-shadow: var(--skugga); line-height: 1.35; cursor: pointer; }
   #slaktFodd .idag { color: var(--rutaText); font-size: 30px; }
-  #hogtidRuta.jul { background: #c8202b; color: #fff; } #hogtidRuta.nyar { background: #1d2b55; color: #ffe27a; }
+  #hogtidRuta.jul { background: #c8202b; color: #fff; } #hogtidRuta.fodelsedag { background: #e86f9a; color: #fff; } #hogtidRuta.nyar { background: #1d2b55; color: #ffe27a; }
   #fodelsedag { display: none; margin: 14px 26px 0; align-self: flex-start; background: var(--ruta); color: var(--rutaText); border-radius: 22px; padding: 12px 24px;
     font-size: 30px; font-weight: 700; box-shadow: var(--skugga); }
 
@@ -169,6 +169,13 @@
   #alla { flex-direction: column; background: rgba(12, 16, 22, .78); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); padding: 92px 28px 24px; }
   #allaRubrik { font-size: 34px; font-weight: 800; color: #fff; text-shadow: 0 2px 8px rgba(0,0,0,.5); margin: 0 0 16px 6px; }
   #allaLista { display: grid; grid-template-columns: repeat(auto-fill, 124px); gap: 26px 18px; overflow-y: auto; padding: 20px 12px 30px; justify-content: center; }   /* luft upptill så att stämplarna (Ny!, Gjort idag) inte klipps */
+  /* Flikar för svårighetsgrad i quizlistan */
+  #allaFlikar { display: flex; gap: 12px; flex-wrap: wrap; margin: 0 0 6px 6px; }
+  #allaFlikar button { font-size: 24px; font-weight: 800; padding: 12px 22px; border-radius: 18px; background: rgba(255,255,255,.12); color: #fff; box-shadow: var(--skugga); border: 3px solid transparent; }
+  #allaFlikar button small { font-size: 17px; font-weight: 700; opacity: .8; margin-left: 6px; }
+  #allaFlikar button.vald { border-color: #fff; }
+  #allaFlikar button.n1.vald { background: #2f8a4a; } #allaFlikar button.n2.vald { background: #e0a21b; color: #2a2000; } #allaFlikar button.n3.vald { background: #c8352b; } #allaFlikar button.n0.vald { background: #2f528c; } #allaFlikar button.nf.vald { background: #c2416b; }
+  #allaLista .nivaRubrik { grid-column: 1 / -1; font-size: 26px; font-weight: 800; color: #fff; margin: 4px 0 -10px; text-shadow: 0 2px 6px rgba(0,0,0,.5); }
   .kort .ny { position: absolute; top: -10px; right: -6px; background: #e8463a; color: #fff; font-weight: 800; font-size: 16px;
     padding: 4px 10px; border-radius: 14px; transform: rotate(6deg); box-shadow: 0 4px 10px rgba(0,0,0,.25); }
   /* Dockan längst ner (som på Android): de vanliga korten på en rad */
@@ -225,8 +232,10 @@
   #qSvarRuta { background: var(--kort); border-radius: 30px; box-shadow: var(--skugga); padding: 20px 26px; font-size: 29px; line-height: 1.3; display: none; }
   #qSvarRuta.visa { display: block; }
   #qSvarRuta b { font-size: 34px; }
+  #qSvarRuta .stor { display: block; margin: 16px auto 0; }   /* knappen på egen rad under texten */
   .stor { background: var(--gron); color: #fff; font-size: 32px; font-weight: 800; border-radius: 26px; padding: 18px 34px; box-shadow: var(--skugga); margin-top: 14px; }
   .stor.gul { background: var(--gul); color: #2a2622; }
+  #avisRuta .rostSpela { display: block; margin: 14px auto 6px; font-size: 40px; padding: 22px 46px; background: #c2416b; color: #fff; }
 
   /* Slut på quizet */
   #slut { align-items: center; justify-content: center; background: rgba(12, 16, 22, .45); }
@@ -262,6 +271,11 @@
   #veckSvar { display: none; background: var(--kort); border-radius: 26px; padding: 18px 30px; max-width: 900px; text-align: center; box-shadow: var(--skugga); }
   #veckSvar b { display: block; font-size: 32px; color: var(--rutaText); } #veckSvar span { display: block; font-size: 26px; line-height: 1.5; margin-top: 8px; }
   #veckans.visat #veckSvar { display: block; } #veckans.visat #veckVisa { display: none; }
+  #veckVal { display: flex; gap: 16px; flex-wrap: wrap; justify-content: center; width: 100%; }
+  #veckVal button { min-width: 220px; background: var(--kort); color: var(--rutaText); font-size: 30px; font-weight: 800; border-radius: 24px; padding: 18px 30px; box-shadow: var(--skugga); }
+  #veckVal button.fel { opacity: .4; text-decoration: line-through; }
+  #veckVal button.ratt { background: var(--gron); color: #fff; }
+  #veckans.visat #veckVal { display: none; }
   #veckans .knappar { display: flex; gap: 16px; flex-wrap: wrap; justify-content: center; }
   .kort.veckans { background: linear-gradient(160deg, rgba(120, 80, 160, .95), rgba(30, 33, 40, .95)); }
   .kort.veckans .bildIkon { width: 72%; height: 52px; border-radius: 10px; object-fit: cover; margin-bottom: 4px; }
@@ -316,6 +330,7 @@
 <div id="alla" class="lage">
   <button class="hemknapp" onclick="hem()">🏠 Hem</button>
   <div id="allaRubrik">📚 Alla quiz och bilder</div>
+  <div id="allaFlikar"></div>
   <div id="allaLista"></div>
 </div>
 
@@ -373,6 +388,7 @@
   <div id="veckFraga">Vem är det här?</div>
   <div id="veckSvar"><b id="veckSvarText"></b><span id="veckBer"></span><span class="mjuk" id="veckFran" style="font-size:21px"></span></div>
   <div class="knappar">
+    <div id="veckVal"></div>
     <button class="stor gul" id="veckVisa" onclick="visaVeckansSvar()">Visa svaret</button>
     <button class="gilla" id="veckGilla" onclick="gilla(VECKANS && VECKANS.id, this)">👍 Den gillade jag</button>
   </div>
@@ -389,7 +405,7 @@ var aktiv = null, qIndex = 0, qOrdning = [], bsIndex = 0, bsTimer = null;
 /* ---------- Inställningar från familjesidan (Admin → Inställningar). Kommer med varje hämtning. ---------- */
 var INST_STD = { djur: 'ibland', faglarMat: true, vaderBakgrund: true, hogtider: true, batar: true, gardsfolk: true, klockHalsning: true, klockDatum: true, klockVader: true, klockIdag: true,
   dagLag: true, skidskytte: true, sportKort: true, dagKalender: true, dagFodd: true, dagMinnen: true, dagVader: true, dagMat: true, dagNyheter: true, lag: 'Färjestad',
-  upplasning: false, bubblor: 'ibland', hemEfter: 10, foddDagar: 6, nyDagar: 7, matKort: true, kameror: true, ordlekar: true, dagensFraga: true };
+  upplasning: false, bubblor: 'ibland', hemEfter: 10, foddDagar: 6, nyDagar: 7, matKort: true, kameror: true, ordlekar: true, dagensFraga: true, miljo: 'auto', tema: 'auto', dygn: 'auto' };
 function inst(k) { var i = (DATA && DATA.inst) || {}; return i[k] === undefined ? INST_STD[k] : i[k]; }
 function tillampaInst() {
   window.RH_INST = (DATA && DATA.inst) || {};
@@ -446,6 +462,7 @@ function klocka() {
   // Hälsning på högtider (God Jul, Gott nytt år …) – bara på själva dagarna
   var hr = document.getElementById('hogtidRuta'), ht = window.ronnyHogtid ? window.ronnyHogtid() : {};
   var text = { jul: '🎄 God Jul, Ronny! 🎅', pask: '🐣 Glad påsk, Ronny! 🥚', midsommar: '🌼 Glad midsommar, Ronny! 🍓', nationaldag: '🇸🇪 Glad nationaldag, Ronny!',
+    fodelsedag: fd.style.display === 'block' ? '' : '🎂 Grattis på födelsedagen, Ronny! 🎉',
     lucia: '🕯️ Glad Lucia, Ronny! 🎶', valborg: '🔥 Trevlig valborg, Ronny! 🌸', nyar: '🎆 Gott nytt år ' + ht.ar + ', Ronny! 🥂' }[ht.namn];
   hr.textContent = text || ''; hr.className = ht.namn || ''; hr.style.display = text ? 'block' : 'none';
 }
@@ -714,11 +731,15 @@ function veckaDagar(d) {
   return dagar;
 }
 var avisNr = -1, avisNu = null, MAT_TEXT = 'Tryck så får du se';
+/* Från 17:30 till 05:00 vilar maten: då visar rutan bara aviseringar, och finns inga göms den. */
+function matVilar() { var d = new Date(), m = d.getHours() * 60 + d.getMinutes(); return m >= 17 * 60 + 30 || m < 5 * 60; }
 function avisVaxla() {
-  var lista = aviseringar('mat'), knapp = document.getElementById('matKnapp');
-  // Ordningen: mat, avisering 1, mat, avisering 2 … Utan aviseringar står maten kvar.
-  avisNr = lista.length ? (avisNr + 1) % (lista.length * 2) : -1;
-  var ny = avisNr >= 0 && avisNr % 2 === 1 ? lista[(avisNr - 1) / 2] : null;
+  var lista = aviseringar('mat'), knapp = document.getElementById('matKnapp'), vila = matVilar();
+  document.body.classList.toggle('matVilar', vila && !lista.length);
+  // Ordningen: mat, avisering 1, mat, avisering 2 … Utan aviseringar står maten kvar. På kvällen bara aviseringarna.
+  var ny;
+  if (vila) { avisNr = lista.length ? (avisNr + 1) % lista.length : -1; ny = avisNr >= 0 ? lista[avisNr] : null; }
+  else { avisNr = lista.length ? (avisNr + 1) % (lista.length * 2) : -1; ny = avisNr >= 0 && avisNr % 2 === 1 ? lista[(avisNr - 1) / 2] : null; }
   if (JSON.stringify(ny) === JSON.stringify(avisNu)) return;
   knapp.classList.add('byter');
   setTimeout(function () {
@@ -732,6 +753,7 @@ function avisVaxla() {
   }, 350);
 }
 setInterval(avisVaxla, 11000);
+setTimeout(function () { try { document.body.classList.toggle('matVilar', matVilar() && !aviseringar('mat').length); } catch (e) {} }, 2000);
 /* Klockrutan: klockan, avisering 1, klockan, avisering 2 … Utan aviseringar står klockan kvar. */
 var klockNr = -1, klockAvisNu = null;
 function klockVaxla() {
@@ -762,10 +784,11 @@ function visaAvis(a) {
   var h = '<div class="ikon">' + a.ikon + '</div>', tal = '';
   if (a.typ === 'Medd') {
     var m = a.m || {};
-    h += '<h1>' + esc(m.fran ? 'Hälsning från ' + m.fran : 'En hälsning till dig') + '</h1><div class="under">' + esc(meddNar(m.skapad)) + '</div>' +
-      '<div class="meddText">' + esc(m.text) + '</div>' +
+    h += '<h1>' + esc(m.ljud ? (m.fran ? 'Röstmeddelande från ' + m.fran : 'Ett röstmeddelande till dig') : (m.fran ? 'Hälsning från ' + m.fran : 'En hälsning till dig')) + '</h1><div class="under">' + esc(meddNar(m.skapad).replace('Skrivet', m.ljud ? 'Inspelat' : 'Skrivet')) + '</div>' +
+      (m.ljud ? '<button class="stor rostSpela" id="rostSpela" onclick="meddSpela(\'' + esc(m.id) + '\')">▶️ Lyssna' + (m.ljudSek ? ' (' + Math.floor(m.ljudSek / 60) + ':' + ('0' + m.ljudSek % 60).slice(-2) + ')' : '') + '</button>' : '') +
+      (m.text ? '<div class="meddText">' + esc(m.text) + '</div>' : '') +
       '<button class="stor" onclick="meddTack(\'' + esc(m.id) + '\')">❤️ Tack' + (m.fran ? ', ' + esc(m.fran) : '') + '!</button>';
-    var r0 = document.getElementById('avisRuta'); r0.className = 'Medd'; r0.innerHTML = h;
+    var r0 = document.getElementById('avisRuta'); r0.className = 'Medd'; r0.innerHTML = h; meddStoppa();
     visaLage('avis'); meddVisad[m.id] = Date.now();
     prata((m.fran ? 'Hälsning från ' + m.fran + '. ' : '') + m.text);
     return;
@@ -991,10 +1014,29 @@ function visaAlla(typ) {
   gomBubbla(); typ = typ || 'quiz';
   var kort = (DATA && DATA.kort) || [];
   document.getElementById('allaRubrik').textContent = typ === 'quiz' ? '📚 Alla quiz' : '🖼️ Bilder från familjen';
-  document.getElementById('allaLista').innerHTML = kort.map(function (k, i) { return k.typ === typ ? kortHtml(k, i, true) : ''; }).join('');
+  document.getElementById('allaFlikar').style.display = typ === 'quiz' ? '' : 'none';
+  if (typ === 'quiz') ritaQuizNiva(lsLas('rh_quizFlik', 'alla'));
+  else document.getElementById('allaLista').innerHTML = kort.map(function (k, i) { return k.typ === typ ? kortHtml(k, i, true) : ''; }).join('');
   document.getElementById('allaLista').scrollTop = 0;
   visaLage('alla'); prata(typ === 'quiz' ? 'Här är alla quiz. Välj ett!' : 'Här är bilderna från familjen.');
 }
+/* Quizen sorterade: familjens egna quiz alltid först (❤️ Familjen), sedan Claudes efter svårighetsgrad. Alla-fliken visar allt med rubriker. Nya quiz ligger först i varje grupp. */
+function ritaQuizNiva(flik) {
+  var kort = (DATA && DATA.kort) || [], grupper = { f: [], 1: [], 2: [], 3: [], 0: [] };
+  kort.forEach(function (k, i) { if (k.typ !== 'quiz') return; var n = k.fran ? 'f' : (k.data && NIVAER[k.data.niva]) ? k.data.niva : 0; grupper[n].push({ k: k, i: i }); });
+  Object.keys(grupper).forEach(function (n) { grupper[n].sort(function (a, b) { return (b.k.ny ? 1 : 0) - (a.k.ny ? 1 : 0) || a.i - b.i; }); });
+  if (flik !== 'alla' && !grupper[flik]) flik = 'alla';
+  var antal = function (n) { return grupper[n].length; }, alla = antal('f') + antal(1) + antal(2) + antal(3) + antal(0);
+  var flikar = [['f', '❤️ Familjen', antal('f')], ['1', NIVAER[1], antal(1)], ['2', NIVAER[2], antal(2)], ['3', NIVAER[3], antal(3)], ['alla', '📚 Alla', alla]];
+  document.getElementById('allaFlikar').innerHTML = flikar.map(function (f) {
+    return f[2] ? '<button class="n' + (f[0] === 'alla' ? 0 : f[0]) + (String(flik) === f[0] ? ' vald' : '') + '" onclick="valjQuizFlik(\'' + f[0] + '\')">' + f[1] + '<small>' + f[2] + ' st</small></button>' : '';
+  }).join('');
+  var lista = function (n) { return grupper[n].map(function (x) { return kortHtml(x.k, x.i, true); }).join(''); };
+  document.getElementById('allaLista').innerHTML = flik === 'alla'
+    ? ['f', '1', '2', '3', '0'].map(function (n) { return antal(n) ? '<div class="nivaRubrik">' + (n === 'f' ? '❤️ Från familjen' : NIVAER[n] || 'Utan svårighetsgrad') + '</div>' + lista(n) : ''; }).join('')
+    : lista(flik);
+}
+function valjQuizFlik(f) { lsSkriv('rh_quizFlik', f); ritaQuizNiva(f); document.getElementById('allaLista').scrollTop = 0; }
 document.getElementById('allaLista').addEventListener('click', function (e) {
   var b = e.target.closest('.kort'); if (!b) return;
   var k = DATA.kort[Number(b.getAttribute('data-i'))]; if (k) oppna(k);
@@ -1026,6 +1068,14 @@ function oppna(k) {
 }
 /* ---------- Pratbubblan: "Kommer du ihåg när vi …" ---------- */
 var minneKo = [], bubbTimer = null, bubbMinne = null, bubbLast = false, arsVarv = 0;
+/* Minnen som Ronny har reagerat på (tryckt på bubblan eller 👍) kommer inte tillbaka */
+var bubbReagerat = lsLas('rh_bubbReagerat', {});
+function minneNyckel(m) { return m.id || ('t:' + String(m.text).slice(0, 80)); }
+function minneReagerat(m) {
+  if (!m) return;
+  bubbReagerat[minneNyckel(m)] = Date.now(); lsSkriv('rh_bubbReagerat', bubbReagerat);
+  minneKo = minneKo.filter(function (x) { return minneNyckel(x) !== minneNyckel(m); });
+}
 /* Minnen med datum från familjen: på årsdagen kommer de varannan gång, "Idag för 47 år sedan …" */
 function arsdagarIdag(d) {
   d = d || new Date();
@@ -1038,10 +1088,12 @@ function arsdagarIdag(d) {
   });
 }
 function nastaMinne() {
-  var idag = arsdagarIdag();
+  var ny = function (x) { return !bubbReagerat[minneNyckel(x)]; };
+  var idag = arsdagarIdag().filter(ny);
   if (idag.length && arsVarv++ % 2 === 0) return idag[Math.floor(arsVarv / 2) % idag.length];
-  var m = ((DATA && DATA.minnen) || []).concat(meddelanden().filter(function (x) { return x.sett || meddTackad[x.id]; }).map(function (x) { return { id: 'h' + x.id, text: x.text, fran: x.fran }; }));
+  var m = ((DATA && DATA.minnen) || []).concat(meddelanden().filter(function (x) { return x.sett || meddTackad[x.id]; }).map(function (x) { return { id: 'h' + x.id, text: x.text, fran: x.fran }; }).filter(function (x) { return x.text; })).filter(ny);
   if (!m.length) return idag[0] || null;
+  minneKo = minneKo.filter(ny);
   if (!minneKo.length) minneKo = blanda(m);
   return minneKo.shift();
 }
@@ -1062,11 +1114,13 @@ function gomBubbla() {
 }
 document.getElementById('bubbGilla').addEventListener('click', function (e) {
   e.stopPropagation(); if (!bubbMinne) return;
+  minneReagerat(bubbMinne);
   gilla(bubbMinne.id, this);
   clearTimeout(bubbTimer); bubbTimer = setTimeout(gomBubbla, 4000);
 });
 document.getElementById('bubbla').addEventListener('click', function () {
   if (!bubbMinne) return;
+  minneReagerat(bubbMinne);
   if (bubbLast || !talPa()) { gomBubbla(); if (window.speechSynthesis) speechSynthesis.cancel(); return; }
   bubbLast = true;
   prata(bubbMinne.text + (bubbMinne.fran ? '. Hälsningar från ' + bubbMinne.fran + '.' : ''));
@@ -1081,6 +1135,7 @@ setInterval(function () {
 }, 5000);
 
 function hem() {
+  meddStoppa();
   if (flyttLage) slutaFlytt();
   if (aktiv) setTimeout(hamta, 800);
   aktiv = null; clearTimeout(bsTimer); visaLage(''); visaKort();
@@ -1195,9 +1250,25 @@ function visaVeckans() {
   document.getElementById('veckBer').textContent = v.data.berattelse || '';
   document.getElementById('veckFran').textContent = v.fran ? 'Bilden kommer från ' + v.fran + ' ❤️' : '';
   gillaKnapp(document.getElementById('veckGilla'), '👍 Den gillade jag');
+  // Svarsalternativ som i ett quiz, om familjen har skrivit sådana
+  var harVal = v.data.alt && (v.data.fel || []).length, vv = document.getElementById('veckVal');
+  vv.innerHTML = harVal ? blanda([v.data.alt].concat(v.data.fel)).map(function (a) { return '<button data-r="' + (a === v.data.alt ? 1 : 0) + '">' + esc(a) + '</button>'; }).join('') : '';
+  vv.setAttribute('data-miss', '0');
+  document.getElementById('veckVisa').style.display = harVal ? 'none' : '';
   visaLage('veckans');
   prata('Veckans bild. ' + (v.data.fraga || 'Vem är det här?') + ' Titta noga, och tryck på visa svaret när du vill.');
 }
+document.getElementById('veckVal').addEventListener('click', function (e) {
+  var b = e.target.closest('button'); if (!b || b.classList.contains('fel')) return;
+  if (b.getAttribute('data-r') === '1') {
+    b.classList.add('ratt'); b.textContent = '✔ ' + b.textContent + ' – Rätt! 🎉';
+    setTimeout(visaVeckansSvar, 1400);
+  } else {
+    b.classList.add('fel');
+    var miss = Number(this.getAttribute('data-miss')) + 1; this.setAttribute('data-miss', miss);
+    if (miss >= 2) setTimeout(visaVeckansSvar, 900);   // efter två försök visas svaret ändå
+  }
+});
 function visaVeckansSvar() {
   var v = VECKANS; if (!v) return;
   document.getElementById('veckans').classList.add('visat');
@@ -1238,9 +1309,28 @@ function meddNar(ms) {
 }
 function meddAvis(m) {
   var t = String(m.text || ''); if (t.length > 60) t = t.slice(0, 57).replace(/\s+\S*$/, '') + ' …';
+  if (m.ljud) return { typ: 'Medd', ikon: '🎙️', rubrik: m.fran ? 'Röstmeddelande från ' + m.fran : 'Röstmeddelande', text: t || 'Tryck och lyssna', m: m };
   return { typ: 'Medd', ikon: '💌', rubrik: m.fran ? 'Hälsning från ' + m.fran : 'En hälsning', text: t, m: m };
 }
+/* Röstmeddelanden: hämtas när Ronny trycker Lyssna (ljudet går till hörapparaten via plattans Bluetooth). Sparas i minnet så att han kan lyssna igen. */
+var meddLjudMinne = {}, meddSpelare = null;
+function meddStoppa() { if (meddSpelare) { try { meddSpelare.pause(); } catch (e) {} meddSpelare = null; } }
+function meddSpela(id) {
+  var k = document.getElementById('rostSpela'), text0 = k ? k.textContent : '';
+  if (meddSpelare && !meddSpelare.paused) { meddStoppa(); if (k) k.textContent = text0.replace('⏸️ Pausa', '▶️ Lyssna'); return; }
+  var spela = function (l) {
+    meddStoppa(); var a = new Audio('data:' + l.mime + ';base64,' + l.base64); meddSpelare = a;
+    if (k) { k.disabled = false; k.textContent = '🔊 Spelar … tryck för att stoppa'; }
+    a.onended = function () { if (meddSpelare === a) meddSpelare = null; if (k) k.textContent = '🔁 Lyssna igen'; };
+    a.play().catch(function () { if (k) k.textContent = '▶️ Tryck igen för att lyssna'; });
+  };
+  if (meddLjudMinne[id]) { spela(meddLjudMinne[id]); return; }
+  if (k) { k.disabled = true; k.textContent = '⏳ Hämtar …'; }
+  api('apiRonnyMeddLjud', START.r, id).then(function (l) { meddLjudMinne[id] = l; spela(l); })
+    .catch(function () { if (k) { k.disabled = false; k.textContent = '▶️ Försök igen'; } });
+}
 function meddTack(id) {
+  meddStoppa();
   meddTackad[id] = Date.now(); lsSkriv('rh_medd_tack', meddTackad);
   api('apiRonnyMeddSett', START.r, id).catch(function () {});
   hem();
@@ -1283,5 +1373,11 @@ window.addEventListener('resize', visaKort);
 <?!= include('Spel') ?>
 <?!= include('LekarVy') ?>
 <?!= include('FemFel') ?>
+<?!= include('Poker') ?>
+<?!= include('Solitar') ?>
+<?!= include('Lerduvor') ?>
+<?!= include('Bowling') ?>
+<?!= include('Biljard') ?>
+<?!= include('Dart') ?>
 </body>
 </html>

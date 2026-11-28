@@ -1,0 +1,174 @@
+<!-- Lerduvor.html – Ronnys sida: lerduveskytte vid havet i Roslagen. Lerduvor kastas upp över vattnet och Ronny trycker på dem.
+     Bara lerduvor, inga djur: änderna på vattnet får simma i fred. Tio duvor per omgång, tre nivåer. Ingår i Ronny.html efter Solitar.html. -->
+<style>
+  #lerduvor { padding: 0; background: #8cc4ea; overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; }
+  #ldScen { position: absolute; inset: 0; width: 100%; height: 100%; }
+  #ldPlan { position: absolute; inset: 0; z-index: 2; cursor: crosshair; }
+  #ldTopp { position: absolute; top: 14px; left: 50%; transform: translateX(-50%); z-index: 3; display: flex; flex-direction: column; align-items: center; gap: 6px; pointer-events: none; }
+  #ldRakning { background: rgba(20, 28, 36, .72); color: #fff; font-size: 28px; font-weight: 800; padding: 8px 24px; border-radius: 20px; white-space: nowrap; }
+  #ldPrickar { display: flex; gap: 7px; background: rgba(20, 28, 36, .55); padding: 7px 12px; border-radius: 16px; }
+  #ldPrickar i { width: 24px; height: 24px; border-radius: 50%; border: 3px solid rgba(255,255,255,.75); }
+  #ldPrickar i.trff { background: #f07a24; border-color: #fff; }
+  #ldPrickar i.miss { background: rgba(255,255,255,.25); border-color: rgba(255,255,255,.35); }
+  #lerduvor .hemknapp { z-index: 4; }
+  .ldDuva { position: absolute; left: 0; top: 0; border-radius: 50%; pointer-events: none; z-index: 2;
+    background: radial-gradient(ellipse at 40% 35%, #ffc58a 0 18%, #f07a24 45%, #b9480f 80%); box-shadow: 0 0 0 3px #7a2f08, 0 6px 14px rgba(0,0,0,.3); }
+  .ldDuva::after { content: ''; position: absolute; inset: 28%; border-radius: 50%; border: 3px solid rgba(122, 47, 8, .55); }
+  .ldBit { position: absolute; width: 18px; height: 12px; background: #e8641a; border-radius: 3px; z-index: 2; pointer-events: none; animation: ldBit .9s ease-out forwards; }
+  @keyframes ldBit { from { transform: translate(0, 0) rotate(0); opacity: 1; } to { transform: translate(var(--dx), var(--dy)) rotate(260deg); opacity: 0; } }
+  .ldText { position: absolute; z-index: 3; pointer-events: none; font-size: 46px; font-weight: 900; color: #fff; text-shadow: 0 3px 10px rgba(0,0,0,.55); transform: translate(-50%, -50%); animation: ldText 1.1s ease-out forwards; white-space: nowrap; }
+  @keyframes ldText { from { opacity: 1; transform: translate(-50%, -50%) scale(.7); } 30% { transform: translate(-50%, -80%) scale(1.15); } to { opacity: 0; transform: translate(-50%, -150%) scale(1); } }
+  .ldSkott { position: absolute; z-index: 2; width: 70px; height: 70px; margin: -35px 0 0 -35px; border-radius: 50%; border: 4px solid rgba(255,255,255,.9); pointer-events: none; animation: ldSkott .35s ease-out forwards; }
+  @keyframes ldSkott { from { transform: scale(.3); opacity: 1; } to { transform: scale(1.3); opacity: 0; } }
+  #ldSlut { position: absolute; inset: 0; z-index: 3; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 10px; background: rgba(12, 16, 22, .55); }
+  #ldSlut.visa { display: flex; }
+  #ldSlutText { font-size: 44px; font-weight: 900; color: #fff; text-align: center; text-shadow: 0 3px 10px rgba(0,0,0,.5); line-height: 1.25; }
+  #ldSlutText small { display: block; font-size: 28px; font-weight: 700; color: #ffe08a; margin-top: 8px; }
+  @keyframes ldAnd { from { transform: translateX(0); } to { transform: translateX(-1900px); } }
+  #ldScen .ldAnder { animation: ldAnd 90s linear infinite; }
+  @keyframes ldGupp { from { transform: translateY(0); } to { transform: translateY(3px); } }
+  #ldScen .ldGupp { animation: ldGupp 1.4s ease-in-out infinite alternate; }
+</style>
+
+<div id="lerduvor" class="lage">
+  <svg id="ldScen" viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMax slice" xmlns="http://www.w3.org/2000/svg">
+    <defs><linearGradient id="ldHimmel" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5ea8e0"/><stop offset="1" stop-color="#cfe8f6"/></linearGradient>
+      <linearGradient id="ldHav" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3f7fa8"/><stop offset="1" stop-color="#2a5f86"/></linearGradient></defs>
+    <rect width="1600" height="1000" fill="url(#ldHimmel)"/>
+    <circle cx="1320" cy="170" r="62" fill="#fff4b8"/><circle cx="1320" cy="170" r="95" fill="#fff4b8" opacity=".25"/>
+    <g fill="#fff" opacity=".9"><ellipse cx="300" cy="160" rx="110" ry="30"/><ellipse cx="370" cy="140" rx="70" ry="34"/><ellipse cx="900" cy="230" rx="130" ry="28"/><ellipse cx="960" cy="212" rx="70" ry="30"/></g>
+    <!-- Kobbar och fastland långt borta -->
+    <path d="M0,700 L0,672 Q80,650 170,662 Q250,640 330,668 L420,700 Z" fill="#6f8f7a"/>
+    <path d="M1080,700 Q1150,660 1240,666 Q1330,646 1420,664 Q1520,650 1600,668 L1600,700 Z" fill="#6f8f7a"/>
+    <path d="M640,700 q40,-18 90,-6 q30,6 46,6 z" fill="#8a9a9e"/>
+    <rect y="698" width="1600" height="302" fill="url(#ldHav)"/>
+    <g stroke="#9cc6e0" stroke-width="3" opacity=".6" fill="none"><path d="M120,760 h90 M520,800 h120 M900,750 h80 M1200,820 h110 M300,880 h140 M760,900 h100"/></g>
+    <!-- Fyren ute på en kobbe -->
+    <path d="M730,700 q20,-14 50,-10 q16,4 24,10 z" fill="#8a9a9e"/>
+    <g transform="translate(762,690)"><path d="M-8,0 L-5,-62 L5,-62 L8,0 Z" fill="#f6f4ee"/><path d="M-6.6,-20 L6.6,-20 L6.2,-30 L-6.2,-30 Z M-5.6,-44 L5.6,-44 L5.3,-52 L-5.3,-52 Z" fill="#c7302b"/><rect x="-6" y="-70" width="12" height="8" fill="#ffe98a"/><path d="M-8,-70 L0,-80 L8,-70 Z" fill="#c7302b"/></g>
+    <!-- Änderna simmar förbi i lugn och ro -->
+    <g class="ldAnder"><g transform="translate(1700,800)">
+      <g class="ldGupp"><ellipse cx="0" cy="0" rx="26" ry="11" fill="#7a5a3a"/><circle cx="-20" cy="-12" r="9" fill="#1f6b3a"/><path d="M-29,-12 l-10,3 l10,2 z" fill="#e8b23a"/><rect x="-16" y="-6" width="10" height="3" fill="#fff"/></g>
+      <g class="ldGupp" transform="translate(70,10) scale(.8)" style="animation-delay:-.6s"><ellipse cx="0" cy="0" rx="26" ry="11" fill="#9a7a5a"/><circle cx="-20" cy="-12" r="9" fill="#9a7a5a"/><path d="M-29,-12 l-10,3 l10,2 z" fill="#e8b23a"/></g>
+      <g class="ldGupp" transform="translate(120,18) scale(.55)" style="animation-delay:-1s"><ellipse cx="0" cy="0" rx="26" ry="11" fill="#c9a77a"/><circle cx="-20" cy="-12" r="9" fill="#c9a77a"/><path d="M-29,-12 l-10,3 l10,2 z" fill="#e8b23a"/></g>
+    </g></g>
+    <!-- Strandklippor, tallar och stugan -->
+    <path d="M0,1000 L0,820 Q90,790 200,812 Q290,790 360,830 Q420,870 440,1000 Z" fill="#8c8a84"/>
+    <path d="M0,1000 L0,870 Q120,850 260,880 Q330,900 360,1000 Z" fill="#4f7347"/>
+    <g transform="translate(110,860)"><rect x="-6" y="-120" width="12" height="122" fill="#7a5233"/><ellipse cx="0" cy="-130" rx="60" ry="26" fill="#2f5a36"/><ellipse cx="18" cy="-158" rx="44" ry="20" fill="#3b6b42"/></g>
+    <path d="M1600,1000 L1600,800 Q1480,780 1380,810 Q1300,840 1250,1000 Z" fill="#8c8a84"/>
+    <path d="M1600,1000 L1600,850 Q1470,836 1340,870 Q1290,900 1280,1000 Z" fill="#4f7347"/>
+    <g transform="translate(1440,850)"><rect x="-50" y="-60" width="100" height="60" fill="#b33a2e"/><path d="M-60,-58 L0,-100 L60,-58 Z" fill="#3a3f44"/><rect x="-50" y="-60" width="5" height="60" fill="#fff"/><rect x="45" y="-60" width="5" height="60" fill="#fff"/>
+      <rect x="-30" y="-44" width="18" height="16" fill="#fff"/><rect x="-28" y="-42" width="14" height="12" fill="#7fb0d8"/><rect x="10" y="-40" width="20" height="40" fill="#fff"/><rect x="12" y="-38" width="16" height="38" fill="#5a3a22"/></g>
+    <g transform="translate(1540,860)"><rect x="-5" y="-130" width="10" height="132" fill="#7a5233"/><ellipse cx="0" cy="-140" rx="50" ry="24" fill="#2f5a36"/></g>
+    <g stroke="#5a7a3a" stroke-width="4" stroke-linecap="round"><path d="M380,1000 l-6,-60 M392,1000 l4,-70 M404,1000 l10,-56 M1250,1000 l-8,-58 M1262,1000 l2,-72 M1274,1000 l8,-50"/></g>
+  </svg>
+  <div id="ldPlan"></div>
+  <button class="hemknapp" onclick="ldStopp(); visaSpelMeny()">‹ Spel</button>
+  <div id="ldTopp"><div id="ldRakning"></div><div id="ldPrickar"></div></div>
+  <div id="ldSlut"><div id="ldSlutText"></div>
+    <div class="spelKnappar"><button class="stor" onclick="ldStart()">🔁 Spela igen</button><button class="stor" style="background:#3f6fa0" onclick="lerduvorMeny()">Byt nivå</button></div></div>
+</div>
+
+<script>
+/* ================= Lerduveskytte =================
+ * Tio lerduvor per omgång. De kastas upp i en båge från stranden; Ronny trycker på dem innan de faller ner i vattnet.
+ * Man behöver inte pricka exakt: ett tryck nära duvan räknas (större marginal på Lätt). */
+var LD_NIVAER = [
+  { namn: 'Lätt', stj: '★', info: 'Stora duvor som flyger långsamt, en i taget', r: 62, tid: 6200, par: 0, marg: 1.8, paus: 1300 },
+  { namn: 'Mellan', stj: '★★', info: 'Lite mindre och snabbare, ibland två samtidigt', r: 48, tid: 4600, par: .3, marg: 1.5, paus: 1000 },
+  { namn: 'Svår', stj: '★★★', info: 'Små och snabba, ofta två samtidigt', r: 36, tid: 3300, par: .6, marg: 1.3, paus: 800 }
+];
+var LD = { niva: 0, duvor: [], kvar: 0, traff: 0, nr: 0, resultat: [], raf: 0, timer: 0, igang: false };
+function lerduvorMeny() { valjNiva('Lerduveskytte', LD_NIVAER, 'rh_lerduvorNiva', function (i) { LD.niva = i; ldStart(); }); }
+function ldStopp() { LD.igang = false; cancelAnimationFrame(LD.raf); clearTimeout(LD.timer); LD.duvor.forEach(function (d) { d.el.remove(); }); LD.duvor = []; }
+function ldStart() {
+  ldStopp();
+  visaLage('lerduvor'); gomBubbla();
+  document.getElementById('ldSlut').classList.remove('visa');
+  LD.kvar = 10; LD.traff = 0; LD.nr = 0; LD.resultat = []; LD.igang = true;
+  ldRitaRakning();
+  LD.timer = setTimeout(ldKasta, 900);
+  LD.raf = requestAnimationFrame(ldLoop);
+}
+function ldRitaRakning() {
+  document.getElementById('ldRakning').textContent = '🎯 Träffar: ' + LD.traff + ' av 10';
+  var h = ''; for (var i = 0; i < 10; i++) h += '<i class="' + (LD.resultat[i] === true ? 'trff' : LD.resultat[i] === false ? 'miss' : '') + '"></i>';
+  document.getElementById('ldPrickar').innerHTML = h;
+}
+function ldKasta() {
+  if (!LD.igang || LD.kvar <= 0) return;
+  var nv = LD_NIVAER[LD.niva], antal = LD.kvar >= 2 && Math.random() < nv.par ? 2 : 1;
+  var plan = document.getElementById('ldPlan').getBoundingClientRect(), W = plan.width, H = plan.height;
+  var fran = Math.random() < .5;   // från vänster eller höger strand
+  for (var i = 0; i < antal; i++) {
+    var r = nv.r * Math.max(.75, Math.min(1.25, W / 1200));
+    var sx = fran ? W * (.08 + Math.random() * .1) : W * (.82 + Math.random() * .1);
+    var ex = fran ? W * (.6 + Math.random() * .45) : W * (.4 - Math.random() * .45);
+    var el = document.createElement('div'); el.className = 'ldDuva';
+    el.style.width = (2 * r) + 'px'; el.style.height = (1.1 * r) + 'px';
+    document.getElementById('ldPlan').appendChild(el);
+    LD.duvor.push({ el: el, r: r, sx: sx, ex: ex, y0: H * .82, hojd: H * (.5 + Math.random() * .22), start: performance.now() + i * 350, tid: nv.tid * (.9 + Math.random() * .2), nr: LD.nr++, snurr: (Math.random() < .5 ? -1 : 1) * (200 + Math.random() * 200) });
+    LD.kvar--;
+  }
+}
+function ldPos(d, nu) {
+  var p = Math.max(0, (nu - d.start) / d.tid);
+  return { p: p, x: d.sx + (d.ex - d.sx) * p, y: d.y0 - d.hojd * 4 * p * (1 - p) };
+}
+function ldLoop(nu) {
+  if (!LD.igang) return;
+  if (!document.getElementById('lerduvor').classList.contains('visa')) { ldStopp(); return; }
+  for (var i = LD.duvor.length - 1; i >= 0; i--) {
+    var d = LD.duvor[i], q = ldPos(d, nu);
+    if (q.p >= 1) { d.el.remove(); LD.duvor.splice(i, 1); LD.resultat[d.nr] = false; ldRitaRakning(); ldText('Miss', q.x, Math.min(q.y, d.y0 - 40), '#ffe08a'); ldNasta(); continue; }
+    d.el.style.visibility = nu < d.start ? 'hidden' : 'visible';
+    d.el.style.transform = 'translate(' + (q.x - d.r) + 'px,' + (q.y - .55 * d.r) + 'px) rotate(' + Math.round(Math.sin(q.p * 6) * 25) + 'deg) scaleY(' + (.75 + .25 * Math.cos(q.p * d.snurr / 40)).toFixed(2) + ')';
+  }
+  LD.raf = requestAnimationFrame(ldLoop);
+}
+function ldNasta() {
+  if (LD.duvor.length) return;
+  if (LD.kvar > 0) { LD.timer = setTimeout(ldKasta, LD_NIVAER[LD.niva].paus); return; }
+  LD.timer = setTimeout(ldSlut, 900);
+}
+function ldText(t, x, y, farg) {
+  var e = document.createElement('div'); e.className = 'ldText'; e.textContent = t; e.style.left = x + 'px'; e.style.top = y + 'px'; if (farg) e.style.color = farg;
+  document.getElementById('ldPlan').appendChild(e); setTimeout(function () { e.remove(); }, 1200);
+}
+function ldSmall(x, y) {
+  var plan = document.getElementById('ldPlan');
+  for (var i = 0; i < 9; i++) {
+    var b = document.createElement('div'), v = i / 9 * Math.PI * 2 + Math.random() * .4;
+    b.className = 'ldBit'; b.style.left = x + 'px'; b.style.top = y + 'px';
+    b.style.setProperty('--dx', Math.round(Math.cos(v) * (70 + Math.random() * 60)) + 'px'); b.style.setProperty('--dy', Math.round(Math.sin(v) * (70 + Math.random() * 60) + 60) + 'px');
+    plan.appendChild(b); (function (b) { setTimeout(function () { b.remove(); }, 1000); })(b);
+  }
+}
+document.getElementById('ldPlan').addEventListener('pointerdown', function (e) {
+  if (!LD.igang) return;
+  var plan = this.getBoundingClientRect(), x = e.clientX - plan.left, y = e.clientY - plan.top, nu = performance.now();
+  var s = document.createElement('div'); s.className = 'ldSkott'; s.style.left = x + 'px'; s.style.top = y + 'px'; this.appendChild(s); setTimeout(function () { s.remove(); }, 400);
+  var basta = -1, bastaAvst = 1e9;
+  LD.duvor.forEach(function (d, i) {
+    if (nu < d.start) return;
+    var q = ldPos(d, nu), avst = Math.hypot(q.x - x, q.y - y);
+    if (avst < d.r * LD_NIVAER[LD.niva].marg && avst < bastaAvst) { basta = i; bastaAvst = avst; }
+  });
+  if (basta < 0) return;
+  var d = LD.duvor[basta], q = ldPos(d, nu);
+  d.el.remove(); LD.duvor.splice(basta, 1);
+  LD.traff++; LD.resultat[d.nr] = true; ldRitaRakning();
+  ldSmall(q.x, q.y); ldText(['Träff! 🎯', 'Pang! 💥', 'Snyggt!', 'Bra skjutet!'][Math.floor(Math.random() * 4)], q.x, q.y - 40);
+  ldNasta();
+});
+function ldSlut() {
+  LD.igang = false; cancelAnimationFrame(LD.raf);
+  var t = LD.traff, nyckel = 'rh_lerduvorBast' + LD.niva, bast = lsLas(nyckel, 0), rekord = t > bast;
+  if (rekord) lsSkriv(nyckel, t);
+  document.getElementById('ldSlutText').innerHTML = (t === 10 ? '🏆 Alla tio! Mästerskytt!' : t >= 7 ? '🎉 ' + t + ' träffar av 10!' : t >= 4 ? '👍 ' + t + ' träffar av 10' : '🎯 ' + t + ' träffar av 10') +
+    '<small>' + (rekord && bast > 0 ? 'Nytt rekord på ' + LD_NIVAER[LD.niva].namn + '!' : 'Bästa hittills på ' + LD_NIVAER[LD.niva].namn + ': ' + Math.max(t, bast) + ' av 10') + '</small>';
+  document.getElementById('ldSlut').classList.add('visa');
+  prata(t + ' träffar av tio.');
+}
+</script>
