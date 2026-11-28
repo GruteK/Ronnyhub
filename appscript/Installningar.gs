@@ -15,7 +15,9 @@ var INST_STD = {
   batar: true,             // en fiskebåt ibland och Finlandsfärjan en gång om dagen
   tema: 'auto',           // temabakgrund att prova: 'auto' = dagens datum, annars en högtid eller årstid
   dygn: 'auto',           // tid på dygnet att prova: 'auto' = riktig tid, annars morgon, dag, kvall eller natt
-  ikonStil: 'nuvarande',   // hur ikonerna på Ronnys kort ser ut: nuvarande, moderna, farggranna, skrikiga, animerade
+  ikonStil: 'nuvarande',
+  glasGenom: 24,           // hur genomskinligt glaset på Ronnys kort, klockruta och docka är (0 = tätt)
+  glasFarg: '',            // glasets ton ('' = mörk ton efter temat, annars #rrggbb)   // hur ikonerna på Ronnys kort ser ut: nuvarande, moderna, farggranna, skrikiga, animerade
   ronnyTema: 'standard',   // färgtema för rutor och knappar på Ronnys sida: 'standard' = så som sidan alltid sett ut
   miljo: 'auto',           // landskapet: 'auto' = byts varje vecka, annars ett fast (norrtalje, hav, skog, bergigt, stockholm, norge)
   // Klockrutan
@@ -109,6 +111,8 @@ function apiSparaInstallningar(nyckel, in_) {
     else if (k === 'hemEfter') ny[k] = tal(v, 2, 60, std);
     else if (k === 'vilaDagar') ny[k] = tal(v, 0, 14, std);
     else if (k === 'nyDagar') ny[k] = tal(v, 1, 30, std);
+    else if (k === 'glasGenom') ny[k] = tal(v, 0, 90, std);
+    else if (k === 'glasFarg') ny[k] = /^#[0-9a-f]{6}$/i.test(String(v)) ? String(v).toLowerCase() : '';
     else if (k === 'foddDagar') ny[k] = tal(v, 0, 14, std);
     else if (k === 'antalSport') ny[k] = tal(v, 0, 10, std);
     else if (k === 'antalOvrigt') ny[k] = tal(v, 0, 6, std);
@@ -169,7 +173,7 @@ function apiDjurKo(r, efter) {
  * den vandrande färglinjen och dess glöd, och vilket tema familjen får från början (för alla eller per person).
  * Var och en kan ändå byta tema själv på sin enhet. */
 var UTS_TEMAN = ['auto', 'ljus', 'mork', 'dyn'];
-var UTS_STD = { farger: ['#7c5cff', '#00b4d8', '#2ec4b6', '#ff6b6b'], linje: true, glod: 50, fart: 8, langd: 32, tjock: 3.5, glas: 30, kortGlas: 0, kortBlur: 14, std: 'auto', anvStd: {},
+var UTS_STD = { farger: ['#7c5cff', '#00b4d8', '#2ec4b6', '#ff6b6b'], linje: true, glod: 50, fart: 8, langd: 32, tjock: 3.5, glas: 30, kortGlas: 0, kortBlur: 14, mKortGlas: 0, mKortBlur: 14, mKortFarg: '', std: 'auto', anvStd: {},
   // Mobilversionen: visas på skärmar smalare än grans punkter. flikar = knapparna i menyn längst ner, start = fliken som öppnas först.
   mobil: { pa: true, flikar: ['start', 'skapa', 'mitt', 'konto'], start: 'start', grans: 700 } };
 var MOB_FLIKAR = ['start', 'skapa', 'mitt', 'konto'];
@@ -185,7 +189,7 @@ function uts_() {
 function apiUtseende(nyckel) {
   var a = anvKrav_(nyckel), u = uts_();
   var eget = temaVal_();
-  var ut = { farger: u.farger, linje: u.linje, glod: u.glod, fart: u.fart, langd: u.langd, tjock: u.tjock, glas: u.glas, kortGlas: u.kortGlas, kortBlur: u.kortBlur, tema: u.anvStd[a.id] || u.std, mobil: u.mobil,
+  var ut = { farger: u.farger, linje: u.linje, glod: u.glod, fart: u.fart, langd: u.langd, tjock: u.tjock, glas: u.glas, kortGlas: u.kortGlas, kortBlur: u.kortBlur, mKortGlas: u.mKortGlas, mKortBlur: u.mKortBlur, mKortFarg: u.mKortFarg, tema: u.anvStd[a.id] || u.std, mobil: u.mobil,
     eget: (eget[a.id] || {}).t || '' };
   if (a.roll === 'admin') {
     ut.std = u.std; ut.anvStd = u.anvStd; ut.anvEget = {};
@@ -217,6 +221,9 @@ function apiSparaUtseende(nyckel, in_) {
   ny.langd = in_.langd === undefined ? g.langd : tal(in_.langd, 8, 80, UTS_STD.langd);
   ny.glas = in_.glas === undefined ? g.glas : tal(in_.glas, 0, 85, UTS_STD.glas);
   ny.kortGlas = in_.kortGlas === undefined ? g.kortGlas : tal(in_.kortGlas, 0, 80, 0);
+  ny.mKortGlas = in_.mKortGlas === undefined ? g.mKortGlas : tal(in_.mKortGlas, 0, 80, 0);
+  ny.mKortBlur = in_.mKortBlur === undefined ? g.mKortBlur : tal(in_.mKortBlur, 0, 40, 14);
+  ny.mKortFarg = in_.mKortFarg === undefined ? g.mKortFarg : (/^#[0-9a-f]{6}$/i.test(String(in_.mKortFarg)) ? String(in_.mKortFarg).toLowerCase() : '');
   ny.kortBlur = in_.kortBlur === undefined ? g.kortBlur : tal(in_.kortBlur, 0, 40, 14);
   ny.tjock = in_.tjock === undefined ? g.tjock : tal(in_.tjock * 2, 2, 20, 7) / 2;
   ny.std = in_.std === undefined ? g.std : (UTS_TEMAN.indexOf(in_.std) >= 0 ? in_.std : UTS_STD.std);

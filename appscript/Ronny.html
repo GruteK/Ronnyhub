@@ -52,7 +52,7 @@
   /* Klockrutan växlar mellan klockan och familjens aviseringar (besök, hälsningar, födelsedagar) */
   #topp { position: relative; overflow: hidden; transition: background .8s; }
   /* Frostat glas i mörk ton: landskapet syns suddigt bakom, siffrorna får en mjuk skugga så de är lika tydliga */
-  #topp:not([class*="avis"]) { background: linear-gradient(170deg, rgba(255,255,255,.10), rgba(255,255,255,0) 60%), color-mix(in srgb, color-mix(in srgb, var(--panel) 75%, #000) 76%, transparent);
+  #topp:not([class*="avis"]) { background: linear-gradient(170deg, rgba(255,255,255,.10), rgba(255,255,255,0) 60%), var(--rglas, color-mix(in srgb, color-mix(in srgb, var(--panel) 75%, #000) 76%, transparent));
     -webkit-backdrop-filter: blur(24px) saturate(1.5); backdrop-filter: blur(24px) saturate(1.5);
     box-shadow: var(--skugga), inset 0 1px 0 rgba(255,255,255,.18), inset 0 0 0 1px rgba(255,255,255,.12); }
   #topp #klockVanlig { text-shadow: 0 1px 8px rgba(0,0,0,.35); }
@@ -113,20 +113,13 @@
   .kort.bilder .ikon { transition: opacity 1.2s ease; } .kort.bilder .titel, .kort.bilder .fran { position: relative; z-index: 1; }
   .kort.bilder.visaFoto .kortFoto { opacity: 1; } .kort.bilder.visaFoto .ikon { opacity: 0; }
   .kort.bilder.visaFoto .titel { text-shadow: 0 1px 4px rgba(0,0,0,.8); } .kort.bilder.visaFoto .fran { color: #eee; }
-  /* Ikonstil (Inställningar → Ronnys sida). Emojin är densamma, men ytan runt den och hur den ritas skiljer sig. */
-  :root[data-ikon="moderna"] .kort .ikon { display: inline-grid; place-items: center; width: 52px; height: 52px; margin: 0 auto; border-radius: 50%; font-size: 30px; line-height: 1;
-    background: radial-gradient(circle at 35% 30%, rgba(255,255,255,.26), rgba(255,255,255,.08) 70%); box-shadow: inset 0 1px 0 rgba(255,255,255,.3), 0 3px 10px rgba(0,0,0,.25); }
-  :root[data-ikon="moderna"] #dock .kort .ikon { width: 44px; height: 44px; font-size: 26px; }
-  :root[data-ikon="farggranna"] .kort .ikon, :root[data-ikon="farggranna"] #dock .kort .ikon { filter: saturate(1.8) brightness(1.08) drop-shadow(0 0 8px rgba(255, 210, 90, .55)) drop-shadow(0 0 14px rgba(255, 90, 160, .35)) !important; transform: scale(1.06); }
-  :root[data-ikon="skrikiga"] .kort .ikon, :root[data-ikon="skrikiga"] #dock .kort .ikon { filter: saturate(2.4) contrast(1.25) drop-shadow(2px 0 0 #fff) drop-shadow(-2px 0 0 #fff) drop-shadow(0 2px 0 #fff) drop-shadow(0 -2px 0 #fff) drop-shadow(0 4px 0 rgba(0,0,0,.55)) !important;
-    transform: rotate(-7deg) scale(1.14); }
-  :root[data-ikon="skrikiga"] .kort:nth-child(even) .ikon, :root[data-ikon="skrikiga"] #dock .kort:nth-child(even) .ikon { transform: rotate(6deg) scale(1.14); }
-  :root[data-ikon="skrikiga"] #dock .kort .ikon { transform: rotate(-7deg) scale(.92) translateY(-3px); } :root[data-ikon="skrikiga"] #dock .kort:nth-child(even) .ikon { transform: rotate(6deg) scale(.92) translateY(-3px); }
-  :root[data-ikon="animerade"] .kort .ikon { display: inline-block; animation: ikonGung 2.8s ease-in-out infinite; transform-origin: 50% 85%; }
-  :root[data-ikon="animerade"] .kort:nth-child(2n) .ikon { animation-delay: -.7s; animation-duration: 3.1s; }
-  :root[data-ikon="animerade"] .kort:nth-child(3n) .ikon { animation-delay: -1.5s; animation-duration: 2.5s; }
-  @keyframes ikonGung { 0%, 100% { transform: translateY(0) rotate(0); } 25% { transform: translateY(-5px) rotate(-6deg); } 50% { transform: translateY(0) rotate(0); } 75% { transform: translateY(-3px) rotate(5deg); } }
-  @media (prefers-reduced-motion: reduce) { :root[data-ikon="animerade"] .kort .ikon { animation-duration: 6s; } }
+  /* Ikonstil (Inställningar → Ronnys sida): olika ikonuppsättningar som bilder. Saknas en ikon i uppsättningen visas den vanliga emojin. */
+  .kort .ikon img.ikBild { width: 1.2em; height: 1.2em; object-fit: contain; vertical-align: middle; display: inline-block; }
+  .kort .ikon img.ikBild.om { width: 1.6em; height: 1.6em; margin: -.2em 0; }   /* OpenMoji har luft runt bilden */
+  .kort .ikon.ikGung img.ikBild { animation: ikonGung 2.8s ease-in-out infinite; transform-origin: 50% 85%; }
+  .kort:nth-child(2n) .ikon.ikGung img.ikBild { animation-delay: -.7s; animation-duration: 3.1s; }
+  .kort:nth-child(3n) .ikon.ikGung img.ikBild { animation-delay: -1.5s; animation-duration: 2.5s; }
+  @keyframes ikonGung { 0%, 100% { transform: translateY(0) rotate(0); } 25% { transform: translateY(-4px) rotate(-6deg); } 50% { transform: translateY(0) rotate(0); } 75% { transform: translateY(-2px) rotate(5deg); } }
   .kort .titel { font-size: 16px; font-weight: 700; margin-top: 4px; line-height: 1.15; }
   .kort .fran { font-size: 13px; color: var(--mjuk); margin-top: 3px; }
   .kort .typ { font-size: 12px; color: var(--bla); margin-top: 4px; font-weight: 600; }
@@ -210,7 +203,7 @@
     border-radius: 26px 26px 0 0; border-bottom: 0 !important; pointer-events: auto;   /* ligger dikt an mot nederkanten */
     /* Frostat glas: landskapet syns suddigt bakom, med en ljus kant och ett svagt glansskikt upptill. Korten själva är täta så att texten är lätt att läsa. */
     /* Samma mörka glas som klockrutan */
-    background: linear-gradient(170deg, rgba(255,255,255,.10), rgba(255,255,255,0) 60%), color-mix(in srgb, color-mix(in srgb, var(--panel) 75%, #000) 76%, transparent);
+    background: linear-gradient(170deg, rgba(255,255,255,.10), rgba(255,255,255,0) 60%), var(--rglas, color-mix(in srgb, color-mix(in srgb, var(--panel) 75%, #000) 76%, transparent));
     -webkit-backdrop-filter: blur(24px) saturate(1.5); backdrop-filter: blur(24px) saturate(1.5);
     border: 1px solid rgba(255,255,255,.12); box-shadow: var(--skugga), inset 0 1px 0 rgba(255,255,255,.18); }
   /* Samma mörka frostade glas som dockan och klockrutan på alla kort och rutor (utom i Hög kontrast). Aviseringarnas färger och quiznivåns färgband behålls. */
@@ -218,7 +211,7 @@
   :root:not([data-rtema="kontrast"]) #tomt, :root:not([data-rtema="kontrast"]) .hemknapp, :root:not([data-rtema="kontrast"]) .talknapp, :root:not([data-rtema="kontrast"]) #qFraga,
   :root:not([data-rtema="kontrast"]) #qSvarRuta, :root:not([data-rtema="kontrast"]) #slutRuta, :root:not([data-rtema="kontrast"]) .pil, :root:not([data-rtema="kontrast"]) #veckSvar,
   :root:not([data-rtema="kontrast"]) #veckVal button {
-    background: linear-gradient(170deg, rgba(255,255,255,.10), rgba(255,255,255,0) 60%), color-mix(in srgb, color-mix(in srgb, var(--panel) 75%, #000) 76%, transparent);
+    background: linear-gradient(170deg, rgba(255,255,255,.10), rgba(255,255,255,0) 60%), var(--rglas, color-mix(in srgb, color-mix(in srgb, var(--panel) 75%, #000) 76%, transparent));
     -webkit-backdrop-filter: blur(24px) saturate(1.5); backdrop-filter: blur(24px) saturate(1.5);
     box-shadow: var(--skugga), inset 0 1px 0 rgba(255,255,255,.18), inset 0 0 0 1px rgba(255,255,255,.12); }
   :root:not([data-rtema="kontrast"]) .kort .titel, :root:not([data-rtema="kontrast"]) #matKnapp { text-shadow: 0 1px 6px rgba(0,0,0,.4); }
@@ -453,10 +446,47 @@ var INST_STD = { djur: 'ibland', faglarMat: true, vaderBakgrund: true, hogtider:
   dagLag: true, skidskytte: true, sportKort: true, dagKalender: true, dagFodd: true, dagMinnen: true, dagVader: true, dagMat: true, dagNyheter: true, lag: 'Färjestad',
   upplasning: false, bubblor: 'ibland', hemEfter: 10, foddDagar: 6, nyDagar: 7, matKort: true, kameror: true, ordlekar: true, dagensFraga: true, miljo: 'auto', tema: 'auto', dygn: 'auto' };
 function inst(k) { var i = (DATA && DATA.inst) || {}; return i[k] === undefined ? INST_STD[k] : i[k]; }
+/* ---------- Ikonuppsättningar ----------
+ * Varje emoji på korten byts mot en bild ur vald uppsättning: Moderna = Microsoft Fluent (platt), Färggranna = Fluent 3D,
+ * Skrikiga = OpenMoji (tjocka konturer), Animerade = Googles animerade Noto-emojis (eller Fluent 3D som gungar).
+ * Kartan: emoji -> "Fluent-mappens namn|flaggor" (d = har Default-undermapp, a = finns animerad, f = OpenMoji-namnet har FE0F). */
+var IKON_KARTA = {"❓":"Red question mark|a","🦌":"Deer|","🐇":"Rabbit|a","🐦":"Bird|a","🚜":"Tractor|a","🔨":"Hammer|","🌊":"Water wave|a","🏡":"House with garden|","📻":"Radio|","🎣":"Fishing pole|a","🌲":"Evergreen tree|a","⛵":"Sailboat|a","🐄":"Cow|","🐴":"Horse face|","🍓":"Strawberry|a","☕":"Hot beverage|a","🎄":"Christmas tree|","🎂":"Birthday cake|a","❤️":"Red heart|a","⭐":"Star|a","🌼":"Blossom|a","🍎":"Red apple|a","🚗":"Automobile|a","⚽":"Soccer ball|a","🎵":"Musical note|","📷":"Camera|a","👨‍👩‍👧‍👦":"|","🖼️":"Framed picture|","🎲":"Game die|a","📚":"Books|a","🔍":"Magnifying glass tilted left|","📹":"Video camera|","🍽️":"Fork and knife with plate|a","🌟":"Glowing star|a","💡":"Light bulb|a","🫎":"Moose|","🦫":"Beaver|","🦉":"Owl|a","🦅":"Eagle|a","🛠️":"Hammer and wrench|a","📺":"Television|a","💌":"Love letter|a","👑":"Crown|a","👋":"Waving hand|da","👀":"Eyes|a","🐬":"Dolphin|a","🐐":"Goat|a","🏰":"Castle|","🏠":"House|a","🏙️":"Cityscape|","🏔️":"Snow-capped mountain|","🏆":"Trophy|a","🏁":"Chequered flag|a","🎸":"Guitar|a","🎯":"Bullseye|a","🎙️":"Studio microphone|","🌾":"Sheaf of rice|","🇸🇪":"|","⛸️":"Ice skate|a","⛴️":"Ferry|","⚓":"Anchor|a","🏒":"Ice hockey|a","🚢":"Ship|","🐟":"Fish|a","🌻":"Sunflower|","🍰":"Shortcake|","🎉":"Party popper|a","🎁":"Wrapped gift|a","🐶":"Dog face|","🐱":"Cat face|a","⛷️":"Skier|","🎿":"Skis|a","🏅":"Sports medal|","🥇":"1st place medal|a","🌳":"Deciduous tree|","🍂":"Fallen leaf|a","❄️":"Snowflake|a","☀️":"Sun|","🌧️":"Cloud with rain|a","📸":"Camera with flash|a","🎶":"Musical notes|a","🦆":"Duck|","🐑":"Ewe|","🐖":"Pig|a","🐓":"Rooster|a","🦊":"Fox|a","🐻":"Bear|a","🥔":"Potato|a","🍞":"Bread|a","🧀":"Cheese wedge|a","🎅":"Santa claus|d","🌍":"Globe showing europe-africa|a","🗺️":"World map|","📰":"Newspaper|","🧩":"Puzzle piece|","🃏":"Joker|","🎳":"Bowling|a","🎱":"Pool 8 ball|a","🚲":"Bicycle|a","✈️":"Airplane|a","🚂":"Locomotive|a","🏕️":"Camping|a","🌷":"Tulip|a","🍄":"Mushroom|a","🫐":"Blueberries|a","🐝":"Honeybee|a","🦋":"Butterfly|a","🐿️":"Chipmunk|a","🐺":"Wolf|a","🎤":"Microphone|","🎺":"Trumpet|a","🎻":"Violin|a","🥁":"Drum|a","📖":"Open book|","✏️":"Pencil|a","🧶":"Yarn|","🪵":"Wood|","🏗️":"Building construction|","🔧":"Wrench|","🪚":"Carpentry saw|","⚒️":"Hammer and pick|","🌙":"Crescent moon|","☃️":"Snowman|a","🌈":"Rainbow|a","🐎":"Horse|a","🐈":"Cat|","🐕":"Dog|a","🐠":"Tropical fish|","🦞":"Lobster|a","🦀":"Crab|a","🥕":"Carrot|a","🍒":"Cherries|a","🍌":"Banana|","🍊":"Tangerine|a","🥧":"Pie|a","🍪":"Cookie|a","🎈":"Balloon|a","🥳":"Partying face|a","💐":"Bouquet|a","🌹":"Rose|a","⛪":"Church|","🏫":"School|","🏥":"Hospital|","🚑":"Ambulance|","🚒":"Fire engine|","🚓":"Police car|","🚌":"Bus|a","🚤":"Speedboat|","🛶":"Canoe|a","🏊":"Person swimming|d","🚣":"Person rowing boat|d","🏃":"Person running|d","🤿":"Diving mask|","🏌️":"Person golfing|d","🎾":"Tennis|a","🏐":"Volleyball|","🏀":"Basketball|a","🏈":"American football|","⚾":"Baseball|a","🥅":"Goal net|","🛷":"Sled|","🥌":"Curling stone|","⛳":"Flag in hole|a","🎮":"Video game|","🧓":"Older person|d","👴":"Old man|d","👵":"Old woman|d","👶":"Baby|d","💪":"Flexed biceps|da","🙏":"Folded hands|da","❤":"Red heart|a","😀":"Grinning face|a","😊":"Smiling face with smiling eyes|a","🤔":"Thinking face|a"};
+var IKON_RAW = 'https://raw.githubusercontent.com/';
+function ikonKod(e, sep, fe, stora) { var u = []; for (var c of e) { var p = c.codePointAt(0); if (fe || p !== 0xfe0f) u.push(p.toString(16)); } u = u.join(sep); return stora ? u.toUpperCase() : u; }
+function ikonUrl(e, stil) {
+  var k = IKON_KARTA[e] || IKON_KARTA[e + '\ufe0f'] || IKON_KARTA[e.replace(/\ufe0f/g, '')]; if (!k) return null;
+  var d = k.split('|'), namn = d[0], fl = d[1] || '', fil = namn.toLowerCase().replace(/ /g, '_'), def = fl.indexOf('d') >= 0;
+  var fluent = function (typ, end) { return namn ? IKON_RAW + 'microsoft/fluentui-emoji/main/assets/' + encodeURIComponent(namn) + '/' + (def ? 'Default/' : '') + typ + '/' + fil + '_' + typ.toLowerCase() + (def ? '_default' : '') + end : null; };
+  if (stil === 'moderna') return { u: fluent('Flat', '.svg') };
+  if (stil === 'farggranna') return { u: fluent('3D', '.png') };
+  if (stil === 'skrikiga') return { u: IKON_RAW + 'hfg-gmuend/openmoji/master/color/svg/' + ikonKod(e, '-', fl.indexOf('f') >= 0, true) + '.svg' };
+  if (stil === 'animerade') return fl.indexOf('a') >= 0 ? { u: 'https://fonts.gstatic.com/s/e/notoemoji/latest/' + ikonKod(e, '_') + '/512.webp' } : { u: fluent('3D', '.png'), gung: true };
+  return null;
+}
+function ikonerByt(rot) {
+  var stil = inst('ikonStil') || 'nuvarande';
+  (rot || document).querySelectorAll('.kort .ikon').forEach(function (el) {
+    var e = el.getAttribute('data-e'); if (!e) { e = el.textContent.trim(); if (!e) return; el.setAttribute('data-e', e); }
+    if (el.getAttribute('data-stil') === stil) return;
+    el.setAttribute('data-stil', stil); el.classList.remove('ikGung');
+    var u = stil === 'nuvarande' ? null : ikonUrl(e, stil);
+    if (!u || !u.u) { el.textContent = e; return; }
+    el.innerHTML = '<img class="ikBild' + (stil === 'skrikiga' ? ' om' : '') + '" alt="" src="' + u.u + '">';
+    el.querySelector('img').onerror = function () { el.textContent = e; };
+    if (u.gung) el.classList.add('ikGung');
+  });
+}
+// Nya kort ritas hela tiden (Nytt, dockan, alla quiz): byt ikoner när de dyker upp
+new MutationObserver(function (m) { if ((inst('ikonStil') || 'nuvarande') === 'nuvarande') return; m.forEach(function (x) { x.addedNodes.forEach(function (n) { if (n.nodeType === 1) ikonerByt(n.parentNode || n); }); }); })
+  .observe(document.body, { childList: true, subtree: true });
 function tillampaInst() {
   window.RH_INST = (DATA && DATA.inst) || {};
   document.documentElement.setAttribute('data-rtema', inst('ronnyTema') || 'standard');
   document.documentElement.setAttribute('data-ikon', inst('ikonStil') || 'nuvarande');
+  var gg = inst('glasGenom'), gf = inst('glasFarg'), rs = document.documentElement.style;
+  if (gg === undefined || gg === null) gg = 24;
+  rs.setProperty('--rglas', 'color-mix(in srgb, ' + (gf ? gf : 'color-mix(in srgb, var(--panel) 75%, #000)') + ' ' + (100 - gg) + '%, transparent)');
+  ikonerByt(document);
   var b = document.body.classList;
   b.toggle('utanHalsning', !inst('klockHalsning')); b.toggle('utanDatum', !inst('klockDatum'));
   b.toggle('utanVader', !inst('klockVader')); b.toggle('utanMat', !inst('matKort'));

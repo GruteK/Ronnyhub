@@ -461,10 +461,15 @@
   /* Den vandrande färglinjen längs linjen under rubriken. Glöden styrs av --glodPx. */
   .topp { overflow-x: clip; }
   /* Frostat glas på kort, toppen och rutor (styrs av --kortOp = hur tät ytan är och --kortBlur = oskärpan bakom) */
-  :root.glasKort .kort, :root.glasKort .fot { background-color: color-mix(in srgb, var(--yta) var(--kortOp, 80%), transparent) !important;
+  :root.glasKort:not(.mobil) .kort, :root.glasKort:not(.mobil) .fot { background-color: color-mix(in srgb, var(--yta) var(--kortOp, 80%), transparent) !important;
     -webkit-backdrop-filter: blur(var(--kortBlur, 14px)) saturate(1.4); backdrop-filter: blur(var(--kortBlur, 14px)) saturate(1.4); border-color: color-mix(in srgb, var(--linje) 70%, transparent); }
-  :root.glasKort .kort .kort { -webkit-backdrop-filter: none; backdrop-filter: none; }
-  :root.glasKort .topp { background-color: color-mix(in srgb, var(--topp) var(--kortOp, 80%), transparent) !important;
+  :root.glasKort .kort .kort, :root.mGlasKort.mobil .kort .kort { -webkit-backdrop-filter: none; backdrop-filter: none; }
+  /* Mobilen har egna värden (Inställningar → Mobil) */
+  :root.mGlasKort.mobil .kort, :root.mGlasKort.mobil .fot { background-color: color-mix(in srgb, var(--mKortFarg, var(--yta)) var(--mKortOp, 80%), transparent) !important;
+    -webkit-backdrop-filter: blur(var(--mKortBlur, 14px)) saturate(1.4); backdrop-filter: blur(var(--mKortBlur, 14px)) saturate(1.4); border-color: color-mix(in srgb, var(--linje) 70%, transparent); }
+  :root.mGlasKort.mobil .topp { background-color: color-mix(in srgb, var(--mKortFarg, var(--topp)) var(--mKortOp, 80%), transparent) !important;
+    -webkit-backdrop-filter: blur(var(--mKortBlur, 14px)) saturate(1.4); backdrop-filter: blur(var(--mKortBlur, 14px)) saturate(1.4); }
+  :root.glasKort:not(.mobil) .topp { background-color: color-mix(in srgb, var(--topp) var(--kortOp, 80%), transparent) !important;
     -webkit-backdrop-filter: blur(var(--kortBlur, 14px)) saturate(1.4); backdrop-filter: blur(var(--kortBlur, 14px)) saturate(1.4); }
   .vandLinje { position: absolute; left: 0; right: 0; bottom: -1px; height: 0; z-index: 1; pointer-events: none; display: none; }
   :root.medLinje .vandLinje { display: block; }
@@ -720,6 +725,12 @@
         <div class="mjuk" style="margin-top:4px">Du ser också "Mer" med Ronnys sida, Analys, Inställningar och Skriptfiler.</div>
         <label for="mobStart">Fliken som öppnas först</label>
         <select id="mobStart" style="max-width:320px"></select>
+        <label for="mobKortGlas">Frostat glas på korten: genomskinlighet (0 % = vanliga täta kort)</label>
+        <div class="reglage"><input type="range" id="mobKortGlas" min="0" max="80" step="1"><output id="mobKortGlasV"></output></div>
+        <label for="mobKortBlur">Frostat glas på korten: oskärpa</label>
+        <div class="reglage"><input type="range" id="mobKortBlur" min="0" max="40" step="1"><output id="mobKortBlurV"></output></div>
+        <label for="mobKortFarg">Glasets färgton</label>
+        <div class="rad" style="align-items:center;gap:10px"><input type="color" id="mobKortFarg"><button class="liten" type="button" id="mobKortFargNoll">Som temat</button></div>
         <label for="mobGlas">Genomskinlighet på svepmenyn (0 % = helt tät)</label>
         <div class="reglage"><input type="range" id="mobGlas" min="0" max="85" step="1"><output id="mobGlasV"></output></div>
         <label for="mobGrans">Mobilversionen visas på skärmar smalare än</label>
@@ -1086,6 +1097,8 @@ function utsTillampa(u) {
   var lang = u.langd || 32; r.style.setProperty('--vlang', lang + '%'); r.style.setProperty('--vslut', (100 / lang).toFixed(3));
   r.style.setProperty('--vtjock', (u.tjock || 3.5) + 'px');
   var kg = u.kortGlas || 0; r.classList.toggle('glasKort', kg > 0); r.style.setProperty('--kortOp', (100 - kg) + '%'); r.style.setProperty('--kortBlur', (u.kortBlur === undefined ? 14 : u.kortBlur) + 'px');
+  var mg = u.mKortGlas || 0; r.classList.toggle('mGlasKort', mg > 0); r.style.setProperty('--mKortOp', (100 - mg) + '%'); r.style.setProperty('--mKortBlur', (u.mKortBlur === undefined ? 14 : u.mKortBlur) + 'px');
+  if (u.mKortFarg) r.style.setProperty('--mKortFarg', u.mKortFarg); else r.style.removeProperty('--mKortFarg');
   var glas = u.glas === undefined ? 30 : u.glas; r.style.setProperty('--glasOp', (100 - glas) + '%'); r.style.setProperty('--glasOp2', Math.round((100 - glas) * 0.8) + '%');
   utsLoopKoll();
   if (JAG) mobilKoll();
@@ -1107,7 +1120,7 @@ function utsLoopKoll() {
 }
 function laddaUtseende() {
   api('apiUtseende', NYCKEL).then(function (u) {
-    if (!START.som) { lsSkriv('rh_uts', { farger: u.farger, linje: u.linje, glod: u.glod, fart: u.fart, langd: u.langd, tjock: u.tjock, glas: u.glas, kortGlas: u.kortGlas, kortBlur: u.kortBlur, mobil: u.mobil }); lsSkriv('rh_temaStd', u.tema); }
+    if (!START.som) { lsSkriv('rh_uts', { farger: u.farger, linje: u.linje, glod: u.glod, fart: u.fart, langd: u.langd, tjock: u.tjock, glas: u.glas, kortGlas: u.kortGlas, kortBlur: u.kortBlur, mKortGlas: u.mKortGlas, mKortBlur: u.mKortBlur, mKortFarg: u.mKortFarg, mobil: u.mobil }); lsSkriv('rh_temaStd', u.tema); }
     var varMobil = arMobil(); utsTillampa(u); mobilKoll();
     if (!varMobil && arMobil() && FLIK_NU === 'start' && mobInst().start !== 'skapa') visaFlik(mobInst().start);
     if (START.som || !lsLas('rh_temaEget', false)) sattTema(u.tema); else sattTema(temaNu());
@@ -1449,7 +1462,7 @@ function utsSpara(andring) {
   utsSparTimer = setTimeout(function () {
     var alla = window.UTS_VANTAR; window.UTS_VANTAR = {};
     api('apiSparaUtseende', NYCKEL, alla).then(function (u) {
-      lsSkriv('rh_uts', { farger: u.farger, linje: u.linje, glod: u.glod, fart: u.fart, langd: u.langd, tjock: u.tjock, glas: u.glas, kortGlas: u.kortGlas, kortBlur: u.kortBlur, mobil: u.mobil }); lsSkriv('rh_temaStd', u.tema); UTS = u;
+      lsSkriv('rh_uts', { farger: u.farger, linje: u.linje, glod: u.glod, fart: u.fart, langd: u.langd, tjock: u.tjock, glas: u.glas, kortGlas: u.kortGlas, kortBlur: u.kortBlur, mKortGlas: u.mKortGlas, mKortBlur: u.mKortBlur, mKortFarg: u.mKortFarg, mobil: u.mobil }); lsSkriv('rh_temaStd', u.tema); UTS = u;
       medd('Sparat.');
     }).catch(fel);
   }, 500);
@@ -1475,6 +1488,10 @@ function ritaUtsInst() {
   document.getElementById('mobPa').checked = !!m.pa;
   document.getElementById('mobFlikar').innerHTML = MOB_FLIKAR.map(function (x) { return '<label class="kryss"><input type="checkbox" data-mf="' + x[0] + '"' + (m.flikar.indexOf(x[0]) >= 0 ? ' checked' : '') + '> ' + x[1] + '</label>'; }).join('');
   document.getElementById('mobStart').innerHTML = MOB_FLIKAR.filter(function (x) { return x[0] !== 'konto'; }).map(function (x) { return '<option value="' + x[0] + '"' + (m.start === x[0] ? ' selected' : '') + '>' + x[1] + '</option>'; }).join('');
+  var mkg = UTS.mKortGlas || 0, mkb = UTS.mKortBlur === undefined ? 14 : UTS.mKortBlur;
+  document.getElementById('mobKortGlas').value = mkg; document.getElementById('mobKortGlasV').textContent = mkg + ' %';
+  document.getElementById('mobKortBlur').value = mkb; document.getElementById('mobKortBlurV').textContent = mkb + ' px';
+  document.getElementById('mobKortFarg').value = UTS.mKortFarg || (arMorkt() ? '#1b1b1b' : '#ffffff');
   var gl = UTS.glas === undefined ? 30 : UTS.glas; document.getElementById('mobGlas').value = gl; document.getElementById('mobGlasV').textContent = gl + ' %';
   document.getElementById('mobGrans').value = m.grans; document.getElementById('mobGransV').textContent = m.grans + ' pt';
 }
@@ -1486,6 +1503,13 @@ function mobSpara() {
 }
 ['mobPa', 'mobStart', 'mobGrans'].forEach(function (id) { document.getElementById(id).addEventListener('change', mobSpara); });
 document.getElementById('mobFlikar').addEventListener('change', mobSpara);
+[['mobKortGlas', 'mKortGlas', ' %'], ['mobKortBlur', 'mKortBlur', ' px']].forEach(function (x) {
+  document.getElementById(x[0]).addEventListener('input', function (e) { document.getElementById(x[0] + 'V').textContent = e.target.value + x[2]; UTS[x[1]] = +e.target.value; utsTillampa(UTS); });
+  document.getElementById(x[0]).addEventListener('change', function (e) { var a = {}; a[x[1]] = +e.target.value; utsSpara(a); });
+});
+document.getElementById('mobKortFarg').addEventListener('input', function (e) { UTS.mKortFarg = e.target.value; utsTillampa(UTS); });
+document.getElementById('mobKortFarg').addEventListener('change', function (e) { utsSpara({ mKortFarg: e.target.value }); });
+document.getElementById('mobKortFargNoll').addEventListener('click', function () { utsSpara({ mKortFarg: '' }); });
 document.getElementById('mobGlas').addEventListener('input', function (e) { document.getElementById('mobGlasV').textContent = e.target.value + ' %'; UTS.glas = +e.target.value; utsTillampa(UTS); });
 document.getElementById('mobGlas').addEventListener('change', function (e) { utsSpara({ glas: +e.target.value }); });
 document.getElementById('mobGrans').addEventListener('input', function (e) { document.getElementById('mobGransV').textContent = e.target.value + ' pt'; });
@@ -1542,7 +1566,9 @@ var INST = null, INST_KALLOR = [], INST_KAMEROR = [], INST_EGNA_STATUS = [];
 var TAKT_VAL = [['aldrig', 'Aldrig'], ['sallan', 'Sällan'], ['ibland', 'Ibland'], ['ofta', 'Ofta']];
 var INST_UI = [
   ['🌳 Bakgrunden', 'bakgrund', [
-    ['val', 'ikonStil', 'Ikoner på korten', [['nuvarande', 'Som nu'], ['moderna', 'Moderna (i en mjuk rund ruta)'], ['farggranna', 'Färggranna (starkare färger och glöd)'], ['skrikiga', 'Skrikiga (klistermärken med vit kant)'], ['animerade', 'Animerade (gungar lite)']]],
+    ['val', 'ikonStil', 'Ikoner på korten', [['nuvarande', 'Som nu (plattans egna emojis)'], ['moderna', 'Moderna (platta, rena)'], ['farggranna', 'Färggranna (3D)'], ['skrikiga', 'Skrikiga (tecknade med tjock kontur)'], ['animerade', 'Animerade (rör på sig)']]],
+    ['reg', 'glasGenom', 'Glasets genomskinlighet på kort, klockruta och docka', 0, 90, ' %'],
+    ['farg', 'glasFarg', 'Glasets färgton (tom = mörk ton efter temat)'],
     ['val', 'ronnyTema', 'Tema för Ronnys sida (färgen på rutor och knappar)', [['standard', 'Standard (som sidan ser ut nu)'], ['skog', 'Skog (mörkgrönt)'], ['hav', 'Hav (mörkblått)'], ['varm', 'Varm (mörkbrunt)'], ['kvall', 'Kväll (mörklila)'], ['kontrast', 'Hög kontrast (svart och vitt)']]],
     ['val', 'miljo', 'Landskapet bakom stugan', [['auto', 'Byts varje vecka'], ['norrtalje', 'Roslagen (Norrtälje)'], ['hav', 'Havet'], ['skog', 'Skogen'], ['bergigt', 'Fjällen'], ['stockholm', 'Stockholm'], ['norge', 'Norge']]],
     ['val', 'tema', 'Temabakgrund (för att prova)', [['auto', 'Automatiskt efter datum'], ['fodelsedag', 'Ronnys födelsedag'], ['jul', 'Jul'], ['nyar', 'Nyårsafton (fyrverkerier)'], ['lucia', 'Lucia'], ['pask', 'Påsk'], ['valborg', 'Valborg'], ['nationaldag', 'Nationaldagen'], ['midsommar', 'Midsommar'], ['vinter', 'Vinter'], ['var', 'Vår'], ['sommar', 'Sommar'], ['host', 'Höst']]],
@@ -1647,7 +1673,7 @@ function skarmSkala() {
 window.addEventListener('resize', skarmSkala);
 function skarmVrid() { SKARM.liggande = !SKARM.liggande; skarmRita(); }
 /* Inställningar bredvid förhandsvisningen: det som påverkar sidan som visas. Varje ändring sparas och sidan laddas om. */
-var SKI_RONNY = ['ronnyTema', 'ikonStil', 'miljo', 'tema', 'dygn', 'djur', 'bubblor', 'vaderBakgrund', 'batar', 'gardsfolk', 'hogtider', 'matKort', 'klockVader', 'upplasning', 'dagensFraga', 'ordlekar', 'kameror'];
+var SKI_RONNY = ['ronnyTema', 'ikonStil', 'glasGenom', 'glasFarg', 'miljo', 'tema', 'dygn', 'djur', 'bubblor', 'vaderBakgrund', 'batar', 'gardsfolk', 'hogtider', 'matKort', 'klockVader', 'upplasning', 'dagensFraga', 'ordlekar', 'kameror'];
 function skarmInstVaxla(visa) {
   var el = document.getElementById('skarmInst'), pa = visa === undefined ? el.classList.contains('gom') : visa;
   el.classList.toggle('gom', !pa); document.getElementById('skarmInstKnapp').classList.toggle('vald', pa);
@@ -1666,7 +1692,9 @@ function skarmInstRita() {
       '<b class="rub">✨ Färglinjen</b><label class="kryss"><input type="checkbox" data-ski="linje"' + (UTS.linje ? ' checked' : '') + '> Visa färglinjen</label>' +
       regl('glod', 'Glöd', 0, 100, 1, UTS.glod, ' %') + regl('langd', 'Längd', 8, 80, 1, UTS.langd || 32, ' %') + regl('tjock', 'Bredd', 1, 10, 0.5, UTS.tjock || 3.5, ' px') +
       '<b class="rub">🧊 Frostat glas</b>' + regl('kortGlas', 'Genomskinlighet', 0, 80, 1, UTS.kortGlas || 0, ' %') + regl('kortBlur', 'Oskärpa', 0, 40, 1, UTS.kortBlur === undefined ? 14 : UTS.kortBlur, ' px') +
-      '<b class="rub">📱 Mobilen</b>' + regl('glas', 'Genomskinlig svepmeny', 0, 85, 1, gl, ' %') +
+      '<b class="rub">📱 Mobilen</b>' + regl('mKortGlas', 'Glas på korten', 0, 80, 1, UTS.mKortGlas || 0, ' %') + regl('mKortBlur', 'Oskärpa på korten', 0, 40, 1, UTS.mKortBlur === undefined ? 14 : UTS.mKortBlur, ' px') +
+      '<label>Glasets färgton</label><input type="color" data-ski="mKortFarg" value="' + (UTS.mKortFarg || '#1b1b1b') + '" style="width:60px;height:34px">' +
+      regl('glas', 'Genomskinlig svepmeny', 0, 85, 1, gl, ' %') +
       '<div class="mjuk">Ändringarna sparas direkt och gäller hela familjen. Sidan till vänster laddas om när du släpper reglaget. Ett tema som någon har valt själv på sin telefon går före standardtemat.</div>';
     return;
   }
@@ -1676,6 +1704,8 @@ function skarmInstRita() {
     var x = rader[k]; if (!x) return '';
     if (x[0] === 'val') return '<label>' + esc(x[2]) + '</label><select data-skr="' + k + '">' + x[3].map(function (o) { return '<option value="' + o[0] + '"' + (INST[k] === o[0] ? ' selected' : '') + '>' + esc(o[1]) + '</option>'; }).join('') + '</select>';
     if (x[0] === 'kryss') return '<label class="kryss"><input type="checkbox" data-skr="' + k + '"' + (INST[k] ? ' checked' : '') + '> ' + esc(x[2].split(/[:(]/)[0]) + '</label>';
+    if (x[0] === 'reg') { var rv = INST[k] === undefined ? 24 : INST[k]; return '<label>' + esc(x[2]) + ' <span class="sv">' + rv + x[5] + '</span></label><input type="range" data-skr="' + k + '" min="' + x[3] + '" max="' + x[4] + '" value="' + rv + '" oninput="this.previousElementSibling.lastChild.textContent=this.value+\'' + x[5] + '\'">'; }
+    if (x[0] === 'farg') return '<label>' + esc(x[2]) + '</label><input type="color" data-skr="' + k + '" value="' + (INST[k] || '#1a1d22') + '" style="width:60px;height:34px"> <button type="button" style="font-size:13px;padding:4px 10px" onclick="var f=this.previousElementSibling;f.value=\'#1a1d22\';f.setAttribute(\'data-tom\',\'1\');f.dispatchEvent(new Event(\'change\',{bubbles:true}))">Som temat</button>';
     return '';
   }).join('') + '<div class="mjuk">Ändringarna sparas direkt och syns på Ronnys platta. Sidan till vänster laddas om efter varje ändring. Allt annat finns under Inställningar → Ronnys sida.</div>';
 }
@@ -1690,7 +1720,8 @@ document.getElementById('skarmInst').addEventListener('change', function (e) {
   var k = e.target.getAttribute('data-ski'), kr = e.target.getAttribute('data-skr'), a = {};
   if (k) { a[k] = e.target.type === 'checkbox' ? e.target.checked : e.target.type === 'range' ? +e.target.value : e.target.value; utsSpara(a); skiLaddaOm(); }
   else if (kr) {
-    a[kr] = e.target.type === 'checkbox' ? e.target.checked : e.target.value; INST[kr] = a[kr];
+    a[kr] = e.target.type === 'checkbox' ? e.target.checked : e.target.type === 'range' ? +e.target.value : e.target.type === 'color' && e.target.getAttribute('data-tom') ? '' : e.target.value; INST[kr] = a[kr];
+    if (e.target.type === 'color' && a[kr]) e.target.removeAttribute('data-tom');
     api('apiSparaInstallningar', NYCKEL, a).then(function (r) { if (r && r.inst) INST = r.inst; medd('Sparat.'); skarmLadda(); }).catch(fel);
   }
 });
@@ -1897,6 +1928,8 @@ function ritaInst(r) {
       if (t === 'kryss') return '<label class="kryss"><input type="checkbox" data-k="' + k + '"' + (i[k] ? ' checked' : '') + '> ' + esc(x[2]) + '</label>';
       if (t === 'val') return '<label>' + esc(x[2]) + '</label><select data-k="' + k + '">' + x[3].map(function (o) { return '<option value="' + o[0] + '"' + (i[k] === o[0] ? ' selected' : '') + '>' + esc(o[1]) + '</option>'; }).join('') + '</select>';
       if (t === 'text') return '<label>' + esc(x[2]) + '</label><input type="text" data-k="' + k + '" maxlength="40" value="' + esc(i[k]) + '" placeholder="' + esc(x[3]) + '">';
+      if (t === 'reg') return '<label class="instTal"><span>' + esc(x[2]) + '</span></label><div class="reglage"><input type="range" data-k="' + k + '" min="' + x[3] + '" max="' + x[4] + '" value="' + (i[k] === undefined ? 24 : i[k]) + '" oninput="this.nextElementSibling.textContent=this.value+\'' + x[5] + '\'"><output>' + (i[k] === undefined ? 24 : i[k]) + x[5] + '</output></div>';
+      if (t === 'farg') return '<label>' + esc(x[2]) + '</label><div class="rad" style="align-items:center;gap:10px"><input type="color" data-k="' + k + '" value="' + (i[k] || '#1a1d22') + '"' + (i[k] ? '' : ' data-tom="1"') + ' oninput="this.removeAttribute(\'data-tom\')"><button class="liten" type="button" onclick="var f=this.previousElementSibling;f.value=\'#1a1d22\';f.setAttribute(\'data-tom\',\'1\');f.dispatchEvent(new Event(\'change\',{bubbles:true}))">Som temat</button></div>';
       if (t === 'tal') return '<label class="instTal"><span>' + esc(x[2]) + '</span><input type="number" data-k="' + k + '" min="' + x[3] + '" max="' + x[4] + '" value="' + i[k] + '"></label>';
       if (t === 'kallor') return '<label>Källor</label>' + INST_KALLOR.map(function (q) { return '<label class="kryss"><input type="checkbox" data-kalla="' + q.id + '"' + (i.kallor[q.id] ? ' checked' : '') + '> ' + esc(q.namn) + '</label>'; }).join('');
       if (t === 'spel') {
@@ -1933,7 +1966,7 @@ function lasInst() {
   var ut = { kallor: {}, egnaKallor: [] };
   document.querySelectorAll('#instInnehall [data-k]').forEach(function (el) {
     var k = el.getAttribute('data-k');
-    ut[k] = el.type === 'checkbox' ? el.checked : el.type === 'number' ? Number(el.value) : el.value;
+    ut[k] = el.type === 'checkbox' ? el.checked : (el.type === 'number' || el.type === 'range') ? Number(el.value) : el.type === 'color' && el.getAttribute('data-tom') ? '' : el.value;
   });
   document.querySelectorAll('#instInnehall [data-kalla]').forEach(function (el) { ut.kallor[el.getAttribute('data-kalla')] = el.checked; });
   ut.spelAv = {};
