@@ -284,7 +284,7 @@
     }
     // Familjens inloggning sparas här i ramen, så att man slipper logga in igen (sidan inuti ber om den vid start).
     window.addEventListener('message', function (e) {
-      if (!/^https:\/\/[\w-]+\.script\.googleusercontent\.com$/.test(e.origin)) return;
+      if (!/^https:\/\/[\w-]+[.-]script\.googleusercontent\.com$/.test(e.origin)) return;   // t.ex. https://n-abc123-0lu-script.googleusercontent.com
       var d = e.data || {};
       try {
         if (d.typ === 'rh-ronny') { var r = localStorage.getItem('ronnyhub_sok'); if (r) f.src = bas + r; }   // dolt tryck på "Ronnys Hub"

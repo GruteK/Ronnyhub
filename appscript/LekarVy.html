@@ -211,7 +211,7 @@ function visaDagensFraga() {
   tid.textContent = d.svar ? '✅ Du har svarat: ”' + d.svar + '”. Du kan ändra om du vill.' : '';
   ta.value = d.svar || '';
   document.getElementById('dfSpara').textContent = d.svar ? 'Spara ändringen' : 'Spara svaret';
-  visaLage('dagFraga'); dfMikVisa();
+  visaLage('dagFraga'); dfMikVisa(); dfFragaRam();
   lasDagensFraga();
 }
 function lasDagensFraga() { var d = dfAktuell(); if (d) prata('Dagens fråga. ' + d.fraga + (d.svar ? '' : dfKan() ? ' Skriv ditt svar, eller tryck på den gröna mikrofonknappen och prata.' : ' Skriv ditt svar i rutan.')); }
@@ -242,8 +242,9 @@ if (DF_RAM) {
     if (d.typ === 'rh-mik-finns') { dfRamFinns = !!d.ja; dfMikVisa(); }
     else if (d.typ === 'rh-mik') dfTal(d);
   });
-  try { window.top.postMessage({ typ: 'rh-mik-fraga' }, START.ram); } catch (e) {}
+  dfFragaRam();
 }
+function dfFragaRam() { if (DF_RAM && !dfRamFinns) try { window.top.postMessage({ typ: 'rh-mik-fraga' }, START.ram); } catch (e) {} }
 function dfKan() { return (DF_RAM ? dfRamFinns : !!DF_TAL) && !lsLas('rh_mikNej2', false); }
 function dfMikVisa() { var k = document.getElementById('dfMik'); if (k) k.classList.toggle('gom', !dfKan()); }
 /* Gemensamt för båda sätten: { start } { text } { fel } { slut } */
