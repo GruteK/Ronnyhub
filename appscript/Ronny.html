@@ -235,6 +235,7 @@
   #qSvarRuta .stor { display: block; margin: 16px auto 0; }   /* knappen på egen rad under texten */
   .stor { background: var(--gron); color: #fff; font-size: 32px; font-weight: 800; border-radius: 26px; padding: 18px 34px; box-shadow: var(--skugga); margin-top: 14px; }
   .stor.gul { background: var(--gul); color: #2a2622; }
+  #avisRuta .rostSpela { display: block; margin: 14px auto 6px; font-size: 40px; padding: 22px 46px; background: #c2416b; color: #fff; }
 
   /* Slut på quizet */
   #slut { align-items: center; justify-content: center; background: rgba(12, 16, 22, .45); }
@@ -783,10 +784,11 @@ function visaAvis(a) {
   var h = '<div class="ikon">' + a.ikon + '</div>', tal = '';
   if (a.typ === 'Medd') {
     var m = a.m || {};
-    h += '<h1>' + esc(m.fran ? 'Hälsning från ' + m.fran : 'En hälsning till dig') + '</h1><div class="under">' + esc(meddNar(m.skapad)) + '</div>' +
-      '<div class="meddText">' + esc(m.text) + '</div>' +
+    h += '<h1>' + esc(m.ljud ? (m.fran ? 'Röstmeddelande från ' + m.fran : 'Ett röstmeddelande till dig') : (m.fran ? 'Hälsning från ' + m.fran : 'En hälsning till dig')) + '</h1><div class="under">' + esc(meddNar(m.skapad).replace('Skrivet', m.ljud ? 'Inspelat' : 'Skrivet')) + '</div>' +
+      (m.ljud ? '<button class="stor rostSpela" id="rostSpela" onclick="meddSpela(\'' + esc(m.id) + '\')">▶️ Lyssna' + (m.ljudSek ? ' (' + Math.floor(m.ljudSek / 60) + ':' + ('0' + m.ljudSek % 60).slice(-2) + ')' : '') + '</button>' : '') +
+      (m.text ? '<div class="meddText">' + esc(m.text) + '</div>' : '') +
       '<button class="stor" onclick="meddTack(\'' + esc(m.id) + '\')">❤️ Tack' + (m.fran ? ', ' + esc(m.fran) : '') + '!</button>';
-    var r0 = document.getElementById('avisRuta'); r0.className = 'Medd'; r0.innerHTML = h;
+    var r0 = document.getElementById('avisRuta'); r0.className = 'Medd'; r0.innerHTML = h; meddStoppa();
     visaLage('avis'); meddVisad[m.id] = Date.now();
     prata((m.fran ? 'Hälsning från ' + m.fran + '. ' : '') + m.text);
     return;
@@ -1089,7 +1091,7 @@ function nastaMinne() {
   var ny = function (x) { return !bubbReagerat[minneNyckel(x)]; };
   var idag = arsdagarIdag().filter(ny);
   if (idag.length && arsVarv++ % 2 === 0) return idag[Math.floor(arsVarv / 2) % idag.length];
-  var m = ((DATA && DATA.minnen) || []).concat(meddelanden().filter(function (x) { return x.sett || meddTackad[x.id]; }).map(function (x) { return { id: 'h' + x.id, text: x.text, fran: x.fran }; })).filter(ny);
+  var m = ((DATA && DATA.minnen) || []).concat(meddelanden().filter(function (x) { return x.sett || meddTackad[x.id]; }).map(function (x) { return { id: 'h' + x.id, text: x.text, fran: x.fran }; }).filter(function (x) { return x.text; })).filter(ny);
   if (!m.length) return idag[0] || null;
   minneKo = minneKo.filter(ny);
   if (!minneKo.length) minneKo = blanda(m);
@@ -1133,6 +1135,7 @@ setInterval(function () {
 }, 5000);
 
 function hem() {
+  meddStoppa();
   if (flyttLage) slutaFlytt();
   if (aktiv) setTimeout(hamta, 800);
   aktiv = null; clearTimeout(bsTimer); visaLage(''); visaKort();
@@ -1306,9 +1309,28 @@ function meddNar(ms) {
 }
 function meddAvis(m) {
   var t = String(m.text || ''); if (t.length > 60) t = t.slice(0, 57).replace(/\s+\S*$/, '') + ' …';
+  if (m.ljud) return { typ: 'Medd', ikon: '🎙️', rubrik: m.fran ? 'Röstmeddelande från ' + m.fran : 'Röstmeddelande', text: t || 'Tryck och lyssna', m: m };
   return { typ: 'Medd', ikon: '💌', rubrik: m.fran ? 'Hälsning från ' + m.fran : 'En hälsning', text: t, m: m };
 }
+/* Röstmeddelanden: hämtas när Ronny trycker Lyssna (ljudet går till hörapparaten via plattans Bluetooth). Sparas i minnet så att han kan lyssna igen. */
+var meddLjudMinne = {}, meddSpelare = null;
+function meddStoppa() { if (meddSpelare) { try { meddSpelare.pause(); } catch (e) {} meddSpelare = null; } }
+function meddSpela(id) {
+  var k = document.getElementById('rostSpela'), text0 = k ? k.textContent : '';
+  if (meddSpelare && !meddSpelare.paused) { meddStoppa(); if (k) k.textContent = text0.replace('⏸️ Pausa', '▶️ Lyssna'); return; }
+  var spela = function (l) {
+    meddStoppa(); var a = new Audio('data:' + l.mime + ';base64,' + l.base64); meddSpelare = a;
+    if (k) { k.disabled = false; k.textContent = '🔊 Spelar … tryck för att stoppa'; }
+    a.onended = function () { if (meddSpelare === a) meddSpelare = null; if (k) k.textContent = '🔁 Lyssna igen'; };
+    a.play().catch(function () { if (k) k.textContent = '▶️ Tryck igen för att lyssna'; });
+  };
+  if (meddLjudMinne[id]) { spela(meddLjudMinne[id]); return; }
+  if (k) { k.disabled = true; k.textContent = '⏳ Hämtar …'; }
+  api('apiRonnyMeddLjud', START.r, id).then(function (l) { meddLjudMinne[id] = l; spela(l); })
+    .catch(function () { if (k) { k.disabled = false; k.textContent = '▶️ Försök igen'; } });
+}
 function meddTack(id) {
+  meddStoppa();
   meddTackad[id] = Date.now(); lsSkriv('rh_medd_tack', meddTackad);
   api('apiRonnyMeddSett', START.r, id).catch(function () {});
   hem();

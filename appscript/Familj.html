@@ -216,6 +216,16 @@
   .meddRad .rad { margin-top: 6px; }
   table { width: 100%; border-collapse: collapse; } td { padding: 6px 4px; border-bottom: 1px solid var(--linje); vertical-align: middle; }
   /* Förhandsgranskning: så här ser det ut på Ronnys platta */
+  /* Prata in meddelandet (tal blir text, Ronny läser texten) */
+  .mikKnapp { display: block; width: 100%; margin-top: 10px; padding: 16px; font-size: 20px; font-weight: 800; border-radius: 16px; background: #c2416b; color: #fff; }
+  .mikKnapp.lyssnar { background: #e8463a; animation: mikPuls 1.2s ease-in-out infinite; }
+  @keyframes mikPuls { 50% { transform: scale(1.02); box-shadow: 0 0 0 8px rgba(232,70,58,.25); } }
+  #meddMikInfo, #rostInfo { margin-top: 6px; }
+  #meddMik { margin-top: 6px; }
+  #meddMik.lyssnar { background: #e8463a; color: #fff; }
+  #rostKlar { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-top: 10px; } #rostKlar.gom { display: none; }
+  #rostKlar audio { flex: 1; min-width: 220px; }
+  .meddRad .rost { font-weight: 700; }
   /* Förhandsvisning i mobil-/plattstorlek (Inställningar → Visa på skärm) */
   #skarmVy { position: fixed; inset: 0; z-index: 70; background: #15181d; display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 10px; }
   #skarmVy .rad { justify-content: center; flex-wrap: wrap; gap: 8px; }
@@ -329,7 +339,13 @@
       <div class="kort" id="meddKort" style="background:var(--kortGul)">
         <b>💌 Skriv till Ronny</b>
         <div class="mjuk">Ditt meddelande dyker upp som en stor ruta på Ronnys platta, med ditt namn. När han trycker "Tack" ser du att han har läst det. Sedan finns det kvar i pratbubblan några dagar.</div>
-        <textarea id="meddText" maxlength="300" style="margin-top:8px;min-height:110px" placeholder="Hej pappa! Vi tänker på dig. Kram ❤️"></textarea>
+        <button id="rostKnapp" class="mikKnapp" onclick="rostKnapp()">🎙️ Spela in ett röstmeddelande</button>
+        <div id="rostKlar" class="gom"><audio id="rostSpela" controls></audio><button class="liten" onclick="rostTaBort()">🗑️ Spela in igen</button></div>
+        <div id="rostInfo" class="mjuk gom"></div>
+        <label id="meddTextRubrik">Eller skriv (eller båda – texten syns stort under uppspelningsknappen)</label>
+        <textarea id="meddText" maxlength="300" style="min-height:90px" placeholder="Hej pappa! Vi tänker på dig. Kram ❤️"></textarea>
+        <button id="meddMik" class="liten" onclick="meddMikrofon()">🎤 Prata in som text</button>
+        <div id="meddMikInfo" class="mjuk gom"></div>
         <label>Hur länge ska det synas?</label>
         <div class="meddDagar" id="meddDagar"><button data-d="1">1 dag</button><button data-d="3" class="vald">3 dagar</button><button data-d="7">En vecka</button><button data-d="14">Två veckor</button></div>
         <div class="rad" style="margin-top:12px"><button class="huvud" onclick="skickaMedd()">💌 Skicka till Ronny</button><button class="bla" onclick="forhandsMedd()">👀 Förhandsgranska</button></div>
@@ -1324,8 +1340,9 @@ function forhandsMinne() {
 }
 function forhandsMedd() {
   var t = document.getElementById('meddText').value.trim();
-  if (t.length < 2) { medd('Skriv något till Ronny först.', true); return; }
-  forhands(['<div class="fhLager"><div class="fhRuta" style="font-size:clamp(16px,3vw,30px)"><b>💌 Från ' + esc(JAG.namn) + '</b>' + esc(t) + '</div><button class="fhKnapp">❤️ Tack!</button></div>'], '💌 Skicka till Ronny', skickaMedd);
+  if (t.length < 2 && !ROST.ljud) { medd('Spela in eller skriv något till Ronny först.', true); return; }
+  forhands(['<div class="fhLager"><div class="fhRuta" style="font-size:clamp(16px,3vw,30px)"><b>' + (ROST.ljud ? '🎙️ Röstmeddelande' : '💌') + ' från ' + esc(JAG.namn) + '</b>' +
+    (ROST.ljud ? '<div class="fhKnapp" style="background:#c2416b;color:#fff;margin:6px 0">▶️ Lyssna (' + rostTid(ROST.ljud.sek) + ')</div>' : '') + esc(t) + '</div><button class="fhKnapp">❤️ Tack!</button></div>'], '💌 Skicka till Ronny', skickaMedd);
 }
 function sparaMinne(status) {
   var t = document.getElementById('minneText').value.trim();
@@ -1574,6 +1591,124 @@ function stangArk() {
 }
 function arkKlar() { if (ARK) setTimeout(stangArk, 300); }
 function startBesok() { nyttBesok(true); oppnaArk('besokKort', '🗓️ När kommer du och hälsar på?'); }
+/* ---------- Prata in meddelandet ----------
+ * Det man säger skrivs in i rutan (Ronny hör dåligt, så han får texten, inget ljud). Man kan rätta texten innan man skickar.
+ * I ramen på GitHub Pages lyssnar ramen åt sidan (Googles inre ramar släpper inte igenom mikrofonen), annars lyssnar sidan själv. */
+var MM = { lyssnar: false, igen: null, fore: '', ramFinns: false, ram: !!(window.START && START.ram && window.top !== window) };
+var MM_TAL = window.SpeechRecognition || window.webkitSpeechRecognition;
+if (MM.ram) {
+  window.addEventListener('message', function (e) {
+    if (e.origin !== START.ram) return;
+    var d = e.data || {};
+    if (d.typ === 'rh-mik-finns') MM.ramFinns = !!d.ja;
+    else if (d.typ === 'rh-mik' && MM.aktiv) mmTal(d);
+  });
+  try { window.top.postMessage({ typ: 'rh-mik-fraga' }, START.ram); } catch (e) {}
+}
+function mmInfo(t) { var e = document.getElementById('meddMikInfo'); e.textContent = t || ''; e.classList.toggle('gom', !t); }
+function mmTal(d) {
+  var knapp = document.getElementById('meddMik'), ta = document.getElementById('meddText');
+  if (d.start) { MM.lyssnar = true; knapp.classList.add('lyssnar'); knapp.textContent = '⏹️ Lyssnar … tryck när du är klar'; mmInfo('Prata nu. Det du säger skrivs i rutan, och du kan rätta det efteråt.'); }
+  else if (d.text != null) {
+    var t = String(d.text).trim(); if (t) t = t.charAt(0).toUpperCase() + t.slice(1);
+    ta.value = ((MM.fore ? MM.fore + ' ' : '') + t).slice(0, 300);
+  } else if (d.fel) {
+    if (d.fel === 'no-speech') mmInfo('Jag hörde inget. Tryck och prata igen.');
+    else mmInfo('Mikrofonen gick inte att starta här. Tips: tryck på mikrofonen på mobilens tangentbord i stället, då skrivs det du säger in i rutan.');
+  }
+  if (d.slut || d.fel) {
+    MM.lyssnar = false; MM.aktiv = false; MM.igen = null; knapp.classList.remove('lyssnar'); knapp.textContent = '🎤 Prata in som text';
+    if (d.slut && ta.value.trim() && !d.fel) mmInfo('Klart! Läs igenom texten, rätta om något blev fel, och tryck sedan Skicka.');
+  }
+}
+function meddMikrofon() {
+  if (MM.lyssnar) {
+    if (MM.ram) { try { window.top.postMessage({ typ: 'rh-mik-stopp' }, START.ram); } catch (e) {} } else if (MM.igen) MM.igen.stop();
+    return;
+  }
+  MM.fore = document.getElementById('meddText').value.trim(); MM.aktiv = true;
+  if (MM.ram && MM.ramFinns) { try { window.top.postMessage({ typ: 'rh-mik-start' }, START.ram); } catch (e) { mmTal({ fel: 'start' }); } return; }
+  if (!MM_TAL) { mmTal({ fel: 'saknas' }); return; }
+  try {
+    var r = new MM_TAL(); MM.igen = r;
+    r.lang = 'sv-SE'; r.interimResults = true; r.continuous = true;
+    r.onresult = function (e) { var t = ''; for (var i = 0; i < e.results.length; i++) t += e.results[i][0].transcript; mmTal({ text: t }); };
+    r.onerror = function (e) { mmTal({ fel: e.error || 'fel' }); };
+    r.onend = function () { mmTal({ slut: true }); };
+    r.start(); mmTal({ start: true });
+  } catch (e) { mmTal({ fel: 'start' }); }
+}
+
+/* ---------- Röstmeddelande ----------
+ * Ramen (GitHub Pages) spelar in, eftersom Googles inre ramar inte släpper igenom mikrofonen. Utan ramen försöker sidan själv.
+ * Ljudet skickas med meddelandet och sparas i Drive; Ronny får en stor uppspelningsknapp (hörapparaten via Bluetooth). */
+var ROST = { spelar: false, ljud: null, ramFinns: false, t0: 0, tick: 0, rec: null, MAX: 60 };
+if (MM.ram) {
+  window.addEventListener('message', function (e) {
+    if (e.origin !== START.ram) return;
+    var d = e.data || {};
+    if (d.typ === 'rh-ljud-finns') ROST.ramFinns = !!d.ja;
+    else if (d.typ === 'rh-ljud') rostSvar(d);
+  });
+  try { window.top.postMessage({ typ: 'rh-ljud-fraga' }, START.ram); } catch (e) {}
+}
+function rostTid(s) { s = Math.max(0, Math.round(Number(s) || 0)); return Math.floor(s / 60) + ':' + ('0' + s % 60).slice(-2); }
+function rostInfo(t) { var e = document.getElementById('rostInfo'); e.textContent = t || ''; e.classList.toggle('gom', !t); }
+function rostKnapp() {
+  var k = document.getElementById('rostKnapp');
+  if (ROST.spelar) {   // stoppa
+    if (MM.ram && ROST.ramFinns) { try { window.top.postMessage({ typ: 'rh-ljud-stopp' }, START.ram); } catch (e) {} } else if (ROST.rec) try { ROST.rec.stop(); } catch (e) {}
+    k.textContent = '⏳ Sparar inspelningen …'; return;
+  }
+  rostInfo('');
+  if (MM.ram && ROST.ramFinns) { try { window.top.postMessage({ typ: 'rh-ljud-start', max: ROST.MAX }, START.ram); } catch (e) { rostSvar({ fel: 'start' }); } return; }
+  if (!navigator.mediaDevices || !window.MediaRecorder) { rostSvar({ fel: 'saknas' }); return; }
+  navigator.mediaDevices.getUserMedia({ audio: true }).then(function (strom) {
+    var r = new MediaRecorder(strom), bitar = [], t0 = Date.now(); ROST.rec = r;
+    r.ondataavailable = function (e) { if (e.data && e.data.size) bitar.push(e.data); };
+    r.onstop = function () {
+      strom.getTracks().forEach(function (t) { t.stop(); }); ROST.rec = null;
+      var blob = new Blob(bitar, { type: r.mimeType || 'audio/webm' }), las = new FileReader();
+      las.onload = function () { rostSvar({ klar: true, mime: blob.type, sek: Math.round((Date.now() - t0) / 1000), base64: String(las.result).split(',')[1] || '' }); };
+      las.readAsDataURL(blob);
+    };
+    r.start(); setTimeout(function () { if (ROST.rec === r) r.stop(); }, ROST.MAX * 1000);
+    rostSvar({ start: true });
+  }).catch(function (e) { rostSvar({ fel: (e && e.name) || 'nekad' }); });
+}
+function rostSvar(d) {
+  var k = document.getElementById('rostKnapp');
+  if (d.start) {
+    ROST.spelar = true; ROST.t0 = Date.now(); k.classList.add('lyssnar');
+    var tick = function () { k.textContent = '⏹️ Stoppa (' + rostTid((Date.now() - ROST.t0) / 1000) + ' av ' + rostTid(ROST.MAX) + ')'; };
+    tick(); clearInterval(ROST.tick); ROST.tick = setInterval(tick, 500);
+    rostInfo('Prata nu! Tryck Stoppa när du är klar.');
+    return;
+  }
+  clearInterval(ROST.tick); ROST.spelar = false; k.classList.remove('lyssnar'); k.textContent = '🎙️ Spela in ett röstmeddelande';
+  if (d.fel) { rostInfo(/NotAllowed|nekad|Security/i.test(d.fel) ? 'Mikrofonen är inte tillåten. Tillåt mikrofonen för sidan i webbläsaren och försök igen.' : 'Det gick inte att spela in här. Öppna familjesidan via familjens länk (appen) och försök igen.'); return; }
+  if (d.klar) {
+    if (!d.base64 || d.sek < 1) { rostInfo('Inspelningen blev tom. Försök igen.'); return; }
+    ROST.ljud = { base64: d.base64, mime: d.mime, sek: d.sek };
+    var a = document.getElementById('rostSpela'); a.src = 'data:' + (d.mime || 'audio/webm') + ';base64,' + d.base64;
+    document.getElementById('rostKlar').classList.remove('gom'); k.classList.add('gom');
+    rostInfo('Klart! Lyssna gärna, skriv några ord om du vill, och tryck sedan Skicka. (' + rostTid(d.sek) + ')');
+  }
+}
+function rostTaBort() {
+  ROST.ljud = null; var a = document.getElementById('rostSpela'); a.pause(); a.removeAttribute('src');
+  document.getElementById('rostKlar').classList.add('gom'); document.getElementById('rostKnapp').classList.remove('gom'); rostInfo('');
+}
+var rostSpelare = null;
+function rostLyssna(id, knapp) {
+  knapp.disabled = true; knapp.textContent = '⏳';
+  api('apiMeddLjud', NYCKEL, id).then(function (l) {
+    if (rostSpelare) rostSpelare.pause();
+    rostSpelare = new Audio('data:' + l.mime + ';base64,' + l.base64); rostSpelare.play().catch(function () {});
+    knapp.disabled = false; knapp.textContent = '▶️ Lyssna';
+  }).catch(function (e) { knapp.disabled = false; knapp.textContent = '▶️ Lyssna'; fel(e); });
+}
+
 function startMedd() { oppnaArk('meddKort', '💌 Skriv till Ronny'); setTimeout(function () { document.getElementById('meddText').focus(); }, 200); }
 function startMinne() { nyttMinne(); oppnaArk('minneKort', '💬 Kommer du ihåg …?'); }
 function nyRadHtml(ikon, text, knapp) { return '<div class="rad2"><span>' + ikon + '</span><span class="t">' + text + '</span>' + (knapp || '') + '</div>'; }
@@ -1617,17 +1752,18 @@ function meddStatus(m) {
 function ritaMedd(l) {
   MEDD = l || [];
   document.getElementById('meddLista').innerHTML = MEDD.map(function (m) {
-    return '<div class="meddRad"><div class="mt">' + esc(m.text) + '</div><div class="mjuk">' + (m.min ? '' : esc(m.fran) + ' · ') + esc(datum(m.skapad)) + ' · ' + esc(meddStatus(m)) + '</div>' +
+    return '<div class="meddRad">' + (m.ljud ? '<div class="rost">🎙️ Röstmeddelande, ' + rostTid(m.ljudSek) + ' <button class="liten" onclick="rostLyssna(\'' + m.id + '\', this)">▶️ Lyssna</button></div>' : '') + '<div class="mt">' + esc(m.text) + '</div><div class="mjuk">' + (m.min ? '' : esc(m.fran) + ' · ') + esc(datum(m.skapad)) + ' · ' + esc(meddStatus(m)) + '</div>' +
       '<div class="rad"><button class="liten" onclick="taBortMedd(\'' + m.id + '\')">Ta bort</button></div></div>';
   }).join('');
   ritaStart();
 }
 function skickaMedd() {
   var t = document.getElementById('meddText').value.trim();
-  if (t.length < 2) { medd('Skriv något till Ronny först.', true); return; }
+  if (ROST.spelar) { medd('Tryck Stoppa först, så att inspelningen blir klar.', true); return; }
+  if (t.length < 2 && !ROST.ljud) { medd('Spela in eller skriv något till Ronny först.', true); return; }
   upptagen('Skickar …');
-  api('apiMeddSkicka', NYCKEL, { text: t, dagar: MEDD_DAGAR }).then(function (l) {
-    upptagen(false); document.getElementById('meddText').value = ''; ritaMedd(l); arkKlar();
+  api('apiMeddSkicka', NYCKEL, { text: t, dagar: MEDD_DAGAR, ljud: ROST.ljud || undefined }).then(function (l) {
+    upptagen(false); document.getElementById('meddText').value = ''; rostTaBort(); ritaMedd(l); arkKlar();
     medd('Skickat! Ronny får se det på plattan inom någon minut 💌');
   }).catch(fel);
 }
