@@ -75,6 +75,12 @@
     transition: transform .2s; }
   .kort:active { transform: scale(.96); }
   .kort .ikon { font-size: 40px; line-height: 1.1; }
+  /* Bilder-kortet växlar mellan ikonen och ett slumpat foto ur familjens bildspel */
+  .kortFoto { position: absolute; inset: 0; border-radius: inherit; background: center / cover no-repeat; opacity: 0; transition: opacity 1.2s ease; pointer-events: none; }
+  .kortFoto::after { content: ''; position: absolute; inset: 0; border-radius: inherit; background: linear-gradient(180deg, transparent 45%, rgba(0,0,0,.75)); }
+  .kort.bilder .ikon { transition: opacity 1.2s ease; } .kort.bilder .titel, .kort.bilder .fran { position: relative; z-index: 1; }
+  .kort.bilder.visaFoto .kortFoto { opacity: 1; } .kort.bilder.visaFoto .ikon { opacity: 0; }
+  .kort.bilder.visaFoto .titel { text-shadow: 0 1px 4px rgba(0,0,0,.8); } .kort.bilder.visaFoto .fran { color: #eee; }
   .kort .titel { font-size: 16px; font-weight: 700; margin-top: 4px; line-height: 1.15; }
   .kort .fran { font-size: 13px; color: var(--mjuk); margin-top: 3px; }
   .kort .typ { font-size: 12px; color: var(--bla); margin-top: 4px; font-weight: 600; }
@@ -487,7 +493,7 @@ function visaKort() {
     { i: 'spel', h: '<button class="kort spel" data-i="spel">' + NY_MARK + '<div class="ikon">🎲</div><div class="titel">Spel</div><div class="fran">' + (inst('ordlekar') ? '4 i rad, pussel, ordlekar' : '4 i rad, memory, pussel') + '</div></button>' },
     { i: 'veckans', h: veckansKort() },
     { i: 'fler', h: '<button class="kort fler" data-i="fler"><div class="ikon">📚</div><div class="titel">Quiz</div><div class="fran">' + antalQuiz + ' st att välja på</div></button>' },
-    { i: 'bilder', h: antalBilder ? '<button class="kort bilder" data-i="bilder"><div class="ikon">🖼️</div><div class="titel">Bilder</div><div class="fran">' + antalBilder + ' bildspel</div></button>' : '' }
+    { i: 'bilder', h: antalBilder ? '<button class="kort bilder" data-i="bilder"><div class="kortFoto"></div><div class="ikon">🖼️</div><div class="titel">Bilder</div><div class="fran">' + antalBilder + ' bildspel</div></button>' : '' }
   ].concat(window.lekKort ? lekKort() : []);
   var fastHtml = '', nyaFunk = [];
   fasta.forEach(function (f) {
@@ -739,6 +745,21 @@ document.getElementById('dagInnehall').addEventListener('click', function (e) {
     mer.innerHTML = st.length ? st.map(function (x) { return '<p>' + esc(x) + '</p>'; }).join('') : '<p class="mjuk">Det fanns ingen mer text om det här.</p>';
   }).catch(function () { mer.innerHTML = '<p class="mjuk">Det gick inte att hämta mer just nu.</p>'; });
 });
+
+/* Var 8:e sekund: växla Bilder-kortet mellan ikonen och ett slumpat foto (bilden laddas klart innan den visas). */
+var fotoVisas = false;
+setInterval(function () {
+  var kortEl = document.querySelectorAll('.kort.bilder'); if (!kortEl.length) return;
+  if (fotoVisas) { fotoVisas = false; kortEl.forEach(function (el) { el.classList.remove('visaFoto'); }); return; }
+  var alla = []; ((DATA && DATA.kort) || []).forEach(function (k) { if (k.typ === 'bildspel') (k.data.bilder || []).forEach(function (b) { if (b && b.id) alla.push(b); }); });
+  if (!alla.length) return;
+  var url = bildUrl(alla[Math.floor(Math.random() * alla.length)], 400), img = new Image();
+  img.onload = function () {
+    fotoVisas = true;
+    document.querySelectorAll('.kort.bilder').forEach(function (el) { var f = el.querySelector('.kortFoto'); if (f) f.style.backgroundImage = 'url("' + url + '")'; el.classList.add('visaFoto'); });
+  };
+  img.src = url;
+}, 8000);
 
 function visaAlla(typ) {
   gomBubbla(); typ = typ || 'quiz';
