@@ -45,7 +45,8 @@ function doGet(e) {
     r: arRonny ? p.r : '',
     felLank: !!p.r && !arRonny,
     beta: p.beta === '1',
-    app: APP_NAMN
+    app: APP_NAMN,
+    ram: ramUrsprung_()
   });
   return t.evaluate()
     .setTitle(arRonny ? 'Ronnys Hub' : 'Ronnys Hub – familjen')
@@ -175,6 +176,11 @@ function tradUppgradera_() {
 function hash_(salt, pin) {
   return Utilities.base64Encode(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, salt + '|' + pin, Utilities.Charset.UTF_8));
 }
+/** Ursprunget (https://värd) för GitHub-ramen. Ramen sparar inloggningen åt familjen så att den håller i telefonen. */
+function ramUrsprung_() {
+  var m = String(prop_('RAM_URL') || '').match(/^https:\/\/[^\/\s]+/);
+  return m ? m[0] : 'https://grutek.github.io';
+}
 function sesNyckel_(n) { return 'SES_' + String(n || '').replace(/[^\w]/g, '').slice(0, 40); }
 
 function sesLas_(nyckel) {
@@ -237,6 +243,9 @@ function apiLoggaIn(id, pin, pin2) {
 
 function apiJag(nyckel) {
   var a = anvKrav_(nyckel);
+  // Den som använder sidan förblir inloggad: tiden räknas om från senaste besöket.
+  var s = sesLas_(nyckel);
+  if (s && s.ut - Date.now() < (SES_DAGAR - 1) * 864e5) { s.ut = Date.now() + SES_DAGAR * 864e5; setProp_(sesNyckel_(nyckel), JSON.stringify(s)); }
   return anvPublik_(a);
 }
 

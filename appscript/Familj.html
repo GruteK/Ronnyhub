@@ -259,7 +259,12 @@ function medd(t, fel) {
   mTimer = setTimeout(function () { m.className = 'gom'; }, fel ? 7000 : 3500);
 }
 function upptagen(t) { var u = document.getElementById('upptagen'); if (t) { document.getElementById('upptagenText').textContent = t; u.className = ''; } else u.className = 'gom'; }
-function fel(e) { upptagen(false); medd(e && e.message || String(e), true); if (/utloggad/.test(e && e.message)) { lsTaBort('rh_nyckel'); visaInlogg(); } }
+function fel(e) { upptagen(false); medd(e && e.message || String(e), true); if (/utloggad/.test(e && e.message)) { glomNyckel(); visaInlogg(); } }
+/* Inloggningen sparas både här och i GitHub-ramen. Ramens minne är det som håller i telefonen även om
+   webbläsaren rensar Googles del. */
+function ramSkicka(m) { if (!START.ram || window.top === window) return; try { window.top.postMessage(m, START.ram); } catch (e) {} }
+function sparaNyckel(n) { NYCKEL = n; lsSkriv('rh_nyckel', n); ramSkicka({ typ: 'rh-spara', nyckel: n }); }
+function glomNyckel() { NYCKEL = ''; lsTaBort('rh_nyckel'); ramSkicka({ typ: 'rh-spara', nyckel: '' }); }
 function visa(id, ja) { document.getElementById(id).classList.toggle('gom', !ja); }
 function datum(ms) { if (!ms) return ''; var d = new Date(ms); return d.getDate() + '/' + (d.getMonth() + 1) + ' ' + ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2); }
 function kopiera(id) { var el = document.getElementById(id); el.select(); try { navigator.clipboard.writeText(el.value); } catch (e) { document.execCommand('copy'); } medd('Kopierat!'); }
@@ -323,12 +328,12 @@ function loggaIn() {
   upptagen('Loggar in …');
   api('apiLoggaIn', valdAnv.id, document.getElementById('pin').value, document.getElementById('pin2').value).then(function (r) {
     upptagen(false);
-    NYCKEL = r.nyckel; lsSkriv('rh_nyckel', NYCKEL); JAG = r.anv;
+    sparaNyckel(r.nyckel); JAG = r.anv;
     if (r.nyKod) medd('Din kod är sparad. Kom ihåg den!');
     startaHuvud();
   }).catch(fel);
 }
-function loggaUt() { api('apiLoggaUt', NYCKEL).catch(function () {}); lsTaBort('rh_nyckel'); NYCKEL = ''; JAG = null; tillbakaNamn(); visaInlogg(); }
+function loggaUt() { api('apiLoggaUt', NYCKEL).catch(function () {}); glomNyckel(); JAG = null; tillbakaNamn(); visaInlogg(); }
 
 /* ---------- Huvudsidan ---------- */
 function startaHuvud() {
@@ -665,8 +670,23 @@ function sparaRed(status) {
 }
 
 /* ---------- Start ---------- */
-if (NYCKEL) api('apiJag', NYCKEL).then(function (a) { JAG = a; startaHuvud(); }).catch(function () { lsTaBort('rh_nyckel'); visaInlogg(); });
-else visaInlogg();
+function startaSidan() {
+  if (NYCKEL) api('apiJag', NYCKEL).then(function (a) { JAG = a; ramSkicka({ typ: 'rh-spara', nyckel: NYCKEL }); startaHuvud(); }).catch(function () { glomNyckel(); visaInlogg(); });
+  else visaInlogg();
+}
+if (!NYCKEL && START.ram && window.top !== window) {
+  // Fråga ramen om den minns inloggningen. Svarar den inte inom en knapp sekund visas inloggningen.
+  var ramKlar = false;
+  window.addEventListener('message', function (e) {
+    var d = e.data || {};
+    if (ramKlar || e.origin !== START.ram || d.typ !== 'rh-nyckel') return;
+    ramKlar = true;
+    if (d.nyckel) { NYCKEL = String(d.nyckel); lsSkriv('rh_nyckel', NYCKEL); }
+    startaSidan();
+  });
+  ramSkicka({ typ: 'rh-hamta' });
+  setTimeout(function () { if (!ramKlar) { ramKlar = true; startaSidan(); } }, 900);
+} else startaSidan();
 </script>
 </body>
 </html>
