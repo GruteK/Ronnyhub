@@ -325,7 +325,7 @@ var aktiv = null, qIndex = 0, qOrdning = [], bsIndex = 0, bsTimer = null;
 /* ---------- Inställningar från familjesidan (Admin → Inställningar). Kommer med varje hämtning. ---------- */
 var INST_STD = { djur: 'ibland', faglarMat: true, vaderBakgrund: true, hogtider: true, klockHalsning: true, klockDatum: true, klockVader: true, klockIdag: true,
   dagLag: true, dagFodd: true, dagMinnen: true, dagVader: true, dagMat: true, dagNyheter: true, lag: 'Färjestad',
-  bubblor: 'ibland', hemEfter: 10, foddDagar: 6, matKort: true };
+  bubblor: 'ibland', hemEfter: 10, foddDagar: 6, matKort: true, kameror: true, ordlekar: true, dagensFraga: true };
 function inst(k) { var i = (DATA && DATA.inst) || {}; return i[k] === undefined ? INST_STD[k] : i[k]; }
 function tillampaInst() {
   window.RH_INST = (DATA && DATA.inst) || {};
@@ -333,6 +333,7 @@ function tillampaInst() {
   b.toggle('utanHalsning', !inst('klockHalsning')); b.toggle('utanDatum', !inst('klockDatum'));
   b.toggle('utanVader', !inst('klockVader')); b.toggle('utanMat', !inst('matKort'));
   document.getElementById('topp').style.cursor = inst('klockIdag') ? 'pointer' : 'default';
+  if (window.lekInst) lekInst();
 }
 tillampaInst();
 
@@ -452,7 +453,8 @@ function visaKort() {
   kort.forEach(function (k, i) { if (vilar(k) || k.typ === 'veckans') return; if (k.ny) nya.push(kortHtml(k, i, false)); });
   // Quiz och bildspel ligger samlade bakom var sitt kort; bara nya syns direkt på hemskärmen
   var antalQuiz = kort.filter(function (k) { return k.typ === 'quiz'; }).length, antalBilder = kort.filter(function (k) { return k.typ === 'bildspel'; }).length;
-  fast.innerHTML = '<button class="kort spel" data-i="spel"><div class="ikon">🎲</div><div class="titel">Spel</div><div class="fran">4 i rad, memory, pussel</div></button>' +
+  fast.innerHTML = '<button class="kort spel" data-i="spel"><div class="ikon">🎲</div><div class="titel">Spel</div><div class="fran">' + (inst('ordlekar') ? '4 i rad, pussel, ordlekar' : '4 i rad, memory, pussel') + '</div></button>' +
+    (window.lekKort ? lekKort() : '') +
     veckansKort() +
     '<button class="kort fler" data-i="fler"><div class="ikon">📚</div><div class="titel">Quiz</div><div class="fran">' + antalQuiz + ' st att välja på</div></button>' +
     (antalBilder ? '<button class="kort bilder" data-i="bilder"><div class="ikon">🖼️</div><div class="titel">Bilder</div><div class="fran">' + antalBilder + ' bildspel</div></button>' : '');
@@ -558,6 +560,7 @@ function kortKlick(e) {
   if (b.getAttribute('data-i') === 'mat') { visaMeny(); return; }
   if (b.getAttribute('data-i') === 'spel') { visaSpelMeny(); return; }
   if (b.getAttribute('data-i') === 'veckans') { visaVeckans(); return; }
+  if (window.lekKlick && lekKlick(b.getAttribute('data-i'))) return;
   var k = DATA.kort[Number(b.getAttribute('data-i'))]; if (k) oppna(k);
 }
 /* ---------- Dagens matmeny (hämtas från Liljegårdens kök en gång om dagen) ---------- */
@@ -942,5 +945,6 @@ document.addEventListener('visibilitychange', function () { if (!document.hidden
 window.addEventListener('resize', visaKort);
 </script>
 <?!= include('Spel') ?>
+<?!= include('Lekar') ?>
 </body>
 </html>

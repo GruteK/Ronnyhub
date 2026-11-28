@@ -57,6 +57,8 @@
   .instTal span { flex: 1; } .instTal input { width: 80px; flex: none; text-align: center; }
   .egenKalla { display: grid; grid-template-columns: 1fr 2fr auto; gap: 8px; align-items: center; margin-top: 8px; }
   @media (max-width: 560px) { .egenKalla { grid-template-columns: 1fr auto; } .egenKalla .eUrl { grid-column: 1 / -1; grid-row: 2; } }
+  @media (max-width: 560px) { .egenKamera { grid-template-columns: 1fr; } }
+  .dfSvar { border-top: 1px solid rgba(0,0,0,.08); padding: 8px 0; } .dfSvar:first-child { border-top: 0; } .dfSvar div:last-child { font-size: 17px; margin-top: 2px; }
   .pill.gillat { background: #f2b62e; color: #3a2a00; }
   .veckTumme { display: block; max-width: 160px; max-height: 110px; border-radius: 10px; margin: 6px 0; object-fit: cover; }
   .flikar { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 16px; }
@@ -207,6 +209,12 @@
           <button onclick="sparaMinne('utkast')">Spara som utkast</button>
           <button id="minneAvbryt" class="gom" onclick="nyttMinne()">Avbryt</button>
         </div>
+      </div>
+      <div class="kort gom" id="dfKort">
+        <b>❓ Ronnys svar på dagens fråga</b>
+        <div class="mjuk">Varje dag får Ronny en lätt fråga om sitt liv på plattan. Det han skriver eller pratar in hamnar här.</div>
+        <div id="dfLista"></div>
+        <button class="liten gom" id="dfFler" onclick="dfVisaAlla = true; ritaDagensSvar()" style="margin-top:8px">Visa fler</button>
       </div>
       <div id="minLista"></div>
     </div>
@@ -585,7 +593,7 @@ function visaFlik(f) {
 }
 
 /* ---------- Inställningar (superadmin) ---------- */
-var INST = null, INST_KALLOR = [];
+var INST = null, INST_KALLOR = [], INST_KAMEROR = [], INST_EGNA_STATUS = [];
 var TAKT_VAL = [['aldrig', 'Aldrig'], ['sallan', 'Sällan'], ['ibland', 'Ibland'], ['ofta', 'Ofta']];
 var INST_UI = [
   ['🌳 Bakgrunden', [
@@ -618,14 +626,24 @@ var INST_UI = [
     ['tal', 'hemEfter', 'Tillbaka till startsidan efter så här många minuter utan tryck', 2, 60],
     ['tal', 'vilaDagar', 'Ett quiz som Ronny gjort klart vilar så här många dagar (0 = aldrig)', 0, 14],
     ['tal', 'nyDagar', 'Nytt från familjen räknas som "Ny!" så här många dagar', 1, 30],
-    ['tal', 'foddDagar', 'Födelsedagar syns så här många dagar innan', 0, 14]]]
+    ['tal', 'foddDagar', 'Födelsedagar syns så här många dagar innan', 0, 14]]],
+  ['🎲 Lekar och kameror', [
+    ['kryss', 'dagensFraga', 'Dagens fråga: en lätt fråga om Ronnys liv varje dag. Hans svar syns under Mitt innehåll'],
+    ['kryss', 'ordlekar', 'Ordlekar under Spel: Ordspråk (hur slutar det?) och Hitta ordet (stora bokstäver)'],
+    ['kryss', 'kameror', 'Kameror: "fönster mot världen" med livebilder från fågelbord, natur och Grisslehamn'],
+    ['kameror']]]
 ];
+function kamStatus(st) {
+  if (!st) return '<span class="mjuk">· inte provad än</span>';
+  if (st === 'ok') return '<span style="color:#2f8a4a">· ✅ fungerar</span>';
+  return '<span style="color:#c8352b" title="' + esc(st) + '">· ⚠️ fungerar inte just nu</span>';
+}
 function laddaInst() {
   api('apiInstallningar', NYCKEL).then(ritaInst).catch(fel);
   api('apiAdminOversikt', NYCKEL).then(function (r) { document.getElementById('algTakt').value = r.alg || 'ibland'; }).catch(function () {});
 }
 function ritaInst(r) {
-  INST = r.inst; INST_KALLOR = r.kallor;
+  INST = r.inst; INST_KALLOR = r.kallor; INST_KAMEROR = r.kameror || []; INST_EGNA_STATUS = r.egnaStatus || [];
   var i = INST;
   document.getElementById('instInnehall').className = '';
   document.getElementById('instInnehall').innerHTML = INST_UI.map(function (del) {
@@ -636,6 +654,15 @@ function ritaInst(r) {
       if (t === 'text') return '<label>' + esc(x[2]) + '</label><input type="text" data-k="' + k + '" maxlength="40" value="' + esc(i[k]) + '" placeholder="' + esc(x[3]) + '">';
       if (t === 'tal') return '<label class="instTal"><span>' + esc(x[2]) + '</span><input type="number" data-k="' + k + '" min="' + x[3] + '" max="' + x[4] + '" value="' + i[k] + '"></label>';
       if (t === 'kallor') return '<label>Källor</label>' + INST_KALLOR.map(function (q) { return '<label class="kryss"><input type="checkbox" data-kalla="' + q.id + '"' + (i.kallor[q.id] ? ' checked' : '') + '> ' + esc(q.namn) + '</label>'; }).join('');
+      if (t === 'kameror') {
+        var av = i.kameraAv || {}, ek = (i.egnaKameror || []).slice(); while (ek.length < 3) ek.push({ namn: '', url: '' });
+        return '<label>Vilka kameror (servern provar dem några gånger om dagen, och bara de som fungerar visas för Ronny)</label>' +
+          INST_KAMEROR.map(function (q, n) { return '<label class="kryss"><input type="checkbox" data-kamav="' + n + '"' + (av[n] ? '' : ' checked') + '> ' + esc(q.ikon + ' ' + q.namn) + ' ' + kamStatus(q.status) + '</label>'; }).join('') +
+          '<label>Egna kameror (YouTube-länk till en livesändning, eller adress till en webbkamerabild)</label>' + ek.map(function (q, n) {
+            return '<div class="egenKamera egenKalla" data-n="' + n + '"><input type="text" class="kNamn" maxlength="30" placeholder="Namn" value="' + esc(q.namn) + '">' +
+              '<input type="text" class="kUrl" placeholder="https://www.youtube.com/…" value="' + esc(q.url) + '">' + (q.url ? kamStatus(INST_EGNA_STATUS[n]) : '') + '</div>';
+          }).join('');
+      }
       if (t === 'egna') {
         var e = (i.egnaKallor || []).slice(); while (e.length < 3) e.push({ namn: '', url: '', sport: false });
         return '<label>Egna källor (RSS-adress, t.ex. från en lokaltidning eller ett lag)</label>' + e.map(function (q, n) {
@@ -654,7 +681,10 @@ function lasInst() {
     ut[k] = el.type === 'checkbox' ? el.checked : el.type === 'number' ? Number(el.value) : el.value;
   });
   document.querySelectorAll('#instInnehall [data-kalla]').forEach(function (el) { ut.kallor[el.getAttribute('data-kalla')] = el.checked; });
-  document.querySelectorAll('#instInnehall .egenKalla').forEach(function (d) {
+  ut.kameraAv = {}; ut.egnaKameror = [];
+  document.querySelectorAll('#instInnehall [data-kamav]').forEach(function (el) { if (!el.checked) ut.kameraAv[el.getAttribute('data-kamav')] = true; });
+  document.querySelectorAll('#instInnehall .egenKamera').forEach(function (d) { ut.egnaKameror.push({ namn: d.querySelector('.kNamn').value, url: d.querySelector('.kUrl').value.trim() }); });
+  document.querySelectorAll('#instInnehall .egenKalla:not(.egenKamera)').forEach(function (d) {
     ut.egnaKallor.push({ namn: d.querySelector('.eNamn').value, url: d.querySelector('.eUrl').value.trim(), sport: d.querySelector('.eSport').checked });
   });
   return ut;
@@ -663,7 +693,12 @@ var instTimer = null;
 document.getElementById('instInnehall').addEventListener('change', function () {
   clearTimeout(instTimer);
   instTimer = setTimeout(function () {
-    api('apiSparaInstallningar', NYCKEL, lasInst()).then(function (r) { INST = r.inst; medd('Sparat. Plattan får det inom en minut.'); }).catch(fel);
+    api('apiSparaInstallningar', NYCKEL, lasInst()).then(function (r) {
+      // Kamerorna provas när de ändras: rita om så att det syns vilka som fungerar
+      var kamBytt = JSON.stringify([r.kameror, r.egnaStatus]) !== JSON.stringify([INST_KAMEROR, INST_EGNA_STATUS]);
+      INST = r.inst; if (kamBytt) ritaInst(r);
+      medd('Sparat. Plattan får det inom en minut.');
+    }).catch(fel);
   }, 300);
 });
 function aterstallInst() {
@@ -677,7 +712,17 @@ function nollaSpelad() {
     if (ja) api('apiNollaSpelad', NYCKEL).then(function (t) { medd(t); laddaLista(); }).catch(fel);
   });
 }
+var DF_SVAR = [], dfVisaAlla = false;
+function laddaDagensSvar() { api('apiDagensSvar', NYCKEL).then(function (l) { DF_SVAR = l || []; ritaDagensSvar(); }).catch(function () {}); }
+function ritaDagensSvar() {
+  var l = dfVisaAlla ? DF_SVAR : DF_SVAR.slice(0, 5);
+  visa('dfKort', DF_SVAR.length > 0); visa('dfFler', !dfVisaAlla && DF_SVAR.length > 5);
+  document.getElementById('dfLista').innerHTML = l.map(function (x) {
+    return '<div class="dfSvar"><div class="mjuk">' + esc(x.datum) + ' · ' + esc(x.fraga) + '</div><div>”' + esc(x.svar) + '”</div></div>';
+  }).join('');
+}
 function laddaLista() {
+  laddaDagensSvar();
   api('apiMittInnehall', NYCKEL).then(function (r) { LISTA = r.lista; ORDNING = r.ordning; ritaListor(); }).catch(fel);
 }
 function hitta(id) { return LISTA.filter(function (o) { return o.id === id; })[0]; }
