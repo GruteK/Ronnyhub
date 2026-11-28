@@ -256,6 +256,7 @@
   #skarmRam { position: relative; flex: none; border: 12px solid #111; border-radius: 34px; box-shadow: 0 20px 60px rgba(0,0,0,.6); background: #000; transform-origin: center center; }
   #skarmRam iframe { display: block; border: 0; border-radius: 22px; background: #7cc0ef; }
   #skarmInfo { color: #ccc; font-size: 14px; }
+  #somRemsa { position: sticky; top: 0; z-index: 60; background: #7a4fb5; color: #fff; text-align: center; padding: 10px 14px; font-size: 15px; line-height: 1.3; }
   #forhands { position: fixed; inset: 0; z-index: 60; background: rgba(10, 12, 16, .82); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 14px; }
   #fhRubrik { color: #fff; font-weight: 800; font-size: 18px; }
   #fhPlatta { width: min(96vw, 980px, calc((100vh - 150px) * 1.6)); aspect-ratio: 16 / 10; border-radius: 22px; border: 10px solid #111; box-shadow: 0 10px 40px rgba(0,0,0,.6);
@@ -476,8 +477,9 @@
         <input type="search" id="instSok" placeholder="🔎 Sök bland alla inställningar, t.ex. älg, nyheter, kameror" style="margin-top:10px;width:100%">
       </div>
       <div class="kort" data-kat="verktyg">
-        <b>📱 Familjesidan på mobil</b>
-        <div class="mjuk">Se hur familjesidan ser ut på en mobil, stående eller liggande, och tryck runt som vanligt. Välj storlek och sida uppe i rutan.</div>
+        <b>📱 Familjesidan på mobil och som någon annan</b>
+        <div class="mjuk">Se hur familjesidan ser ut på en mobil, stående eller liggande, och tryck runt som vanligt. Välj storlek och sida uppe i rutan.
+          Under 👁️ kan du välja vem sidan ska visas som, t.ex. Cissi eller Mackan. Då ser du precis det de ser, men inget går att spara eller ändra.</div>
         <div class="rad" style="margin-top:10px">
           <button class="bla" onclick="skarmVy('familjBeta', 'mobil')">📱 Visa på mobil (beta)</button>
           <button onclick="skarmVy('familj', 'mobil')">📱 Visa på mobil (live)</button>
@@ -610,6 +612,7 @@
   <div class="rad">
     <select id="skarmSida" onchange="skarmRita()"><option value="familjBeta">Familjesidan (beta)</option><option value="familj">Familjesidan (live)</option><option value="ronnyBeta">Ronnys sida (beta)</option><option value="ronny">Ronnys sida (live)</option></select>
     <select id="skarmStorlek" onchange="skarmRita()"></select>
+    <select id="skarmSom" onchange="skarmRita()" title="Visa sidan som någon annan ser den"><option value="">👁️ Som mig själv</option></select>
     <button onclick="skarmVrid()">🔄 Vrid</button>
     <button onclick="skarmLadda()">↻ Ladda om</button>
     <button onclick="skarmNyFlik()">↗ Ny flik</button>
@@ -645,7 +648,17 @@
 <?!= include('Gemensam') ?>
 <script>
 var START = <?!= start ?>;
-var NYCKEL = lsLas('rh_nyckel', '');
+var NYCKEL = START.som || lsLas('rh_nyckel', '');
+/* "Visa som": sidan visas som en annan i familjen ser den. Bara läsning, inget sparas och den egna inloggningen rörs inte. */
+var SOM_LASA = ['apiJag', 'apiMittInnehall', 'apiMeddLista', 'apiMeddLjud', 'apiBesokLista', 'apiOmRonny', 'apiFamiljTips', 'apiDagensSvar', 'apiLoggaUt', 'apiAnvandarLista',
+  'apiAdminOversikt', 'apiAnalys', 'apiInstallningar', 'apiOmRonnyAlla', 'apiSkriptStatus', 'apiImportStatus'];
+if (START.som) (function () {
+  var org = api;
+  api = function (fn) {
+    if (SOM_LASA.indexOf(fn) < 0) return Promise.reject(new Error('👁️ Det här är bara en förhandsvisning – inget sparas.'));
+    return org.apply(null, arguments);
+  };
+})();
 var JAG = null, LISTA = [], ORDNING = [], valdAnv = null, RED = null;
 var IKONER = ['❓', '🦌', '🐇', '🐦', '🚜', '🔨', '🌊', '🏡', '📻', '🎣', '🌲', '⛵', '🐄', '🐴', '🍓', '☕', '🎄', '🎂', '❤️', '⭐', '🌼', '🍎', '🚗', '⚽', '🎵', '📷', '👨‍👩‍👧‍👦', '🖼️'];
 
@@ -688,9 +701,9 @@ function upptagen(t) { var u = document.getElementById('upptagen'); if (t) { doc
 function fel(e) { upptagen(false); medd(e && e.message || String(e), true); if (/utloggad/.test(e && e.message)) { glomNyckel(); visaInlogg(); } }
 /* Inloggningen sparas både här och i GitHub-ramen. Ramens minne är det som håller i telefonen även om
    webbläsaren rensar Googles del. */
-function ramSkicka(m) { if (!START.ram || window.top === window) return; try { window.top.postMessage(m, START.ram); } catch (e) {} }
-function sparaNyckel(n) { NYCKEL = n; lsSkriv('rh_nyckel', n); ramSkicka({ typ: 'rh-spara', nyckel: n }); }
-function glomNyckel() { NYCKEL = ''; lsTaBort('rh_nyckel'); ramSkicka({ typ: 'rh-spara', nyckel: '' }); }
+function ramSkicka(m) { if (START.som || !START.ram || window.top === window) return; try { window.top.postMessage(m, START.ram); } catch (e) {} }
+function sparaNyckel(n) { NYCKEL = n; if (START.som) return; lsSkriv('rh_nyckel', n); ramSkicka({ typ: 'rh-spara', nyckel: n }); }
+function glomNyckel() { NYCKEL = ''; if (START.som) return; lsTaBort('rh_nyckel'); ramSkicka({ typ: 'rh-spara', nyckel: '' }); }
 function visa(id, ja) { document.getElementById(id).classList.toggle('gom', !ja); }
 function datum(ms) { if (!ms) return ''; var d = new Date(ms); return d.getDate() + '/' + (d.getMonth() + 1) + ' ' + ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2); }
 function kopiera(id) { var el = document.getElementById(id); el.select(); try { navigator.clipboard.writeText(el.value); } catch (e) { document.execCommand('copy'); } medd('Kopierat!'); }
@@ -782,7 +795,14 @@ function startaHuvud() {
   visaFlik('start');
   document.getElementById('minFodd').value = JAG.fodd || '';
   document.getElementById('minFodd').max = new Date().toISOString().slice(0, 10);
+  if (JAG.visaSom) { somRemsa(); return; }
   if (!JAG.fodd) fragaFodd(); else kollaOm();
+}
+function somRemsa() {
+  if (document.getElementById('somRemsa')) return;
+  var d = document.createElement('div'); d.id = 'somRemsa';
+  d.innerHTML = '👁️ Så här ser <b>' + esc(JAG.namn) + '</b> sidan. Det är bara en förhandsvisning, inget sparas.';
+  document.body.insertBefore(d, document.body.firstChild);
 }
 /* ---------- Frågor om Ronny: visas en gång efter första inloggningen, går att ändra under Mitt konto ---------- */
 var OM = null;
@@ -915,28 +935,43 @@ function kamStatus(st) {
 }
 /* ---------- Visa på skärm: sidan i en ram med en riktig mobils eller plattas storlek ---------- */
 var SKARMAR = { mobil: ['Mobil (vanlig)', 390, 844], liten: ['Liten mobil', 360, 740], stor: ['Stor mobil', 430, 932], platta: ['Ronnys platta (OnePlus Pad Go)', 800, 1204] };
-var SKARM = { sida: 'familjBeta', storlek: 'mobil', liggande: false, lankar: null, url: '' };
-function skarmVy(sida, storlek) {
-  SKARM.sida = sida; SKARM.storlek = storlek; SKARM.liggande = storlek === 'platta';
+var SKARM = { sida: 'familjBeta', storlek: 'mobil', liggande: false, lankar: null, url: '', somId: '', somNycklar: {} };
+function skarmVy(sida, storlek, som) {
+  SKARM.somId = som || ''; SKARM.sida = sida; SKARM.storlek = storlek; SKARM.liggande = storlek === 'platta';
   var sel = document.getElementById('skarmStorlek');
   sel.innerHTML = Object.keys(SKARMAR).map(function (k) { return '<option value="' + k + '">' + SKARMAR[k][0] + '</option>'; }).join('');
   document.getElementById('skarmVy').classList.remove('gom');
   var klar = function (r) {
     var beta = r.ronnyLankBeta ? r.ronnyLankBeta.replace(/&r=.*$/, '') : '';   // betans adress med ?beta=1
     SKARM.lankar = { ronny: r.ronnyLank, ronnyBeta: r.ronnyLankBeta || r.ronnyLank, familj: r.familjLank, familjBeta: beta || r.familjLank };
+    document.getElementById('skarmSom').innerHTML = '<option value="">👁️ Som mig själv</option>' + (r.anv || []).filter(function (a) { return a.roll !== 'ronny' && a.id !== JAG.id; })
+      .map(function (a) { return '<option value="' + esc(a.id) + '">👁️ Som ' + esc(a.namn) + '</option>'; }).join('');
     skarmRita(true);
   };
   if (SKARM.lankar) skarmRita(true); else { document.getElementById('skarmInfo').textContent = 'Hämtar länkarna …'; api('apiAdminOversikt', NYCKEL).then(klar).catch(fel); }
 }
 function skarmRita(franKod) {
-  if (franKod === true) { document.getElementById('skarmSida').value = SKARM.sida; document.getElementById('skarmStorlek').value = SKARM.storlek; }
-  else { SKARM.sida = document.getElementById('skarmSida').value; SKARM.storlek = document.getElementById('skarmStorlek').value; }
+  var somSel = document.getElementById('skarmSom');
+  if (franKod === true) { document.getElementById('skarmSida').value = SKARM.sida; document.getElementById('skarmStorlek').value = SKARM.storlek; somSel.value = SKARM.somId; }
+  else { SKARM.sida = document.getElementById('skarmSida').value; SKARM.storlek = document.getElementById('skarmStorlek').value; SKARM.somId = somSel.value; }
+  var familjSida = /^familj/.test(SKARM.sida);
+  somSel.classList.toggle('gom', !familjSida);
   var s = SKARMAR[SKARM.storlek], w = SKARM.liggande ? s[2] : s[1], h = SKARM.liggande ? s[1] : s[2];
   var f = document.getElementById('skarmFrame'), url = (SKARM.lankar && SKARM.lankar[SKARM.sida]) || '';
+  if (url && familjSida && SKARM.somId) {
+    var k = SKARM.somNycklar[SKARM.somId];
+    if (!k || k.t < Date.now() - 90 * 6e4) {   // nyckeln gäller 2 timmar – hämta en ny efter 1,5
+      document.getElementById('skarmInfo').textContent = 'Förbereder …';
+      api('apiVisaSom', NYCKEL, SKARM.somId).then(function (n) { SKARM.somNycklar[SKARM.somId] = { n: n, t: Date.now() }; skarmRita(); }).catch(fel);
+      return;
+    }
+    url += (url.indexOf('?') >= 0 ? '&' : '?') + 'som=' + k.n;
+  }
   f.style.width = w + 'px'; f.style.height = h + 'px';
   if (url && url !== SKARM.url) { SKARM.url = url; f.src = url; }
   if (!url) document.getElementById('skarmInfo').textContent = 'Det finns ingen länk till den sidan än (publicera först).';
-  else document.getElementById('skarmInfo').textContent = s[0] + ', ' + (SKARM.liggande ? 'liggande' : 'stående') + ' · ' + w + ' × ' + h + ' punkter';
+  else document.getElementById('skarmInfo').textContent = s[0] + ', ' + (SKARM.liggande ? 'liggande' : 'stående') + ' · ' + w + ' × ' + h + ' punkter' +
+    (familjSida && SKARM.somId ? ' · som ' + somSel.options[somSel.selectedIndex].text.replace(/^👁️ Som /, '') + ' ser den (inget sparas)' : '');
   skarmSkala();
 }
 function skarmSkala() {
@@ -1284,7 +1319,7 @@ function ritaAnvTabell(lista) {
       (ronny ? '' : '<label class="aBRuta" title="Födelsedag">🎂 <input type="date" class="aB" min="1900-01-01" value="' + esc(a.fodd || '') + '"></label>') +
       (ronny ? '' : koppHtml(lista, a) + '<select class="aRoll"><option value="familj"' + (a.roll === 'familj' ? ' selected' : '') + '>Familj</option><option value="admin"' + (a.admin ? ' selected' : '') + '>Superadmin</option></select>') +
       '<div class="anvFot"><span class="mjuk">' + (ronny ? 'Ronny – högst upp i trädet' : a.harKod ? 'Har kod' : 'Ingen kod än') + '</span><button class="liten" data-g="spara">Spara</button>' +
-      (ronny ? '' : '<button class="liten" data-g="noll">Ny kod</button><button class="liten rod" data-g="bort">✕</button>') + '</div></div>';
+      (ronny || a.id === JAG.id ? '' : '<button class="liten" data-g="som">👁️ Visa som</button>') + (ronny ? '' : '<button class="liten" data-g="noll">Ny kod</button><button class="liten rod" data-g="bort">✕</button>') + '</div></div>';
   }).join('');
 }
 document.getElementById('anvTabell').addEventListener('click', function (e) {
@@ -1294,6 +1329,7 @@ document.getElementById('anvTabell').addEventListener('click', function (e) {
       foralder: tr.querySelector('.aF') ? tr.querySelector('.aF').value : '', partner: tr.querySelector('.aP') ? tr.querySelector('.aP').value : '',
       fodd: tr.querySelector('.aB') ? tr.querySelector('.aB').value : '' })
     .then(function (l) { ritaAnvTabell(l); medd('Sparat.'); }).catch(fel);
+  if (g === 'som') skarmVy('familjBeta', 'mobil', id);
   if (g === 'noll') fraga('Nollställa koden? Personen får välja en ny kod nästa gång.', 'Nollställ').then(function (ja) { if (ja) api('apiAnvNollstall', NYCKEL, id).then(function (t) { medd(t); laddaAnv(); }).catch(fel); });
   if (g === 'bort') fraga('Ta bort användaren? Det hen har gjort finns kvar.', 'Ta bort', true).then(function (ja) { if (ja) api('apiAnvTaBort', NYCKEL, id).then(ritaAnvTabell).catch(fel); });
 });

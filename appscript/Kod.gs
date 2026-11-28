@@ -46,6 +46,7 @@ function doGet(e) {
     r: arRonny ? p.r : '',
     felLank: !!p.r && !arRonny,
     beta: p.beta === '1',
+    som: /^som\w{20,40}$/.test(String(p.som || '')) ? String(p.som) : '',
     testdag: /^\d{2}-\d{2}(-\d{2})?$/.test(String(p.testdag || '')) ? String(p.testdag) : '',
     app: APP_NAMN,
     ram: ramUrsprung_(),
@@ -120,6 +121,7 @@ function logg_(vem, handling, detalj) {
 }
 
 function las_(fn) {
+  if (SOM_AKTIV) throw new Error('Det här är bara en förhandsvisning – inget sparas.');
   var lock = LockService.getScriptLock();
   lock.waitLock(30000);
   try { return fn(); } finally { lock.releaseLock(); }
@@ -221,9 +223,28 @@ function sesLas_(nyckel) {
   return s;
 }
 
+/* "Visa som": admin kan förhandsvisa familjesidan som någon annan ser den. Nyckeln gäller 2 timmar och kan bara läsa. */
+var SOM_LASA = ['apiJag', 'apiMittInnehall', 'apiMeddLista', 'apiMeddLjud', 'apiBesokLista', 'apiOmRonny', 'apiFamiljTips', 'apiDagensSvar', 'apiLoggaUt',
+  'apiAdminOversikt', 'apiAnalys', 'apiInstallningar', 'apiOmRonnyAlla', 'apiSkriptStatus', 'apiImportStatus'];
+var SOM_AKTIV = false;
+function somKoll_() {
+  var st = String(new Error().stack || ''), m = st.match(/at (api\w+) /g) || [];
+  var fn = m.length ? m[m.length - 1].replace(/^at | $/g, '') : '';
+  if (SOM_LASA.indexOf(fn) < 0) throw new Error('Det här är bara en förhandsvisning – inget sparas.');
+}
+function apiVisaSom(nyckel, id) {
+  var a = adminKrav_(nyckel), b = anvHamta_(id);
+  if (!b || b.roll === 'ronny') throw new Error('Hittar inte användaren.');
+  var n = 'som' + slump_(29);
+  setProp_(sesNyckel_(n), JSON.stringify({ id: b.id, ut: Date.now() + 2 * 3600e3, som: a.id }));
+  logg_(a.namn, 'Förhandsvisade sidan som ' + b.namn, '');
+  return n;
+}
+
 function anvKrav_(nyckel) {
   var s = sesLas_(nyckel);
   if (!s) throw new Error('Du är utloggad – logga in igen.');
+  if (s.som) { SOM_AKTIV = true; somKoll_(); }
   var a = anvHamta_(s.id);
   if (!a || a.roll === 'ronny') throw new Error('Användaren finns inte längre.');
   return a;
@@ -276,6 +297,7 @@ function apiJag(nyckel) {
   var a = anvKrav_(nyckel);
   // Den som använder sidan förblir inloggad: tiden räknas om från senaste besöket.
   var s = sesLas_(nyckel);
+  if (s && s.som) { var m = anvMed_(a); m.visaSom = true; return m; }
   if (s && s.ut - Date.now() < (SES_DAGAR - 1) * 864e5) { s.ut = Date.now() + SES_DAGAR * 864e5; setProp_(sesNyckel_(nyckel), JSON.stringify(s)); }
   return anvMed_(a);
 }
