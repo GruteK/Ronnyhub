@@ -390,6 +390,11 @@
   html.mobil body:has(#ark:not(.gom)) #mDra, html.mobil body:has(#redigera:not(.gom)) #mDra, html.mobil body:has(#skarmVy:not(.gom)) #mDra { display: none; }
   .m-dra-grepp { display: flex; align-items: center; justify-content: center; height: 22px; padding-top: 4px; background: var(--topp); border-top: 1px solid color-mix(in srgb, var(--dyn) 25%, var(--linje));
     border-radius: 16px 16px 0 0; box-shadow: 0 -10px 30px rgba(0,0,0,.18); cursor: grab; touch-action: none; -webkit-tap-highlight-color: transparent; position: relative; }
+  html.mobil #mDra { border-radius: 16px 16px 0 0; overflow: hidden; box-shadow: 0 -10px 30px rgba(0,0,0,.18);
+    background: color-mix(in srgb, var(--topp) 70%, transparent); -webkit-backdrop-filter: blur(22px) saturate(1.6); backdrop-filter: blur(22px) saturate(1.6); }
+  html.mobil #mDra .m-dra-grepp, html.mobil #mDra #mobilNav { background: transparent; box-shadow: none; }
+  html.mobil #mDra .m-dra-grepp { border-top-color: color-mix(in srgb, var(--dyn) 30%, rgba(255,255,255,.35)); }
+  html.mobil #mDra .m-dra-panel { background: color-mix(in srgb, var(--bg) 55%, transparent); border-top-color: color-mix(in srgb, var(--linje) 60%, transparent); }
   .m-dra-streck { width: 38px; height: 4px; border-radius: 4px; background: color-mix(in srgb, var(--text) 30%, transparent); }
   .m-dra-txt { position: absolute; right: 14px; top: 5px; display: inline-flex; align-items: center; gap: 4px; font-size: 11px; font-weight: 700; color: var(--mjuk); letter-spacing: .3px; transition: opacity .2s; }
   .m-dra-txt .ik { width: 13px; height: 13px; }
@@ -431,7 +436,7 @@
   .topp .flikar button.vald, .uflikar > button.vald { color: color-mix(in srgb, var(--dyn) 70%, var(--text)); font-weight: 800; }
   .topp .flikar button.vald .ik, .uflikar > button.vald .ik { stroke-width: 2.1; opacity: 1; }
   /* Dynamiskt tema: mörk grund där färgerna sakta skiftar (--dyn och --dyn2 sätts av utsLoop). */
-  :root { --dyn: #7c5cff; --dyn2: #00b4d8; --glodPx: 7px; --vfart: 8s; }
+  :root { --dyn: #7c5cff; --dyn2: #00b4d8; --glodPx: 7px; --vfart: 8s; --vtjock: 3.5px; --vlang: 32%; --vslut: 3.13; }
   /* Alla lager fasta mot fönstret och utan upprepning, så att toningen täcker hela höjden sömlöst även när sidan är kort eller lång */
   :root[data-tema="dyn"] { min-height: 100%; background-color: var(--bg); background-repeat: no-repeat; background-attachment: fixed;
     background-image: radial-gradient(1000px 560px at 0% 0%, color-mix(in srgb, var(--dyn) 17%, transparent), transparent 70%),
@@ -447,11 +452,11 @@
   :root.medLinje .vandLinje { display: block; }
   /* Färgtoning i toppen: starkast vid menyns linje och bleknar uppåt (följer de skiftande färgerna) */
   :root.medLinje .topp { background-image: linear-gradient(to top, color-mix(in srgb, var(--dyn) 24%, transparent), color-mix(in srgb, var(--dyn2) 8%, transparent) 55%, transparent); }
-  .vandLinje i { position: absolute; left: 0; top: -1.5px; height: 3.5px; width: 32%; border-radius: 3px;
+  .vandLinje i { position: absolute; left: 0; top: calc(var(--vtjock) / -2 + .25px); height: var(--vtjock); width: var(--vlang); border-radius: var(--vtjock);
     background: linear-gradient(90deg, transparent, var(--dyn) 30%, var(--dyn2) 70%, transparent);
     filter: drop-shadow(0 0 var(--glodPx) var(--dyn)) drop-shadow(0 0 calc(var(--glodPx) / 2) var(--dyn2));
     animation: vandra var(--vfart) linear infinite; }
-  @keyframes vandra { from { transform: translateX(-100%); } to { transform: translateX(313%); } }
+  @keyframes vandra { from { transform: translateX(-100%); } to { transform: translateX(calc(var(--vslut) * 100%)); } }
   @media (prefers-reduced-motion: reduce) { .vandLinje i { animation-duration: calc(var(--vfart) * 3); } }
   .farger { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; }
   .farg { position: relative; } .farg input { width: 46px; height: 38px; padding: 2px; border: 1px solid var(--linje); border-radius: 10px; background: var(--falt); cursor: pointer; }
@@ -673,6 +678,10 @@
         <label class="kryss"><input type="checkbox" id="utsLinje"> Visa färglinjen</label>
         <label for="utsGlod">Glöd</label>
         <div class="reglage"><input type="range" id="utsGlod" min="0" max="100" step="1"><output id="utsGlodV"></output></div>
+        <label for="utsLangd">Längd</label>
+        <div class="reglage"><input type="range" id="utsLangd" min="8" max="80" step="1"><output id="utsLangdV"></output></div>
+        <label for="utsTjock">Bredd (tjocklek)</label>
+        <div class="reglage"><input type="range" id="utsTjock" min="1" max="10" step="0.5"><output id="utsTjockV"></output></div>
       </div>
       <div class="kort" data-kat="mobil">
         <b>📱 Mobilversionen</b>
@@ -1034,6 +1043,8 @@ function utsTillampa(u) {
   r.classList.toggle('medLinje', !!u.linje);
   r.style.setProperty('--glodPx', (u.glod * 0.16).toFixed(1) + 'px');
   r.style.setProperty('--vfart', Math.max(3, u.fart * 0.9).toFixed(1) + 's');
+  var lang = u.langd || 32; r.style.setProperty('--vlang', lang + '%'); r.style.setProperty('--vslut', (100 / lang).toFixed(3));
+  r.style.setProperty('--vtjock', (u.tjock || 3.5) + 'px');
   utsLoopKoll();
   if (JAG) mobilKoll();
 }
@@ -1054,7 +1065,7 @@ function utsLoopKoll() {
 }
 function laddaUtseende() {
   api('apiUtseende', NYCKEL).then(function (u) {
-    if (!START.som) { lsSkriv('rh_uts', { farger: u.farger, linje: u.linje, glod: u.glod, fart: u.fart, mobil: u.mobil }); lsSkriv('rh_temaStd', u.tema); }
+    if (!START.som) { lsSkriv('rh_uts', { farger: u.farger, linje: u.linje, glod: u.glod, fart: u.fart, langd: u.langd, tjock: u.tjock, mobil: u.mobil }); lsSkriv('rh_temaStd', u.tema); }
     var varMobil = arMobil(); utsTillampa(u); mobilKoll();
     if (!varMobil && arMobil() && FLIK_NU === 'start' && mobInst().start !== 'skapa') visaFlik(mobInst().start);
     if (START.som || !lsLas('rh_temaEget', false)) sattTema(u.tema); else sattTema(temaNu());
@@ -1388,10 +1399,13 @@ var utsSparTimer = null;
 function utsSpara(andring) {
   Object.keys(andring).forEach(function (k) { UTS[k] = andring[k]; });
   utsTillampa(UTS); ritaUtsInst();
+  // Ändringar som kommer tätt samlas ihop, så att ingen tappas när timern startar om
+  window.UTS_VANTAR = Object.assign(window.UTS_VANTAR || {}, andring);
   clearTimeout(utsSparTimer);
   utsSparTimer = setTimeout(function () {
-    api('apiSparaUtseende', NYCKEL, andring).then(function (u) {
-      lsSkriv('rh_uts', { farger: u.farger, linje: u.linje, glod: u.glod, fart: u.fart, mobil: u.mobil }); lsSkriv('rh_temaStd', u.tema); UTS = u;
+    var alla = window.UTS_VANTAR; window.UTS_VANTAR = {};
+    api('apiSparaUtseende', NYCKEL, alla).then(function (u) {
+      lsSkriv('rh_uts', { farger: u.farger, linje: u.linje, glod: u.glod, fart: u.fart, langd: u.langd, tjock: u.tjock, mobil: u.mobil }); lsSkriv('rh_temaStd', u.tema); UTS = u;
       medd('Sparat.');
     }).catch(fel);
   }, 500);
@@ -1407,6 +1421,8 @@ function ritaUtsInst() {
   }).join('');
   document.getElementById('utsFart').value = UTS.fart; document.getElementById('utsFartV').textContent = UTS.fart + ' s';
   document.getElementById('utsGlod').value = UTS.glod; document.getElementById('utsGlodV').textContent = UTS.glod + ' %';
+  document.getElementById('utsLangd').value = UTS.langd || 32; document.getElementById('utsLangdV').textContent = (UTS.langd || 32) + ' %';
+  document.getElementById('utsTjock').value = UTS.tjock || 3.5; document.getElementById('utsTjockV').textContent = String(UTS.tjock || 3.5).replace('.', ',') + ' px';
   document.getElementById('utsLinje').checked = !!UTS.linje;
   document.getElementById('utsProva').textContent = temaNu() === 'dyn' ? 'Sluta prova på mig' : 'Prova skiftande färger på mig';
   var m = mobInst();
@@ -1441,6 +1457,10 @@ document.getElementById('utsFart').addEventListener('input', function (e) { docu
 document.getElementById('utsFart').addEventListener('change', function (e) { utsSpara({ fart: +e.target.value }); });
 document.getElementById('utsGlod').addEventListener('input', function (e) { document.getElementById('utsGlodV').textContent = e.target.value + ' %'; UTS.glod = +e.target.value; utsTillampa(UTS); });
 document.getElementById('utsGlod').addEventListener('change', function (e) { utsSpara({ glod: +e.target.value }); });
+document.getElementById('utsLangd').addEventListener('input', function (e) { document.getElementById('utsLangdV').textContent = e.target.value + ' %'; UTS.langd = +e.target.value; utsTillampa(UTS); });
+document.getElementById('utsLangd').addEventListener('change', function (e) { utsSpara({ langd: +e.target.value }); });
+document.getElementById('utsTjock').addEventListener('input', function (e) { document.getElementById('utsTjockV').textContent = e.target.value.replace('.', ',') + ' px'; UTS.tjock = +e.target.value; utsTillampa(UTS); });
+document.getElementById('utsTjock').addEventListener('change', function (e) { utsSpara({ tjock: +e.target.value }); });
 document.getElementById('utsLinje').addEventListener('change', function (e) { utsSpara({ linje: e.target.checked }); });
 /* Standardtema: för alla, och per person (tomt = som alla). */
 function ritaTemaStd(anv) {

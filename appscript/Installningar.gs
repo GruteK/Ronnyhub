@@ -167,7 +167,7 @@ function apiDjurKo(r, efter) {
  * den vandrande färglinjen och dess glöd, och vilket tema familjen får från början (för alla eller per person).
  * Var och en kan ändå byta tema själv på sin enhet. */
 var UTS_TEMAN = ['auto', 'ljus', 'mork', 'dyn'];
-var UTS_STD = { farger: ['#7c5cff', '#00b4d8', '#2ec4b6', '#ff6b6b'], linje: true, glod: 50, fart: 8, std: 'auto', anvStd: {},
+var UTS_STD = { farger: ['#7c5cff', '#00b4d8', '#2ec4b6', '#ff6b6b'], linje: true, glod: 50, fart: 8, langd: 32, tjock: 3.5, std: 'auto', anvStd: {},
   // Mobilversionen: visas på skärmar smalare än grans punkter. flikar = knapparna i menyn längst ner, start = fliken som öppnas först.
   mobil: { pa: true, flikar: ['start', 'skapa', 'mitt', 'konto'], start: 'start', grans: 700 } };
 var MOB_FLIKAR = ['start', 'skapa', 'mitt', 'konto'];
@@ -182,7 +182,7 @@ function uts_() {
 /** Det som en inloggad behöver: färgerna, linjen och sitt eget standardtema. Admin får även allas. */
 function apiUtseende(nyckel) {
   var a = anvKrav_(nyckel), u = uts_();
-  var ut = { farger: u.farger, linje: u.linje, glod: u.glod, fart: u.fart, tema: u.anvStd[a.id] || u.std, mobil: u.mobil };
+  var ut = { farger: u.farger, linje: u.linje, glod: u.glod, fart: u.fart, langd: u.langd, tjock: u.tjock, tema: u.anvStd[a.id] || u.std, mobil: u.mobil };
   if (a.roll === 'admin') { ut.std = u.std; ut.anvStd = u.anvStd; }
   return ut;
 }
@@ -196,6 +196,8 @@ function apiSparaUtseende(nyckel, in_) {
   ny.linje = in_.linje === undefined ? g.linje : !!in_.linje;
   ny.glod = in_.glod === undefined ? g.glod : tal(in_.glod, 0, 100, UTS_STD.glod);
   ny.fart = in_.fart === undefined ? g.fart : tal(in_.fart, 2, 30, UTS_STD.fart);
+  ny.langd = in_.langd === undefined ? g.langd : tal(in_.langd, 8, 80, UTS_STD.langd);
+  ny.tjock = in_.tjock === undefined ? g.tjock : tal(in_.tjock * 2, 2, 20, 7) / 2;
   ny.std = in_.std === undefined ? g.std : (UTS_TEMAN.indexOf(in_.std) >= 0 ? in_.std : UTS_STD.std);
   if (in_.anvStd === undefined) ny.anvStd = g.anvStd;
   else {
