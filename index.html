@@ -281,7 +281,7 @@
     });
     var f = document.createElement('iframe');
     f.src = bas + sok;
-    f.allow = 'autoplay; fullscreen; camera';
+    f.allow = 'autoplay; fullscreen; camera; microphone';
     f.onload = function () { setTimeout(function () { if (window.faglarFlygIvag) faglarFlygIvag(); else document.getElementById('vanta').style.display = 'none'; }, 400); };
     document.body.appendChild(f);
   })();

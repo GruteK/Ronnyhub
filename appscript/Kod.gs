@@ -649,11 +649,14 @@ function apiRonny(r, sigFore) {
       else minnen.push({ id: 'om' + i, text: m.text, fran: m.fran });
     });
   } catch (e) { console.error('omMinnen_: ' + e); }
-  var sig = Utilities.base64Encode(Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, JSON.stringify([kort, minnen, fodelsedagar, arsdagar]), Utilities.Charset.UTF_8));
+  // Familjens besök de närmaste sju dagarna (Besok.gs)
+  var besok = [];
+  try { if (typeof besokRonny_ === 'function') besok = besokRonny_(); } catch (e) { console.error('besokRonny_: ' + e); }
+  var sig = Utilities.base64Encode(Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, JSON.stringify([kort, minnen, fodelsedagar, arsdagar, besok]), Utilities.Charset.UTF_8));
   var inst = typeof instRonny_ === 'function' ? instRonny_() : {};
   var vila = inst.vilaDagar === undefined ? VILA_DAGAR : inst.vilaDagar;
   if (sigFore && sigFore === sig) return { samma: true, sig: sig, alg: algTakt_(), klar: klarLista_(), vila: vila, inst: inst };
-  return { kort: kort, minnen: minnen, fodelsedagar: fodelsedagar, arsdagar: arsdagar, fodd: RONNY_FODD, hamtad: nu, sig: sig, alg: algTakt_(), klar: klarLista_(), vila: vila, inst: inst };
+  return { kort: kort, minnen: minnen, fodelsedagar: fodelsedagar, arsdagar: arsdagar, besok: besok, fodd: RONNY_FODD, hamtad: nu, sig: sig, alg: algTakt_(), klar: klarLista_(), vila: vila, inst: inst };
 }
 
 /** Vädret i Örsundsbro just nu (Open-Meteo, ingen nyckel). Sparas en knapp timme så att alla anrop delar på samma svar. */

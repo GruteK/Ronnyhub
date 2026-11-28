@@ -33,6 +33,8 @@
   #matKnapp { transition: background .8s, opacity .35s; } #matKnapp.byter { opacity: .15; }
   #matKnapp.avisFodd { background: linear-gradient(160deg, rgba(190, 60, 110, .95), rgba(30, 33, 40, .95)); }
   #matKnapp.avisSport { background: linear-gradient(160deg, rgba(40, 90, 170, .95), rgba(30, 33, 40, .95)); }
+  #matKnapp.avisBesok { background: linear-gradient(160deg, rgba(40, 140, 90, .95), rgba(30, 33, 40, .95)); }
+  #matKnapp.avisMedd { background: linear-gradient(160deg, rgba(200, 80, 120, .95), rgba(30, 33, 40, .95)); }
   #matKnapp .matHuvud { display: flex; align-items: center; gap: 10px; }
   #matKnapp .ikon { font-size: 36px; line-height: 1; flex: none; }
   #matKnapp b { display: block; font-size: 22px; }
@@ -40,6 +42,19 @@
   @media (max-width: 900px), (orientation: portrait) { #matKnapp { width: 240px; max-width: 240px; } #matKnapp .ikon { font-size: 30px; } #matKnapp b { font-size: 19px; } #matKnapp #matKort { font-size: 19px; } }
   #topp { margin: 22px 26px 0; align-self: flex-start; background: var(--kort); border-radius: 26px; padding: 16px 28px;
     box-shadow: var(--skugga); display: flex; gap: 26px; align-items: center; max-width: calc(100% - 52px); }
+  /* Klockrutan växlar mellan klockan och familjens aviseringar (besök, hälsningar, födelsedagar) */
+  #topp { position: relative; overflow: hidden; transition: background .8s; }
+  #klockVanlig { display: flex; gap: 26px; align-items: center; transition: opacity .35s; }
+  #klockAvis { position: absolute; inset: 0; display: flex; align-items: center; gap: 20px; padding: 12px 28px; opacity: 0; pointer-events: none; transition: opacity .35s; }
+  #topp.visarAvis #klockVanlig { opacity: 0; } #topp.visarAvis #klockAvis { opacity: 1; }
+  #topp.byter #klockVanlig, #topp.byter #klockAvis { opacity: 0; }
+  #klockAvis .ikon { font-size: 64px; line-height: 1; flex: none; }
+  #klockAvis b { display: block; font-size: 24px; color: rgba(255,255,255,.8); }
+  #klockAvisText { font-size: 34px; font-weight: 800; line-height: 1.2; color: #fff; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  #topp.avisBesok { background: linear-gradient(160deg, rgba(40, 140, 90, .95), rgba(30, 33, 40, .95)); }
+  #topp.avisFodd { background: linear-gradient(160deg, rgba(190, 60, 110, .95), rgba(30, 33, 40, .95)); }
+  #topp.avisMedd { background: linear-gradient(160deg, rgba(200, 80, 120, .95), rgba(30, 33, 40, .95)); }
+  @media (max-width: 900px), (orientation: portrait) { #klockAvis .ikon { font-size: 48px; } #klockAvisText { font-size: 26px; } #klockAvis b { font-size: 20px; } }
   #klocka { font-size: 64px; font-weight: 700; letter-spacing: 1px; line-height: 1; font-variant-numeric: tabular-nums; }
   #halsning { font-size: 32px; font-weight: 700; line-height: 1.15; }
   #datum { font-size: 26px; color: var(--mjuk); margin-top: 4px; }
@@ -106,6 +121,14 @@
   .dagDel .dagStor { font-size: 31px; font-weight: 700; line-height: 1.5; margin-bottom: 12px; }
   .dagDel .rad2 { font-size: 27px; line-height: 1.65; margin-top: 14px; }
   .dagDel .mjuk { color: var(--mjuk); }
+  /* Veckokalendern: idag och sex dagar till */
+  .vecka { display: grid; grid-template-columns: auto 1fr; column-gap: 26px; font-size: 26px; line-height: 1.45; }
+  .vecka > div { padding: 10px 0; border-top: 1px solid rgba(255,255,255,.08); }
+  .vecka > div:nth-child(-n+2) { border-top: 0; }
+  .vecka .vDag { font-weight: 800; white-space: nowrap; color: var(--rutaText); }
+  .vecka .vDag.idag { color: var(--gul); }
+  .vecka .vTom { color: var(--mjuk); opacity: .6; }
+  .vecka .vBesok { font-weight: 800; color: #9fe3b5; }
   .vaderDelar { display: flex; gap: 18px; flex-wrap: wrap; margin: 20px 0 18px; }
   .vaderDelar div { flex: 1; min-width: 150px; background: rgba(255,255,255,.07); border-radius: 20px; padding: 18px 14px; text-align: center; font-size: 23px; line-height: 1.5; }
   .vaderDelar b { display: block; font-size: 36px; margin: 6px 0; }
@@ -127,7 +150,9 @@
   #avisRuta .rad3 { font-size: 27px; line-height: 1.4; padding: 10px 0; border-top: 1px solid rgba(255,255,255,.1); }
   #avisRuta .rad3 .mal { display: block; font-size: 20px; font-weight: 700; color: var(--rutaText); text-transform: uppercase; letter-spacing: .06em; }
   #avisRuta .mjuk2 { font-size: 22px; color: var(--mjuk); margin-top: 8px; }
-  #avisRuta.Fodd { background: linear-gradient(170deg, #4a2034, #1e2128 55%); } #avisRuta.Sport { background: linear-gradient(170deg, #1d3157, #1e2128 55%); }
+  #avisRuta.Fodd { background: linear-gradient(170deg, #4a2034, #1e2128 55%); } #avisRuta.Sport { background: linear-gradient(170deg, #1d3157, #1e2128 55%); } #avisRuta.Besok { background: linear-gradient(170deg, #1d4a33, #1e2128 55%); }
+  #avisRuta.Medd { background: linear-gradient(170deg, #4d2238, #1e2128 60%); }
+  #avisRuta .meddText { font-size: 38px; font-weight: 700; line-height: 1.35; padding: 18px 6px; white-space: pre-line; }
   #menyDatum { font-size: 24px; color: var(--mjuk); margin-bottom: 18px; }
   #menyRatter .ratt { font-size: 34px; font-weight: 700; line-height: 1.25; padding: 12px 0; border-top: 1px solid rgba(255,255,255,.1); }
   #menyRatter .ratt:first-child { border-top: 0; }
@@ -257,9 +282,10 @@
 
 <div id="lager">
   <div id="toppRad">
-    <div id="topp" onclick="if (inst('klockIdag')) visaDagen()">
-      <div id="klocka">--:--</div>
-      <div><div id="halsning">Hej Ronny!</div><div id="datum"></div><div id="vader"></div></div>
+    <div id="topp" onclick="klockKlick()">
+      <div id="klockVanlig"><div id="klocka">--:--</div>
+      <div><div id="halsning">Hej Ronny!</div><div id="datum"></div><div id="vader"></div></div></div>
+      <div id="klockAvis"><span class="ikon" id="klockAvisIkon"></span><div><b id="klockAvisRubrik"></b><div id="klockAvisText"></div></div></div>
     </div>
     <button id="matKnapp" onclick="matKnappKlick()"><span class="matHuvud"><span class="ikon" id="matIkon">🍽️</span><b id="matRubrik">Dagens mat</b></span><span id="matKort">Tryck så får du se</span></button>
   </div>
@@ -362,7 +388,7 @@ var aktiv = null, qIndex = 0, qOrdning = [], bsIndex = 0, bsTimer = null;
 
 /* ---------- Inställningar från familjesidan (Admin → Inställningar). Kommer med varje hämtning. ---------- */
 var INST_STD = { djur: 'ibland', faglarMat: true, vaderBakgrund: true, hogtider: true, batar: true, gardsfolk: true, klockHalsning: true, klockDatum: true, klockVader: true, klockIdag: true,
-  dagLag: true, skidskytte: true, sportKort: true, dagFodd: true, dagMinnen: true, dagVader: true, dagMat: true, dagNyheter: true, lag: 'Färjestad',
+  dagLag: true, skidskytte: true, sportKort: true, dagKalender: true, dagFodd: true, dagMinnen: true, dagVader: true, dagMat: true, dagNyheter: true, lag: 'Färjestad',
   upplasning: false, bubblor: 'ibland', hemEfter: 10, foddDagar: 6, nyDagar: 7, matKort: true, kameror: true, ordlekar: true, dagensFraga: true };
 function inst(k) { var i = (DATA && DATA.inst) || {}; return i[k] === undefined ? INST_STD[k] : i[k]; }
 function tillampaInst() {
@@ -628,12 +654,19 @@ var MENY = lsLas('rh_meny', null);
 function hamtaMeny() {
   api('apiMeny', START.r).then(function (m) { MENY = m; lsSkriv('rh_meny', m); matForhand(); if (document.getElementById('meny').classList.contains('visa')) visaMeny(); }).catch(function () {});
 }
-/* Aviseringar som delar ruta med maten: släktingar som fyller år idag, favoritlagets match och skidskytte (idag eller imorgon) */
+/* Aviseringar: familjens (besök idag, hälsningar, födelsedagar) växlar med klockan, sporten (favoritlaget, skidskytte) med maten */
 function ymdAv(d) { return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
-function aviseringar() {
+function aviseringar(del) {
   var ut = [], nu = new Date(), idag = idagYmd(), imorgon = ymdAv(new Date(nu.getTime() + 864e5));
+  if (del !== 'mat') {
+  besokSnart(nu).forEach(function (b) {
+    var nar = besokNar(b.datum, nu);
+    ut.push({ typ: 'Besok', ikon: '👋', rubrik: 'Besök', text: nar + ' kommer ' + b.vilka + ' på besök' + (b.tid ? ' klockan ' + b.tid : ''), b: b, nar: nar });
+  });
+  meddelanden().slice(0, 3).forEach(function (m) { ut.push(meddAvis(m)); });
   foddRader(nu).filter(function (r) { return r.om === 0; }).forEach(function (r) { ut.push({ typ: 'Fodd', ikon: '🎂', rubrik: 'Födelsedag', text: r.text.replace(/^🎂\s*/, ''), p: r.p, alder: r.alder }); });
-  if (!inst('sportKort')) return ut;
+  }
+  if (del === 'klocka' || !inst('sportKort')) return ut;
   var nar = function (datum, tid) { return datum === idag ? (Number(String(tid).slice(0, 2)) >= 17 ? 'Ikväll' : 'Idag') : 'Imorgon'; };
   var fbk = inst('dagLag') && DAGEN && DAGEN.fbk;
   if (fbk && (fbk.datum === idag || fbk.datum === imorgon)) {
@@ -645,9 +678,44 @@ function aviseringar() {
   }).slice(0, 2).forEach(function (l) { ut.push({ typ: 'Sport', ikon: '🎯', rubrik: 'Skidskytte', text: nar(l.datum, l.tid) + ' ' + l.tid + ': ' + l.namn + (l.ort ? ' i ' + l.ort : ''), skidskytte: true }); });
   return ut;
 }
+/* Familjens besök (läggs in på familjesidan). Idag: tills fyra timmar efter tiden de skulle komma. */
+function besokIdag(nu) {
+  var idag = ymdAv(nu);
+  return ((DATA && DATA.besok) || []).filter(function (b) {
+    if (b.datum !== idag) return false;
+    return !b.tid || new Date(b.datum + 'T' + b.tid + ':00').getTime() + 4 * 3600e3 > nu.getTime();
+  });
+}
+/* Besök idag och de närmaste tre dagarna – syns i klockrutan några dagar innan */
+function besokSnart(nu) {
+  var slut = ymdAv(new Date(nu.getFullYear(), nu.getMonth(), nu.getDate() + 3));
+  return besokIdag(nu).concat(((DATA && DATA.besok) || []).filter(function (b) { return b.datum > ymdAv(nu) && b.datum <= slut; }));
+}
+function besokNar(datum, nu) {
+  var x = new Date(datum + 'T12:00:00'), idag = new Date(nu.getFullYear(), nu.getMonth(), nu.getDate(), 12);
+  var om = Math.round((x - idag) / 864e5);
+  return om <= 0 ? 'Idag' : om === 1 ? 'Imorgon' : 'På ' + DAGAR[x.getDay()];
+}
+function besokText(b) { return b.vilka + ' kommer' + (b.tid ? ' klockan ' + b.tid : '') + (b.text ? ' – ' + b.text : ''); }
+/* Veckokalendern under klockan: besök, födelsedagar, favoritlagets match och skidskytte, idag och sex dagar framåt */
+function veckaDagar(d) {
+  var dagar = [], fr = inst('dagFodd') ? foddRader(d) : [];
+  for (var i = 0; i < 7; i++) {
+    var x = new Date(d.getFullYear(), d.getMonth(), d.getDate() + i), ymd = ymdAv(x);
+    var namn = i === 0 ? 'Idag' : i === 1 ? 'Imorgon' : DAGAR[x.getDay()].replace(/^./, function (c) { return c.toUpperCase(); }) + ' ' + x.getDate() + '/' + (x.getMonth() + 1);
+    var saker = [];
+    ((DATA && DATA.besok) || []).filter(function (b) { return b.datum === ymd; }).forEach(function (b) { saker.push({ t: '👋 ' + besokText(b), besok: true, tal: besokText(b) }); });
+    fr.filter(function (r) { return r.om === i; }).forEach(function (r) { saker.push({ t: '🎂 ' + r.p.namn + ' fyller ' + r.alder + ' år', tal: r.p.namn + ' fyller ' + r.alder + ' år' }); });
+    var fbk = inst('dagLag') && DAGEN && DAGEN.fbk;
+    if (fbk && fbk.datum === ymd) saker.push({ t: '🏒 ' + (fbk.lag || 'Färjestad') + ' mot ' + fbk.mot + ' klockan ' + fbk.tid });
+    if (inst('skidskytte') && DAGEN && DAGEN.skidskytte) DAGEN.skidskytte.filter(function (l) { return l.datum === ymd; }).slice(0, 2).forEach(function (l) { saker.push({ t: '🎯 Skidskytte ' + l.tid + ': ' + l.namn }); });
+    dagar.push({ namn: namn, ymd: ymd, saker: saker });
+  }
+  return dagar;
+}
 var avisNr = -1, avisNu = null, MAT_TEXT = 'Tryck så får du se';
 function avisVaxla() {
-  var lista = aviseringar(), knapp = document.getElementById('matKnapp');
+  var lista = aviseringar('mat'), knapp = document.getElementById('matKnapp');
   // Ordningen: mat, avisering 1, mat, avisering 2 … Utan aviseringar står maten kvar.
   avisNr = lista.length ? (avisNr + 1) % (lista.length * 2) : -1;
   var ny = avisNr >= 0 && avisNr % 2 === 1 ? lista[(avisNr - 1) / 2] : null;
@@ -655,7 +723,7 @@ function avisVaxla() {
   knapp.classList.add('byter');
   setTimeout(function () {
     avisNu = ny;
-    knapp.classList.remove('avisFodd', 'avisSport');
+    knapp.classList.remove('avisFodd', 'avisSport', 'avisBesok', 'avisMedd');
     if (ny) knapp.classList.add('avis' + ny.typ);
     document.getElementById('matIkon').textContent = ny ? ny.ikon : '🍽️';
     document.getElementById('matRubrik').textContent = ny ? ny.rubrik : 'Dagens mat';
@@ -664,13 +732,53 @@ function avisVaxla() {
   }, 350);
 }
 setInterval(avisVaxla, 8000);
+/* Klockrutan: klockan, avisering 1, klockan, avisering 2 … Utan aviseringar står klockan kvar. */
+var klockNr = -1, klockAvisNu = null;
+function klockVaxla() {
+  var lista = aviseringar('klocka'), t = document.getElementById('topp');
+  klockNr = lista.length ? (klockNr + 1) % (lista.length * 2) : -1;
+  var ny = klockNr >= 0 && klockNr % 2 === 1 ? lista[(klockNr - 1) / 2] : null;
+  if (JSON.stringify(ny) === JSON.stringify(klockAvisNu)) return;
+  t.classList.add('byter');
+  setTimeout(function () {
+    klockAvisNu = ny;
+    t.classList.remove('avisFodd', 'avisBesok', 'avisMedd', 'visarAvis');
+    if (ny) {
+      t.classList.add('avis' + ny.typ, 'visarAvis');
+      document.getElementById('klockAvisIkon').textContent = ny.ikon;
+      document.getElementById('klockAvisRubrik').textContent = ny.rubrik;
+      document.getElementById('klockAvisText').textContent = ny.text;
+    }
+    t.classList.remove('byter');
+  }, 350);
+}
+setTimeout(function () { klockVaxla(); setInterval(klockVaxla, 8000); }, 4000);   // ur takt med matrutan
+function klockKlick() { if (klockAvisNu) visaAvis(klockAvisNu); else if (inst('klockIdag')) visaDagen(); }
 function matKnappKlick() { if (!avisNu) visaMeny(); else visaAvis(avisNu); }
 /* Popup för en avisering, som matens: mer om den som fyller år, matchen eller skidskyttet */
 function langtDatum(ymd) { var d = new Date(ymd + 'T12:00:00'); return d.getDate() + ' ' + MAN[d.getMonth()] + ' ' + d.getFullYear(); }
 function visaAvis(a) {
   gomBubbla();
   var h = '<div class="ikon">' + a.ikon + '</div>', tal = '';
-  if (a.typ === 'Fodd') {
+  if (a.typ === 'Medd') {
+    var m = a.m || {};
+    h += '<h1>' + esc(m.fran ? 'Hälsning från ' + m.fran : 'En hälsning till dig') + '</h1><div class="under">' + esc(meddNar(m.skapad)) + '</div>' +
+      '<div class="meddText">' + esc(m.text) + '</div>' +
+      '<button class="stor" onclick="meddTack(\'' + esc(m.id) + '\')">❤️ Tack' + (m.fran ? ', ' + esc(m.fran) : '') + '!</button>';
+    var r0 = document.getElementById('avisRuta'); r0.className = 'Medd'; r0.innerHTML = h;
+    visaLage('avis'); meddVisad[m.id] = Date.now();
+    prata((m.fran ? 'Hälsning från ' + m.fran + '. ' : '') + m.text);
+    return;
+  }
+  if (a.typ === 'Besok') {
+    var b = a.b || {}, brel = String(b.relation || '').trim();
+    var bnar = a.nar || 'Idag';
+    h += '<h1>' + esc(bnar) + ' kommer ' + esc(b.vilka) + '!</h1><div class="under">' + esc(brel ? 'Hälsar på dig 😊' : 'Kommer och hälsar på') + '</div>' +
+      '<div class="stor2">' + esc(b.tid ? 'Klockan ' + b.tid : (bnar === 'Idag' ? 'Någon gång idag' : 'Tid är inte bestämd än')) + '</div>' +
+      (b.text ? '<div class="rad3"><span class="mal">Hälsning</span>' + esc(b.text) + '</div>' : '') +
+      '<div class="mjuk2">Tryck på klockan så ser du vad som händer resten av veckan.</div>';
+    tal = bnar + ' kommer ' + b.vilka + (b.tid ? ' klockan ' + b.tid : '') + ' och hälsar på!' + (b.text ? ' ' + b.text : '');
+  } else if (a.typ === 'Fodd') {
     var p = a.p || {}, rel = String(p.relation || '').trim();
     h += '<h1>Grattis ' + esc(p.namn) + '!</h1><div class="under">' + esc(rel ? p.namn + ' – ' + rel.toLowerCase() : '') + '</div>' +
       '<div class="stor2">🎉 Idag fyller ' + esc(p.namn) + ' ' + a.alder + ' år</div>' +
@@ -811,6 +919,18 @@ function visaDagen(tyst) {
       '<div class="rad2 mjuk">📺 Fråga gärna personalen vilken kanal som visar skidskyttet.</div></div>');
     tal2.splice(1, 0, 'Skidskytte. ' + skText.join(' '));
   }
+  // Veckokalendern överst: besök från familjen, födelsedagar och sport de närmaste sju dagarna
+  if (inst('dagKalender')) {
+    var vd = veckaDagar(d);
+    var kal = '<div class="dagDel"><h2>📅 Veckan</h2><div class="vecka">' + vd.map(function (x, i) {
+      return '<div class="vDag' + (i === 0 ? ' idag' : '') + '">' + esc(x.namn) + '</div><div>' + (x.saker.length ? x.saker.map(function (s) {
+        return '<div class="' + (s.besok ? 'vBesok' : '') + '">' + esc(s.t) + '</div>'; }).join('') : '<span class="vTom">–</span>') + '</div>';
+    }).join('') + '</div></div>';
+    delar.splice(0, 0, kal);
+    var besTal = [];
+    vd.forEach(function (x) { x.saker.filter(function (s) { return s.besok; }).forEach(function (s) { besTal.push(x.namn + ': ' + s.tal + '.'); }); });
+    if (besTal.length) tal2.splice(1, 0, besTal.join(' '));
+  }
   // Nyheter: mest sport (bara rubrik och några rader, aldrig länkar)
   var ny = inst('dagNyheter') ? (DAGEN && DAGEN.nyheter) || [] : [];
   if (ny.length) delar.push('<div class="dagDel"><h2>📰 Sport och nyheter</h2>' + ny.map(function (n, i) {
@@ -920,7 +1040,8 @@ function arsdagarIdag(d) {
 function nastaMinne() {
   var idag = arsdagarIdag();
   if (idag.length && arsVarv++ % 2 === 0) return idag[Math.floor(arsVarv / 2) % idag.length];
-  var m = (DATA && DATA.minnen) || []; if (!m.length) return idag[0] || null;
+  var m = ((DATA && DATA.minnen) || []).concat(meddelanden().filter(function (x) { return x.sett || meddTackad[x.id]; }).map(function (x) { return { id: 'h' + x.id, text: x.text, fran: x.fran }; }));
+  if (!m.length) return idag[0] || null;
   if (!minneKo.length) minneKo = blanda(m);
   return minneKo.shift();
 }
@@ -1101,6 +1222,35 @@ function bsSteg(n) {
   bsIndex = (bsIndex + n + antal) % antal;
   visaBild();
 }
+
+/* ---------- Meddelanden från familjen (skrivs på deras Min sida, Meddelande.gs) ----------
+   Ett nytt meddelande kommer upp som en stor ruta med texten när Ronny är på startsidan. Trycker han
+   "Tack" är det läst (familjen ser det). Annars kommer det upp igen efter en stund. Sedan finns det kvar i
+   matrutan och i pratbubblan tills det slutar gälla. Inget ljud, bara text. */
+var meddVisad = {}, meddTackad = lsLas('rh_medd_tack', {}) || {};
+function meddelanden() { return (DATA && DATA.meddelanden) || []; }
+function meddNar(ms) {
+  if (!ms) return '';
+  var d = new Date(ms), idag = new Date(), igar = new Date(Date.now() - 864e5), kl = ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2);
+  if (d.toDateString() === idag.toDateString()) return 'Skrivet idag klockan ' + kl;
+  if (d.toDateString() === igar.toDateString()) return 'Skrivet igår klockan ' + kl;
+  return 'Skrivet ' + DAGAR[d.getDay()] + ' ' + d.getDate() + ' ' + MAN[d.getMonth()];
+}
+function meddAvis(m) {
+  var t = String(m.text || ''); if (t.length > 60) t = t.slice(0, 57).replace(/\s+\S*$/, '') + ' …';
+  return { typ: 'Medd', ikon: '💌', rubrik: m.fran ? 'Hälsning från ' + m.fran : 'En hälsning', text: t, m: m };
+}
+function meddTack(id) {
+  meddTackad[id] = Date.now(); lsSkriv('rh_medd_tack', meddTackad);
+  api('apiRonnyMeddSett', START.r, id).catch(function () {});
+  hem();
+}
+setInterval(function () {
+  if (aktiv || bubbMinne || document.querySelector('.lage.visa')) return;
+  var m = meddelanden().filter(function (x) { return !x.sett && !meddTackad[x.id] && Date.now() - (meddVisad[x.id] || 0) > 20 * 60000; })
+    .sort(function (a, b) { return a.skapad - b.skapad; })[0];
+  if (m) visaAvis(meddAvis(m));
+}, 5000);
 
 /* ---------- Hämta innehåll (och spara på plattan om nätet försvinner) ---------- */
 function hamta() {

@@ -15,7 +15,7 @@ var INST_STD = {
   // Klockrutan
   klockHalsning: true, klockDatum: true, klockVader: true, klockIdag: true,
   // Idag-rutan (öppnas från klockan)
-  dagLag: true, skidskytte: true, sportKort: true, dagFodd: true, dagMinnen: true, dagVader: true, dagMat: true, dagNyheter: true,
+  dagLag: true, skidskytte: true, sportKort: true, dagKalender: true, dagFodd: true, dagMinnen: true, dagVader: true, dagMat: true, dagNyheter: true,
   // Nyheter
   kallor: { svtSport: true, svtHockey: true, svtVinter: true, expSport: true, uppsala: true, stockholm: false, sverige: true },
   egnaKallor: [],          // [{ namn, url, sport }]
@@ -114,7 +114,7 @@ function apiSparaInstallningar(nyckel, in_) {
 function apiAterstallInstallningar(nyckel) {
   var a = adminKrav_(nyckel);
   delProp_('INSTALLNINGAR'); delProp_('FBK_ID');
-  try { CacheService.getScriptCache().removeAll(['DAGEN3', 'KAMEROR4']); } catch (e) {}
+  try { CacheService.getScriptCache().removeAll(['DAGEN3', 'KAMEROR5']); } catch (e) {}
   logg_(a.namn, 'Återställde inställningarna', '');
   return apiInstallningar(nyckel);
 }
