@@ -17,7 +17,8 @@ var INST_STD = {
   dygn: 'auto',           // tid på dygnet att prova: 'auto' = riktig tid, annars morgon, dag, kvall eller natt
   ikonStil: 'nuvarande',
   glasGenom: 24,           // hur genomskinligt glaset på Ronnys kort, klockruta och docka är (0 = tätt)
-  glasFarg: '',            // glasets ton ('' = mörk ton efter temat, annars #rrggbb)   // hur ikonerna på Ronnys kort ser ut: nuvarande, moderna, farggranna, skrikiga, animerade
+  glasFarg: '',
+  glasOskarpa: 24,         // oskärpan bakom glaset i punkter            // glasets ton ('' = mörk ton efter temat, annars #rrggbb)   // hur ikonerna på Ronnys kort ser ut: nuvarande, moderna, farggranna, skrikiga, animerade
   ronnyTema: 'standard',   // färgtema för rutor och knappar på Ronnys sida: 'standard' = så som sidan alltid sett ut
   miljo: 'auto',           // landskapet: 'auto' = byts varje vecka, annars ett fast (norrtalje, hav, skog, bergigt, stockholm, norge)
   // Klockrutan
@@ -112,6 +113,7 @@ function apiSparaInstallningar(nyckel, in_) {
     else if (k === 'vilaDagar') ny[k] = tal(v, 0, 14, std);
     else if (k === 'nyDagar') ny[k] = tal(v, 1, 30, std);
     else if (k === 'glasGenom') ny[k] = tal(v, 0, 90, std);
+    else if (k === 'glasOskarpa') ny[k] = tal(v, 0, 40, std);
     else if (k === 'glasFarg') ny[k] = /^#[0-9a-f]{6}$/i.test(String(v)) ? String(v).toLowerCase() : '';
     else if (k === 'foddDagar') ny[k] = tal(v, 0, 14, std);
     else if (k === 'antalSport') ny[k] = tal(v, 0, 10, std);

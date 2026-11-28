@@ -53,7 +53,7 @@
   #topp { position: relative; overflow: hidden; transition: background .8s; }
   /* Frostat glas i mörk ton: landskapet syns suddigt bakom, siffrorna får en mjuk skugga så de är lika tydliga */
   #topp:not([class*="avis"]) { background: linear-gradient(170deg, rgba(255,255,255,.10), rgba(255,255,255,0) 60%), var(--rglas, color-mix(in srgb, color-mix(in srgb, var(--panel) 75%, #000) 76%, transparent));
-    -webkit-backdrop-filter: blur(24px) saturate(1.5); backdrop-filter: blur(24px) saturate(1.5);
+    -webkit-backdrop-filter: blur(var(--rblur, 24px)) saturate(1.5); backdrop-filter: blur(var(--rblur, 24px)) saturate(1.5);
     box-shadow: var(--skugga), inset 0 1px 0 rgba(255,255,255,.18), inset 0 0 0 1px rgba(255,255,255,.12); }
   #topp #klockVanlig { text-shadow: 0 1px 8px rgba(0,0,0,.35); }
   :root[data-rtema="kontrast"] #topp:not([class*="avis"]) { background: var(--kort); }
@@ -204,7 +204,7 @@
     /* Frostat glas: landskapet syns suddigt bakom, med en ljus kant och ett svagt glansskikt upptill. Korten själva är täta så att texten är lätt att läsa. */
     /* Samma mörka glas som klockrutan */
     background: linear-gradient(170deg, rgba(255,255,255,.10), rgba(255,255,255,0) 60%), var(--rglas, color-mix(in srgb, color-mix(in srgb, var(--panel) 75%, #000) 76%, transparent));
-    -webkit-backdrop-filter: blur(24px) saturate(1.5); backdrop-filter: blur(24px) saturate(1.5);
+    -webkit-backdrop-filter: blur(var(--rblur, 24px)) saturate(1.5); backdrop-filter: blur(var(--rblur, 24px)) saturate(1.5);
     border: 1px solid rgba(255,255,255,.12); box-shadow: var(--skugga), inset 0 1px 0 rgba(255,255,255,.18); }
   /* Samma mörka frostade glas som dockan och klockrutan på alla kort och rutor (utom i Hög kontrast). Aviseringarnas färger och quiznivåns färgband behålls. */
   :root:not([data-rtema="kontrast"]) .kort, :root:not([data-rtema="kontrast"]) #matKnapp:not([class*="avis"]), :root:not([data-rtema="kontrast"]) #slaktFodd,
@@ -212,7 +212,7 @@
   :root:not([data-rtema="kontrast"]) #qSvarRuta, :root:not([data-rtema="kontrast"]) #slutRuta, :root:not([data-rtema="kontrast"]) .pil, :root:not([data-rtema="kontrast"]) #veckSvar,
   :root:not([data-rtema="kontrast"]) #veckVal button {
     background: linear-gradient(170deg, rgba(255,255,255,.10), rgba(255,255,255,0) 60%), var(--rglas, color-mix(in srgb, color-mix(in srgb, var(--panel) 75%, #000) 76%, transparent));
-    -webkit-backdrop-filter: blur(24px) saturate(1.5); backdrop-filter: blur(24px) saturate(1.5);
+    -webkit-backdrop-filter: blur(var(--rblur, 24px)) saturate(1.5); backdrop-filter: blur(var(--rblur, 24px)) saturate(1.5);
     box-shadow: var(--skugga), inset 0 1px 0 rgba(255,255,255,.18), inset 0 0 0 1px rgba(255,255,255,.12); }
   :root:not([data-rtema="kontrast"]) .kort .titel, :root:not([data-rtema="kontrast"]) #matKnapp { text-shadow: 0 1px 6px rgba(0,0,0,.4); }
   :root[data-rtema="kontrast"] #dock { background: var(--bar); border-color: rgba(255,255,255,.5); }
@@ -485,6 +485,7 @@ function tillampaInst() {
   document.documentElement.setAttribute('data-ikon', inst('ikonStil') || 'nuvarande');
   var gg = inst('glasGenom'), gf = inst('glasFarg'), rs = document.documentElement.style;
   if (gg === undefined || gg === null) gg = 24;
+  var gb = inst('glasOskarpa'); rs.setProperty('--rblur', (gb === undefined || gb === null ? 24 : gb) + 'px');
   rs.setProperty('--rglas', 'color-mix(in srgb, ' + (gf ? gf : 'color-mix(in srgb, var(--panel) 75%, #000)') + ' ' + (100 - gg) + '%, transparent)');
   ikonerByt(document);
   var b = document.body.classList;

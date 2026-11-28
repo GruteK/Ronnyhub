@@ -1568,6 +1568,7 @@ var INST_UI = [
   ['🌳 Bakgrunden', 'bakgrund', [
     ['val', 'ikonStil', 'Ikoner på korten', [['nuvarande', 'Som nu (plattans egna emojis)'], ['moderna', 'Moderna (platta, rena)'], ['farggranna', 'Färggranna (3D)'], ['skrikiga', 'Skrikiga (tecknade med tjock kontur)'], ['animerade', 'Animerade (rör på sig)']]],
     ['reg', 'glasGenom', 'Glasets genomskinlighet på kort, klockruta och docka', 0, 90, ' %'],
+    ['reg', 'glasOskarpa', 'Glasets oskärpa (hur suddigt bakgrunden syns igenom)', 0, 40, ' px'],
     ['farg', 'glasFarg', 'Glasets färgton (tom = mörk ton efter temat)'],
     ['val', 'ronnyTema', 'Tema för Ronnys sida (färgen på rutor och knappar)', [['standard', 'Standard (som sidan ser ut nu)'], ['skog', 'Skog (mörkgrönt)'], ['hav', 'Hav (mörkblått)'], ['varm', 'Varm (mörkbrunt)'], ['kvall', 'Kväll (mörklila)'], ['kontrast', 'Hög kontrast (svart och vitt)']]],
     ['val', 'miljo', 'Landskapet bakom stugan', [['auto', 'Byts varje vecka'], ['norrtalje', 'Roslagen (Norrtälje)'], ['hav', 'Havet'], ['skog', 'Skogen'], ['bergigt', 'Fjällen'], ['stockholm', 'Stockholm'], ['norge', 'Norge']]],
@@ -1673,7 +1674,7 @@ function skarmSkala() {
 window.addEventListener('resize', skarmSkala);
 function skarmVrid() { SKARM.liggande = !SKARM.liggande; skarmRita(); }
 /* Inställningar bredvid förhandsvisningen: det som påverkar sidan som visas. Varje ändring sparas och sidan laddas om. */
-var SKI_RONNY = ['ronnyTema', 'ikonStil', 'glasGenom', 'glasFarg', 'miljo', 'tema', 'dygn', 'djur', 'bubblor', 'vaderBakgrund', 'batar', 'gardsfolk', 'hogtider', 'matKort', 'klockVader', 'upplasning', 'dagensFraga', 'ordlekar', 'kameror'];
+var SKI_RONNY = ['ronnyTema', 'ikonStil', 'glasGenom', 'glasOskarpa', 'glasFarg', 'miljo', 'tema', 'dygn', 'djur', 'bubblor', 'vaderBakgrund', 'batar', 'gardsfolk', 'hogtider', 'matKort', 'klockVader', 'upplasning', 'dagensFraga', 'ordlekar', 'kameror'];
 function skarmInstVaxla(visa) {
   var el = document.getElementById('skarmInst'), pa = visa === undefined ? el.classList.contains('gom') : visa;
   el.classList.toggle('gom', !pa); document.getElementById('skarmInstKnapp').classList.toggle('vald', pa);
