@@ -114,6 +114,7 @@
   #menyRatter .ratt.fav { color: #ffd98a; }
   #menyFav { margin: 10px auto 6px; padding: 14px 22px; border-radius: 22px; background: rgba(255, 196, 80, .16); border: 2px solid rgba(255, 196, 80, .45); font-size: 30px; font-weight: 800; }
   #menyFav .vem { display: block; font-size: 20px; font-weight: 600; color: var(--mjuk); margin-top: 4px; }
+  .kort.bilder { background: linear-gradient(160deg, rgba(40, 120, 110, .95), rgba(30, 33, 40, .95)); }
   .kort.fler { background: linear-gradient(160deg, rgba(47, 82, 140, .95), rgba(30, 33, 40, .95)); }
   .kort .gjort { position: absolute; top: -10px; left: -6px; background: #2f8a4a; color: #fff; font-size: 14px; font-weight: 800; padding: 4px 10px; border-radius: 12px; box-shadow: 0 3px 8px rgba(0,0,0,.3); }
   /* Alla quiz (även de som vilar) */
@@ -447,12 +448,13 @@ function visaKort() {
   // Nytt från familjen rör sig – allt annat har fasta platser
   var nya = [], ovriga = [];
   // Quizen ligger samlade bakom Quiz-kortet; bara nya quiz syns på hemskärmen. Bildspel har egna fasta platser.
-  kort.forEach(function (k, i) { if (vilar(k) || k.typ === 'veckans') return; if (k.ny) nya.push(kortHtml(k, i, false)); else if (k.typ !== 'quiz') ovriga.push(kortHtml(k, i, false)); });
-  var antalQuiz = kort.filter(function (k) { return k.typ === 'quiz'; }).length;
+  kort.forEach(function (k, i) { if (vilar(k) || k.typ === 'veckans') return; if (k.ny) nya.push(kortHtml(k, i, false)); });
+  // Quiz och bildspel ligger samlade bakom var sitt kort; bara nya syns direkt på hemskärmen
+  var antalQuiz = kort.filter(function (k) { return k.typ === 'quiz'; }).length, antalBilder = kort.filter(function (k) { return k.typ === 'bildspel'; }).length;
   fast.innerHTML = '<button class="kort spel" data-i="spel"><div class="ikon">🎲</div><div class="titel">Spel</div><div class="fran">4 i rad, memory, pussel</div></button>' +
     veckansKort() +
     '<button class="kort fler" data-i="fler"><div class="ikon">📚</div><div class="titel">Quiz</div><div class="fran">' + antalQuiz + ' st att välja på</div></button>' +
-    ovriga.join('');
+    (antalBilder ? '<button class="kort bilder" data-i="bilder"><div class="ikon">🖼️</div><div class="titel">Bilder</div><div class="fran">' + antalBilder + ' bildspel</div></button>' : '');
   var html = nya.join('');
   document.getElementById('nyttRubrik').classList.toggle('visa', !!nya.length);
   rad.classList.toggle('tom', !nya.length);
@@ -550,7 +552,8 @@ function slutaFlytt() { flyttLage = false; document.body.classList.remove('flytt
 ['spar', 'fast'].forEach(function (id) { document.getElementById(id).addEventListener('click', kortKlick); });
 function kortKlick(e) {
   var b = e.target.closest('.kort'); if (!b) return;
-  if (b.getAttribute('data-i') === 'fler') { visaAlla(); return; }
+  if (b.getAttribute('data-i') === 'fler') { visaAlla('quiz'); return; }
+  if (b.getAttribute('data-i') === 'bilder') { visaAlla('bildspel'); return; }
   if (b.getAttribute('data-i') === 'mat') { visaMeny(); return; }
   if (b.getAttribute('data-i') === 'spel') { visaSpelMeny(); return; }
   if (b.getAttribute('data-i') === 'veckans') { visaVeckans(); return; }
@@ -668,12 +671,13 @@ function visaDagen(tyst) {
   if (!tyst) prata(tal2.join(' '));
 }
 
-function visaAlla() {
-  gomBubbla();
+function visaAlla(typ) {
+  gomBubbla(); typ = typ || 'quiz';
   var kort = (DATA && DATA.kort) || [];
-  document.getElementById('allaLista').innerHTML = kort.map(function (k, i) { return k.typ === 'veckans' ? '' : kortHtml(k, i, true); }).join('');
+  document.getElementById('allaRubrik').textContent = typ === 'quiz' ? '📚 Alla quiz' : '🖼️ Bilder från familjen';
+  document.getElementById('allaLista').innerHTML = kort.map(function (k, i) { return k.typ === typ ? kortHtml(k, i, true) : ''; }).join('');
   document.getElementById('allaLista').scrollTop = 0;
-  visaLage('alla'); prata('Här är alla quiz och bilder.');
+  visaLage('alla'); prata(typ === 'quiz' ? 'Här är alla quiz. Välj ett!' : 'Här är bilderna från familjen.');
 }
 document.getElementById('allaLista').addEventListener('click', function (e) {
   var b = e.target.closest('.kort'); if (!b) return;
@@ -861,7 +865,7 @@ function veckansVal() {
 function veckansKort() {
   VECKANS = veckansVal(); if (!VECKANS) return '';
   return '<button class="kort veckans" data-i="veckans">' + (VECKANS.ny ? '<span class="ny">Ny!</span>' : '') +
-    '<img class="bildIkon" src="' + esc(bildUrl(VECKANS.data.bild, 300)) + '" alt=""><div class="titel">Veckans bild</div><div class="fran">Vem är det här?</div></button>';
+    '<img class="bildIkon" src="' + esc(bildUrl(VECKANS.data.bild, 300)) + '" alt="" onerror="this.outerHTML=\'<div class=ikon>🔍</div>\'"><div class="titel">Veckans bild</div><div class="fran">Vem är det här?</div></button>';
 }
 function visaVeckans() {
   var v = VECKANS = veckansVal(); if (!v) return;
