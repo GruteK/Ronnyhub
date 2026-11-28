@@ -126,9 +126,6 @@
   .postGrid .post { flex-wrap: wrap; align-items: flex-start; }
   .postGrid .post .knappar { width: 100%; justify-content: flex-start; }
   @media (max-width: 820px) { .postGrid { grid-template-columns: 1fr; } }
-  .listFilter { display: flex; gap: 6px; flex-wrap: wrap; margin: 4px 0 12px; }
-  .listFilter button { background: transparent; border: 1.5px solid var(--linje); padding: 7px 12px; font-size: 15px; }
-  .listFilter button.vald { background: var(--text); color: var(--valdText); border-color: var(--text); }
 
   /* Redigeraren */
   #redigera { position: fixed; inset: 0; background: var(--bg); overflow-y: auto; z-index: 20; }
@@ -345,9 +342,9 @@
   .pill { font-size: 11.5px; font-weight: 600; border-radius: 999px; }
   .pill.ai { background: var(--lila); color: var(--valdText); } .pill.gillat { background: var(--pillUtk); color: var(--pillUtkT); }
   /* Val-knappar (filter, perioder, kategorier): kapslar som i Service 2027 */
-  .listFilter button, .meddDagar button, .anPeriod button, .temaVal button { border: 1px solid var(--linje); background: var(--yta); color: var(--mjuk); border-radius: 999px; padding: 6px 13px; font-size: 13px; outline: 0; }
-  .listFilter button:hover, .meddDagar button:hover, .anPeriod button:hover, .temaVal button:hover { color: var(--text); }
-  .listFilter button.vald, .meddDagar button.vald, .anPeriod button.vald, .temaVal button.vald { background: var(--text); color: var(--valdText); border-color: var(--text); outline: 0; }
+  .meddDagar button, .anPeriod button, .temaVal button { border: 1px solid var(--linje); background: var(--yta); color: var(--mjuk); border-radius: 999px; padding: 6px 13px; font-size: 13px; outline: 0; }
+  .meddDagar button:hover, .anPeriod button:hover, .temaVal button:hover { color: var(--text); }
+  .meddDagar button.vald, .anPeriod button.vald, .temaVal button.vald { background: var(--text); color: var(--valdText); border-color: var(--text); outline: 0; }
   /* Startsidan: platta kort med en färgad kant till vänster */
   .startHej { font-size: 13.5px; }
   .startKnappar button[class], .startKnappar button[class]:hover:not(:disabled) { position: relative; overflow: hidden; background: var(--yta); color: var(--text); border: 1px solid var(--linje); border-radius: 14px; box-shadow: none; font-size: 16px; font-weight: 600; min-height: 118px; }
@@ -379,6 +376,9 @@
   .ufMeny button.vald { font-weight: 700; } .ufMeny button.vald::after { content: '✓'; margin-left: auto; }
   .ufMeny .ik { width: 17px; height: 17px; opacity: .8; }
   .instHuvud { padding: 12px 16px; }
+  .uflikar .antal, .ufMeny .antal { font-size: 11px; font-weight: 600; letter-spacing: 0; color: var(--mjuk); background: var(--kort2); border: 1px solid var(--linje); border-radius: 99px; padding: 0 7px; line-height: 17px; }
+  .ufMeny .antal { margin-left: auto; } .ufMeny button.vald .antal { margin-left: 8px; }
+  .listFlikar { margin: 0 0 14px; }
   @media (max-width: 560px) { .uflikar .under { display: none; } .uflikar > button { padding: 12px 9px; } }
   #ark .arkTopp b { font-size: 17px; font-weight: 700; }
   #dialog .dialogRuta, #foddDialog .dialogRuta, #omDialog .dialogRuta { border-radius: 16px; font-size: 15px; box-shadow: 0 20px 50px rgba(0,0,0,.28); }
@@ -1056,6 +1056,7 @@ function visaFlik(f) {
   ['start', 'skapa', 'mitt', 'allt', 'analys', 'inst', 'skript', 'konto'].forEach(function (x) { visa('flik-' + x, x === f); });
   document.querySelectorAll('#flikar button').forEach(function (b) { b.classList.toggle('vald', b.getAttribute('data-f') === f); });
   if (f === 'mitt' || f === 'allt' || f === 'start' || f === 'skapa') laddaLista();
+  if (f === 'mitt' || f === 'allt') listFlikarPassa();
   if (f === 'mitt' || f === 'start' || f === 'skapa') laddaMedd();
   if (f === 'start') { laddaTips(); laddaReaktioner(); }
   window.scrollTo(0, 0);
@@ -1321,23 +1322,27 @@ function instMarkera() {
 }
 function stangInstMeny() {
   var m = document.getElementById('ufMeny'); if (m) m.remove();
-  document.querySelectorAll('#instKat > button.oppen').forEach(function (b) { b.classList.remove('oppen'); });
+  document.querySelectorAll('.uflikar > button.oppen').forEach(function (b) { b.classList.remove('oppen'); });
 }
-function oppnaInstMeny(knapp) {
+/* Rullgardinsmeny under en grupperad flik: delar = [[värde, namn, ikon, antal?]], onVal(värde) körs vid val. */
+function oppnaUfMeny(knapp, delar, vald, onVal) {
   if (document.getElementById('ufMeny')) { stangInstMeny(); return; }
-  var g = INST_FLIKAR.filter(function (x) { return x.grupp === knapp.getAttribute('data-grupp'); })[0];
   var m = document.createElement('div'); m.id = 'ufMeny'; m.className = 'ufMeny'; m.setAttribute('role', 'menu');
-  m.innerHTML = g.delar.map(function (d) { return '<button data-kat="' + d[0] + '"' + (d[0] === INST_KAT ? ' class="vald"' : '') + '>' + ik(d[2]) + '<span>' + d[1] + '</span></button>'; }).join('');
+  m.innerHTML = delar.map(function (d) { return '<button data-v="' + d[0] + '"' + (d[0] === vald ? ' class="vald"' : '') + '>' + ik(d[2]) + '<span>' + d[1] + '</span>' + (d[3] != null ? '<span class="antal">' + d[3] + '</span>' : '') + '</button>'; }).join('');
   document.body.appendChild(m);
   var r = knapp.getBoundingClientRect();
   m.style.top = (r.bottom + 4) + 'px';
   m.style.left = Math.max(8, Math.min(r.left, window.innerWidth - m.offsetWidth - 8)) + 'px';
   knapp.classList.add('oppen');
-  m.addEventListener('click', function (e) { var b = e.target.closest('button[data-kat]'); if (b) { valjInstKat(b.getAttribute('data-kat')); stangInstMeny(); } });
+  m.addEventListener('click', function (e) { var b = e.target.closest('button[data-v]'); if (b) { stangInstMeny(); onVal(b.getAttribute('data-v')); } });
 }
-document.addEventListener('click', function (e) { if (!e.target.closest('#ufMeny, #instKat button[data-grupp]')) stangInstMeny(); });
+function oppnaInstMeny(knapp) {
+  var g = INST_FLIKAR.filter(function (x) { return x.grupp === knapp.getAttribute('data-grupp'); })[0];
+  oppnaUfMeny(knapp, g.delar, INST_KAT, valjInstKat);
+}
+document.addEventListener('click', function (e) { if (!e.target.closest('#ufMeny, .uflikar button[data-grupp]')) stangInstMeny(); });
 window.addEventListener('scroll', stangInstMeny, { passive: true });
-window.addEventListener('resize', function () { stangInstMeny(); if (!document.getElementById('flik-inst').classList.contains('gom')) ritaInstFlikar(); });
+window.addEventListener('resize', function () { stangInstMeny(); if (!document.getElementById('flik-inst').classList.contains('gom')) ritaInstFlikar(); listFlikarPassa(); });
 function valjInstKat(k) { INST_KAT = k; lsSkriv('rh_instKat', INST_KAT); document.getElementById('instSok').value = ''; instFiltrera(); }
 document.getElementById('instKat').addEventListener('click', function (e) {
   var g = e.target.closest('button[data-grupp]'); if (g) { oppnaInstMeny(g); return; }
@@ -1474,14 +1479,34 @@ function postHtml(o, admin, lasbar) {
     (minne ? '' : ' · Ronny har öppnat det ' + (o.spelad || 0) + ' ggr') + '</div></div><div class="knappar">' + k + '</div></div>';
 }
 var LIST_FILTER = lsLas('rh_listfilter', 'alla');
+function valjListFilter(v) { LIST_FILTER = v; lsSkriv('rh_listfilter', LIST_FILTER); ritaListor(); }
 function arAi(o) { return o.skapare === 'claude'; }
 function filterOk(o) { return LIST_FILTER === 'alla' || (LIST_FILTER === 'mina' ? o.skapare === JAG.id : (LIST_FILTER === 'ai') === arAi(o)); }
-function filterRad(lista) {
+/* Filtren i Mitt och allas / Ronnys sida: flikar som toppmenyn. Får de inte plats samlas Familjens och AI-gjorda under "Gjort av". */
+function listFlikar(lista) {
   var ai = lista.filter(arAi).length, fam = lista.length - ai, mina = lista.filter(function (o) { return o.skapare === JAG.id; }).length;
+  return [['mina', 'Mina', 'person', mina], ['alla', 'Alla', 'lista', lista.length],
+    { grupp: 'vem', namn: 'Gjort av', ik: 'folk', delar: [['familj', 'Familjens', 'folk', fam], ['ai', 'AI-gjorda', 'robot', ai]] }];
+}
+function listFlikHtml(flikar, grupp) {
+  function knapp(x) { return '<button data-filter="' + x[0] + '"' + (LIST_FILTER === x[0] ? ' class="vald"' : '') + '>' + ik(x[2]) + '<span>' + x[1] + '</span><span class="antal">' + x[3] + '</span></button>'; }
+  return flikar.map(function (x) {
+    if (!x.grupp) return knapp(x);
+    if (!grupp) return x.delar.map(knapp).join('');
+    var del = x.delar.filter(function (d) { return d[0] === LIST_FILTER; })[0];
+    return '<button data-grupp="' + x.grupp + '" aria-haspopup="true"' + (del ? ' class="vald"' : '') + '>' + ik(del ? del[2] : x.ik) + '<span>' + (del ? del[1] : x.namn) + '</span>' + (del ? '<span class="antal">' + del[3] + '</span>' : '') + IK_NER + '</button>';
+  }).join('');
+}
+function filterRad(lista) {
   if (!lista.length) return '';
-  return '<div class="listFilter">' + [['mina', '🙋 Mina (' + mina + ')'], ['alla', 'Alla (' + lista.length + ')'], ['familj', '👪 Familjens (' + fam + ')'], ['ai', '🤖 AI-gjorda (' + ai + ')']].map(function (f) {
-    return '<button class="' + (LIST_FILTER === f[0] ? 'vald' : '') + '" data-filter="' + f[0] + '">' + f[1] + '</button>';
-  }).join('') + '</div>';
+  return '<nav class="uflikar listFlikar">' + listFlikHtml(listFlikar(lista), false) + '</nav>';
+}
+function listFlikarPassa() {   // körs efter ritning och när fönstret ändras: gruppera om flikarna inte får plats
+  document.querySelectorAll('nav.listFlikar').forEach(function (nav) {
+    var f = listFlikar(LISTA);
+    nav.innerHTML = listFlikHtml(f, false);
+    if (nav.clientWidth && nav.scrollWidth > nav.clientWidth + 1) nav.innerHTML = listFlikHtml(f, true);
+  });
 }
 function grid(html) { return '<div class="postGrid">' + html + '</div>'; }
 function ritaListor() {
@@ -1504,10 +1529,13 @@ function ritaListor() {
       }).join('')) +
       '<h3>Visas inte (' + ovrigaF.length + (ovrigaF.length < ovriga.length ? ' av ' + ovriga.length : '') + ')</h3>' + grid(ovrigaF.map(function (o) { return postHtml(o, true); }).join(''));
   }
+  listFlikarPassa();
 }
 function postKlick(e) {
+  var gb = e.target.closest('.listFlikar button[data-grupp]');
+  if (gb) { var gr = listFlikar(LISTA).filter(function (x) { return x.grupp; })[0]; oppnaUfMeny(gb, gr.delar, LIST_FILTER, valjListFilter); return; }
   var fb = e.target.closest('button[data-filter]');
-  if (fb) { LIST_FILTER = fb.getAttribute('data-filter'); lsSkriv('rh_listfilter', LIST_FILTER); ritaListor(); return; }
+  if (fb) { valjListFilter(fb.getAttribute('data-filter')); return; }
   var b = e.target.closest('button[data-g]'); if (!b) return;
   var id = b.closest('.post').getAttribute('data-id'), o = hitta(id), g = b.getAttribute('data-g');
   var p;
