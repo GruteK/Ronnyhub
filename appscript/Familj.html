@@ -226,6 +226,11 @@
   #rostKlar { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-top: 10px; } #rostKlar.gom { display: none; }
   #rostKlar audio { flex: 1; min-width: 220px; }
   .meddRad .rost { font-weight: 700; }
+  /* Inställningar i kategorier */
+  .instKat { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+  .instKat button { font-weight: 700; }
+  .instKat button.vald { background: var(--text, #2a2622); color: var(--bg, #fff); }
+  #flik-inst .kort[data-kat].gomKat, #flik-inst .instDel.gomKat { display: none; }
   /* Analys */
   .anPeriod button.vald { background: var(--text, #2a2622); color: var(--bg, #fff); }
   .anSiffror { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; }
@@ -461,8 +466,13 @@
       <div class="kort" style="background:var(--kortGron)">
         <b>⚙️ Inställningar för Ronnys sida</b>
         <div class="mjuk">Allt sparas direkt när du ändrar något, och plattan får det inom en minut. Nyheterna hämtas om nästa gång Ronny öppnar Idag-rutan.</div>
+        <div class="instKat" id="instKat">
+          <button data-kat="bakgrund">🌳 Bakgrund och djur</button><button data-kat="start">🏠 Startsidan</button><button data-kat="idag">📅 Idag och nyheter</button>
+          <button data-kat="lekar">🎲 Spel, lekar och kameror</button><button data-kat="verktyg">🛠️ Test och verktyg</button>
+        </div>
+        <input type="search" id="instSok" placeholder="🔎 Sök bland alla inställningar, t.ex. älg, nyheter, kameror" style="margin-top:10px;width:100%">
       </div>
-      <div class="kort">
+      <div class="kort" data-kat="verktyg">
         <b>📱 Familjesidan på mobil</b>
         <div class="mjuk">Se hur familjesidan ser ut på en mobil, stående eller liggande, och tryck runt som vanligt. Välj storlek och sida uppe i rutan.</div>
         <div class="rad" style="margin-top:10px">
@@ -470,7 +480,7 @@
           <button onclick="skarmVy('familj', 'mobil')">📱 Visa på mobil (live)</button>
         </div>
       </div>
-      <div class="kort" id="djurKort">
+      <div class="kort" id="djurKort" data-kat="bakgrund">
         <b>🦌 Skicka djur nu</b>
         <div class="mjuk">Vet du att Ronny tittar? Tryck så kommer djuret förbi på hans platta inom några sekunder. Tryck flera gånger för fler.</div>
         <div class="rad djurKnappar" style="margin-top:10px">
@@ -482,13 +492,13 @@
           <button class="huvud" data-djur="massor">🎉 Massor av djur</button>
         </div>
       </div>
-      <div class="kort" id="nyttKort">
+      <div class="kort" id="nyttKort" data-kat="start">
         <b>✨ Nytt på Ronnys sida</b>
         <div class="mjuk">Tryck innan Ronny får plattan, så visas inget av det som redan finns som nytt. Det som familjen lägger till efteråt får "Ny!" och hamnar i Nytt-raden som vanligt. "Visa allt som nytt" gör tvärtom: allt får "Ny!" under "Ny!"-dagarna.</div>
         <div class="rad" style="margin-top:10px"><button class="huvud" onclick="ingetNytt()">Markera allt som inte nytt</button><button onclick="alltNytt()">Visa allt som nytt</button><button onclick="angraIngetNytt()">Som vanligt</button></div>
       </div>
       <div id="instInnehall" class="mjuk">Laddar …</div>
-      <div class="kort" id="algKort">
+      <div class="kort" id="algKort" data-kat="bakgrund">
         <b>🫎 Älgen på Ronnys sida</b>
         <div class="mjuk">Hur ofta älgen kommer förbi. Ibland går den långt bort, ibland jättenära. Ändringen når plattan inom en minut.</div>
         <select id="algTakt" onchange="sparaAlg()" style="margin-top:8px;width:100%">
@@ -499,7 +509,13 @@
           <option value="test">Test (varannan minut, växlar nära och långt bort)</option>
         </select>
       </div>
-      <div class="rad" style="margin:6px 0 30px"><button onclick="aterstallInst()">↺ Återställ allt till standard</button></div>
+      <div class="kort" data-kat="verktyg">
+        <b>↺ Återställ</b>
+        <div class="mjuk">Sätter alla inställningar för Ronnys sida tillbaka till standard. Statistiken nollställer du under 📊 Analys.</div>
+        <div class="rad" style="margin-top:10px"><button onclick="aterstallInst()">↺ Återställ allt till standard</button></div>
+      </div>
+      <div id="instTomt" class="mjuk gom" style="text-align:center;padding:20px">Ingen inställning matchar sökningen.</div>
+      <div style="height:30px"></div>
     </div>
 
     <!-- Admin: skriptfiler -->
@@ -843,7 +859,7 @@ function visaFlik(f) {
 var INST = null, INST_KALLOR = [], INST_KAMEROR = [], INST_EGNA_STATUS = [];
 var TAKT_VAL = [['aldrig', 'Aldrig'], ['sallan', 'Sällan'], ['ibland', 'Ibland'], ['ofta', 'Ofta']];
 var INST_UI = [
-  ['🌳 Bakgrunden', [
+  ['🌳 Bakgrunden', 'bakgrund', [
     ['val', 'miljo', 'Landskapet bakom stugan', [['auto', 'Byts varje vecka'], ['norrtalje', 'Roslagen (Norrtälje)'], ['hav', 'Havet'], ['skog', 'Skogen'], ['bergigt', 'Fjällen'], ['stockholm', 'Stockholm'], ['norge', 'Norge']]],
     ['val', 'tema', 'Temabakgrund (för att prova)', [['auto', 'Automatiskt efter datum'], ['fodelsedag', 'Ronnys födelsedag'], ['jul', 'Jul'], ['nyar', 'Nyårsafton (fyrverkerier)'], ['lucia', 'Lucia'], ['pask', 'Påsk'], ['valborg', 'Valborg'], ['nationaldag', 'Nationaldagen'], ['midsommar', 'Midsommar'], ['vinter', 'Vinter'], ['var', 'Vår'], ['sommar', 'Sommar'], ['host', 'Höst']]],
     ['val', 'dygn', 'Tid på dygnet (för att prova)', [['auto', 'Riktig tid'], ['morgon', 'Morgon'], ['dag', 'Dag'], ['kvall', 'Kväll'], ['natt', 'Natt']]],
@@ -853,14 +869,14 @@ var INST_UI = [
     ['kryss', 'batar', 'Båtar på sjön: en fiskebåt ibland och Finlandsfärjan en gång om dagen'],
     ['kryss', 'gardsfolk', 'Folk som pysslar runt stugan på dagen: skottar snö, hugger ved, krattar löv eller klipper gräset efter årstid'],
     ['kryss', 'hogtider', 'Högtider i bakgrunden och en hälsning (jul, nyår, påsk, valborg, nationaldagen, midsommar, lucia)']]],
-  ['🕐 Klockrutan högst upp', [
+  ['🕐 Klockrutan högst upp', 'start', [
     ['kryss', 'klockHalsning', 'Hälsningen, t.ex. "God morgon, Ronny!"'],
     ['kryss', 'klockDatum', 'Datumet, "Idag är det lördag den 28 november"'],
     ['kryss', 'klockVader', 'Vädret just nu'],
     ['kryss', 'klockIdag', 'Tryck på klockan öppnar Idag-rutan'],
     ['kryss', 'matKort', 'Dagens mat-rutan bredvid klockan'],
     ['kryss', 'sportKort', 'Mat-rutan växlar till sport när favoritlaget spelar eller det är skidskytte idag eller imorgon']]],
-  ['📅 Idag-rutan (när Ronny trycker på klockan)', [
+  ['📅 Idag-rutan (när Ronny trycker på klockan)', 'idag', [
     ['kryss', 'dagKalender', 'Veckan: kalender med familjens besök, födelsedagar och sport de närmaste sju dagarna'],
     ['kryss', 'dagLag', 'Favoritlagets match idag eller imorgon'],
     ['text', 'lag', 'Favoritlag i ishockey', 't.ex. Färjestad'],
@@ -870,20 +886,20 @@ var INST_UI = [
     ['kryss', 'dagVader', 'Väderprognos'],
     ['kryss', 'dagMat', 'Maten på Liljegården'],
     ['kryss', 'dagNyheter', 'Sport och nyheter']]],
-  ['📰 Nyheter', [
+  ['📰 Nyheter', 'idag', [
     ['kallor'],
     ['tal', 'antalSport', 'Antal sportnyheter', 0, 10],
     ['tal', 'antalOvrigt', 'Antal andra nyheter', 0, 6],
     ['kryss', 'viktiga', 'Viktiga nyheter kommer alltid med: stora händelser i Sverige och allt som rör Örsundsbro och Väddö'],
     ['egna']]],
-  ['🧓 Övrigt på Ronnys sida', [
+  ['🧓 Övrigt på Ronnys sida', 'start', [
     ['kryss', 'upplasning', 'Uppläsning: plattan läser upp frågor, minnen och dagens mat (🔊-knappen syns bara när den är på)'],
     ['val', 'bubblor', 'Pratbubblor med minnen', [['aldrig', 'Aldrig'], ['sallan', 'Sällan (var 12:e minut)'], ['ibland', 'Ibland (var 4:e minut)'], ['ofta', 'Ofta (varannan minut)']]],
     ['tal', 'hemEfter', 'Tillbaka till startsidan efter så här många minuter utan tryck', 2, 60],
     ['tal', 'vilaDagar', 'Ett quiz som Ronny gjort klart vilar så här många dagar (0 = aldrig)', 0, 14],
     ['tal', 'nyDagar', 'Nytt från familjen räknas som "Ny!" så här många dagar', 1, 30],
     ['tal', 'foddDagar', 'Födelsedagar syns så här många dagar innan', 0, 14]]],
-  ['🎲 Lekar och kameror', [
+  ['🎲 Lekar och kameror', 'lekar', [
     ['kryss', 'dagensFraga', 'Dagens fråga: en lätt fråga om Ronnys liv varje dag. Hans svar syns under Mitt innehåll'],
     ['kryss', 'ordlekar', 'Ordlekar under Spel: Ordspråk (hur slutar det?) och Hitta ordet (stora bokstäver)'],
     ['kryss', 'kameror', 'Kameror: "fönster mot världen" med livebilder från fågelbord, natur och Grisslehamn'],
@@ -1007,6 +1023,7 @@ function nollaAnalys() {
 }
 
 function laddaInst() {
+  instFiltrera();
   api('apiInstallningar', NYCKEL).then(ritaInst).catch(fel);
   api('apiAdminOversikt', NYCKEL).then(function (r) { document.getElementById('algTakt').value = r.alg || 'ibland'; }).catch(function () {});
 }
@@ -1028,12 +1045,29 @@ function alltNytt() {
   });
 }
 function angraIngetNytt() { api('apiAngraIngetNytt', NYCKEL).then(medd).catch(fel); }
+/* Kategorierna överst på Inställningar: visar bara korten i vald kategori. Sökrutan letar i alla kategorier. */
+var INST_KAT = lsLas('rh_instKat', 'bakgrund');
+function instFiltrera() {
+  var q = (document.getElementById('instSok').value || '').trim().toLowerCase(), synliga = 0;
+  document.querySelectorAll('#instKat button').forEach(function (b) { b.classList.toggle('vald', !q && b.getAttribute('data-kat') === INST_KAT); });
+  document.querySelectorAll('#flik-inst [data-kat]:not(button)').forEach(function (k) {
+    var visa = q ? k.textContent.toLowerCase().indexOf(q) >= 0 || Array.prototype.some.call(k.querySelectorAll('option'), function (o) { return o.textContent.toLowerCase().indexOf(q) >= 0; }) : k.getAttribute('data-kat') === INST_KAT;
+    k.classList.toggle('gomKat', !visa); if (visa) synliga++;
+  });
+  document.getElementById('instTomt').classList.toggle('gom', !!synliga);
+}
+document.getElementById('instKat').addEventListener('click', function (e) {
+  var b = e.target.closest('button[data-kat]'); if (!b) return;
+  INST_KAT = b.getAttribute('data-kat'); lsSkriv('rh_instKat', INST_KAT);
+  document.getElementById('instSok').value = ''; instFiltrera();
+});
+document.getElementById('instSok').addEventListener('input', instFiltrera);
 function ritaInst(r) {
   INST = r.inst; INST_KALLOR = r.kallor; INST_KAMEROR = r.kameror || []; INST_EGNA_STATUS = r.egnaStatus || [];
   var i = INST;
   document.getElementById('instInnehall').className = '';
   document.getElementById('instInnehall').innerHTML = INST_UI.map(function (del) {
-    return '<div class="kort instDel"><b>' + del[0] + '</b>' + del[1].map(function (x) {
+    return '<div class="kort instDel" data-kat="' + del[1] + '"><b>' + del[0] + '</b>' + del[2].map(function (x) {
       var t = x[0], k = x[1];
       if (t === 'kryss') return '<label class="kryss"><input type="checkbox" data-k="' + k + '"' + (i[k] ? ' checked' : '') + '> ' + esc(x[2]) + '</label>';
       if (t === 'val') return '<label>' + esc(x[2]) + '</label><select data-k="' + k + '">' + x[3].map(function (o) { return '<option value="' + o[0] + '"' + (i[k] === o[0] ? ' selected' : '') + '>' + esc(o[1]) + '</option>'; }).join('') + '</select>';
@@ -1060,6 +1094,7 @@ function ritaInst(r) {
     }).join('') + '</div>';
   }).join('');
 }
+(function () { var rita0 = ritaInst; ritaInst = function (r) { rita0(r); instFiltrera(); }; })();
 function lasInst() {
   var ut = { kallor: {}, egnaKallor: [] };
   document.querySelectorAll('#instInnehall [data-k]').forEach(function (el) {
