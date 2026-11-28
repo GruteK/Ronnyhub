@@ -1049,11 +1049,11 @@ function postHtml(o, admin, lasbar) {
 }
 var LIST_FILTER = lsLas('rh_listfilter', 'alla');
 function arAi(o) { return o.skapare === 'claude'; }
-function filterOk(o) { return LIST_FILTER === 'alla' || (LIST_FILTER === 'ai') === arAi(o); }
+function filterOk(o) { return LIST_FILTER === 'alla' || (LIST_FILTER === 'mina' ? o.skapare === JAG.id : (LIST_FILTER === 'ai') === arAi(o)); }
 function filterRad(lista) {
-  var ai = lista.filter(arAi).length, fam = lista.length - ai;
-  if (!ai || !fam) return '';
-  return '<div class="listFilter">' + [['alla', 'Alla (' + lista.length + ')'], ['familj', '👪 Familjens (' + fam + ')'], ['ai', '🤖 AI-gjorda (' + ai + ')']].map(function (f) {
+  var ai = lista.filter(arAi).length, fam = lista.length - ai, mina = lista.filter(function (o) { return o.skapare === JAG.id; }).length;
+  if (!lista.length) return '';
+  return '<div class="listFilter">' + [['mina', '🙋 Mina (' + mina + ')'], ['alla', 'Alla (' + lista.length + ')'], ['familj', '👪 Familjens (' + fam + ')'], ['ai', '🤖 AI-gjorda (' + ai + ')']].map(function (f) {
     return '<button class="' + (LIST_FILTER === f[0] ? 'vald' : '') + '" data-filter="' + f[0] + '">' + f[1] + '</button>';
   }).join('') + '</div>';
 }
@@ -1064,6 +1064,7 @@ function ritaListor() {
   var minaF = mina.filter(filterOk), andraF = andra.filter(filterOk);
   document.getElementById('minLista').innerHTML = filterRad(LISTA) + (JAG.admin ? '' : '<h3>Mitt (' + mina.length + ')</h3>') +
     (!mina.length ? '<div class="mjuk" style="text-align:center;padding:20px">Du har inte gjort något än. Tryck på "Nytt quiz" ovan!</div>' :
+    !minaF.length ? '<div class="mjuk" style="text-align:center;padding:20px">' + (LIST_FILTER === 'mina' ? 'Du har inte gjort något själv än.' : 'Inget här med det här valet.') + '</div>' :
     grid(minaF.map(function (o) { return postHtml(o, false); }).join(''))) +
     (andra.length ? '<h3>Familjens andra (' + andraF.length + ')</h3><div class="mjuk" style="margin-bottom:8px">Titta här innan du gör något nytt, så blir det inga dubbletter.</div>' +
       grid(andraF.map(function (o) { return postHtml(o, false, true); }).join('')) : '');
