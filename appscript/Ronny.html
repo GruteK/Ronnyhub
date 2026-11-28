@@ -361,7 +361,7 @@ var tal = lsLas('rh_tal', true);
 var aktiv = null, qIndex = 0, qOrdning = [], bsIndex = 0, bsTimer = null;
 
 /* ---------- Inställningar från familjesidan (Admin → Inställningar). Kommer med varje hämtning. ---------- */
-var INST_STD = { djur: 'ibland', faglarMat: true, vaderBakgrund: true, hogtider: true, batar: true, klockHalsning: true, klockDatum: true, klockVader: true, klockIdag: true,
+var INST_STD = { djur: 'ibland', faglarMat: true, vaderBakgrund: true, hogtider: true, batar: true, gardsfolk: true, klockHalsning: true, klockDatum: true, klockVader: true, klockIdag: true,
   dagLag: true, skidskytte: true, sportKort: true, dagFodd: true, dagMinnen: true, dagVader: true, dagMat: true, dagNyheter: true, lag: 'Färjestad',
   upplasning: false, bubblor: 'ibland', hemEfter: 10, foddDagar: 6, nyDagar: 7, matKort: true, kameror: true, ordlekar: true, dagensFraga: true };
 function inst(k) { var i = (DATA && DATA.inst) || {}; return i[k] === undefined ? INST_STD[k] : i[k]; }

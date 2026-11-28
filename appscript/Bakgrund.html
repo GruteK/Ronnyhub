@@ -190,6 +190,28 @@
   .gnista { opacity: 0; animation: gnista 1.8s ease-out forwards; animation-delay: 1.1s; }
 
   @media (prefers-reduced-motion: reduce) { #bakgrund * { animation-duration: 0s !important; } }
+
+  /* Folk som pysslar runt stugan (morgon, dag och kväll – aldrig på natten) */
+  #gardsfolk .folk { transition: opacity 2s; }
+  #gardsfolk .ben1, #gardsfolk .ben2 { transform-origin: 0px -11px; }
+  #gardsfolk .gar .ben1 { animation: benA .7s ease-in-out infinite alternate; } #gardsfolk .gar .ben2 { animation: benA .7s ease-in-out infinite alternate-reverse; }
+  @keyframes benA { from { transform: rotate(-22deg); } to { transform: rotate(22deg); } }
+  #gardsfolk .vandring { animation: vandring var(--tid) linear infinite; }
+  #gardsfolk .vandring > .vand { animation: vand var(--tid) step-end infinite; }
+  @keyframes vandring { 0% { transform: translateX(0); } 50% { transform: translateX(var(--langd)); } 100% { transform: translateX(0); } }
+  @keyframes vand { 0% { transform: scaleX(1); } 50% { transform: scaleX(-1); } }
+  #gardsfolk .arm { transform-origin: 0px -20px; }
+  #gardsfolk .hugga .arm { animation: hugg 1.6s ease-in infinite; }
+  @keyframes hugg { 0%, 35% { transform: rotate(-150deg); } 55% { transform: rotate(8deg); } 70% { transform: rotate(8deg); } 100% { transform: rotate(-150deg); } }
+  #gardsfolk .kratta .arm { animation: kratta 1.3s ease-in-out infinite alternate; }
+  @keyframes kratta { from { transform: rotate(-18deg); } to { transform: rotate(14deg); } }
+  #gardsfolk .vattna .arm { animation: vattna 3s ease-in-out infinite alternate; }
+  @keyframes vattna { from { transform: rotate(-8deg); } to { transform: rotate(18deg); } }
+  #gardsfolk .skaka { animation: skaka .12s linear infinite alternate; }
+  @keyframes skaka { from { transform: translateY(0); } to { transform: translateY(-.8px); } }
+  #gardsfolk .flisa { animation: flisa .9s ease-out forwards; }
+  @keyframes flisa { from { transform: translate(0, 0); opacity: 1; } to { transform: translate(var(--dx), var(--dy)); opacity: 0; } }
+  #gardsfolk .hog { transform-origin: 24px 0px; transition: transform 20s linear; }
 </style>
 
 <div id="bakgrund" aria-hidden="true">
@@ -352,6 +374,9 @@
 
   <g id="snomark">
   <path d="M0,662 C300,632 600,652 900,642 C1200,632 1400,652 1600,642 L1600,1000 L0,1000 Z" fill="#f2f5f8"/></g>
+
+  <!-- Folk som pysslar runt stugan (skapas av skriptet) -->
+  <g id="gardsfolk"></g>
 
   <!-- Björkar och granar i förgrunden -->
   <g class="vaj" style="animation-delay:-2s">
@@ -1104,6 +1129,106 @@
   }
   setInterval(farjaKoll, 60000); setTimeout(farjaKoll, 20000);
 
+
+  /* ---------- Folk som pysslar runt stugan ----------
+   * Morgon, dag och kväll (aldrig natt eller regn). Vad de gör följer årstiden och vädret:
+   * snö/kallt: skottar snö och hugger ved · höst: krattar löv och hugger ved · sommar: klipper gräset och vattnar · vår: krattar och vattnar. */
+  var folkLager = document.getElementById('gardsfolk'), FOLK_Y = 650;
+  var FOLK_KLADER = [['#c0392b', '#2c3e50'], ['#2e6da4', '#3b3b3b'], ['#3d7a3a', '#4a3a2a'], ['#d68a1e', '#2f3640'], ['#7d4fa0', '#333']];
+  function folkPerson(arstid, verktyg) {
+    var k = FOLK_KLADER[Math.floor(Math.random() * FOLK_KLADER.length)], hud = ['#f1c9a5', '#e0ac85', '#c98e66'][Math.floor(Math.random() * 3)];
+    var hatt = arstid === 'vinter' ? '<path d="M-4.6,-29 q4.6,-7 9.2,0 z" fill="' + k[0] + '"/><circle cx="0" cy="-35.5" r="1.6" fill="#fff"/>'
+      : arstid === 'sommar' ? '<ellipse cx="0" cy="-29.5" rx="7" ry="1.6" fill="#e8d28a"/><path d="M-3.5,-29.5 q3.5,-5 7,0 z" fill="#e8d28a"/>'
+      : '<path d="M-4.4,-29 q4.4,-6 8.8,0 l3,0 z" fill="#5a6470"/>';
+    return '<g class="ben1"><rect x="-2.6" y="-11" width="2.6" height="11" fill="' + k[1] + '"/><rect x="-3" y="-1.4" width="4" height="1.8" fill="#222"/></g>' +
+      '<g class="ben2"><rect x="0" y="-11" width="2.6" height="11" fill="' + k[1] + '"/><rect x="-.2" y="-1.4" width="4" height="1.8" fill="#222"/></g>' +
+      '<rect x="-4.5" y="-23" width="9" height="13" rx="2" fill="' + k[0] + '"/>' +
+      '<circle cx="0" cy="-27" r="4" fill="' + hud + '"/><circle cx="2" cy="-27.5" r=".6" fill="#222"/>' + hatt +
+      '<g class="arm"><line x1="0" y1="-20" x2="5" y2="-14" stroke="' + k[0] + '" stroke-width="2.8" stroke-linecap="round"/>' + (verktyg || '') + '</g>';
+  }
+  var VERKTYG = {
+    skotta: '<line x1="4" y1="-15" x2="13" y2="-2" stroke="#7a5a3a" stroke-width="1.6"/><rect x="11" y="-4" width="8" height="4" rx="1" fill="#8a9aa8"/>',
+    klippa: '<line x1="4" y1="-15" x2="13" y2="-6" stroke="#444" stroke-width="1.4"/>',
+    kratta: '<line x1="4" y1="-15" x2="15" y2="0" stroke="#9a7a4a" stroke-width="1.4"/><path d="M11,0 h9" stroke="#555" stroke-width="1.6"/><path d="M12,0 v1.5 M14,0 v1.5 M16,0 v1.5 M18,0 v1.5 M20,0 v1.5" stroke="#555" stroke-width=".8"/>',
+    yxa: '<line x1="4" y1="-15" x2="9" y2="-26" stroke="#7a5a3a" stroke-width="1.6"/><path d="M8,-27 l5,-1 l-1,5 z" fill="#9aa8b4"/>',
+    kanna: '<path d="M5,-15 h6 v6 h-6 z" fill="#4a8a5a"/><path d="M11,-14 l6,-3" stroke="#4a8a5a" stroke-width="1.4"/>'
+  };
+  function folkFlisor(g, x, y, farg, antal, upp) {
+    for (var i = 0; i < antal; i++) {
+      var c = el('circle', { 'class': 'flisa', cx: x, cy: y, r: (.8 + Math.random() * 1.2).toFixed(1), fill: farg });
+      c.style.setProperty('--dx', ((Math.random() - .3) * 14).toFixed(1) + 'px'); c.style.setProperty('--dy', (-(upp || 6) - Math.random() * 8).toFixed(1) + 'px');
+      g.appendChild(c); (function (c) { setTimeout(function () { c.remove(); }, 1000); })(c);
+    }
+  }
+  function folkSyssla(typ, x, tid) {
+    var ars = bg.classList.contains('snomark') || bg.classList.contains('sno') ? 'vinter' : (function (m) { return m >= 6 && m <= 8 ? 'sommar' : 'host'; })(idag().getMonth() + 1);
+    var yttre = el('g', { 'class': 'folk', transform: 'translate(' + x + ',' + FOLK_Y + ') scale(1.05)' }), timer = [];
+    yttre.style.opacity = '0';
+    if (typ === 'skotta' || typ === 'klippa') {
+      // Går fram och tillbaka framför stugan
+      var langd = typ === 'skotta' ? 150 : 190, varv = typ === 'skotta' ? 26 : 34;
+      var v = el('g', { 'class': 'vandring' }); v.style.setProperty('--tid', varv + 's'); v.style.setProperty('--langd', langd + 'px');
+      var vand = el('g', { 'class': 'vand' }), kropp = el('g', { 'class': 'gar' + (typ === 'klippa' ? ' skaka' : '') });
+      kropp.innerHTML = folkPerson(ars, VERKTYG[typ]) + (typ === 'klippa' ? '<g><rect x="12" y="-7" width="12" height="5.5" rx="1.5" fill="#c0392b"/><circle cx="14" cy="-.8" r="1.8" fill="#222"/><circle cx="22" cy="-.8" r="1.8" fill="#222"/></g>' : '');
+      vand.appendChild(kropp); v.appendChild(vand); yttre.appendChild(v);
+      timer.push(setInterval(function () { folkFlisor(kropp, typ === 'skotta' ? 20 : 25, -1, typ === 'skotta' ? '#ffffff' : '#5f9a3e', 3, typ === 'skotta' ? 8 : 4); }, typ === 'skotta' ? 700 : 400));
+    } else if (typ === 'hugga') {
+      var hog = el('g', {}); hog.innerHTML =
+        '<rect x="9" y="-6" width="11" height="6" fill="#7a5233"/><ellipse cx="14.5" cy="-6" rx="5.5" ry="1.4" fill="#c89a6a"/>' +
+        '<g transform="translate(-30,0)"><g fill="#a0703f" stroke="#6b4a2a" stroke-width=".6">' +
+        '<circle cx="0" cy="-2.4" r="2.4"/><circle cx="5" cy="-2.4" r="2.4"/><circle cx="10" cy="-2.4" r="2.4"/><circle cx="2.5" cy="-6.6" r="2.4"/><circle cx="7.5" cy="-6.6" r="2.4"/><circle cx="5" cy="-10.8" r="2.4"/></g></g>';
+      var kropp2 = el('g', { 'class': 'hugga' }); kropp2.innerHTML = folkPerson(ars, VERKTYG.yxa);
+      yttre.appendChild(hog); yttre.appendChild(kropp2);
+      timer.push(setInterval(function () { folkFlisor(yttre, 14, -7, '#e0b98a', 4, 6); }, 1600));
+    } else if (typ === 'kratta') {
+      var hog2 = el('g', { 'class': 'hog' }); hog2.innerHTML = '<ellipse cx="24" cy="-1" rx="7" ry="3.5" fill="#c9862e"/><ellipse cx="22" cy="-2" rx="4" ry="2.2" fill="#d9a93a"/>';
+      hog2.style.transform = 'scale(.3)';
+      var kropp3 = el('g', { 'class': 'kratta' }); kropp3.innerHTML = folkPerson(ars, VERKTYG.kratta);
+      yttre.appendChild(hog2); yttre.appendChild(kropp3);
+      setTimeout(function () { hog2.style.transform = 'scale(1)'; }, 100);
+      timer.push(setInterval(function () { folkFlisor(yttre, 18, -1, ['#d9a93a', '#c9862e', '#b5762c'][Math.floor(Math.random() * 3)], 2, 3); }, 1300));
+    } else {   // vattna
+      var kropp4 = el('g', { 'class': 'vattna' }); kropp4.innerHTML = folkPerson(ars, VERKTYG.kanna);
+      var bl = el('g', {}); bl.innerHTML = '<g fill="#e86f9a"><circle cx="22" cy="-6" r="2"/><circle cx="27" cy="-8" r="2"/></g><g fill="#f5e05a"><circle cx="25" cy="-4" r="1.8"/></g><path d="M22,-4 v4 M27,-6 v6 M25,-2 v2" stroke="#4a8a3a" stroke-width="1"/>';
+      yttre.appendChild(bl); yttre.appendChild(kropp4);
+      timer.push(setInterval(function () { folkFlisor(yttre, 18, -15, '#7cc0ef', 3, -4); }, 600));
+    }
+    folkLager.appendChild(yttre);
+    setTimeout(function () { yttre.style.opacity = '1'; }, 50);
+    setTimeout(function () { yttre.style.opacity = '0'; }, tid * 1000 - 2000);
+    setTimeout(function () { timer.forEach(clearInterval); yttre.remove(); }, tid * 1000);
+    return yttre;
+  }
+  function folkTyper() {
+    var m = idag().getMonth() + 1, kallt = bg.classList.contains('snomark') || bg.classList.contains('sno') || (VADER && VADER.temp !== undefined && VADER.temp < 2);
+    if (kallt) return bg.classList.contains('snomark') || bg.classList.contains('sno') ? ['skotta', 'hugga'] : ['hugga'];
+    if (m >= 9 && m <= 11) return ['kratta', 'hugga'];
+    if (m >= 6 && m <= 8) return ['klippa', 'vattna'];
+    if (m >= 4 && m <= 5) return ['kratta', 'vattna'];
+    return ['hugga'];
+  }
+  // Platser runt stugan: de som går gör det framför huset, de som står still vid sidorna
+  var FOLK_PLATS = { skotta: 290, klippa: 270, hugga: 480, kratta: 300, vattna: 470 };
+  function gardsfolk(tvinga, typ) {
+    var c = bg.classList;
+    if (!tvinga && (!inst('gardsfolk', true) || c.contains('natt') || c.contains('regn') || c.contains('storm') || c.contains('aska') || document.hidden)) return;
+    var h = idag().getHours();
+    if (!tvinga && (h < 7 || h >= 21)) return;
+    var typer = folkTyper();
+    typ = typ || typer[Math.floor(Math.random() * typer.length)];
+    if (folkLager.querySelector('.folk')) { if (!tvinga) return; }
+    folkSyssla(typ, FOLK_PLATS[typ] + (Math.random() * 16 - 8), tvinga ? 120 : 150 + Math.random() * 150);
+    // Ibland är de två: den andra gör något annat
+    var annan = typer.filter(function (t) { return t !== typ; })[0];
+    if (annan && Math.random() < .35) setTimeout(function () { folkSyssla(annan, FOLK_PLATS[annan] + (Math.random() * 16 - 8), 120 + Math.random() * 100); }, 8000);
+  }
+  window.bakgrundFolk = gardsfolk;   // för test och "Skicka djur nu"
+  window.bakgrundFolkSyssla = folkSyssla;   // för test
+  (function folkPlanera() {
+    gardsfolk();
+    setTimeout(folkPlanera, (8 + Math.random() * 14) * 60000);
+  })();
+
   /* Djur som familjen skickar från Inställningar (Skicka djur nu) */
   window.bakgrundSkicka = function (typ) {
     var nara = Math.random() < .5;
@@ -1117,6 +1242,7 @@
     else if (typ === 'fjaril') fjaril();
     else if (typ === 'bat') fiskebat(true);
     else if (typ === 'farja') farja();
+    else if (typ === 'folk') gardsfolk(true);
   };
   uppdatera();
   setInterval(uppdatera, 60000);

@@ -10,6 +10,7 @@ var INST_STD = {
   faglarMat: true,         // knackar man på samma ställe kommer fåglar och tror att de ska få mat
   vaderBakgrund: true,     // vädret syns i bakgrunden (regn, snö, moln)
   hogtider: true,          // jul, midsommar … i bakgrunden och hälsningar
+  gardsfolk: true,         // folk som pysslar runt stugan (skottar, hugger ved, krattar, klipper gräset)
   batar: true,             // en fiskebåt ibland och Finlandsfärjan en gång om dagen
   // Klockrutan
   klockHalsning: true, klockDatum: true, klockVader: true, klockIdag: true,
@@ -120,7 +121,7 @@ function apiAterstallInstallningar(nyckel) {
 
 /* ---------- Skicka djur nu: superadmin trycker, Ronnys platta visar djuret inom ett par sekunder ----------
  * Kön ligger i cachen (bara de senaste 30, i 15 minuter). Plattan frågar var 5:e sekund (snabbt: bara cache). */
-var DJUR_TYPER = ['radjur', 'kanin', 'alg', 'algNara', 'bjorn', 'bjornNara', 'faglar', 'fjaril', 'bat', 'farja'];
+var DJUR_TYPER = ['radjur', 'kanin', 'alg', 'algNara', 'bjorn', 'bjornNara', 'faglar', 'fjaril', 'bat', 'farja', 'folk'];
 function djurKo_() { try { return JSON.parse(CacheService.getScriptCache().get('DJUR_KO') || 'null') || { n: 0, lista: [] }; } catch (e) { return { n: 0, lista: [] }; } }
 function apiSkickaDjur(nyckel, typer) {
   adminKrav_(nyckel);
