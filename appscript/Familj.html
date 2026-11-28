@@ -466,6 +466,8 @@
   .fargMallar i { width: 44px; height: 10px; border-radius: 6px; }
   .reglage { display: flex; align-items: center; gap: 12px; } .reglage input { flex: 1; accent-color: var(--dyn); } .reglage output { min-width: 3.5em; text-align: right; font-variant-numeric: tabular-nums; color: var(--mjuk); font-size: 14px; }
   .temaStd { display: grid; grid-template-columns: minmax(110px, 1fr) minmax(150px, 2fr); gap: 8px 12px; align-items: center; margin-top: 8px; }
+  .temaEget { display: flex; align-items: center; gap: 5px; margin-top: 4px; font-size: 13px; color: var(--mjuk); }
+  .temaEget .ik { width: 14px; height: 14px; } .temaStd .temaEget b { font-size: 13px; color: color-mix(in srgb, var(--dyn) 70%, var(--text)); }
   .temaStd b { font-weight: 600; font-size: 14px; text-transform: none; letter-spacing: 0; color: var(--text); }
   .uflikar .antal, .ufMeny .antal { font-size: 11px; font-weight: 600; letter-spacing: 0; color: var(--mjuk); background: var(--kort2); border: 1px solid var(--linje); border-radius: 99px; padding: 0 7px; line-height: 17px; }
   .ufMeny .antal { margin-left: auto; } .ufMeny button.vald .antal { margin-left: 8px; }
@@ -1010,7 +1012,7 @@ function arMorkt() { var t = temaNu(); return t === 'mork' || t === 'dyn' || (t 
 var TEMA_NAMN = { ljus: 'Ljust', mork: 'Mörkt', auto: 'Som enheten', dyn: 'Skiftande färger' };
 /* eget = personen valde själv (sparas på enheten och vinner över standardtemat). 'std' = gå tillbaka till standardtemat. */
 function sattTema(t, eget) {
-  var som = typeof START !== 'undefined' && START.som;
+  var som = typeof START !== 'undefined' && START.som, avsikt = t === 'std' || eget;
   if (t === 'std') { if (!som) lsSkriv('rh_temaEget', false); t = (UTS && UTS.tema) || lsLas('rh_temaStd', 'auto'); eget = false; }
   if (!TEMA_NAMN[t]) t = 'auto';
   document.documentElement.setAttribute('data-tema', t);
@@ -1023,6 +1025,14 @@ function sattTema(t, eget) {
   var k = document.getElementById('temaKnapp'); if (k) { k.innerHTML = ik(TEMA_IK[t]); k.title = 'Tema: ' + TEMA_NAMN[t] + ' (tryck för att byta)'; }
   utsLoopKoll();
   var pr = document.getElementById('utsProva'); if (pr) pr.textContent = t === 'dyn' ? 'Sluta prova på mig' : 'Prova skiftande färger på mig';
+  if (avsikt && !som) temaRapport();
+}
+/* Berättar för servern vilket tema man själv har valt (tomt = standard), så att admin ser det under Användare. */
+var temaRapTimer = null;
+function temaRapport() {
+  if (typeof NYCKEL === 'undefined' || !NYCKEL || (typeof START !== 'undefined' && START.som)) return;
+  clearTimeout(temaRapTimer);
+  temaRapTimer = setTimeout(function () { api('apiMittTema', NYCKEL, lsLas('rh_temaEget', false) ? temaNu() : '').catch(function () {}); }, 800);
 }
 var IK_NER = '<svg class="ik ner" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
 var TEMA_IK = { ljus: 'sol', mork: 'mane', auto: 'mobil', dyn: 'palett' };
@@ -1069,6 +1079,7 @@ function laddaUtseende() {
     var varMobil = arMobil(); utsTillampa(u); mobilKoll();
     if (!varMobil && arMobil() && FLIK_NU === 'start' && mobInst().start !== 'skapa') visaFlik(mobInst().start);
     if (START.som || !lsLas('rh_temaEget', false)) sattTema(u.tema); else sattTema(temaNu());
+    if (!START.som && (u.eget || '') !== (lsLas('rh_temaEget', false) ? temaNu() : '')) temaRapport();
     if (u.anvStd && document.getElementById('utsFarger')) ritaUtsInst();
   }).catch(function () {});
 }
@@ -1467,7 +1478,11 @@ function ritaTemaStd(anv) {
   if (!UTS || !UTS.anvStd) { api('apiUtseende', NYCKEL).then(function (u) { utsTillampa(u); ritaTemaStd(anv); }).catch(fel); return; }
   var val = function (v, tom) { return (tom ? '<option value="">Som alla (' + TEMA_NAMN[UTS.std].toLowerCase() + ')</option>' : '') + ['auto', 'ljus', 'mork', 'dyn'].map(function (t) { return '<option value="' + t + '"' + (v === t ? ' selected' : '') + '>' + TEMA_NAMN[t] + '</option>'; }).join(''); };
   document.getElementById('temaStdLista').innerHTML = '<b>Alla i familjen</b><select data-std="alla">' + val(UTS.std) + '</select>' +
-    anv.filter(function (a) { return a.roll !== 'ronny'; }).map(function (a) { return '<b>' + esc(a.namn) + '</b><select data-std="' + esc(a.id) + '">' + val(UTS.anvStd[a.id] || '', true) + '</select>'; }).join('');
+    anv.filter(function (a) { return a.roll !== 'ronny'; }).map(function (a) {
+      var std = UTS.anvStd[a.id] || UTS.std, eget = (UTS.anvEget || {})[a.id];
+      var not = eget && eget !== std ? '<div class="temaEget">' + ik(TEMA_IK[eget] || 'sol') + ' Har själv valt: <b>' + esc(TEMA_NAMN[eget] || eget) + '</b></div>' : '';
+      return '<b>' + esc(a.namn) + '</b><div><select data-std="' + esc(a.id) + '">' + val(UTS.anvStd[a.id] || '', true) + '</select>' + not + '</div>';
+    }).join('');
   TEMA_ANV = anv;
 }
 var TEMA_ANV = [];

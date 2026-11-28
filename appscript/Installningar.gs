@@ -182,9 +182,25 @@ function uts_() {
 /** Det som en inloggad behöver: färgerna, linjen och sitt eget standardtema. Admin får även allas. */
 function apiUtseende(nyckel) {
   var a = anvKrav_(nyckel), u = uts_();
-  var ut = { farger: u.farger, linje: u.linje, glod: u.glod, fart: u.fart, langd: u.langd, tjock: u.tjock, tema: u.anvStd[a.id] || u.std, mobil: u.mobil };
-  if (a.roll === 'admin') { ut.std = u.std; ut.anvStd = u.anvStd; }
+  var eget = temaVal_();
+  var ut = { farger: u.farger, linje: u.linje, glod: u.glod, fart: u.fart, langd: u.langd, tjock: u.tjock, tema: u.anvStd[a.id] || u.std, mobil: u.mobil,
+    eget: (eget[a.id] || {}).t || '' };
+  if (a.roll === 'admin') {
+    ut.std = u.std; ut.anvStd = u.anvStd; ut.anvEget = {};
+    Object.keys(eget).forEach(function (id) { if (eget[id] && eget[id].t) ut.anvEget[id] = eget[id].t; });
+  }
   return ut;
+}
+
+/* Vilket tema var och en själv har valt på sin enhet ('' = standardtemat). Sparas bara för att admin ska se det. */
+function temaVal_() { try { return JSON.parse(prop_('ANV_TEMAVAL') || '{}') || {}; } catch (e) { return {}; } }
+function apiMittTema(nyckel, tema) {
+  var a = anvKrav_(nyckel), m = temaVal_();
+  tema = UTS_TEMAN.indexOf(tema) >= 0 ? tema : '';
+  if (((m[a.id] || {}).t || '') === tema) return true;
+  m[a.id] = { t: tema, d: Utilities.formatDate(new Date(), 'Europe/Stockholm', 'yyyy-MM-dd') };
+  setProp_('ANV_TEMAVAL', JSON.stringify(m));
+  return true;
 }
 
 function apiSparaUtseende(nyckel, in_) {
