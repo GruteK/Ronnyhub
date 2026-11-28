@@ -169,6 +169,13 @@
   #alla { flex-direction: column; background: rgba(12, 16, 22, .78); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); padding: 92px 28px 24px; }
   #allaRubrik { font-size: 34px; font-weight: 800; color: #fff; text-shadow: 0 2px 8px rgba(0,0,0,.5); margin: 0 0 16px 6px; }
   #allaLista { display: grid; grid-template-columns: repeat(auto-fill, 124px); gap: 26px 18px; overflow-y: auto; padding: 20px 12px 30px; justify-content: center; }   /* luft upptill så att stämplarna (Ny!, Gjort idag) inte klipps */
+  /* Flikar för svårighetsgrad i quizlistan */
+  #allaFlikar { display: flex; gap: 12px; flex-wrap: wrap; margin: 0 0 6px 6px; }
+  #allaFlikar button { font-size: 24px; font-weight: 800; padding: 12px 22px; border-radius: 18px; background: rgba(255,255,255,.12); color: #fff; box-shadow: var(--skugga); border: 3px solid transparent; }
+  #allaFlikar button small { font-size: 17px; font-weight: 700; opacity: .8; margin-left: 6px; }
+  #allaFlikar button.vald { border-color: #fff; }
+  #allaFlikar button.n1.vald { background: #2f8a4a; } #allaFlikar button.n2.vald { background: #e0a21b; color: #2a2000; } #allaFlikar button.n3.vald { background: #c8352b; } #allaFlikar button.n0.vald { background: #2f528c; }
+  #allaLista .nivaRubrik { grid-column: 1 / -1; font-size: 26px; font-weight: 800; color: #fff; margin: 4px 0 -10px; text-shadow: 0 2px 6px rgba(0,0,0,.5); }
   .kort .ny { position: absolute; top: -10px; right: -6px; background: #e8463a; color: #fff; font-weight: 800; font-size: 16px;
     padding: 4px 10px; border-radius: 14px; transform: rotate(6deg); box-shadow: 0 4px 10px rgba(0,0,0,.25); }
   /* Dockan längst ner (som på Android): de vanliga korten på en rad */
@@ -322,6 +329,7 @@
 <div id="alla" class="lage">
   <button class="hemknapp" onclick="hem()">🏠 Hem</button>
   <div id="allaRubrik">📚 Alla quiz och bilder</div>
+  <div id="allaFlikar"></div>
   <div id="allaLista"></div>
 </div>
 
@@ -1004,10 +1012,29 @@ function visaAlla(typ) {
   gomBubbla(); typ = typ || 'quiz';
   var kort = (DATA && DATA.kort) || [];
   document.getElementById('allaRubrik').textContent = typ === 'quiz' ? '📚 Alla quiz' : '🖼️ Bilder från familjen';
-  document.getElementById('allaLista').innerHTML = kort.map(function (k, i) { return k.typ === typ ? kortHtml(k, i, true) : ''; }).join('');
+  document.getElementById('allaFlikar').style.display = typ === 'quiz' ? '' : 'none';
+  if (typ === 'quiz') ritaQuizNiva(lsLas('rh_quizFlik', 'alla'));
+  else document.getElementById('allaLista').innerHTML = kort.map(function (k, i) { return k.typ === typ ? kortHtml(k, i, true) : ''; }).join('');
   document.getElementById('allaLista').scrollTop = 0;
   visaLage('alla'); prata(typ === 'quiz' ? 'Här är alla quiz. Välj ett!' : 'Här är bilderna från familjen.');
 }
+/* Quizen sorterade efter svårighetsgrad: flikar för Lätt, Mellan, Svår och Alla (med rubriker). Nya quiz ligger först i varje grupp. */
+function ritaQuizNiva(flik) {
+  var kort = (DATA && DATA.kort) || [], grupper = { 1: [], 2: [], 3: [], 0: [] };
+  kort.forEach(function (k, i) { if (k.typ !== 'quiz') return; var n = (k.data && NIVAER[k.data.niva]) ? k.data.niva : 0; grupper[n].push({ k: k, i: i }); });
+  Object.keys(grupper).forEach(function (n) { grupper[n].sort(function (a, b) { return (b.k.ny ? 1 : 0) - (a.k.ny ? 1 : 0) || a.i - b.i; }); });
+  if (flik !== 'alla' && !grupper[flik]) flik = 'alla';
+  var antal = function (n) { return grupper[n].length; }, alla = antal(1) + antal(2) + antal(3) + antal(0);
+  var flikar = [['1', NIVAER[1], antal(1)], ['2', NIVAER[2], antal(2)], ['3', NIVAER[3], antal(3)], ['alla', '📚 Alla', alla]];
+  document.getElementById('allaFlikar').innerHTML = flikar.map(function (f) {
+    return f[2] ? '<button class="n' + (f[0] === 'alla' ? 0 : f[0]) + (String(flik) === f[0] ? ' vald' : '') + '" onclick="valjQuizFlik(\'' + f[0] + '\')">' + f[1] + '<small>' + f[2] + ' st</small></button>' : '';
+  }).join('');
+  var lista = function (n) { return grupper[n].map(function (x) { return kortHtml(x.k, x.i, true); }).join(''); };
+  document.getElementById('allaLista').innerHTML = flik === 'alla'
+    ? ['1', '2', '3', '0'].map(function (n) { return antal(n) ? '<div class="nivaRubrik">' + (NIVAER[n] || 'Utan svårighetsgrad') + '</div>' + lista(n) : ''; }).join('')
+    : lista(flik);
+}
+function valjQuizFlik(f) { lsSkriv('rh_quizFlik', f); ritaQuizNiva(f); document.getElementById('allaLista').scrollTop = 0; }
 document.getElementById('allaLista').addEventListener('click', function (e) {
   var b = e.target.closest('.kort'); if (!b) return;
   var k = DATA.kort[Number(b.getAttribute('data-i'))]; if (k) oppna(k);
