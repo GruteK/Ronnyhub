@@ -42,8 +42,10 @@ function sokord_(text) {
   return ut.slice(0, 4).join(' ');
 }
 
+// Wikimedia nekar anrop utan en egen User-Agent (Api-User-Agent läses även om Google skriver över User-Agent)
+var BILD_HUVUD = { 'Accept': 'application/json', 'User-Agent': 'RonnysHub/1.0 (privat familjesida; Google Apps Script)', 'Api-User-Agent': 'RonnysHub/1.0 (privat familjesida; Google Apps Script)' };
 function hamtaJson_(url) {
-  var r = UrlFetchApp.fetch(url, { muteHttpExceptions: true, headers: { 'Accept': 'application/json' } });
+  var r = UrlFetchApp.fetch(url, { muteHttpExceptions: true, headers: BILD_HUVUD });
   if (r.getResponseCode() !== 200) throw new Error('Svar ' + r.getResponseCode());
   return JSON.parse(r.getContentText());
 }
@@ -104,7 +106,7 @@ function bildForslag_(text, redanSokord) {
 function sparaWebbild_(url, kalla, vem) {
   url = String(url || '');
   if (!/^https:\/\//.test(url)) throw new Error('Ogiltig bildadress.');
-  var r = UrlFetchApp.fetch(url, { muteHttpExceptions: true, followRedirects: true });
+  var r = UrlFetchApp.fetch(url, { muteHttpExceptions: true, followRedirects: true, headers: { 'User-Agent': BILD_HUVUD['User-Agent'], 'Api-User-Agent': BILD_HUVUD['Api-User-Agent'] } });
   if (r.getResponseCode() !== 200) throw new Error('Kunde inte hämta bilden (' + r.getResponseCode() + ').');
   var blob = r.getBlob(), mime = String(blob.getContentType() || '');
   if (!/^image\/(jpeg|png|webp|gif)/.test(mime)) throw new Error('Det var ingen bild.');
@@ -160,6 +162,12 @@ function autoSok_(o, f) {
   return { q: f.fraga + ' ' + ((f.svar || [])[f.ratt] || ''), fast: false };
 }
 
+function autoCommons_(text, redanSokord) {
+  var q = redanSokord ? text_(text, 80) : sokord_(text), en = q ? engelska_(q) : '', ut = [];
+  [en, q].filter(String).forEach(function (sok) { if (!ut.length) { try { ut = commons_(sok, 6); } catch (e) { console.error('commons: ' + e); } } });
+  return ut;
+}
+
 /** Går igenom alla quiz och hämtar bild till frågor som saknar. Returnerar { klara, misslyckade, kvar }. */
 function fyllSaknadeBilder_(maxMs) {
   var start = Date.now(), klara = 0, misslyckade = 0, kvar = 0;
@@ -170,7 +178,9 @@ function fyllSaknadeBilder_(maxMs) {
       if (Date.now() - start > maxMs) { kvar++; return; }
       var s = autoSok_(o, f), bild = null, lista = [];
       try { lista = s.fast ? commons_(s.q, 6) : []; } catch (e) { console.error('commons: ' + e); }
-      if (!lista.length) { try { lista = bildForslag_(s.q, s.fast).bilder; } catch (e) { console.error(e); } }
+      // Automatiskt tas bara bilder från Wikimedia Commons (beskrivna och sorterade). Openverse söker på lösa taggar
+      // och gav fel saker (en hund till "slåtter"); den finns kvar när man väljer bild själv.
+      if (!lista.length) { try { lista = autoCommons_(s.q, s.fast); } catch (e) { console.error(e); } }
       for (var k = 0; k < lista.length && k < 4 && !bild; k++) {
         try { bild = sparaWebbild_(lista[k].full, lista[k].kalla, 'Claude'); } catch (e) { console.error(e); }
       }
@@ -194,38 +204,56 @@ function fyllSaknadeBilder_(maxMs) {
   return { klara: klara, misslyckade: misslyckade, kvar: kvar };
 }
 
-/* ---------- Handplockade bilder till startquizen ----------
- * Sökningen hittade ibland fel sak (t.ex. en röd Massey Ferguson i stället för en grå Grålle). De här frågorna får en
- * utvald bild från Wikimedia Commons i stället. Bara automatiska bilder byts – en bild som familjen har valt rörs aldrig.
- * Körs av den automatiska importen tills alla är klara (STARTBILD_V), sedan aldrig igen. */
-var STARTBILD_V = '1';
-var STARTBILD_FASTA = [
-  { fraga: 'Vad kallades den lilla grå Fergusontraktorn?',
-    fil: 'Traktor, Grålle, Årsmodell 1947, Ferguson TE20, Molkom Grålledag 29 juli 2017.jpg' },
-  { fraga: 'Vilket svenskt märke byggde traktorer ihop med Volvo?',
-    fil: 'OLD Volvo BM 350 (3).jpg' }
-];
+/* ---------- Byt ut tveksamma bilder i startquizen ----------
+ * De första automatiska bilderna kom från Openverse, som söker på lösa taggar och gav fel saker (en röd Massey Ferguson
+ * i stället för en grå Grålle, en hund till "slåtter"). Wikimedia Commons svarade inte då (saknad User-Agent).
+ * Nu byts alla sådana bilder i Claudes quiz mot bilder från Commons – några frågor får en handplockad fil.
+ * Bara automatiska bilder byts; en bild som familjen har valt rörs aldrig. Körs av den automatiska importen
+ * (högst ett par minuter åt gången) tills allt är klart, sedan aldrig igen. */
+var STARTBILD_V = '2';
+var STARTBILD_FASTA = {
+  'Vad kallades den lilla grå Fergusontraktorn?': 'Traktor, Grålle, Årsmodell 1947, Ferguson TE20, Molkom Grålledag 29 juli 2017.jpg',
+  'Vilket svenskt märke byggde traktorer ihop med Volvo?': 'OLD Volvo BM 350 (3).jpg'
+};
 function commonsFilUrl_(fil) { return 'https://commons.wikimedia.org/wiki/Special:FilePath/' + encodeURIComponent(fil.replace(/ /g, '_')) + '?width=1024'; }
 
-function rattaStartBilder_() {
-  if (prop_('STARTBILD_V') === STARTBILD_V) return 0;
-  var bytta = 0, fel = 0;
-  STARTBILD_FASTA.forEach(function (x) {
-    innAlla_().filter(function (o) { return o.typ === 'quiz' && o.skapare === 'claude'; }).forEach(function (o) {
-      (o.data.fragor || []).forEach(function (f, i) {
-        if (f.fraga !== x.fraga || f.bildFil === x.fil || (f.bild && !f.bildAuto)) return;
-        var bild = null;
-        try { bild = sparaWebbild_(commonsFilUrl_(x.fil), 'Wikimedia Commons · ' + x.fil, 'Claude'); } catch (e) { fel++; console.error('startbild: ' + e); return; }
-        las_(function () {
-          var n = innHamta_(o.id), g = n && n.data && n.data.fragor && n.data.fragor[i];
-          if (!g || g.fraga !== x.fraga || (g.bild && !g.bildAuto)) return;
-          g.bild = bild; g.bildAuto = true; g.bildFil = x.fil; delete g.bildForsok;
-          innSkriv_(n); bytta++;
-        });
+function rattaStartBilder_(maxMs) {
+  var p = PropertiesService.getScriptProperties();
+  if (p.getProperty('STARTBILD_V') === STARTBILD_V) return 0;
+  if (Date.now() - Number(p.getProperty('STARTBILD_T') || 0) < 20 * 60000) return 0;     // inte oftare än var 20:e minut
+  p.setProperty('STARTBILD_T', String(Date.now()));
+  // Svarar Commons alls? Annars: skriv en diagnosfil och försök igen senare.
+  try { if (!commons_('Ferguson TE20 tractor', 2).length) throw new Error('inga träffar'); }
+  catch (e) {
+    try { rhMapp_().createFile('bild-diagnos.txt', 'Commons svarar inte: ' + e.message + '\n' + new Date(), 'text/plain'); } catch (e2) {}
+    return 0;
+  }
+  var start = Date.now(), bytta = 0, kvar = 0;
+  maxMs = maxMs || 150000;
+  innAlla_().filter(function (o) { return o.typ === 'quiz' && o.skapare === 'claude'; }).forEach(function (o) {
+    (o.data.fragor || []).forEach(function (f, i) {
+      var fil = STARTBILD_FASTA[f.fraga];
+      var behover = fil ? f.bildFil !== fil : (f.bildAuto && f.bild && /^Openverse/.test(f.bild.kalla || '')) || (!f.bild && (f.bildForsok || 0) > 0);
+      if (!behover || (f.bild && !f.bildAuto)) return;
+      if (Date.now() - start > maxMs) { kvar++; return; }
+      var bild = null;
+      try {
+        if (fil) bild = sparaWebbild_(commonsFilUrl_(fil), 'Wikimedia Commons · ' + fil, 'Claude');
+        else {
+          var s = autoSok_(o, f), lista = autoCommons_(s.q, s.fast);
+          for (var k = 0; k < lista.length && k < 3 && !bild; k++) { try { bild = sparaWebbild_(lista[k].full, lista[k].kalla, 'Claude'); } catch (e) { console.error(e); } }
+        }
+      } catch (e) { console.error('startbild: ' + e); }
+      if (!bild) return;                 // ingen bättre bild hittades – den gamla får vara kvar
+      las_(function () {
+        var n = innHamta_(o.id), g = n && n.data && n.data.fragor && n.data.fragor[i];
+        if (!g || g.fraga !== f.fraga || (g.bild && !g.bildAuto)) return;
+        g.bild = bild; g.bildAuto = true; if (fil) g.bildFil = fil; delete g.bildForsok;
+        innSkriv_(n); bytta++;
       });
     });
   });
-  if (!fel) setProp_('STARTBILD_V', STARTBILD_V);
-  if (bytta) logg_('Claude', 'Bytte till utvalda bilder i startquizen', bytta + ' st');
+  if (!kvar) p.setProperty('STARTBILD_V', STARTBILD_V);
+  if (bytta) logg_('Claude', 'Bytte bilder i startquizen mot bilder från Wikimedia Commons', bytta + ' st');
   return bytta;
 }
