@@ -1,0 +1,538 @@
+/**
+ * Kod.gs – Ronnys Hub (huvudskript)
+ *
+ * Webbappen öppnas med:
+ *   .../exec?r=<Ronnys nyckel>   Ronnys sida (ingen inloggning, länken sparas på hans surfplatta)
+ *   .../exec                     familjens sida (inloggning med namn + egen kod)
+ *
+ * Data ligger i kalkylarket (flikarna Anvandare, Innehall, Logg).
+ * Bilder ligger i Drive: Min enhet/AI/Ronnyhub/Media.
+ * Synk/publicering (export, import, beta → live) finns i export.gs.
+ */
+
+var APP_NAMN = 'Ronnys Hub';
+var RONNY_FODD = '1946-01-07';
+var ANV_KOL = ['id', 'namn', 'relation', 'roll', 'pinHash', 'salt', 'skapad', 'senast'];
+var INN_KOL = ['id', 'typ', 'titel', 'ikon', 'skapare', 'status', 'dold', 'fast', 'prio', 'skapad', 'andrad', 'spelad', 'data'];
+var LOGG_KOL = ['tid', 'vem', 'handling', 'detalj'];
+var SES_DAGAR = 90;     // så länge man är inloggad på sin telefon
+var NY_DAGAR = 7;       // så länge något räknas som "Ny!" på Ronnys sida
+var SAKER_V = '1';      // höjs när sakerstall_ ska köras om
+
+var START_ANV = [
+  ['ronny', 'Ronny', 'Pappa och morfar', 'ronny'],
+  ['niklas', 'Niklas', 'Svärson', 'admin'],
+  ['jessi', 'Jessi', 'Dotter', 'familj'],
+  ['cissi', 'Cissi', 'Dotter', 'familj'],
+  ['nicke', 'Nicke', 'Svärson', 'familj'],
+  ['mackan', 'Mackan', 'Dotterson', 'familj'],
+  ['ralle', 'Ralle', 'Dotterson', 'familj'],
+  ['ellen', 'Ellen', 'Ihop med Ralle', 'familj'],
+  ['nika', 'Nika', 'Ihop med Mackan', 'familj']
+];
+
+/* ============================== Sidorna ============================== */
+
+function doGet(e) {
+  var p = (e && e.parameter) || {};
+  sakerstall_();
+  var arRonny = !!p.r && p.r === prop_('RONNY_NYCKEL');
+  var t = HtmlService.createTemplateFromFile(arRonny ? 'Ronny' : 'Familj');
+  t.start = JSON.stringify({
+    r: arRonny ? p.r : '',
+    felLank: !!p.r && !arRonny,
+    beta: p.beta === '1',
+    app: APP_NAMN
+  });
+  return t.evaluate()
+    .setTitle(arRonny ? 'Ronnys Hub' : 'Ronnys Hub – familjen')
+    .addMetaTag('viewport', 'width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no')
+    .addMetaTag('mobile-web-app-capable', 'yes')
+    .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
+}
+
+/** Används i HTML-mallarna: <?!= include('Bakgrund') ?> */
+function include(namn) {
+  return HtmlService.createHtmlOutputFromFile(namn).getContent();
+}
+
+/* ============================== Grund ============================== */
+
+function prop_(k) { return PropertiesService.getScriptProperties().getProperty(k); }
+function setProp_(k, v) { PropertiesService.getScriptProperties().setProperty(k, String(v)); }
+function delProp_(k) { PropertiesService.getScriptProperties().deleteProperty(k); }
+function slump_(n) {
+  var s = '';
+  while (s.length < n) s += Utilities.getUuid().replace(/-/g, '');
+  return s.slice(0, n);
+}
+/** Text som börjar med = + - @ tolkas annars som formel i arket. */
+function sakra_(s) {
+  s = String(s == null ? '' : s);
+  return /^[=+\-@]/.test(s) ? "'" + s : s;
+}
+function text_(s, max) {
+  return String(s == null ? '' : s).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '').trim().slice(0, max || 200);
+}
+
+function ss_() {
+  var id = prop_('SS_ID');
+  if (id) return SpreadsheetApp.openById(id);
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  if (ss) setProp_('SS_ID', ss.getId());
+  return ss;
+}
+
+function flik_(namn, kol) {
+  var s = ss_(), sh = s.getSheetByName(namn);
+  if (!sh) {
+    sh = s.insertSheet(namn);
+    sh.getRange(1, 1, 1, kol.length).setValues([kol]).setFontWeight('bold');
+    sh.setFrozenRows(1);
+  }
+  return sh;
+}
+
+function rader_(namn, kol) {
+  var sh = flik_(namn, kol), n = sh.getLastRow();
+  if (n < 2) return [];
+  return sh.getRange(2, 1, n - 1, kol.length).getValues().map(function (r, i) {
+    var o = { _rad: i + 2 };
+    kol.forEach(function (k, j) { o[k] = r[j]; });
+    return o;
+  }).filter(function (o) { return o.id !== '' && o.id != null || namn === 'Logg'; });
+}
+
+function logg_(vem, handling, detalj) {
+  try {
+    flik_('Logg', LOGG_KOL).appendRow([
+      Utilities.formatDate(new Date(), 'Europe/Stockholm', 'yyyy-MM-dd HH:mm:ss'),
+      sakra_(vem || ''), sakra_(handling || ''), sakra_(String(detalj || '').slice(0, 45000))
+    ]);
+  } catch (e) { console.error('logg_: ' + e); }
+}
+
+function las_(fn) {
+  var lock = LockService.getScriptLock();
+  lock.waitLock(30000);
+  try { return fn(); } finally { lock.releaseLock(); }
+}
+
+/** Skapar flikar, användare, startquiz och Ronnys nyckel första gången. */
+function sakerstall_() {
+  var c = CacheService.getScriptCache();
+  if (c.get('RH_OK') === SAKER_V) return;
+  las_(function () {
+    flik_('Anvandare', ANV_KOL);
+    flik_('Innehall', INN_KOL);
+    flik_('Logg', LOGG_KOL);
+    if (!rader_('Anvandare', ANV_KOL).length) {
+      var nu = Date.now();
+      flik_('Anvandare', ANV_KOL).getRange(2, 1, START_ANV.length, ANV_KOL.length)
+        .setValues(START_ANV.map(function (a) { return [a[0], a[1], a[2], a[3], '', '', nu, '']; }));
+    }
+    if (prop_('STARTQUIZ_V') !== '1' && typeof laggInStartquiz_ === 'function') {
+      laggInStartquiz_();
+      setProp_('STARTQUIZ_V', '1');
+    }
+    if (!prop_('RONNY_NYCKEL')) setProp_('RONNY_NYCKEL', slump_(24));
+    try { ss_().deleteSheet(ss_().getSheetByName('Blad1')); } catch (e) {}
+    try { ss_().deleteSheet(ss_().getSheetByName('Sheet1')); } catch (e) {}
+  });
+  c.put('RH_OK', SAKER_V, 21600);
+}
+
+/* ============================== Användare och inloggning ============================== */
+
+function anvAlla_() {
+  return rader_('Anvandare', ANV_KOL).map(function (a) {
+    a.id = String(a.id); a.namn = String(a.namn); a.relation = String(a.relation || ''); a.roll = String(a.roll || 'familj');
+    return a;
+  });
+}
+function anvHamta_(id) { return anvAlla_().filter(function (a) { return a.id === String(id); })[0] || null; }
+function anvPublik_(a) {
+  return { id: a.id, namn: a.namn, relation: a.relation, roll: a.roll, harKod: !!a.pinHash, admin: a.roll === 'admin' };
+}
+function hash_(salt, pin) {
+  return Utilities.base64Encode(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, salt + '|' + pin, Utilities.Charset.UTF_8));
+}
+function sesNyckel_(n) { return 'SES_' + String(n || '').replace(/[^\w]/g, '').slice(0, 40); }
+
+function sesLas_(nyckel) {
+  if (!nyckel) return null;
+  var v = prop_(sesNyckel_(nyckel));
+  if (!v) return null;
+  var s; try { s = JSON.parse(v); } catch (e) { return null; }
+  if (!s || s.ut < Date.now()) { delProp_(sesNyckel_(nyckel)); return null; }
+  return s;
+}
+
+function anvKrav_(nyckel) {
+  var s = sesLas_(nyckel);
+  if (!s) throw new Error('Du är utloggad – logga in igen.');
+  var a = anvHamta_(s.id);
+  if (!a || a.roll === 'ronny') throw new Error('Användaren finns inte längre.');
+  return a;
+}
+function adminKrav_(nyckel) {
+  var a = anvKrav_(nyckel);
+  if (a.roll !== 'admin') throw new Error('Bara admin får göra det här.');
+  return a;
+}
+
+/** Namnen på inloggningssidan. */
+function apiAnvandarLista() {
+  sakerstall_();
+  return anvAlla_().filter(function (a) { return a.roll !== 'ronny'; }).map(anvPublik_);
+}
+
+function apiLoggaIn(id, pin, pin2) {
+  pin = String(pin || '').replace(/\D/g, '');
+  var c = CacheService.getScriptCache(), felK = 'FEL_' + String(id).replace(/[^\w]/g, '');
+  var fel = Number(c.get(felK) || 0);
+  if (fel >= 5) throw new Error('För många fel – vänta 10 minuter och prova igen.');
+  if (pin.length < 4 || pin.length > 8) throw new Error('Koden ska vara 4–8 siffror.');
+  return las_(function () {
+    var a = anvHamta_(id);
+    if (!a || a.roll === 'ronny') throw new Error('Hittar inte användaren.');
+    var nyKod = false;
+    var sh = flik_('Anvandare', ANV_KOL);
+    if (!a.pinHash) {
+      if (String(pin2 || '').replace(/\D/g, '') !== pin) throw new Error('Koderna är inte lika – skriv samma kod två gånger.');
+      var salt = slump_(16);
+      sh.getRange(a._rad, 5, 1, 2).setValues([[hash_(salt, pin), salt]]);
+      nyKod = true;
+    } else if (hash_(a.salt, pin) !== a.pinHash) {
+      c.put(felK, String(fel + 1), 600);
+      throw new Error('Fel kod.' + (fel + 1 >= 3 ? ' (' + (5 - fel - 1) + ' försök kvar)' : ''));
+    }
+    c.remove(felK);
+    var nyckel = slump_(32);
+    setProp_(sesNyckel_(nyckel), JSON.stringify({ id: a.id, ut: Date.now() + SES_DAGAR * 864e5 }));
+    sh.getRange(a._rad, 8).setValue(Date.now());
+    logg_(a.namn, nyKod ? 'Valde kod och loggade in' : 'Loggade in', '');
+    a = anvHamta_(a.id);
+    return { nyckel: nyckel, anv: anvPublik_(a), nyKod: nyKod };
+  });
+}
+
+function apiJag(nyckel) {
+  var a = anvKrav_(nyckel);
+  return anvPublik_(a);
+}
+
+function apiLoggaUt(nyckel) {
+  delProp_(sesNyckel_(nyckel));
+  return true;
+}
+
+/** Byt egen kod. */
+function apiBytKod(nyckel, gammal, ny) {
+  var a = anvKrav_(nyckel);
+  gammal = String(gammal || '').replace(/\D/g, ''); ny = String(ny || '').replace(/\D/g, '');
+  if (hash_(a.salt, gammal) !== a.pinHash) throw new Error('Den gamla koden stämmer inte.');
+  if (ny.length < 4 || ny.length > 8) throw new Error('Den nya koden ska vara 4–8 siffror.');
+  las_(function () {
+    var salt = slump_(16);
+    flik_('Anvandare', ANV_KOL).getRange(a._rad, 5, 1, 2).setValues([[hash_(salt, ny), salt]]);
+  });
+  logg_(a.namn, 'Bytte kod', '');
+  return 'Din kod är bytt.';
+}
+
+/* ============================== Innehåll (quiz och bildspel) ============================== */
+
+function innTolka_(r) {
+  var d = {};
+  try { d = JSON.parse(r.data || '{}') || {}; } catch (e) {}
+  var sant = function (v) { return v === true || String(v).toUpperCase() === 'TRUE'; };
+  return {
+    _rad: r._rad, id: String(r.id), typ: String(r.typ), titel: String(r.titel || ''), ikon: String(r.ikon || ''),
+    skapare: String(r.skapare || ''), status: String(r.status || 'utkast'), dold: sant(r.dold), fast: sant(r.fast),
+    prio: Number(r.prio) || 0, skapad: Number(r.skapad) || 0, andrad: Number(r.andrad) || 0, spelad: Number(r.spelad) || 0,
+    data: d
+  };
+}
+function innAlla_() { return rader_('Innehall', INN_KOL).map(innTolka_); }
+function innHamta_(id) { return innAlla_().filter(function (o) { return o.id === String(id); })[0] || null; }
+
+function innSkriv_(o) {
+  var json = JSON.stringify(o.data || {});
+  if (json.length > 48000) throw new Error('Det här blev för stort att spara – dela upp det i två delar.');
+  var rad = [o.id, o.typ, sakra_(o.titel), sakra_(o.ikon), o.skapare, o.status, !!o.dold, !!o.fast, o.prio || 0,
+    o.skapad, o.andrad, o.spelad || 0, json];
+  var sh = flik_('Innehall', INN_KOL);
+  if (o._rad) sh.getRange(o._rad, 1, 1, rad.length).setValues([rad]);
+  else sh.appendRow(rad);
+}
+
+/** Grupp för Ronnys ordning: 0 = fäst av admin, 1 = familjen, 2 = startquiz från Claude. */
+function grupp_(o) { return o.fast ? 0 : (o.skapare === 'claude' ? 2 : 1); }
+function ordna_(lista) {
+  return lista.filter(function (o) { return o.status === 'live' && !o.dold; }).sort(function (a, b) {
+    return grupp_(a) - grupp_(b) || (a.prio || 9999) - (b.prio || 9999) || b.skapad - a.skapad;
+  });
+}
+
+function namnKarta_() {
+  var m = { claude: 'Claude (startquiz)' };
+  anvAlla_().forEach(function (a) { m[a.id] = a.namn; });
+  return m;
+}
+
+function utan_(o, namn) {
+  return {
+    id: o.id, typ: o.typ, titel: o.titel, ikon: o.ikon, skapare: o.skapare, skaparNamn: namn[o.skapare] || o.skapare,
+    status: o.status, dold: o.dold, fast: o.fast, prio: o.prio, skapad: o.skapad, andrad: o.andrad, spelad: o.spelad, data: o.data
+  };
+}
+
+/** Mitt innehåll (admin ser allt, i Ronnys ordning först). */
+function apiMittInnehall(nyckel) {
+  var a = anvKrav_(nyckel), namn = namnKarta_();
+  var alla = innAlla_();
+  var lista = a.roll === 'admin' ? alla : alla.filter(function (o) { return o.skapare === a.id; });
+  var ordning = ordna_(alla).map(function (o) { return o.id; });
+  lista.sort(function (x, y) { return y.andrad - x.andrad; });
+  return { lista: lista.map(function (o) { return utan_(o, namn); }), ordning: ordning };
+}
+
+function rensaQuiz_(d) {
+  var fr = Array.isArray(d.fragor) ? d.fragor : [];
+  if (!fr.length) throw new Error('Lägg till minst en fråga.');
+  if (fr.length > 40) throw new Error('Max 40 frågor i ett quiz.');
+  return {
+    fragor: fr.map(function (f, i) {
+      f = f || {};
+      var fraga = text_(f.fraga, 250);
+      if (!fraga) throw new Error('Fråga ' + (i + 1) + ' saknar text.');
+      var svar = (Array.isArray(f.svar) ? f.svar : []).map(function (s) { return text_(s, 90); }).filter(String).slice(0, 4);
+      if (svar.length < 2) throw new Error('Fråga ' + (i + 1) + ' behöver minst två svar.');
+      var ratt = Math.max(0, Math.min(svar.length - 1, Number(f.ratt) || 0));
+      return {
+        fraga: fraga, svar: svar, ratt: ratt,
+        ledtrad: text_(f.ledtrad, 250), berattelse: text_(f.berattelse, 500),
+        bild: rensaBild_(f.bild), bildSok: text_(f.bildSok, 80)
+      };
+    })
+  };
+}
+function rensaBildspel_(d) {
+  var b = Array.isArray(d.bilder) ? d.bilder : [];
+  b = b.map(function (x) { x = x || {}; var bild = rensaBild_(x); return bild ? { id: bild.id, kalla: bild.kalla, text: text_(x.text, 250) } : null; })
+    .filter(Boolean).slice(0, 80);
+  if (!b.length) throw new Error('Lägg till minst en bild.');
+  return { bilder: b };
+}
+function rensaBild_(b) {
+  if (!b || !/^[\w-]{10,100}$/.test(String(b.id || ''))) return null;
+  return { id: String(b.id), kalla: text_(b.kalla, 200) };
+}
+
+function agareKrav_(a, o) {
+  if (!o) throw new Error('Hittar inte det – det kan ha tagits bort.');
+  if (a.roll !== 'admin' && o.skapare !== a.id) throw new Error('Du kan bara ändra det du själv har gjort.');
+}
+
+function apiSpara(nyckel, in_) {
+  var a = anvKrav_(nyckel);
+  in_ = in_ || {};
+  var typ = in_.typ === 'bildspel' ? 'bildspel' : 'quiz';
+  var titel = text_(in_.titel, 60);
+  if (!titel) throw new Error('Skriv ett namn.');
+  var data = typ === 'quiz' ? rensaQuiz_(in_.data || {}) : rensaBildspel_(in_.data || {});
+  var status = in_.status === 'live' ? 'live' : 'utkast';
+  return las_(function () {
+    var nu = Date.now(), o;
+    if (in_.id) {
+      o = innHamta_(in_.id);
+      agareKrav_(a, o);
+    } else {
+      o = { id: (typ === 'quiz' ? 'q_' : 'b_') + slump_(10), typ: typ, skapare: a.id, skapad: nu, spelad: 0, prio: 0, fast: false, dold: false };
+    }
+    o.titel = titel; o.ikon = text_(in_.ikon, 8) || (typ === 'quiz' ? '❓' : '🖼️');
+    o.status = status; o.andrad = nu; o.data = data;
+    innSkriv_(o);
+    logg_(a.namn, (in_.id ? 'Ändrade ' : 'Skapade ') + typ + (status === 'live' ? ' (visas för Ronny)' : ' (utkast)'), titel);
+    return utan_(innHamta_(o.id), namnKarta_());
+  });
+}
+
+function apiStatus(nyckel, id, live) {
+  var a = anvKrav_(nyckel);
+  return las_(function () {
+    var o = innHamta_(id); agareKrav_(a, o);
+    o.status = live ? 'live' : 'utkast'; o.andrad = Date.now();
+    innSkriv_(o);
+    logg_(a.namn, live ? 'Visar för Ronny' : 'Gömde (utkast)', o.titel);
+    return true;
+  });
+}
+
+function apiTaBort(nyckel, id) {
+  var a = anvKrav_(nyckel);
+  return las_(function () {
+    var o = innHamta_(id); agareKrav_(a, o);
+    logg_(a.namn, 'Tog bort ' + o.typ, JSON.stringify(utan_(o, {})));   // kopia i loggen om något behöver återställas
+    flik_('Innehall', INN_KOL).deleteRow(o._rad);
+    return true;
+  });
+}
+
+/* ---------- Admin: ordning, dölja, fästa ---------- */
+
+function apiDolj(nyckel, id, dold) {
+  var a = adminKrav_(nyckel);
+  return las_(function () {
+    var o = innHamta_(id); if (!o) throw new Error('Hittar inte det.');
+    o.dold = !!dold; innSkriv_(o);
+    logg_(a.namn, dold ? 'Dolde för Ronny' : 'Visar igen', o.titel);
+    return true;
+  });
+}
+function apiFast(nyckel, id, fast) {
+  var a = adminKrav_(nyckel);
+  return las_(function () {
+    var o = innHamta_(id); if (!o) throw new Error('Hittar inte det.');
+    o.fast = !!fast; o.prio = 0; innSkriv_(o);
+    logg_(a.namn, fast ? 'Fäste överst' : 'Lossade', o.titel);
+    return true;
+  });
+}
+/** Flytta upp/ner bland dem i samma grupp på Ronnys sida. riktning = -1 upp, 1 ner. */
+function apiFlytta(nyckel, id, riktning) {
+  adminKrav_(nyckel);
+  return las_(function () {
+    var lista = ordna_(innAlla_());
+    var o = lista.filter(function (x) { return x.id === String(id); })[0];
+    if (!o) throw new Error('Bara det som visas för Ronny kan flyttas.');
+    var g = lista.filter(function (x) { return grupp_(x) === grupp_(o); });
+    var i = g.indexOf(o), j = i + (riktning < 0 ? -1 : 1);
+    if (j < 0 || j >= g.length) return false;
+    g[i] = g[j]; g[j] = o;
+    var sh = flik_('Innehall', INN_KOL), kol = INN_KOL.indexOf('prio') + 1;
+    g.forEach(function (x, k) { sh.getRange(x._rad, kol).setValue(k + 1); });
+    return true;
+  });
+}
+
+/* ---------- Admin: användare ---------- */
+
+function apiAdminOversikt(nyckel) {
+  adminKrav_(nyckel);
+  var r = prop_('RONNY_NYCKEL');
+  var live = prop_('LIVE_URL') || '', beta = prop_('BETA_URL') || '';
+  var ram = prop_('RAM_URL') || '';
+  var bas = ram || live || beta;
+  return {
+    anv: anvAlla_().map(anvPublik_),
+    ronnyLank: bas ? bas + (bas.indexOf('?') >= 0 ? '&' : '?') + 'r=' + r : '',
+    ronnyLankBeta: beta ? beta + '?beta=1&r=' + r : '',
+    familjLank: ram ? ram + (ram.indexOf('?') >= 0 ? '&' : '?') + 'familj=1' : bas,
+    ramUrl: ram
+  };
+}
+
+function apiAnvSpara(nyckel, u) {
+  var a = adminKrav_(nyckel);
+  u = u || {};
+  var namn = text_(u.namn, 30), rel = text_(u.relation, 40);
+  if (!namn) throw new Error('Skriv ett namn.');
+  var roll = u.roll === 'admin' ? 'admin' : 'familj';
+  return las_(function () {
+    var sh = flik_('Anvandare', ANV_KOL), alla = anvAlla_();
+    if (u.id) {
+      var x = anvHamta_(u.id); if (!x) throw new Error('Hittar inte användaren.');
+      if (x.roll === 'ronny') roll = 'ronny';
+      if (x.id === a.id && roll !== 'admin') throw new Error('Du kan inte ta bort din egen adminbehörighet.');
+      sh.getRange(x._rad, 2, 1, 3).setValues([[sakra_(namn), sakra_(rel), roll]]);
+      logg_(a.namn, 'Ändrade användare', namn);
+    } else {
+      var id = namn.toLowerCase().replace(/å|ä/g, 'a').replace(/ö/g, 'o').replace(/[^a-z0-9]/g, '') || 'anv';
+      var bas = id, n = 2;
+      while (alla.some(function (y) { return y.id === id; })) id = bas + (n++);
+      sh.appendRow([id, sakra_(namn), sakra_(rel), roll, '', '', Date.now(), '']);
+      logg_(a.namn, 'Lade till användare', namn);
+    }
+    return anvAlla_().map(anvPublik_);
+  });
+}
+
+function sesRensaFor_(id) {
+  var p = PropertiesService.getScriptProperties(), alla = p.getProperties();
+  Object.keys(alla).forEach(function (k) {
+    if (k.indexOf('SES_') !== 0) return;
+    try { var s = JSON.parse(alla[k]); if (!s || s.id === id || s.ut < Date.now()) p.deleteProperty(k); } catch (e) { p.deleteProperty(k); }
+  });
+}
+
+function apiAnvNollstall(nyckel, id) {
+  var a = adminKrav_(nyckel);
+  return las_(function () {
+    var x = anvHamta_(id); if (!x) throw new Error('Hittar inte användaren.');
+    flik_('Anvandare', ANV_KOL).getRange(x._rad, 5, 1, 2).setValues([['', '']]);
+    sesRensaFor_(x.id);
+    logg_(a.namn, 'Nollställde koden', x.namn);
+    return x.namn + ' får välja en ny kod nästa gång hen loggar in.';
+  });
+}
+
+function apiAnvTaBort(nyckel, id) {
+  var a = adminKrav_(nyckel);
+  return las_(function () {
+    var x = anvHamta_(id); if (!x) throw new Error('Hittar inte användaren.');
+    if (x.roll === 'ronny') throw new Error('Ronny kan inte tas bort.');
+    if (x.id === a.id) throw new Error('Du kan inte ta bort dig själv.');
+    flik_('Anvandare', ANV_KOL).deleteRow(x._rad);
+    sesRensaFor_(x.id);
+    logg_(a.namn, 'Tog bort användare', x.namn + ' (deras quiz finns kvar)');
+    return anvAlla_().map(anvPublik_);
+  });
+}
+
+function apiNyRonnyLank(nyckel) {
+  var a = adminKrav_(nyckel);
+  setProp_('RONNY_NYCKEL', slump_(24));
+  logg_(a.namn, 'Skapade ny länk till Ronnys sida', 'Den gamla länken slutar fungera');
+  return apiAdminOversikt(nyckel);
+}
+
+/** Adressen till GitHub-ramen (valfri). Då pekar Ronnys länk och familjelänken dit. */
+function apiSparaRamUrl(nyckel, url) {
+  var a = adminKrav_(nyckel);
+  url = String(url || '').trim();
+  if (url && !/^https:\/\/[^\s"'<>]+$/.test(url)) throw new Error('Skriv en adress som börjar med https://');
+  if (url) setProp_('RAM_URL', url); else delProp_('RAM_URL');
+  logg_(a.namn, 'Ändrade GitHub-ramens adress', url);
+  return apiAdminOversikt(nyckel);
+}
+
+/* ============================== Ronnys sida ============================== */
+
+function ronnyKrav_(r) {
+  if (!r || r !== prop_('RONNY_NYCKEL')) throw new Error('Länken gäller inte längre.');
+}
+
+function apiRonny(r) {
+  ronnyKrav_(r);
+  var namn = namnKarta_(), nu = Date.now();
+  var kort = ordna_(innAlla_()).map(function (o) {
+    var fran = o.skapare === 'claude' ? '' : (namn[o.skapare] || '');
+    return {
+      id: o.id, typ: o.typ, titel: o.titel, ikon: o.ikon, fran: fran,
+      ny: o.skapare !== 'claude' && nu - o.skapad < NY_DAGAR * 864e5,
+      data: o.data
+    };
+  });
+  return { kort: kort, fodd: RONNY_FODD, hamtad: nu };
+}
+
+function apiRonnySpelat(r, id) {
+  ronnyKrav_(r);
+  las_(function () {
+    var o = innHamta_(id); if (!o) return;
+    flik_('Innehall', INN_KOL).getRange(o._rad, INN_KOL.indexOf('spelad') + 1).setValue(o.spelad + 1);
+  });
+  return true;
+}

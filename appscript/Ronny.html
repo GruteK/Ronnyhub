@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<base target="_top">
+<meta charset="utf-8">
+<style>
+  :root {
+    --kort: rgba(255, 253, 248, .94); --text: #2a2622; --mjuk: #6b625a; --gron: #3c8d4f; --gul: #f2b62e; --bla: #2f6fb0;
+    --skugga: 0 10px 30px rgba(30, 40, 20, .25);
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #7cc0ef; color: var(--text);
+    font-family: "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; user-select: none; -webkit-user-select: none; }
+  button { font: inherit; color: inherit; border: 0; cursor: pointer; }
+
+  #lager { position: fixed; inset: 0; z-index: 1; display: flex; flex-direction: column; }
+
+  /* Hälsning och klocka */
+  #topp { margin: 22px 26px 0; align-self: flex-start; background: var(--kort); border-radius: 26px; padding: 16px 28px;
+    box-shadow: var(--skugga); display: flex; gap: 26px; align-items: center; max-width: calc(100% - 52px); }
+  #klocka { font-size: 64px; font-weight: 700; letter-spacing: 1px; line-height: 1; font-variant-numeric: tabular-nums; }
+  #halsning { font-size: 32px; font-weight: 700; line-height: 1.15; }
+  #datum { font-size: 26px; color: var(--mjuk); margin-top: 4px; }
+  #fodelsedag { display: none; margin: 14px 26px 0; align-self: flex-start; background: #fff3c4; border-radius: 22px; padding: 12px 24px;
+    font-size: 30px; font-weight: 700; box-shadow: var(--skugga); }
+
+  /* Kortlistan som rullar sakta */
+  #rad { margin-top: 2vh; margin-bottom: auto; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; padding: 12px 0 18px;
+    -webkit-mask-image: linear-gradient(90deg, transparent, #000 40px, #000 calc(100% - 40px), transparent); }
+  #rad::-webkit-scrollbar { display: none; }
+  #spar { display: flex; gap: 26px; padding: 0 30px; width: max-content; }
+  .kort { width: 260px; height: 280px; flex: none; background: var(--kort); border-radius: 30px; box-shadow: var(--skugga);
+    display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 18px; position: relative;
+    transition: transform .2s; }
+  .kort:active { transform: scale(.96); }
+  .kort .ikon { font-size: 96px; line-height: 1.1; }
+  .kort .titel { font-size: 29px; font-weight: 700; margin-top: 10px; line-height: 1.15; }
+  .kort .fran { font-size: 22px; color: var(--mjuk); margin-top: 8px; }
+  .kort .typ { font-size: 19px; color: var(--bla); margin-top: 6px; font-weight: 600; }
+  .kort .ny { position: absolute; top: -10px; right: -6px; background: #e8463a; color: #fff; font-weight: 800; font-size: 22px;
+    padding: 6px 14px; border-radius: 18px; transform: rotate(6deg); box-shadow: 0 4px 10px rgba(0,0,0,.25); }
+  #tomt { display: none; margin: 6vh auto 0; background: var(--kort); border-radius: 28px; padding: 26px 36px; font-size: 30px; text-align: center; box-shadow: var(--skugga); }
+
+  /* Helskärmslägen */
+  .lage { position: fixed; inset: 0; z-index: 5; display: none; }
+  .lage.visa { display: flex; }
+  .hemknapp { position: absolute; top: 18px; left: 18px; z-index: 3; background: var(--kort); border-radius: 24px; padding: 14px 26px;
+    font-size: 28px; font-weight: 700; box-shadow: var(--skugga); }
+  .talknapp { position: absolute; top: 18px; right: 18px; z-index: 3; background: var(--kort); border-radius: 24px; padding: 14px 22px;
+    font-size: 28px; box-shadow: var(--skugga); }
+
+  /* Quiz */
+  #quiz { background: rgba(255, 250, 240, .55); backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px); padding: 92px 28px 24px; gap: 26px; }
+  #qBildRuta { flex: 1 1 46%; background: var(--kort); border-radius: 30px; box-shadow: var(--skugga); display: flex; align-items: center;
+    justify-content: center; overflow: hidden; min-width: 0; }
+  #qBild { width: 100%; height: 100%; object-fit: contain; display: none; }
+  #qIkon { font-size: 180px; }
+  #qHoger { flex: 1 1 54%; display: flex; flex-direction: column; gap: 18px; min-width: 0; }
+  #qFraga { background: var(--kort); border-radius: 30px; box-shadow: var(--skugga); padding: 22px 26px; font-size: 36px; font-weight: 700; line-height: 1.2; }
+  #qRakna { font-size: 22px; color: var(--mjuk); font-weight: 600; margin-bottom: 6px; }
+  #qSvar { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .svar { background: #fff; border-radius: 26px; box-shadow: var(--skugga); min-height: 104px; padding: 14px 18px; font-size: 31px; font-weight: 700;
+    line-height: 1.15; border: 5px solid transparent; transition: opacity .4s, background .3s, transform .15s; }
+  .svar:active { transform: scale(.97); }
+  .svar.ratt { background: #d9f3d9; border-color: var(--gron); }
+  .svar.fel { opacity: .3; pointer-events: none; }
+  #qSvarRuta { background: var(--kort); border-radius: 30px; box-shadow: var(--skugga); padding: 20px 26px; font-size: 29px; line-height: 1.3; display: none; }
+  #qSvarRuta.visa { display: block; }
+  #qSvarRuta b { font-size: 34px; }
+  .stor { background: var(--gron); color: #fff; font-size: 32px; font-weight: 800; border-radius: 26px; padding: 18px 34px; box-shadow: var(--skugga); margin-top: 14px; }
+  .stor.gul { background: var(--gul); color: #2a2622; }
+
+  /* Slut på quizet */
+  #slut { align-items: center; justify-content: center; background: rgba(255, 250, 240, .5); }
+  #slutRuta { background: var(--kort); border-radius: 36px; box-shadow: var(--skugga); padding: 40px 56px; text-align: center; max-width: 760px; }
+  #slutRuta .ikon { font-size: 120px; }
+  #slutRuta h1 { font-size: 48px; margin: 10px 0; }
+  #slutRuta p { font-size: 30px; margin: 8px 0 18px; color: var(--mjuk); }
+
+  /* Bildspel */
+  #bildspel { background: #111; }
+  #bsBild { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; opacity: 0; transition: opacity 1.2s; }
+  #bsBild.visa { opacity: 1; animation: kenburns 10s ease-out forwards; }
+  @keyframes kenburns { from { transform: scale(1); } to { transform: scale(1.07); } }
+  #bsText { position: absolute; left: 0; right: 0; bottom: 0; padding: 60px 120px 34px; font-size: 38px; font-weight: 700; color: #fff; text-align: center;
+    background: linear-gradient(transparent, rgba(0,0,0,.75)); text-shadow: 0 2px 6px rgba(0,0,0,.6); }
+  .pil { position: absolute; top: 50%; transform: translateY(-50%); background: rgba(255,255,255,.85); border-radius: 50%; width: 92px; height: 92px;
+    font-size: 44px; font-weight: 800; box-shadow: var(--skugga); z-index: 3; }
+  #bsVanster { left: 18px; } #bsHoger { right: 18px; }
+
+  /* Hjärtan vid rätt svar */
+  .hjarta { position: fixed; z-index: 9; font-size: 54px; pointer-events: none; animation: hjarta 2.2s ease-out forwards; }
+  @keyframes hjarta { from { transform: translateY(0) scale(.6); opacity: 1; } to { transform: translateY(-380px) scale(1.3); opacity: 0; } }
+
+  @media (max-width: 900px), (orientation: portrait) {
+    #quiz { flex-direction: column; } #qBildRuta { flex: 0 0 32%; } #qSvar { grid-template-columns: 1fr; } .svar { min-height: 80px; font-size: 27px; }
+    #qFraga { font-size: 30px; } #klocka { font-size: 48px; } #halsning { font-size: 26px; } #datum { font-size: 21px; }
+    .kort { width: 220px; height: 250px; } .kort .ikon { font-size: 76px; } .kort .titel { font-size: 24px; }
+  }
+</style>
+</head>
+<body>
+<?!= include('Bakgrund') ?>
+
+<div id="lager">
+  <div id="topp">
+    <div id="klocka">--:--</div>
+    <div><div id="halsning">Hej Ronny!</div><div id="datum"></div></div>
+  </div>
+  <div id="fodelsedag">🎉 Grattis på födelsedagen, Ronny! 🎂</div>
+  <div id="tomt">Snart kommer det roliga saker här från familjen ❤️</div>
+  <div id="rad"><div id="spar"></div></div>
+</div>
+
+<!-- Quiz -->
+<div id="quiz" class="lage">
+  <button class="hemknapp" onclick="hem()">🏠 Hem</button>
+  <button class="talknapp" id="talknapp" onclick="vaxlaTal()">🔊</button>
+  <div id="qBildRuta"><img id="qBild" alt=""><div id="qIkon"></div></div>
+  <div id="qHoger">
+    <div id="qFraga"><div id="qRakna"></div><div id="qText"></div></div>
+    <div id="qSvar"></div>
+    <div id="qSvarRuta"></div>
+  </div>
+</div>
+
+<div id="slut" class="lage">
+  <div id="slutRuta">
+    <div class="ikon">🌟</div>
+    <h1>Bra jobbat, Ronny!</h1>
+    <p id="slutText"></p>
+    <button class="stor gul" onclick="spelaIgen()">Spela igen</button>
+    <button class="stor" onclick="hem()">🏠 Hem</button>
+  </div>
+</div>
+
+<!-- Bildspel -->
+<div id="bildspel" class="lage">
+  <img id="bsBild" alt="">
+  <div id="bsText"></div>
+  <button class="hemknapp" onclick="hem()">🏠 Hem</button>
+  <button class="talknapp" onclick="vaxlaTal()">🔊</button>
+  <button class="pil" id="bsVanster" onclick="bsSteg(-1)">‹</button>
+  <button class="pil" id="bsHoger" onclick="bsSteg(1)">›</button>
+</div>
+
+<?!= include('Gemensam') ?>
+<script>
+var START = <?!= start ?>;
+var DATA = lsLas('rh_ronny', null);
+var tal = lsLas('rh_tal', true);
+var aktiv = null, qIndex = 0, qOrdning = [], bsIndex = 0, bsTimer = null;
+
+/* ---------- Klocka, hälsning och datum ---------- */
+var DAGAR = ['söndag', 'måndag', 'tisdag', 'onsdag', 'torsdag', 'fredag', 'lördag'];
+var MAN = ['januari', 'februari', 'mars', 'april', 'maj', 'juni', 'juli', 'augusti', 'september', 'oktober', 'november', 'december'];
+function klocka() {
+  var d = new Date(), h = d.getHours();
+  document.getElementById('klocka').textContent = ('0' + h).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2);
+  var hej = h < 5 ? 'God natt' : h < 10 ? 'God morgon' : h < 12 ? 'God förmiddag' : h < 18 ? 'God eftermiddag' : 'God kväll';
+  document.getElementById('halsning').textContent = hej + ', Ronny!';
+  var dag = DAGAR[d.getDay()];
+  document.getElementById('datum').textContent = 'Idag är det ' + dag + ' den ' + d.getDate() + ' ' + MAN[d.getMonth()] + ' ' + d.getFullYear();
+  var fodd = (DATA && DATA.fodd) || '1946-01-07';
+  var fd = document.getElementById('fodelsedag');
+  if (Number(fodd.slice(5, 7)) === d.getMonth() + 1 && Number(fodd.slice(8, 10)) === d.getDate()) {
+    fd.style.display = 'block';
+    fd.textContent = '🎉 Grattis på födelsedagen, Ronny! Idag fyller du ' + (d.getFullYear() - Number(fodd.slice(0, 4))) + ' år! 🎂';
+  } else fd.style.display = 'none';
+}
+klocka(); setInterval(klocka, 15000);
+
+/* ---------- Uppläsning ---------- */
+function prata(text) {
+  if (!tal || !window.speechSynthesis) return;
+  try {
+    speechSynthesis.cancel();
+    var u = new SpeechSynthesisUtterance(String(text).replace(/[\u{1F300}-\u{1FAFF}☀-➿]/gu, ''));
+    u.lang = 'sv-SE'; u.rate = .85; u.pitch = 1;
+    var r = speechSynthesis.getVoices().filter(function (v) { return /^sv/i.test(v.lang); })[0];
+    if (r) u.voice = r;
+    speechSynthesis.speak(u);
+  } catch (e) {}
+}
+function vaxlaTal() {
+  tal = !tal; lsSkriv('rh_tal', tal);
+  document.querySelectorAll('.talknapp').forEach(function (b) { b.textContent = tal ? '🔊' : '🔇'; });
+  if (!tal && window.speechSynthesis) speechSynthesis.cancel();
+}
+document.querySelectorAll('.talknapp').forEach(function (b) { b.textContent = tal ? '🔊' : '🔇'; });
+
+/* ---------- Kortlistan ---------- */
+var rullar = true, pausTill = 0, rad = document.getElementById('rad'), pos = 0;
+function visaKort() {
+  var spar = document.getElementById('spar'), kort = (DATA && DATA.kort) || [];
+  document.getElementById('tomt').style.display = kort.length ? 'none' : 'block';
+  var html = kort.map(function (k, i) {
+    return '<button class="kort" data-i="' + i + '">' + (k.ny ? '<span class="ny">Ny!</span>' : '') +
+      '<div class="ikon">' + esc(k.ikon || '❓') + '</div><div class="titel">' + esc(k.titel) + '</div>' +
+      (k.fran ? '<div class="fran">från ' + esc(k.fran) + '</div>' : '') +
+      '<div class="typ">' + (k.typ === 'bildspel' ? '🖼️ Bilder' : '❓ Quiz') + '</div></button>';
+  }).join('');
+  // Dubbla listan så att den kan rulla runt utan slut (om korten inte får plats på skärmen)
+  spar.innerHTML = html;
+  rullar = spar.scrollWidth > rad.clientWidth + 10;
+  if (rullar) spar.innerHTML = html + html;
+}
+document.getElementById('spar').addEventListener('click', function (e) {
+  var b = e.target.closest('.kort'); if (!b) return;
+  var k = DATA.kort[Number(b.getAttribute('data-i'))]; if (k) oppna(k);
+});
+['touchstart', 'pointerdown', 'wheel'].forEach(function (h) { rad.addEventListener(h, function () { pausTill = Date.now() + 10000; }, { passive: true }); });
+var senast = 0;
+function rulla(t) {
+  var dt = senast ? Math.min(100, t - senast) : 16; senast = t;
+  if (rullar && !aktiv && Date.now() > pausTill) {
+    var halv = document.getElementById('spar').scrollWidth / 2;
+    pos = (rad.scrollLeft || pos) + dt * 0.028;
+    if (pos >= halv) pos -= halv;
+    rad.scrollLeft = pos;
+  } else pos = rad.scrollLeft;
+  requestAnimationFrame(rulla);
+}
+requestAnimationFrame(rulla);
+
+/* ---------- Öppna ett quiz eller bildspel ---------- */
+var senastRord = Date.now();
+['touchstart', 'pointerdown', 'keydown'].forEach(function (h) { document.addEventListener(h, function () { senastRord = Date.now(); }, { passive: true }); });
+setInterval(function () { if (aktiv && Date.now() - senastRord > 10 * 60000) hem(); }, 30000);  // tillbaka hem efter 10 min utan tryck
+
+function visaLage(id) { document.querySelectorAll('.lage').forEach(function (l) { l.classList.toggle('visa', l.id === id); }); }
+function oppna(k) {
+  aktiv = k;
+  api('apiRonnySpelat', START.r, k.id).catch(function () {});
+  if (k.typ === 'bildspel') startaBildspel(); else startaQuiz();
+}
+function hem() {
+  aktiv = null; clearTimeout(bsTimer); visaLage('');
+  if (window.speechSynthesis) speechSynthesis.cancel();
+}
+
+/* ---------- Quiz ---------- */
+function startaQuiz() { qIndex = 0; qOrdning = aktiv.data.fragor || []; visaLage('quiz'); visaFraga(); }
+function spelaIgen() { if (aktiv) startaQuiz(); }
+function visaFraga() {
+  var f = qOrdning[qIndex];
+  document.getElementById('qRakna').textContent = 'Fråga ' + (qIndex + 1) + ' av ' + qOrdning.length;
+  document.getElementById('qText').textContent = f.fraga;
+  var img = document.getElementById('qBild'), ikon = document.getElementById('qIkon');
+  if (f.bild) { img.style.display = 'block'; ikon.style.display = 'none'; img.src = bildUrl(f.bild, 1400); }
+  else { img.style.display = 'none'; ikon.style.display = 'block'; ikon.textContent = aktiv.ikon || '❓'; }
+  img.onerror = function () { img.style.display = 'none'; ikon.style.display = 'block'; ikon.textContent = aktiv.ikon || '❓'; };
+  var alt = blanda(f.svar.map(function (s, i) { return { s: s, ratt: i === f.ratt }; }));
+  var box = document.getElementById('qSvar');
+  box.innerHTML = '';
+  alt.forEach(function (a) {
+    var b = document.createElement('button');
+    b.className = 'svar'; b.textContent = a.s;
+    b.onclick = function () { svara(b, a.ratt, f); };
+    box.appendChild(b);
+  });
+  var r = document.getElementById('qSvarRuta'); r.className = ''; r.innerHTML = '';
+  prata(f.fraga);
+}
+var BEROM = ['Rätt! Bra jobbat!', 'Alldeles rätt!', 'Precis så!', 'Rätt svar, Ronny!', 'Snyggt!', 'Helt rätt!'];
+function svara(knapp, ratt, f) {
+  var r = document.getElementById('qSvarRuta');
+  if (ratt) {
+    knapp.classList.add('ratt');
+    document.querySelectorAll('#qSvar .svar').forEach(function (b) { if (b !== knapp) b.classList.add('fel'); });
+    var berom = BEROM[Math.floor(Math.random() * BEROM.length)];
+    r.innerHTML = '<b>🎉 ' + esc(berom) + '</b>' + (f.berattelse ? '<div style="margin-top:8px">' + esc(f.berattelse) + '</div>' : '') +
+      '<button class="stor" id="nasta">' + (qIndex + 1 < qOrdning.length ? 'Nästa fråga ➜' : 'Klar! ➜') + '</button>';
+    r.className = 'visa';
+    document.getElementById('nasta').onclick = nasta;
+    hjartan(knapp);
+    prata(berom + ' ' + (f.berattelse || ''));
+  } else {
+    knapp.classList.add('fel');
+    r.innerHTML = '<b>💛 Nästan! Prova igen.</b>' + (f.ledtrad ? '<div style="margin-top:8px">Ledtråd: ' + esc(f.ledtrad) + '</div>' : '');
+    r.className = 'visa';
+    prata('Nästan! Prova igen. ' + (f.ledtrad ? 'Ledtråd: ' + f.ledtrad : ''));
+  }
+}
+function nasta() {
+  qIndex++;
+  if (qIndex < qOrdning.length) { visaFraga(); return; }
+  document.getElementById('slutText').textContent = aktiv.fran ? 'Det här quizet gjorde ' + aktiv.fran + ' åt dig. ❤️' : 'Du klarade alla frågorna! ❤️';
+  visaLage('slut');
+  prata('Bra jobbat, Ronny! ' + (aktiv.fran ? 'Det här quizet gjorde ' + aktiv.fran + ' åt dig.' : ''));
+}
+function hjartan(el) {
+  var r = el.getBoundingClientRect(), tecken = ['❤️', '💛', '💚', '⭐', '🌼'];
+  for (var i = 0; i < 9; i++) {
+    var h = document.createElement('div'); h.className = 'hjarta';
+    h.textContent = tecken[i % tecken.length];
+    h.style.left = (r.left + Math.random() * r.width - 20) + 'px'; h.style.top = (r.top + Math.random() * 20) + 'px';
+    h.style.animationDelay = (i * 0.08) + 's';
+    document.body.appendChild(h);
+    setTimeout(function (x) { x.remove(); }.bind(null, h), 2600);
+  }
+}
+
+/* ---------- Bildspel ---------- */
+function startaBildspel() { bsIndex = 0; visaLage('bildspel'); visaBild(); }
+function visaBild() {
+  clearTimeout(bsTimer);
+  var b = (aktiv.data.bilder || [])[bsIndex]; if (!b) { hem(); return; }
+  var img = document.getElementById('bsBild');
+  img.classList.remove('visa');
+  setTimeout(function () {
+    img.onload = function () { img.classList.add('visa'); };
+    img.src = bildUrl(b, 1920);
+    document.getElementById('bsText').textContent = b.text || '';
+    document.getElementById('bsText').style.display = b.text ? 'block' : 'none';
+    if (b.text) prata(b.text);
+  }, 400);
+  bsTimer = setTimeout(function () { bsSteg(1); }, 11000);
+}
+function bsSteg(n) {
+  var antal = (aktiv.data.bilder || []).length;
+  bsIndex = (bsIndex + n + antal) % antal;
+  visaBild();
+}
+
+/* ---------- Hämta innehåll (och spara på plattan om nätet försvinner) ---------- */
+function hamta() {
+  api('apiRonny', START.r).then(function (d) {
+    var fore = JSON.stringify(DATA && DATA.kort);
+    DATA = d; lsSkriv('rh_ronny', d);
+    if (!aktiv && fore !== JSON.stringify(d.kort)) visaKort();
+    // Ladda bilderna i förväg så att de finns i plattans minne
+    d.kort.slice(0, 12).forEach(function (k) {
+      ((k.data && k.data.fragor) || (k.data && k.data.bilder) || []).slice(0, 10).forEach(function (f) {
+        var b = f.bild || (f.id ? f : null); if (b) { var i = new Image(); i.src = bildUrl(b, b === f ? 1920 : 1400); }
+      });
+    });
+  }).catch(function (e) { console.log('Kunde inte hämta: ' + e.message); });
+}
+if (DATA) visaKort();
+hamta();
+setInterval(function () { if (!aktiv) hamta(); }, 10 * 60000);
+window.addEventListener('resize', visaKort);
+</script>
+</body>
+</html>

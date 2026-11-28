@@ -1,0 +1,32 @@
+{
+  "name": "Ronnys Hub",
+  "short_name": "Ronnys Hub",
+  "start_url": "./",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#7cc0ef",
+  "theme_color": "#7cc0ef",
+  "icons": [
+    {
+      "src": "ikon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "ikon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "ikon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "id": "./",
+  "scope": "./",
+  "description": "Ronnys Hub – quiz, bilder och djur från familjen",
+  "lang": "sv"
+}
