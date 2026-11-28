@@ -378,6 +378,11 @@
   .ufMeny button.vald { font-weight: 700; } .ufMeny button.vald::after { content: '✓'; margin-left: auto; }
   .ufMeny .ik { width: 17px; height: 17px; opacity: .8; }
   .instHuvud { padding: 12px 16px; }
+  /* Vald flik: ingen understrykning eller bakgrund, bara starkare färg (accentfärgen, blandad med textfärgen så att den syns i ljust tema). */
+  .topp .flikar button, .uflikar > button { border-bottom-color: transparent !important; background: none !important; }
+  .topp .flikar button:not(.vald), .uflikar > button:not(.vald) { color: color-mix(in srgb, var(--mjuk) 85%, transparent); }
+  .topp .flikar button.vald, .uflikar > button.vald { color: color-mix(in srgb, var(--dyn) 70%, var(--text)); font-weight: 800; }
+  .topp .flikar button.vald .ik, .uflikar > button.vald .ik { stroke-width: 2.1; opacity: 1; }
   /* Dynamiskt tema: mörk grund där färgerna sakta skiftar (--dyn och --dyn2 sätts av utsLoop). */
   :root { --dyn: #7c5cff; --dyn2: #00b4d8; --glodPx: 7px; --vfart: 8s; }
   :root[data-tema="dyn"] { background: radial-gradient(1000px 560px at 0% 0%, color-mix(in srgb, var(--dyn) 17%, transparent), transparent 70%),
@@ -385,19 +390,17 @@
   :root[data-tema="dyn"] body { background: transparent; }
   :root[data-tema="dyn"] .topp { background: color-mix(in srgb, var(--topp) 86%, var(--dyn)); }
   :root[data-tema="dyn"] .kort { border-color: color-mix(in srgb, var(--linje) 72%, var(--dyn)); }
-  :root[data-tema="dyn"] .topp .flikar button.vald, :root[data-tema="dyn"] .uflikar > button.vald { border-bottom-color: var(--dyn); }
-  :root[data-tema="dyn"] .topp .flikar button.vald .ik, :root[data-tema="dyn"] .uflikar > button.vald .ik { color: var(--dyn); }
   :root[data-tema="dyn"] button.huvud { background: var(--dyn); border-color: var(--dyn); color: #fff; }
   :root[data-tema="dyn"] input:focus, :root[data-tema="dyn"] textarea:focus, :root[data-tema="dyn"] select:focus { outline-color: var(--dyn); border-color: var(--dyn); }
   /* Den vandrande färglinjen längs linjen under rubriken. Glöden styrs av --glodPx. */
   .topp { overflow-x: clip; }
-  .vandLinje { position: relative; height: 0; z-index: 1; pointer-events: none; display: none; overflow-x: clip; overflow-clip-margin: 0; }
+  .vandLinje { position: absolute; left: 0; right: 0; bottom: -1px; height: 0; z-index: 1; pointer-events: none; display: none; }
   :root.medLinje .vandLinje { display: block; }
-  .vandLinje i { position: absolute; left: 0; top: -1px; height: 2px; width: 30%; border-radius: 2px;
+  .vandLinje i { position: absolute; left: 0; top: -1px; height: 2px; width: 24%; border-radius: 2px;
     background: linear-gradient(90deg, transparent, var(--dyn) 30%, var(--dyn2) 70%, transparent);
     filter: drop-shadow(0 0 var(--glodPx) var(--dyn)) drop-shadow(0 0 calc(var(--glodPx) / 2) var(--dyn2));
     animation: vandra var(--vfart) linear infinite; }
-  @keyframes vandra { from { transform: translateX(-100%); } to { transform: translateX(334%); } }
+  @keyframes vandra { from { transform: translateX(-100%); } to { transform: translateX(417%); } }
   @media (prefers-reduced-motion: reduce) { .vandLinje i { animation-duration: calc(var(--vfart) * 3); } }
   .farger { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; }
   .farg { position: relative; } .farg input { width: 46px; height: 38px; padding: 2px; border: 1px solid var(--linje); border-radius: 10px; background: var(--falt); cursor: pointer; }
@@ -454,9 +457,8 @@
       <button class="liten toppK" onclick="visaFlik('konto')"><svg class="ik" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.6"/><path d="M4.5 20.5c.8-3.8 3.9-5.8 7.5-5.8s6.7 2 7.5 5.8"/></svg><span>Mitt konto</span></button>
       <button class="liten toppK" onclick="loggaUt()"><svg class="ik" viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 4.5h3.5a1.5 1.5 0 0 1 1.5 1.5v12a1.5 1.5 0 0 1-1.5 1.5h-3.5M10 8l-4 4 4 4M6 12h9.5"/></svg><span>Logga ut</span></button>
     </div>
-    <div class="vandLinje" aria-hidden="true"><i></i></div>
     <div class="flikar" id="flikar"></div>
-  </div></div>
+  </div><div class="vandLinje" aria-hidden="true"><i></i></div></div>
   <div class="sida">
 
     <!-- Min sida: Ronnys reaktioner på det man har gjort, tips, besök och meddelanden -->
