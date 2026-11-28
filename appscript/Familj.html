@@ -523,40 +523,6 @@
       <div id="alltLista"></div>
     </div>
 
-    <!-- Admin: användare -->
-    <div id="flik-anv" class="gom">
-      <div class="kort">
-        <b>Ronnys länk</b>
-        <div class="mjuk">Öppna länken på Ronnys surfplatta och lägg den på hemskärmen (Chrome → ⋮ → Lägg till på startskärmen). Ingen inloggning behövs.</div>
-        <input type="text" id="ronnyLank" readonly style="margin-top:8px">
-        <div class="rad" style="margin-top:8px"><button onclick="kopiera('ronnyLank')">Kopiera</button><button id="oppnaRonny" class="bla">Öppna Ronnys sida</button>
-          <button class="rod" onclick="nyRonnyLank()">Ny länk (den gamla slutar fungera)</button></div>
-        <label>Ronnys sida på beta (för att testa – ge den inte till Ronny)</label>
-        <input type="text" id="ronnyLankBeta" readonly>
-        <div class="rad" style="margin-top:8px"><button onclick="kopiera('ronnyLankBeta')">Kopiera</button><button id="oppnaRonnyBeta" class="bla">Öppna Ronnys sida (beta)</button></div>
-        <label>Familjens länk (skicka till familjen)</label>
-        <input type="text" id="familjLank" readonly>
-        <div class="rad" style="margin-top:8px"><button onclick="kopiera('familjLank')">Kopiera</button><button id="oppnaFamiljBeta" class="bla">Öppna familjesidan (beta)</button></div>
-        <label>GitHub-ramens adress (valfri – döljer Googles varningsrad)</label>
-        <div class="rad"><input type="text" id="ramUrl" placeholder="https://grutek.github.io/..." style="flex:1"><button onclick="sparaRam()">Spara</button></div>
-      </div>
-      <div class="kort">
-        <b>💬 Familjens svar om Ronny</b>
-        <div id="omSvar" class="mjuk">Hämtar …</div>
-      </div>
-      <div class="kort">
-        <b>Familjen</b>
-        <div id="anvTabell"></div>
-        <div class="rad" style="margin-top:12px">
-          <input type="text" id="nyNamn" placeholder="Namn" style="flex:1;min-width:120px">
-          <input type="text" id="nyRel" placeholder="Relation till Ronny" style="flex:1;min-width:140px">
-          <button class="huvud" onclick="laggTillAnv()">Lägg till</button>
-        </div>
-        <div id="nyKopp"></div>
-        <div class="mjuk" style="margin-top:6px">Nya användare väljer sin egen kod första gången de loggar in. "Barn till" och "Partner till" bestämmer var personen hamnar i släktträdet på inloggningen.</div>
-      </div>
-    </div>
-
     <!-- Admin: inställningar för Ronnys sida -->
     <div id="flik-analys" class="gom">
       <div class="kort" style="background:var(--kortGron)">
@@ -578,7 +544,7 @@
         <b>⚙️ Inställningar för Ronnys sida</b>
         <div class="mjuk">Allt sparas direkt när du ändrar något, och plattan får det inom en minut. Nyheterna hämtas om nästa gång Ronny öppnar Idag-rutan.</div>
         <div class="instKat" id="instKat">
-          <button data-kat="bakgrund">🌳 Bakgrund och djur</button><button data-kat="start">🏠 Startsidan</button><button data-kat="idag">📅 Idag och nyheter</button>
+          <button data-kat="anv">👥 Användare</button><button data-kat="bakgrund">🌳 Bakgrund och djur</button><button data-kat="start">🏠 Startsidan</button><button data-kat="idag">📅 Idag och nyheter</button>
           <button data-kat="lekar">🎲 Spel, lekar och kameror</button><button data-kat="forhand">👁️ Förhandsgranska</button><button data-kat="verktyg">🛠️ Test och verktyg</button>
         </div>
         <input type="search" id="instSok" placeholder="🔎 Sök bland alla inställningar, t.ex. älg, nyheter, kameror" style="margin-top:10px;width:100%">
@@ -594,6 +560,36 @@
           <button onclick="skarmVy('familj', 'mobil', document.getElementById('instSom').value)">📱 Förhandsgranska (live)</button>
           <button onclick="skarmVy('familjBeta', 'platta', document.getElementById('instSom').value)">Som platta</button>
         </div>
+      </div>
+      <div class="kort" data-kat="anv">
+        <b>Ronnys länk</b>
+        <div class="mjuk">Öppna länken på Ronnys surfplatta och lägg den på hemskärmen (Chrome → ⋮ → Lägg till på startskärmen). Ingen inloggning behövs.</div>
+        <input type="text" id="ronnyLank" readonly style="margin-top:8px">
+        <div class="rad" style="margin-top:8px"><button onclick="kopiera('ronnyLank')">Kopiera</button><button id="oppnaRonny" class="bla">Öppna Ronnys sida</button>
+          <button class="rod" onclick="nyRonnyLank()">Ny länk (den gamla slutar fungera)</button></div>
+        <label>Ronnys sida på beta (för att testa – ge den inte till Ronny)</label>
+        <input type="text" id="ronnyLankBeta" readonly>
+        <div class="rad" style="margin-top:8px"><button onclick="kopiera('ronnyLankBeta')">Kopiera</button><button id="oppnaRonnyBeta" class="bla">Öppna Ronnys sida (beta)</button></div>
+        <label>Familjens länk (skicka till familjen)</label>
+        <input type="text" id="familjLank" readonly>
+        <div class="rad" style="margin-top:8px"><button onclick="kopiera('familjLank')">Kopiera</button><button id="oppnaFamiljBeta" class="bla">Öppna familjesidan (beta)</button></div>
+        <label>GitHub-ramens adress (valfri – döljer Googles varningsrad)</label>
+        <div class="rad"><input type="text" id="ramUrl" placeholder="https://grutek.github.io/..." style="flex:1"><button onclick="sparaRam()">Spara</button></div>
+      </div>
+      <div class="kort" data-kat="anv">
+        <b>💬 Familjens svar om Ronny</b>
+        <div id="omSvar" class="mjuk">Hämtar …</div>
+      </div>
+      <div class="kort" data-kat="anv">
+        <b>Familjen</b>
+        <div id="anvTabell"></div>
+        <div class="rad" style="margin-top:12px">
+          <input type="text" id="nyNamn" placeholder="Namn" style="flex:1;min-width:120px">
+          <input type="text" id="nyRel" placeholder="Relation till Ronny" style="flex:1;min-width:140px">
+          <button class="huvud" onclick="laggTillAnv()">Lägg till</button>
+        </div>
+        <div id="nyKopp"></div>
+        <div class="mjuk" style="margin-top:6px">Nya användare väljer sin egen kod första gången de loggar in. "Barn till" och "Partner till" bestämmer var personen hamnar i släktträdet på inloggningen.</div>
       </div>
       <div class="kort" id="djurKort" data-kat="bakgrund">
         <b>🦌 Skicka djur nu</b>
@@ -971,7 +967,7 @@ function startaHuvud() {
   visa('inlogg', false); visa('huvud', true);
   document.getElementById('hej').textContent = 'Hej ' + JAG.namn + '! 👋';
   var f = [['start', 'Min sida'], ['skapa', 'Skapa'], ['mitt', 'Mitt och allas']];
-  if (JAG.admin) f.push(['allt', 'Ronnys sida'], ['analys', 'Analys'], ['anv', 'Användare'], ['inst', 'Inställningar'], ['skript', 'Skriptfiler']);
+  if (JAG.admin) f.push(['allt', 'Ronnys sida'], ['analys', 'Analys'], ['inst', 'Inställningar'], ['skript', 'Skriptfiler']);
   var ikFor = { skapa: 'plus', start: 'hus', mitt: 'lista', allt: 'bild', analys: 'matare', anv: 'folk', inst: 'reglage', skript: 'kod' };
   document.getElementById('flikar').innerHTML = f.map(function (x) { return '<button data-f="' + x[0] + '">' + ik(ikFor[x[0]]) + '<span>' + x[1] + '</span></button>'; }).join('');
   visaFlik('start');
@@ -1020,7 +1016,7 @@ function sparaOm(hoppa) {
     OM = r; document.getElementById('omDialog').className = 'gom';
     var n = Object.keys(r.svar).length;
     medd(n ? 'Tack! Ronnys sida använder det du berättat ❤️' : 'Okej! Du kan svara senare under Mitt konto.');
-    if (JAG.admin && !document.getElementById('flik-anv').classList.contains('gom')) laddaOmSvar();
+    if (JAG.admin && anvHamtad) laddaOmSvar();
   }).catch(fel);
 }
 function laddaOmSvar() {
@@ -1048,13 +1044,12 @@ function sparaMinFodd() {
 document.getElementById('flikar').addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) visaFlik(b.getAttribute('data-f')); });
 function visaFlik(f) {
   if (ARK) stangArk();
-  ['start', 'skapa', 'mitt', 'allt', 'analys', 'anv', 'inst', 'skript', 'konto'].forEach(function (x) { visa('flik-' + x, x === f); });
+  ['start', 'skapa', 'mitt', 'allt', 'analys', 'inst', 'skript', 'konto'].forEach(function (x) { visa('flik-' + x, x === f); });
   document.querySelectorAll('#flikar button').forEach(function (b) { b.classList.toggle('vald', b.getAttribute('data-f') === f); });
   if (f === 'mitt' || f === 'allt' || f === 'start' || f === 'skapa') laddaLista();
   if (f === 'mitt' || f === 'start' || f === 'skapa') laddaMedd();
   if (f === 'start') { laddaTips(); laddaReaktioner(); }
   window.scrollTo(0, 0);
-  if (f === 'anv') laddaAnv();
   if (f === 'skript') laddaSkript();
   if (f === 'inst') laddaInst();
   if (f === 'analys') laddaAnalys();
@@ -1243,7 +1238,7 @@ function nollaAnalys() {
 }
 
 function laddaInst() {
-  instFiltrera();
+  anvHamtad = false; instFiltrera();
   api('apiInstallningar', NYCKEL).then(ritaInst).catch(fel);
   api('apiAdminOversikt', NYCKEL).then(function (r) { document.getElementById('algTakt').value = r.alg || 'ibland'; }).catch(function () {});
 }
@@ -1275,6 +1270,7 @@ function instFiltrera() {
     k.classList.toggle('gomKat', !visa); if (visa) synliga++;
   });
   document.getElementById('instTomt').classList.toggle('gom', !!synliga);
+  if ((INST_KAT === 'anv' || q) && !anvHamtad) { anvHamtad = true; laddaAnv(); }   // Användare är en kategori i Inställningar
   if (INST_KAT === 'forhand' && !instSomHamtad) {   // fyll i familjen i "Visa som"
     instSomHamtad = true;
     api('apiAdminOversikt', NYCKEL).then(function (r) {
@@ -1283,7 +1279,7 @@ function instFiltrera() {
     }).catch(function () { instSomHamtad = false; });
   }
 }
-var instSomHamtad = false;
+var instSomHamtad = false, anvHamtad = false;
 document.getElementById('instKat').addEventListener('click', function (e) {
   var b = e.target.closest('button[data-kat]'); if (!b) return;
   INST_KAT = b.getAttribute('data-kat'); lsSkriv('rh_instKat', INST_KAT);
@@ -2179,7 +2175,7 @@ function taBortMedd(id) {
 
 /* Alla färgglada emojis i familjesidans gränssnitt visas som enfärgade linjeikoner (samma stil som Service 2027).
    Ronnys förhandsvisning (#fhPlatta) och innehållets egna ikoner (.ikon, ikonväljaren) lämnas som de är. */
-var IK_EMO = { '❤': 'hjarta', '♥': 'hjarta', '💬': 'prat', '💌': 'brev', '👁': 'oga', '👀': 'oga', '🙈': 'ogaAv', '👍': 'tumme', '🎙': 'mik', '🎤': 'mik', '🗓': 'kalender', '📅': 'kalender',
+var IK_EMO = { '👥': 'folk', '❤': 'hjarta', '♥': 'hjarta', '💬': 'prat', '💌': 'brev', '👁': 'oga', '👀': 'oga', '🙈': 'ogaAv', '👍': 'tumme', '🎙': 'mik', '🎤': 'mik', '🗓': 'kalender', '📅': 'kalender',
   '👋': 'hand', '📷': 'kamera', '🦌': 'djur', '🫎': 'djur', '🐻': 'djur', '🐇': 'djur', '🎂': 'tarta', '🤖': 'robot', '❓': 'fraga', '🖼': 'bild', '📱': 'mobil', '📊': 'matare',
   '✨': 'stjarnor', '🔍': 'sok', '🔎': 'sok', '🗑': 'papperskorg', '🔄': 'uppdatera', '↻': 'uppdatera', '↺': 'uppdatera', '✏': 'penna', '⏳': 'timglas', '🌳': 'trad', '🎲': 'tarning',
   '🚀': 'raket', '💾': 'spara', '🕐': 'klocka', '⏱': 'klocka', '✅': 'bock', '📌': 'stift', '🌐': 'glob', '⏹': 'stopp', '📂': 'mapp', '☕': 'kopp', '⚙': 'kugge', '🏠': 'hus',
