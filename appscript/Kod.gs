@@ -625,18 +625,22 @@ function apiRonny(r, sigFore) {
   });
   var nyDagar = nyDagar_();
   // AI-quiz räknas som nya bara om de kom till efter de första startquizen (inte de som fanns från början)
+  // "Inget är nytt just nu" (Inställningar): bara sådant som skapats efter den tiden räknas som nytt
+  // "Allt är nytt": allt räknas som nytt i "Ny!"-dagarna från den tiden
+  var nyttFran = Number(prop_('NYTT_FRAN')) || 0, alltNytt = Number(prop_('NYTT_ALLA')) || 0;
   var forstaAi = synligt.filter(function (o) { return o.skapare === 'claude'; }).reduce(function (m, o) { return Math.min(m, o.skapad || nu); }, nu);
   var kort = synligt.filter(function (o) { return o.typ !== 'minne'; }).map(function (o) {
     var fran = o.skapare === 'claude' ? '' : (namn[o.skapare] || '');
     return {
       id: o.id, typ: o.typ, titel: o.titel, ikon: o.ikon, fran: fran,
-      ny: nu - o.skapad < nyDagar * 864e5 && (o.skapare !== 'claude' || o.skapad - forstaAi > 3600e3),
+      ny: alltNytt ? nu - Math.max(o.skapad || 0, alltNytt) < nyDagar * 864e5
+        : nu - o.skapad < nyDagar * 864e5 && o.skapad > nyttFran && (o.skapare !== 'claude' || o.skapad - forstaAi > 3600e3),
       data: o.data
     };
   });
   // Släktens födelsedagar – Ronnys sida säger till på dagen och några dagar innan
   var fodelsedagar = anvAlla_().filter(function (a) { return a.roll !== 'ronny' && a.fodd; })
-    .map(function (a) { return { namn: a.namn, fodd: a.fodd }; });
+    .map(function (a) { return { namn: a.namn, fodd: a.fodd, relation: a.relation || '' }; });
   // Minnen från frågorna om Ronny: utan datum blir de vanliga pratbubblor, med datum visas de även på årsdagen
   var arsdagar = [];
   try {
@@ -714,6 +718,29 @@ function apiNollaSpelad(nyckel) {
   });
   logg_(a.namn, 'Nollställde antal visningar', n + ' st');
   return 'Klart! Räknarna och tummarna står på 0, och alla quiz syns igen på Ronnys sida.';
+}
+
+/** Superadmin: inget som finns nu räknas som nytt på Ronnys sida. Bara det som läggs till härefter får "Ny!". */
+function apiIngetNytt(nyckel) {
+  var a = adminKrav_(nyckel);
+  setProp_('NYTT_FRAN', String(Date.now()));
+  delProp_('NYTT_ALLA');
+  logg_(a.namn, 'Markerade allt som inte nytt', '');
+  return 'Klart! Inget av det som finns nu visas som nytt. Det som familjen lägger till härefter får "Ny!" som vanligt. Plattan ändras inom en minut.';
+}
+/** Superadmin: allt som finns visas som nytt (i "Ny!"-dagarna från nu). */
+function apiAlltNytt(nyckel) {
+  var a = adminKrav_(nyckel);
+  setProp_('NYTT_ALLA', String(Date.now())); delProp_('NYTT_FRAN');
+  logg_(a.namn, 'Markerade allt som nytt', '');
+  return 'Klart! Allt visas som nytt de närmaste ' + nyDagar_() + ' dagarna. Plattan ändras inom en minut.';
+}
+/** Tillbaka till det vanliga: nytt = skapat de senaste "Ny!"-dagarna. */
+function apiAngraIngetNytt(nyckel) {
+  var a = adminKrav_(nyckel);
+  delProp_('NYTT_FRAN'); delProp_('NYTT_ALLA');
+  logg_(a.namn, 'Nytt som vanligt', '');
+  return 'Som vanligt igen: det som lagts till de senaste ' + nyDagar_() + ' dagarna visas som nytt.';
 }
 
 /* När Ronny har gjort klart ett quiz vilar det ett par dagar (syns bara under "Fler quiz"). */

@@ -97,6 +97,55 @@ function dagNyheter_(diag, inst) {
     .concat(sport.slice(0, inst.antalSport).map(function (p) { delete p.poang; return p; }), ovrigt.slice(0, inst.antalOvrigt));
 }
 
+/* ---------- Skidskytte: världscupens lopp idag och imorgon (IBU:s öppna resultattjänst) ----------
+ * Svenskarna är med i nästan alla världscuplopp, så alla lopp på världscupnivå tas med. Kalendern sparas sex timmar. */
+var IBU_API = 'https://www.biathlonresults.com/modules/sportapi/api/';
+var IBU_GREN = { SP: 'sprint', PU: 'jaktstart', IN: 'distans', SI: 'kort distans', MS: 'masstart', RL: 'stafett', SR: 'singelmixed' };
+var IBU_KLASS = { SW: 'Damernas', SM: 'Herrarnas', MX: 'Mixed', JW: 'Juniordamernas', JM: 'Juniorherrarnas' };
+function ibu_(sokvag) {
+  var r = UrlFetchApp.fetch(IBU_API + sokvag, { muteHttpExceptions: true, headers: { Accept: 'application/json' } });
+  if (r.getResponseCode() !== 200) throw new Error('IBU svarade ' + r.getResponseCode());
+  return JSON.parse(r.getContentText());
+}
+function ibuLoppNamn_(c) {
+  var gren = IBU_GREN[c.DisciplineId], klass = IBU_KLASS[c.catId] || IBU_KLASS[c.CatId];
+  if (!gren) {
+    var d = String(c.ShortDescription || c.Description || '');
+    gren = /mass/i.test(d) ? 'masstart' : /pursuit/i.test(d) ? 'jaktstart' : /sprint/i.test(d) ? 'sprint' : /single mixed/i.test(d) ? 'singelmixed' : /relay/i.test(d) ? 'stafett' : /individual/i.test(d) ? 'distans' : 'lopp';
+    if (!klass) klass = /women/i.test(d) ? 'Damernas' : /men/i.test(d) ? 'Herrarnas' : /mixed/i.test(d) ? 'Mixed' : '';
+  }
+  if (klass === 'Mixed') return gren === 'singelmixed' ? 'Singelmixed' : 'Mixedstafett';
+  return (klass ? klass + ' ' : '') + gren;
+}
+function skidskytte_(diag) {
+  var c = CacheService.getScriptCache(), sparat = c.get('SKIDSKYTTE');
+  var lopp = sparat ? JSON.parse(sparat) : null;
+  if (!lopp) {
+    var d = new Date(), y = d.getFullYear() % 100, sasong = d.getMonth() >= 6 ? ('0' + y).slice(-2) + ('0' + (y + 1)).slice(-2) : ('0' + (y - 1)).slice(-2) + ('0' + y).slice(-2);
+    var nu = Date.now(), events = ibu_('Events?SeasonId=' + sasong + '&Level=1') || [];
+    lopp = [];
+    events.filter(function (e) {
+      var start = new Date(String(e.StartDate).slice(0, 10) + 'T00:00:00Z').getTime(), slut = new Date(String(e.EndDate).slice(0, 10) + 'T23:59:59Z').getTime();
+      return start - 3 * 864e5 < nu && slut + 864e5 > nu;
+    }).forEach(function (e) {
+      (ibu_('Competitions?EventId=' + encodeURIComponent(e.EventId)) || []).forEach(function (t) {
+        var ts = new Date(t.StartTime).getTime();
+        if (isNaN(ts)) return;
+        lopp.push({ ts: ts, namn: ibuLoppNamn_(t), ort: String(e.Organizer || e.ShortDescription || '').replace(/^.*(world cup|championships?)\s*/i, '').trim() });
+      });
+    });
+    lopp.sort(function (a, b) { return a.ts - b.ts; });
+    if (diag) diag.push('Skidskytte säsong ' + sasong + ': ' + events.length + ' tävlingar, ' + lopp.length + ' lopp nära i tiden');
+    c.put('SKIDSKYTTE', JSON.stringify(lopp), 6 * 3600);
+  }
+  // Lopp som pågår eller börjar inom två dygn, i svensk tid
+  var nu2 = Date.now();
+  return lopp.filter(function (l) { return l.ts > nu2 - 2 * 3600e3 && l.ts < nu2 + 2 * 864e5; }).slice(0, 6).map(function (l) {
+    var t = new Date(l.ts);
+    return { namn: l.namn, ort: l.ort, ts: l.ts, datum: Utilities.formatDate(t, 'Europe/Stockholm', 'yyyy-MM-dd'), tid: Utilities.formatDate(t, 'Europe/Stockholm', 'HH.mm') };
+  });
+}
+
 /* ---------- Färjestads nästa match (TheSportsDB, gratis) ---------- */
 var FBK_NAMN = 'Farjestad';
 function sportsDb_(sokvag) {
@@ -139,17 +188,18 @@ function utanTaggar_(s) {
 /** Ronnys sida: prognos och nyheter. Sparas en timme så att alla anrop delar på samma svar. */
 function apiDagen(r) {
   ronnyKrav_(r);
-  var c = CacheService.getScriptCache(), sparat = c.get('DAGEN2');
+  var c = CacheService.getScriptCache(), sparat = c.get('DAGEN3');
   if (sparat) return JSON.parse(sparat);
   var ut = { prognos: null, nyheter: [], tid: Date.now() };
   try { ut.prognos = dagPrognos_(); } catch (e) { console.error('prognos: ' + e); }
   var p = PropertiesService.getScriptProperties(), diag = p.getProperty('DAG_DIAG') !== '1' ? [] : null;
   var inst = typeof inst_ === 'function' ? inst_() : null;
   try { if (!inst || inst.dagNyheter) ut.nyheter = dagNyheter_(diag, inst); } catch (e) { console.error('nyheter: ' + e); }
+  try { if (!inst || inst.skidskytte !== false) ut.skidskytte = skidskytte_(diag); } catch (e) { if (diag) diag.push('Skidskytte: FEL ' + e.message); console.error('skidskytte: ' + e); }
   try { if (!inst || inst.dagLag) ut.fbk = fbkMatch_(diag, inst && inst.lag); } catch (e) { if (diag) diag.push('Färjestad: FEL ' + e.message); console.error('fbk: ' + e); }
   // Första gången: spara vad källorna svarade, så att det går att se att allt fungerar
   if (diag) { try { rhMapp_().createFile('dag-diagnos.txt', diag.join('\n') + '\n\n' + JSON.stringify(ut).slice(0, 8000), 'text/plain'); p.setProperty('DAG_DIAG', '1'); } catch (e) {} }
-  if (ut.prognos || ut.nyheter.length) c.put('DAGEN2', JSON.stringify(ut), 3600);
+  if (ut.prognos || ut.nyheter.length) c.put('DAGEN3', JSON.stringify(ut), 3600);
   return ut;
 }
 

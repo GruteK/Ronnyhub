@@ -10,11 +10,12 @@ var INST_STD = {
   faglarMat: true,         // knackar man på samma ställe kommer fåglar och tror att de ska få mat
   vaderBakgrund: true,     // vädret syns i bakgrunden (regn, snö, moln)
   hogtider: true,          // jul, midsommar … i bakgrunden och hälsningar
+  gardsfolk: true,         // folk som pysslar runt stugan (skottar, hugger ved, krattar, klipper gräset)
   batar: true,             // en fiskebåt ibland och Finlandsfärjan en gång om dagen
   // Klockrutan
   klockHalsning: true, klockDatum: true, klockVader: true, klockIdag: true,
   // Idag-rutan (öppnas från klockan)
-  dagLag: true, dagFodd: true, dagMinnen: true, dagVader: true, dagMat: true, dagNyheter: true,
+  dagLag: true, skidskytte: true, sportKort: true, dagFodd: true, dagMinnen: true, dagVader: true, dagMat: true, dagNyheter: true,
   // Nyheter
   kallor: { svtSport: true, svtHockey: true, svtVinter: true, expSport: true, uppsala: true, stockholm: false, sverige: true },
   egnaKallor: [],          // [{ namn, url, sport }]
@@ -99,7 +100,7 @@ function apiSparaInstallningar(nyckel, in_) {
   });
   setProp_('INSTALLNINGAR', JSON.stringify(ny));
   if (ny.lag !== gammal.lag) delProp_('FBK_ID');           // leta upp det nya laget nästa gång
-  try { CacheService.getScriptCache().remove('DAGEN2'); } catch (e) {}   // nyheterna hämtas om med de nya källorna
+  try { CacheService.getScriptCache().remove('DAGEN3'); } catch (e) {}   // nyheterna hämtas om med de nya källorna
   var andrat = Object.keys(ny).filter(function (k) { return JSON.stringify(ny[k]) !== JSON.stringify(gammal[k]); });
   // Ändrade kameror: prova dem direkt så att familjesidan kan visa vilka som fungerar
   if (typeof kameror_ === 'function' && andrat.some(function (k) { return ['kameror', 'kameraAv', 'egnaKameror'].indexOf(k) >= 0; }) && ny.kameror) {
@@ -113,14 +114,14 @@ function apiSparaInstallningar(nyckel, in_) {
 function apiAterstallInstallningar(nyckel) {
   var a = adminKrav_(nyckel);
   delProp_('INSTALLNINGAR'); delProp_('FBK_ID');
-  try { CacheService.getScriptCache().removeAll(['DAGEN2', 'KAMEROR4']); } catch (e) {}
+  try { CacheService.getScriptCache().removeAll(['DAGEN3', 'KAMEROR4']); } catch (e) {}
   logg_(a.namn, 'Återställde inställningarna', '');
   return apiInstallningar(nyckel);
 }
 
 /* ---------- Skicka djur nu: superadmin trycker, Ronnys platta visar djuret inom ett par sekunder ----------
  * Kön ligger i cachen (bara de senaste 30, i 15 minuter). Plattan frågar var 5:e sekund (snabbt: bara cache). */
-var DJUR_TYPER = ['radjur', 'kanin', 'alg', 'algNara', 'bjorn', 'bjornNara', 'faglar', 'fjaril', 'bat', 'farja'];
+var DJUR_TYPER = ['radjur', 'kanin', 'alg', 'algNara', 'bjorn', 'bjornNara', 'faglar', 'fjaril', 'bat', 'farja', 'folk'];
 function djurKo_() { try { return JSON.parse(CacheService.getScriptCache().get('DJUR_KO') || 'null') || { n: 0, lista: [] }; } catch (e) { return { n: 0, lista: [] }; } }
 function apiSkickaDjur(nyckel, typer) {
   adminKrav_(nyckel);
