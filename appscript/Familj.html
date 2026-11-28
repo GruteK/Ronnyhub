@@ -220,6 +220,12 @@
   #ark .kort > b:first-child { display: none; }
   #ark input, #ark textarea, #ark select { font-size: 17px; }
   #ark .rad > button.huvud { flex: 1 1 100%; padding: 16px; font-size: 18px; }
+  /* Som popup (t.ex. Skriv till Ronny från matmenyn): en ruta mitt på sidan i stället för helskärm */
+  #ark.popup { background: rgba(0,0,0,.5); display: flex; align-items: center; justify-content: center; padding: 16px; overflow: hidden; }
+  #ark.popup .arkPanel { width: min(560px, 100%); max-height: calc(100vh - 32px); max-height: calc(100dvh - 32px); overflow-y: auto; background: var(--bg); border-radius: 20px; box-shadow: 0 20px 60px rgba(0,0,0,.4); }
+  #ark.popup .arkTopp { border-radius: 20px 20px 0 0; flex-direction: row-reverse; }
+  #ark.popup .arkInne { padding: 10px 18px 18px; }
+  #ark.popup #meddLista { display: none; } #ark.popup #meddText { min-height: 130px !important; }
   .meddDagar { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 4px; }
   .meddDagar button { background: transparent; border: 1.5px solid var(--linje); padding: 8px 12px; }
   .meddDagar button.vald { background: var(--text); color: var(--valdText); border-color: var(--text); }
@@ -907,9 +913,11 @@
 </div>
 
 <!-- ============ Arket (Min sida öppnar ett kort i helskärm) ============ -->
-<div id="ark" class="gom">
-  <div class="arkTopp"><button class="liten" onclick="stangArk()">← Tillbaka</button><b id="arkRubrik"></b></div>
+<div id="ark" class="gom" onclick="if (event.target === this && this.classList.contains('popup')) stangArk()">
+  <div class="arkPanel">
+  <div class="arkTopp"><button class="liten" id="arkTillbaka" onclick="stangArk()">← Tillbaka</button><b id="arkRubrik"></b></div>
   <div class="arkInne" id="arkInne"></div>
+  </div>
 </div>
 
 <!-- ============ Redigeraren ============ -->
@@ -2341,7 +2349,7 @@ function menySkrivF() {
   // En knapp för hela kortet: finns en favorit på menyn fylls ett förslag i om den, annars ett tomt meddelande
   var hit = null;
   MENY_F.some(function (d) { return d.ratter.some(function (r) { if (r.fav && r.fav.length) { hit = { d: d, r: r }; return true; } }); });
-  startMedd();
+  startMedd(true);
   var ta = document.getElementById('meddText');
   if (!hit || ta.value.trim()) return;
   var r = String(hit.r.namn).replace(/^\s*[A-Za-zÅÄÖåäö]{3,12}\s*:\s*/, ''), nar = menyNarF(hit.d.datum);
@@ -2680,8 +2688,10 @@ function sparaRed(status) {
 /* Stora knappar för det man oftast vill göra. Besök, meddelande och minne öppnas i ett ark i helskärm
    (samma kort som under "Mina quiz och bildspel" flyttas dit och tillbaka), quiz och bildspel i redigeraren. */
 var ARK = null;
-function oppnaArk(id, rubrik) {
+function oppnaArk(id, rubrik, popup) {
   if (ARK) stangArk();
+  document.getElementById('ark').classList.toggle('popup', !!popup);
+  document.getElementById('arkTillbaka').textContent = popup ? '✕' : '← Tillbaka';
   var k = document.getElementById(id), plats = document.createElement('div');
   k.parentNode.insertBefore(plats, k);
   document.getElementById('arkInne').appendChild(k);
@@ -2817,7 +2827,7 @@ function rostLyssna(id, knapp) {
   }).catch(function (e) { knapp.disabled = false; knapp.textContent = '▶️ Lyssna'; fel(e); });
 }
 
-function startMedd() { oppnaArk('meddKort', '💌 Skriv till Ronny'); setTimeout(function () { document.getElementById('meddText').focus(); }, 200); }
+function startMedd(popup) { oppnaArk('meddKort', '💌 Skriv till Ronny', popup); setTimeout(function () { document.getElementById('meddText').focus(); }, 200); }
 function startRost() {
   oppnaArk('meddKort', '🎙️ Röstmeddelande till Ronny');
   if (!ROST.spelar && !ROST.ljud) rostKnapp();   // börjar spela in direkt
