@@ -56,10 +56,12 @@
   <button class="hemknapp" onclick="hem()">🏠 Hem</button>
   <div class="spelRubrik">🎲 Vad vill du spela?</div>
   <div id="spelVal">
-    <button onclick="startaFyra()"><span class="ikon">🔴🟡</span>4 i rad<small>Mot datorn</small></button>
+    <button onclick="startaFyra(false)"><span class="ikon">🔴🟡</span>4 i rad<small>Mot datorn eller varandra</small></button>
     <button onclick="startaMemory()"><span class="ikon">🃏</span>Memory<small>Hitta paren</small></button>
     <button onclick="startaPussel()" id="pusselVal"><span class="ikon">🧩</span>Pussel<small>Familjens bilder</small></button>
     <button onclick="startaFemFel()"><span class="ikon">🔍</span>Finn fem fel<small>Vad skiljer?</small></button>
+    <button onclick="startaPoker()"><span class="ikon">🂡</span>Poker<small>Fem kort mot datorn</small></button>
+    <button onclick="startaSolitar()"><span class="ikon">♠️</span>Solitär<small>Patiens</small></button>
     <button onclick="startaOrdsprak()" class="ordlek"><span class="ikon">📜</span>Ordspråk<small>Hur slutar det?</small></button>
     <button onclick="startaHitta()" class="ordlek"><span class="ikon">🔤</span>Hitta ordet<small>Stora bokstäver</small></button>
   </div>
@@ -72,6 +74,7 @@
   <div id="firaBrade"></div>
   <div class="spelInfo" id="fyraInfo"></div>
   <div class="spelKnappar" id="fyraKnappar" style="display:none"><button class="stor gul" onclick="startaFyra()">Spela igen</button><button class="stor" onclick="hem()">🏠 Hem</button></div>
+  <div class="spelKnappar"><button class="stor" id="fyraLage" onclick="startaFyra(!FY.tva)" style="font-size:24px;padding:12px 26px;background:#3a4252">👥 Spela mot varandra</button></div>
 </div>
 
 <!-- Memory -->
@@ -97,9 +100,11 @@
 function visaSpelMeny() { gomBubbla(); visaLage('spelMeny'); }
 
 /* ================= 4 i rad: Ronny är gul, datorn röd. Datorn spelar snällt så att Ronny ofta kan vinna. ================= */
-var FY = { b: [], tur: 'gul', slut: false, last: false };
+var FY = { b: [], tur: 'gul', slut: false, last: false, tva: false };   // tva = två spelare på samma platta
 var FY_R = 6, FY_K = 7;
-function startaFyra() {
+function startaFyra(tva) {
+  if (typeof tva === 'boolean') FY.tva = tva;
+  document.getElementById('fyraLage').textContent = FY.tva ? '🤖 Spela mot datorn' : '👥 Spela mot varandra';
   FY.b = []; for (var r = 0; r < FY_R; r++) { FY.b.push([]); for (var k = 0; k < FY_K; k++) FY.b[r].push(''); }
   FY.tur = 'gul'; FY.slut = false; FY.last = false;
   var br = document.getElementById('firaBrade'); br.innerHTML = '';
@@ -107,6 +112,10 @@ function startaFyra() {
     var h = document.createElement('div'); h.className = 'hal'; h.setAttribute('data-r', r2); h.setAttribute('data-k', k2); br.appendChild(h);
   }
   document.getElementById('fyraKnappar').style.display = 'none';
+  if (FY.tva) {
+    document.getElementById('fyraInfo').textContent = 'Två spelare: gul 🟡 börjar, sedan röd 🔴';
+    visaLage('fyra'); prata('Fyra i rad för två. Gul börjar.'); return;
+  }
   document.getElementById('fyraInfo').textContent = 'Du är gul 🟡 – tryck där du vill lägga';
   visaLage('fyra'); prata('Fyra i rad. Du är gul. Tryck där du vill lägga.');
 }
@@ -168,8 +177,19 @@ function fyDator() {
   document.getElementById('fyraInfo').textContent = 'Din tur 🟡';
 }
 document.getElementById('firaBrade').addEventListener('click', function (e) {
-  var h = e.target.closest('.hal'); if (!h || FY.slut || FY.last || FY.tur !== 'gul') return;
+  var h = e.target.closest('.hal'); if (!h || FY.slut || FY.last) return;
   var k = Number(h.getAttribute('data-k'));
+  if (FY.tva) {   // två spelare: turas om
+    var farg = FY.tur, namn = farg === 'gul' ? 'Gul 🟡' : 'Röd 🔴';
+    if (!fyLagg(k, farg)) { prata('Den raden är full. Prova en annan.'); return; }
+    var v2 = fyVinst(FY.b, farg);
+    if (v2) { fySlut('🎉 ' + namn + ' vann! Fyra i rad!', (farg === 'gul' ? 'Gul' : 'Röd') + ' vann! Fyra i rad!', v2); hjartan(document.getElementById('firaBrade')); return; }
+    if (fyFull()) { fySlut('Oavgjort! 🤝', 'Det blev oavgjort!'); return; }
+    FY.tur = farg === 'gul' ? 'rod' : 'gul';
+    document.getElementById('fyraInfo').textContent = (FY.tur === 'gul' ? 'Gul 🟡' : 'Röd 🔴') + 's tur';
+    return;
+  }
+  if (FY.tur !== 'gul') return;
   if (!fyLagg(k, 'gul')) { prata('Den raden är full. Prova en annan.'); return; }
   var v = fyVinst(FY.b, 'gul');
   if (v) { fySlut('🎉 Du vann, Ronny! Fyra i rad!', 'Du vann, Ronny! Fyra i rad! Bra spelat!', v); hjartan(document.getElementById('firaBrade')); return; }

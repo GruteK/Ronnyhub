@@ -1,0 +1,244 @@
+<!-- Solitar.html – Ronnys sida: patiensen Klondike (Solitär) med bara tryck: tryck på ett kort så flyttar det sig dit det passar.
+     Tre nivåer. Ingår i Ronny.html efter Poker.html. -->
+<style>
+  #solitar { justify-content: flex-start; padding-left: 12px; padding-right: 12px; }
+  #slNiva { display: flex; gap: 26px; flex-wrap: wrap; justify-content: center; margin-top: 10px; }
+  #slNiva button { width: 300px; min-height: 250px; border-radius: 30px; background: var(--kort); color: #fff; box-shadow: var(--skugga); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; padding: 18px; }
+  #slNiva button b { font-size: 40px; } #slNiva button .stjarnor { font-size: 40px; color: var(--gul); letter-spacing: 4px; }
+  #slNiva button small { font-size: 22px; color: var(--mjuk); line-height: 1.35; }
+  #slNiva button.senast { box-shadow: 0 0 0 5px var(--gul), var(--skugga); }
+  #slBord { display: none; position: relative; --b: 100px; --g: 12px; width: calc(var(--b) * 7 + var(--g) * 6); }
+  #slTopp, #slRader { display: grid; grid-template-columns: repeat(7, var(--b)); gap: var(--g); }
+  #slTopp { margin-bottom: 14px; }
+  .slPlats { width: var(--b); height: calc(var(--b) * 1.4); border-radius: calc(var(--b) * .1); border: 3px dashed rgba(255,255,255,.28); position: relative; padding: 0; background: transparent;
+    display: flex; align-items: center; justify-content: center; color: rgba(255,255,255,.35); font-size: calc(var(--b) * .45); }
+  .slKol { position: relative; min-height: calc(var(--b) * 1.4); }
+  .slKort { width: var(--b); height: calc(var(--b) * 1.4); border-radius: calc(var(--b) * .1); background: #fffdf7; box-shadow: 0 2px 8px rgba(0,0,0,.45);
+    color: #1d1d1d; font-family: Georgia, 'Times New Roman', serif; padding: 0; position: absolute; left: 0; touch-action: manipulation; }
+  .slKort.rod { color: #c8202a; }
+  .slKort .hor { position: absolute; left: 7%; top: 3%; font-size: calc(var(--b) * .3); font-weight: 700; line-height: 1; }
+  .slKort .hor span { font-size: .85em; margin-left: 2px; }
+  .slKort .mitt { position: absolute; left: 0; right: 0; bottom: 8%; text-align: center; font-size: calc(var(--b) * .5); }
+  .slKort.baksida { background: repeating-linear-gradient(45deg, #2d4f8c 0 7px, #24427a 7px 14px); border: calc(var(--b) * .05) solid #fffdf7; }
+  .slKort.tips { box-shadow: 0 0 0 5px var(--gul), 0 4px 14px rgba(0,0,0,.5); animation: slTips .8s ease-in-out 4; }
+  .slKort.skaka { animation: slSkaka .4s; }
+  @keyframes slTips { 50% { transform: translateY(-8px); } }
+  @keyframes slSkaka { 20%, 60% { transform: translateX(-8px); } 40%, 80% { transform: translateX(8px); } }
+  #slKnappar { display: flex; gap: 14px; justify-content: center; flex-wrap: wrap; margin-top: 4px; }
+  #slKnappar .stor { margin-top: 0; padding: 12px 26px; font-size: 26px; }
+  #slInfo { min-height: 34px; margin: 4px 0 8px; }
+</style>
+
+<div id="solitar" class="lage spelLage">
+  <button class="hemknapp" onclick="visaSpelMeny()">‹ Spel</button>
+  <div class="spelRubrik" id="slRubrik">Solitär</div>
+  <div id="slNiva"></div>
+  <div class="spelInfo" id="slInfo"></div>
+  <div id="slBord"><div id="slTopp"></div><div id="slRader"></div></div>
+  <div id="slKnappar"></div>
+</div>
+
+<script>
+/* ================= Solitär (Klondike) =================
+ * Kort = { v: 1..13 (1 ess, 11 knekt, 12 dam, 13 kung), f: 0..3 (♠ ♥ ♦ ♣), upp: true/false }.
+ * Tryck på ett kort: det flyttas upp till högen överst om det går, annars till en rad där det passar
+ * (en lägre, annan färg). Tryck på leken för att vända upp nya kort. */
+var SL_FARG = ['♠', '♥', '♦', '♣'], SL_VALOR = { 1: 'E', 11: 'Kn', 12: 'D', 13: 'K' };
+var SL_NIVAER = [
+  { namn: 'Lätt', stj: '★', info: 'Ett kort i taget, tips och ångra. Essen kommer tidigt', dra: 1, tips: true, angra: true, lattGiv: true },
+  { namn: 'Mellan', stj: '★★', info: 'Ett kort i taget, ångra men inga tips', dra: 1, tips: false, angra: true },
+  { namn: 'Svår', stj: '★★★', info: 'Tre kort i taget, som i riktig Klondike', dra: 3, tips: false, angra: false }
+];
+var SL = { niva: 0, lek: [], hog: [], upp: [[], [], [], []], rader: [], historik: [] };
+
+function startaSolitar() {
+  visaLage('solitar');
+  var senast = lsLas('rh_solitarNiva', 0);
+  document.getElementById('slRubrik').textContent = 'Solitär';
+  document.getElementById('slBord').style.display = 'none';
+  document.getElementById('slKnappar').innerHTML = '';
+  var n = document.getElementById('slNiva'); n.style.display = 'flex';
+  n.innerHTML = SL_NIVAER.map(function (v, i) {
+    return '<button class="' + (i === senast ? 'senast' : '') + '" onclick="solitarNiva(' + i + ')"><span class="stjarnor">' + v.stj + '</span><b>' + v.namn + '</b><small>' + v.info + '</small></button>';
+  }).join('');
+  document.getElementById('slInfo').textContent = 'Hur svårt ska det vara?';
+}
+function solitarNiva(i) {
+  SL.niva = i; lsSkriv('rh_solitarNiva', i);
+  document.getElementById('slNiva').style.display = 'none';
+  document.getElementById('slBord').style.display = 'block';
+  document.getElementById('slRubrik').textContent = 'Solitär – ' + SL_NIVAER[i].namn;
+  nySolitar();
+}
+function nySolitar() {
+  var l = [];
+  for (var f = 0; f < 4; f++) for (var v = 1; v <= 13; v++) l.push({ v: v, f: f, upp: false });
+  for (var i = l.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), t = l[i]; l[i] = l[j]; l[j] = t; }
+  SL.rader = [];
+  for (var r = 0; r < 7; r++) { SL.rader.push(l.splice(0, r + 1)); SL.rader[r][r].upp = true; }
+  // Lätt: essen och tvåorna kommer först ur leken, då går patiensen ut oftare
+  if (SL_NIVAER[SL.niva].lattGiv) {
+    var smaa = [], ovr = [];
+    l.forEach(function (k) { (k.v <= 2 ? smaa : ovr).push(k); });
+    SL.rader.forEach(function (rad, r) { rad.forEach(function (k, i) { if (k.v <= 2 && !k.upp) { var byt = ovr.shift(); smaa.push(k); rad[i] = byt; } }); });
+    smaa.sort(function (a, b) { return b.v - a.v; });   // ligger sist = dras först: ess, sedan tvåor
+    l = ovr.concat(smaa);
+  }
+  SL.lek = l; SL.hog = []; SL.upp = [[], [], [], []]; SL.historik = [];
+  document.getElementById('slInfo').textContent = 'Tryck på ett kort så flyttar det sig dit det passar.';
+  slRita();
+}
+
+/* ---------- Regler ---------- */
+function slRod(k) { return k.f === 1 || k.f === 2; }
+function slPassarRad(k, rad) {
+  if (!rad.length) return k.v === 13;
+  var t = rad[rad.length - 1];
+  return t.upp && t.v === k.v + 1 && slRod(t) !== slRod(k);
+}
+function slPassarUpp(k) { var u = SL.upp[k.f]; return u.length ? u[u.length - 1].v === k.v - 1 : k.v === 1; }
+function slSpara() { SL.historik.push(JSON.stringify({ lek: SL.lek, hog: SL.hog, upp: SL.upp, rader: SL.rader })); if (SL.historik.length > 200) SL.historik.shift(); }
+function slVand() { SL.rader.forEach(function (r) { if (r.length && !r[r.length - 1].upp) r[r.length - 1].upp = true; }); }
+
+/* Var kan korten (från plats) ta vägen? Ger { till: 'upp' | radnr } eller null. */
+function slMal(kort, fran, frRad, frIndex) {
+  var ensam = kort.length === 1;
+  if (ensam && fran !== 'upp' && slPassarUpp(kort[0])) return { till: 'upp' };
+  for (var r = 0; r < 7; r++) {
+    if (fran === 'rad' && r === frRad) continue;
+    // Kung till tom rad bara om den inte redan ligger överst i sin rad
+    if (!SL.rader[r].length && fran === 'rad' && frIndex === 0) continue;
+    if (SL.rader[r].length && slPassarRad(kort[0], SL.rader[r])) return { till: r };
+  }
+  for (r = 0; r < 7; r++) if (!SL.rader[r].length && kort[0].v === 13 && !(fran === 'rad' && frIndex === 0)) return { till: r };
+  return null;
+}
+function slFlytta(kort, mal) {
+  if (mal.till === 'upp') SL.upp[kort[0].f].push(kort[0]);
+  else SL.rader[mal.till] = SL.rader[mal.till].concat(kort);
+}
+
+/* ---------- Tryck ---------- */
+function slTryckLek() {
+  slSpara();
+  if (!SL.lek.length) {
+    if (!SL.hog.length) { SL.historik.pop(); return; }
+    SL.lek = SL.hog.reverse().map(function (k) { k.upp = false; return k; }); SL.hog = [];
+  } else {
+    var n = SL_NIVAER[SL.niva].dra;
+    for (var i = 0; i < n && SL.lek.length; i++) { var k = SL.lek.pop(); k.upp = true; SL.hog.push(k); }
+  }
+  slRita();
+}
+function slTryckHog() {
+  if (!SL.hog.length) return;
+  var k = SL.hog[SL.hog.length - 1], mal = slMal([k], 'hog');
+  if (!mal) return slSkaka('slHogTopp');
+  slSpara(); SL.hog.pop(); slFlytta([k], mal); slEfter();
+}
+function slTryckRad(r, i) {
+  var rad = SL.rader[r];
+  if (!rad[i] || !rad[i].upp) return;
+  var kort = rad.slice(i), mal = slMal(kort, 'rad', r, i);
+  if (!mal) return slSkaka('slK' + r + '_' + i);
+  slSpara(); SL.rader[r] = rad.slice(0, i); slFlytta(kort, mal); slVand(); slEfter();
+}
+function slTryckUpp(f) {
+  var u = SL.upp[f]; if (!u.length) return;
+  var k = u[u.length - 1], mal = slMal([k], 'upp');
+  if (!mal) return slSkaka('slUpp' + f);
+  slSpara(); u.pop(); slFlytta([k], mal); slEfter();
+}
+function slSkaka(id) {
+  var e = document.getElementById(id); if (!e) return;
+  e.classList.remove('skaka'); void e.offsetWidth; e.classList.add('skaka');
+  document.getElementById('slInfo').textContent = 'Det kortet kan inte flyttas just nu.';
+}
+function slEfter() {
+  var klara = SL.upp.reduce(function (s, u) { return s + u.length; }, 0);
+  document.getElementById('slInfo').textContent = klara === 52 ? '🎉 Du klarade patiensen, Ronny!' : '';
+  slRita();
+  if (klara === 52) { prata('Du klarade patiensen, Ronny! Bra gjort!'); hjartan(document.getElementById('slTopp')); }
+}
+function slAngra() { var h = SL.historik.pop(); if (!h) return; var s = JSON.parse(h); SL.lek = s.lek; SL.hog = s.hog; SL.upp = s.upp; SL.rader = s.rader; document.getElementById('slInfo').textContent = ''; slRita(); }
+
+/* Allt uppvänt och leken slut: lägg upp resten automatiskt */
+function slKanAvsluta() { return !SL.lek.length && !SL.hog.length && SL.rader.every(function (r) { return r.every(function (k) { return k.upp; }); }) && SL.upp.some(function () { return true; }) && SL.rader.some(function (r) { return r.length; }); }
+function slAvsluta() {
+  slSpara();
+  var steg = function () {
+    for (var r = 0; r < 7; r++) { var rad = SL.rader[r]; if (rad.length && slPassarUpp(rad[rad.length - 1])) { SL.upp[rad[rad.length - 1].f].push(rad.pop()); slRita(); return setTimeout(steg, 120); } }
+    slEfter();
+  };
+  steg();
+}
+
+/* Tips: ett kort som kan flyttas (helst upp till högarna), annars leken */
+function slTips() {
+  var bast = null;
+  if (SL.hog.length && slMal([SL.hog[SL.hog.length - 1]], 'hog')) bast = 'slHogTopp';
+  for (var r = 0; r < 7 && !bast; r++) {
+    var rad = SL.rader[r];
+    for (var i = 0; i < rad.length; i++) {
+      if (!rad[i].upp) continue;
+      var m = slMal(rad.slice(i), 'rad', r, i);
+      // Flytt som vänder ett kort eller lägger upp är bäst; att bara flytta runt hela rader hjälper inte
+      if (m && (m.till === 'upp' || (i > 0 && !rad[i - 1].upp) || (i > 0 && m.till !== 'upp'))) { bast = 'slK' + r + '_' + i; break; }
+      if (m && i === 0 && SL.rader[m.till].length) { bast = 'slK' + r + '_' + i; break; }
+      break;
+    }
+  }
+  if (!bast) bast = SL.lek.length || SL.hog.length ? 'slLek' : null;
+  if (!bast) { document.getElementById('slInfo').textContent = 'Inga fler drag – tryck på Ny giv.'; return; }
+  var e = document.getElementById(bast); e.classList.remove('tips'); void e.offsetWidth; e.classList.add('tips');
+  document.getElementById('slInfo').textContent = bast === 'slLek' ? '💡 Tryck på leken och vänd upp ett nytt kort.' : '💡 Tryck på det gula kortet.';
+}
+
+/* ---------- Rita ---------- */
+function slKortHtml(k, id, klick, topp) {
+  if (!k.upp) return '<button class="slKort baksida" id="' + id + '" style="top:' + topp + 'px" onclick="' + klick + '"></button>';
+  var t = SL_VALOR[k.v] || k.v, s = SL_FARG[k.f], mitt = k.v >= 11 ? { 11: '💂', 12: '👸', 13: '🤴' }[k.v] : s;
+  return '<button class="slKort' + (slRod(k) ? ' rod' : '') + '" id="' + id + '" style="top:' + topp + 'px" onclick="' + klick + '">' +
+    '<span class="hor">' + t + '<span>' + s + '</span></span><span class="mitt">' + mitt + '</span></button>';
+}
+function slStorlek() {
+  var bord = document.getElementById('slBord'), w = Math.min(window.innerWidth - 40, 1100);
+  var hojd = window.innerHeight - 250;   // rubrik, info och knappar
+  // Kortbredd: sju i bredd, och topp + en rad med plats för fall ska få plats i höjd
+  var b = Math.floor(Math.min((w - 6 * 12) / 7, hojd / (1.4 * 2 + 2), 150));
+  bord.style.setProperty('--b', b + 'px');
+  return b;
+}
+function slRita() {
+  var b = slStorlek(), h = Math.round(b * 1.4), niva = SL_NIVAER[SL.niva];
+  var hog = SL.hog, visa = niva.dra === 3 ? hog.slice(-3) : hog.slice(-1);
+  var topp = '<div class="slKol">' + (SL.lek.length ? '<button class="slKort baksida" id="slLek" style="top:0" onclick="slTryckLek()"></button>'
+    : '<button class="slPlats" id="slLek" onclick="slTryckLek()">' + (SL.hog.length ? '↻' : '') + '</button>') + '</div>';
+  topp += '<div class="slKol" style="grid-column: span 2">' + visa.map(function (k, i) {
+    var sist = i === visa.length - 1;
+    return slKortHtml(k, sist ? 'slHogTopp' : 'slHog' + i, sist ? 'slTryckHog()' : '', 0).replace('style="top:0px"', 'style="top:0;left:' + Math.round(i * b * .32) + 'px"');
+  }).join('') + '</div>';
+    for (var f = 0; f < 4; f++) {
+    var u = SL.upp[f];
+    topp += '<div class="slKol">' + (u.length ? slKortHtml(u[u.length - 1], 'slUpp' + f, 'slTryckUpp(' + f + ')', 0) : '<div class="slPlats' + (f === 1 || f === 2 ? ' rod' : '') + '">' + SL_FARG[f] + '</div>') + '</div>';
+  }
+  document.getElementById('slTopp').innerHTML = topp;
+  // Raderna: räkna ut hur tätt korten får ligga för att få plats
+  var plats = window.innerHeight - document.getElementById('slRader').getBoundingClientRect().top - h - 90;
+  document.getElementById('slRader').innerHTML = SL.rader.map(function (rad, r) {
+    var ner = rad.filter(function (k) { return !k.upp; }).length, upp = rad.length - ner;
+    var dNer = Math.round(b * .14), dUpp = Math.round(b * .37);
+    if (ner * dNer + (upp - 1) * dUpp > plats) dUpp = Math.max(Math.round(b * .2), Math.floor((plats - ner * dNer) / Math.max(1, upp - 1)));
+    var y = 0, html = '';
+    rad.forEach(function (k, i) { html += slKortHtml(k, 'slK' + r + '_' + i, 'slTryckRad(' + r + ',' + i + ')', y); y += k.upp ? dUpp : dNer; });
+    return '<div class="slKol" style="height:' + (y + h) + 'px">' + (rad.length ? html : '<div class="slPlats">K</div>') + '</div>';
+  }).join('');
+  var kn = '<button class="stor gul" onclick="nySolitar()">🃏 Ny giv</button>';
+  if (niva.angra) kn += '<button class="stor" onclick="slAngra()">↩️ Ångra</button>';
+  if (niva.tips) kn += '<button class="stor" onclick="slTips()">💡 Tips</button>';
+  if (slKanAvsluta()) kn = '<button class="stor gul" onclick="slAvsluta()">✨ Lägg upp alla korten</button>' + kn;
+  kn += '<button class="stor" onclick="startaSolitar()">Byt nivå</button>';
+  document.getElementById('slKnappar').innerHTML = kn;
+}
+window.addEventListener('resize', function () { if (document.getElementById('solitar').classList.contains('visa') && document.getElementById('slBord').style.display === 'block') slRita(); });
+</script>

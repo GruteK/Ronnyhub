@@ -1,0 +1,206 @@
+<!-- Poker.html – Ronnys sida: femkortspoker (mörkpoker) mot datorn. Inga insatser, bara vem som får bäst hand.
+     Ronny trycker på korten han vill behålla och byter resten en gång. Tre nivåer. Ingår i Ronny.html efter FemFel.html. -->
+<style>
+  #poker { justify-content: flex-start; }
+  #pkNiva { display: flex; gap: 26px; flex-wrap: wrap; justify-content: center; margin-top: 10px; }
+  #pkNiva button { width: 300px; min-height: 250px; border-radius: 30px; background: var(--kort); color: #fff; box-shadow: var(--skugga); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; padding: 18px; }
+  #pkNiva button b { font-size: 40px; } #pkNiva button .stjarnor { font-size: 40px; color: var(--gul); letter-spacing: 4px; }
+  #pkNiva button small { font-size: 22px; color: var(--mjuk); line-height: 1.35; }
+  #pkNiva button.senast { box-shadow: 0 0 0 5px var(--gul), var(--skugga); }
+  #pkBord { display: none; flex-direction: column; align-items: center; gap: 6px; width: 100%; }
+  .pkRad { display: flex; gap: min(1.6vw, 18px); justify-content: center; }
+  .pkNamn { font-size: 24px; font-weight: 800; color: #fff; text-align: center; min-height: 32px; text-shadow: 0 2px 6px rgba(0,0,0,.5); }
+  .pkNamn small { font-weight: 600; color: var(--mjuk); }
+  .pkKort { --b: min(15vw, calc((100vh - 470px) * .45), 175px); width: var(--b); height: calc(var(--b) * 1.4); border-radius: calc(var(--b) * .1); background: #fffdf7;
+    box-shadow: 0 4px 14px rgba(0,0,0,.45); position: relative; color: #1d1d1d; font-family: Georgia, 'Times New Roman', serif; padding: 0;
+    transition: transform .2s, box-shadow .2s; touch-action: manipulation; }
+  .pkKort.rod { color: #c8202a; }
+  .pkKort .hor { position: absolute; left: 8%; top: 4%; font-size: calc(var(--b) * .26); font-weight: 700; line-height: 1; text-align: center; }
+  .pkKort .hor.ner { left: auto; top: auto; right: 8%; bottom: 4%; transform: rotate(180deg); }
+  .pkKort .hor span { display: block; font-size: .8em; }
+  .pkKort .mitt { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: calc(var(--b) * .55); }
+  .pkKort.baksida { background: repeating-linear-gradient(45deg, #2d4f8c 0 8px, #24427a 8px 16px); border: calc(var(--b) * .06) solid #fffdf7; }
+  .pkKort.datorns { --b: min(9vw, calc((100vh - 440px) * .28), 110px); cursor: default; }
+  .pkKort.behall { transform: translateY(-18px); box-shadow: 0 0 0 5px var(--gul), 0 8px 20px rgba(0,0,0,.5); }
+  .pkKort .behallText { position: absolute; left: 0; right: 0; bottom: -34px; font: 800 20px system-ui, sans-serif; color: var(--gul); display: none; }
+  .pkKort.behall .behallText { display: block; }
+  .pkKort.ny { animation: pkIn .45s ease-out; }
+  .pkKort.vinst { box-shadow: 0 0 0 5px #18b04a, 0 8px 20px rgba(0,0,0,.5); }
+  @keyframes pkIn { from { transform: translateY(-40px) rotate(-6deg); opacity: 0; } to { transform: none; opacity: 1; } }
+  #pkMitt { display: flex; gap: 16px; align-items: center; justify-content: center; margin: 10px 0 22px; min-height: 70px; flex-wrap: wrap; }
+  #pkMitt .stor { margin-top: 0; }
+  #pkStalln { font-size: 22px; color: var(--mjuk); font-weight: 700; margin-top: 40px; }
+</style>
+
+<div id="poker" class="lage spelLage">
+  <button class="hemknapp" onclick="visaSpelMeny()">‹ Spel</button>
+  <div class="spelRubrik" id="pkRubrik">Poker</div>
+  <div id="pkNiva"></div>
+  <div id="pkBord">
+    <div class="pkNamn" id="pkDatorNamn">Datorn</div>
+    <div class="pkRad" id="pkDator"></div>
+    <div class="spelInfo" id="pkInfo"></div>
+    <div id="pkMitt"></div>
+    <div class="pkNamn" id="pkRonnyNamn"></div>
+    <div class="pkRad" id="pkRonny" style="margin-top:20px"></div>
+    <div id="pkStalln"></div>
+  </div>
+</div>
+
+<script>
+/* ================= Femkortspoker =================
+ * Kort = { v: 2..14 (11 knekt, 12 dam, 13 kung, 14 ess), f: 0..3 (♠ ♥ ♦ ♣) }.
+ * Ronny får fem kort, trycker på dem han vill behålla och byter resten en gång. Datorn gör likadant, sedan visas korten. */
+var PK_FARG = ['♠', '♥', '♦', '♣'], PK_VALOR = { 11: 'Kn', 12: 'D', 13: 'K', 14: 'E' };
+var PK_HANDER = ['Högt kort', 'Ett par', 'Två par', 'Triss', 'Stege', 'Färg', 'Kåk', 'Fyrtal', 'Färgstege', 'Royal straight flush'];
+var PK_NAMN_PL = { 2: 'tvåor', 3: 'treor', 4: 'fyror', 5: 'femmor', 6: 'sexor', 7: 'sjuor', 8: 'åttor', 9: 'nior', 10: 'tior', 11: 'knektar', 12: 'damer', 13: 'kungar', 14: 'ess' };
+var PK_NIVAER = [
+  { namn: 'Lätt', stj: '★', info: 'Bästa korten är redan markerade, och datorn spelar lite slarvigt', markera: true, tips: true, smart: false },
+  { namn: 'Mellan', stj: '★★', info: 'Tryck på 💡 om du vill ha ett tips. Datorn spelar bra', markera: false, tips: true, smart: true },
+  { namn: 'Svår', stj: '★★★', info: 'Inga tips, och datorn spelar bra', markera: false, tips: false, smart: true }
+];
+var PK = { niva: 0, lek: [], ronny: [], dator: [], behall: [], fas: '', vunnit: 0, forlorat: 0 };
+
+function startaPoker() {
+  visaLage('poker');
+  var senast = lsLas('rh_pokerNiva', 0);
+  document.getElementById('pkRubrik').textContent = 'Poker';
+  document.getElementById('pkBord').style.display = 'none';
+  var n = document.getElementById('pkNiva'); n.style.display = 'flex';
+  n.innerHTML = PK_NIVAER.map(function (v, i) {
+    return '<button class="' + (i === senast ? 'senast' : '') + '" onclick="pokerNiva(' + i + ')"><span class="stjarnor">' + v.stj + '</span><b>' + v.namn + '</b><small>' + v.info + '</small></button>';
+  }).join('');
+}
+function pokerNiva(i) {
+  PK.niva = i; lsSkriv('rh_pokerNiva', i);
+  PK.vunnit = 0; PK.forlorat = 0;
+  document.getElementById('pkNiva').style.display = 'none';
+  document.getElementById('pkBord').style.display = 'flex';
+  document.getElementById('pkRubrik').textContent = 'Poker – ' + PK_NIVAER[i].namn;
+  nyGiv();
+}
+function pkBlanda() {
+  var l = [];
+  for (var f = 0; f < 4; f++) for (var v = 2; v <= 14; v++) l.push({ v: v, f: f });
+  for (var i = l.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), t = l[i]; l[i] = l[j]; l[j] = t; }
+  return l;
+}
+function nyGiv() {
+  PK.lek = pkBlanda(); PK.ronny = PK.lek.splice(0, 5); PK.dator = PK.lek.splice(0, 5);
+  PK.fas = 'valja'; PK.nya = [0, 1, 2, 3, 4];
+  PK.behall = PK_NIVAER[PK.niva].markera ? pkForslag(PK.ronny) : [false, false, false, false, false];
+  pkRita();
+}
+
+/* ---------- Värdera en hand: [kategori, värden att jämföra …] ---------- */
+function pkVardera(h) {
+  var v = h.map(function (k) { return k.v; }).sort(function (a, b) { return b - a; });
+  var antal = {}; v.forEach(function (x) { antal[x] = (antal[x] || 0) + 1; });
+  var grupper = Object.keys(antal).map(Number).sort(function (a, b) { return antal[b] - antal[a] || b - a; });
+  var farg = h.every(function (k) { return k.f === h[0].f; });
+  var unika = grupper.length === 5, stege = unika && v[0] - v[4] === 4, hog = v[0];
+  if (unika && v[0] === 14 && v[1] === 5) { stege = true; hog = 5; }   // E-2-3-4-5
+  var kat;
+  if (stege && farg) kat = hog === 14 ? 9 : 8;
+  else if (antal[grupper[0]] === 4) kat = 7;
+  else if (antal[grupper[0]] === 3 && antal[grupper[1]] === 2) kat = 6;
+  else if (farg) kat = 5;
+  else if (stege) kat = 4;
+  else if (antal[grupper[0]] === 3) kat = 3;
+  else if (antal[grupper[0]] === 2 && antal[grupper[1]] === 2) kat = 2;
+  else if (antal[grupper[0]] === 2) kat = 1;
+  else kat = 0;
+  return { kat: kat, jfr: [kat].concat(stege ? [hog] : grupper), grupper: grupper, antal: antal };
+}
+function pkJamfor(a, b) { for (var i = 0; i < Math.max(a.jfr.length, b.jfr.length); i++) { var d = (a.jfr[i] || 0) - (b.jfr[i] || 0); if (d) return d; } return 0; }
+function pkHandNamn(h) {
+  var r = pkVardera(h), g = r.grupper;
+  if (r.kat === 1) return 'Ett par ' + PK_NAMN_PL[g[0]];
+  if (r.kat === 2) return 'Två par, ' + PK_NAMN_PL[g[0]] + ' och ' + PK_NAMN_PL[g[1]];
+  if (r.kat === 3) return 'Triss i ' + PK_NAMN_PL[g[0]];
+  if (r.kat === 7) return 'Fyrtal i ' + PK_NAMN_PL[g[0]];
+  if (r.kat === 6) return 'Kåk, ' + PK_NAMN_PL[g[0]] + ' och ' + PK_NAMN_PL[g[1]];
+  if (r.kat === 0) return 'Högt kort, ' + pkKortNamn(g[0]);
+  return PK_HANDER[r.kat];
+}
+function pkKortNamn(v) { return { 11: 'knekt', 12: 'dam', 13: 'kung', 14: 'ess' }[v] || String(v); }
+
+/* ---------- Vilka kort är bra att behålla? (används för tips och för datorn) ---------- */
+function pkForslag(h, slarvig) {
+  var r = pkVardera(h), behall = [false, false, false, false, false];
+  if (r.kat >= 4 && r.kat !== 7 || r.kat === 6) return [true, true, true, true, true];   // stege, färg, kåk och bättre: stå kvar
+  if (r.kat >= 1) {   // par, två par, triss, fyrtal: behåll korten som hör ihop
+    h.forEach(function (k, i) { if (r.antal[k.v] >= 2) behall[i] = true; });
+    return behall;
+  }
+  if (slarvig) {   // lätt dator: behåller bara sitt högsta kort
+    var hi = 0; h.forEach(function (k, i) { if (k.v > h[hi].v) hi = i; }); behall[hi] = true; return behall;
+  }
+  // Fyra i samma färg: satsa på färg
+  for (var f = 0; f < 4; f++) {
+    var iF = []; h.forEach(function (k, i) { if (k.f === f) iF.push(i); });
+    if (iF.length === 4) { iF.forEach(function (i) { behall[i] = true; }); return behall; }
+  }
+  // Fyra i följd (öppen stege): satsa på stege
+  var s = h.map(function (k, i) { return { v: k.v, i: i }; }).sort(function (a, b) { return a.v - b.v; });
+  for (var a = 0; a <= 1; a++) if (s[a + 3].v - s[a].v === 3) { for (var j = a; j < a + 4; j++) behall[s[j].i] = true; return behall; }
+  // Annars: behåll klädda kort och ess (högst två)
+  s.reverse().filter(function (x) { return x.v >= 11; }).slice(0, 2).forEach(function (x) { behall[x.i] = true; });
+  return behall;
+}
+
+/* ---------- Rita ---------- */
+function pkKortHtml(k, extra, i) {
+  var rod = k.f === 1 || k.f === 2, txt = PK_VALOR[k.v] || k.v, sym = PK_FARG[k.f];
+  var mitt = k.v >= 11 ? { 11: '💂', 12: '👸', 13: '🤴', 14: sym }[k.v] : sym;
+  return '<button class="pkKort' + (rod ? ' rod' : '') + (extra || '') + '"' + (i != null ? ' onclick="pkTryck(' + i + ')"' : ' tabindex="-1"') + '>' +
+    '<span class="hor">' + txt + '<span>' + sym + '</span></span><span class="mitt">' + mitt + '</span><span class="hor ner">' + txt + '<span>' + sym + '</span></span>' +
+    (i != null ? '<span class="behallText">BEHÅLL</span>' : '') + '</button>';
+}
+function pkRita(vinstR, vinstD) {
+  var fas = PK.fas, niva = PK_NIVAER[PK.niva], visaDator = fas === 'klar';
+  document.getElementById('pkDator').innerHTML = PK.dator.map(function (k, i) {
+    return visaDator ? pkKortHtml(k, ' datorns' + (vinstD ? ' vinst' : '')) : '<button class="pkKort datorns baksida" tabindex="-1"></button>';
+  }).join('');
+  document.getElementById('pkRonny').innerHTML = PK.ronny.map(function (k, i) {
+    var c = (fas === 'valja' && PK.behall[i] ? ' behall' : '') + (PK.nya.indexOf(i) >= 0 ? ' ny' : '') + (vinstR ? ' vinst' : '');
+    return pkKortHtml(k, c, fas === 'valja' ? i : null);
+  }).join('');
+  PK.nya = [];
+  document.getElementById('pkRonnyNamn').textContent = 'Du har: ' + pkHandNamn(PK.ronny);
+  document.getElementById('pkDatorNamn').innerHTML = 'Datorn' + (visaDator ? ' – <small>' + pkHandNamn(PK.dator) + '</small>' : '');
+  var mitt = document.getElementById('pkMitt'), info = document.getElementById('pkInfo');
+  if (fas === 'valja') {
+    var antal = PK.behall.filter(function (b) { return !b; }).length;
+    info.textContent = 'Tryck på korten du vill behålla.';
+    mitt.innerHTML = '<button class="stor" onclick="pkByt()">' + (antal ? '🔄 Byt ' + antal + ' kort' : '✋ Behåll alla') + '</button>' +
+      (niva.tips && !niva.markera ? '<button class="stor gul" onclick="pkTips()">💡 Tips</button>' : '');
+  } else {
+    mitt.innerHTML = '<button class="stor gul" onclick="nyGiv()">🃏 Ny giv</button><button class="stor" onclick="startaPoker()">Byt nivå</button>';
+  }
+  document.getElementById('pkStalln').textContent = PK.vunnit + PK.forlorat ? 'Du har vunnit ' + PK.vunnit + ', datorn ' + PK.forlorat : '';
+}
+function pkTryck(i) { if (PK.fas !== 'valja') return; PK.behall[i] = !PK.behall[i]; pkRita(); }
+function pkTips() {
+  PK.behall = pkForslag(PK.ronny); pkRita();
+  var b = PK.behall.filter(Boolean).length;
+  document.getElementById('pkInfo').textContent = b === 5 ? '💡 Den här handen är bra – behåll alla!' : b ? '💡 Behåll de markerade korten och byt resten.' : '💡 Inget att spara – byt alla fem!';
+}
+function pkByt() {
+  if (PK.fas !== 'valja') return;
+  PK.nya = [];
+  PK.ronny = PK.ronny.map(function (k, i) { if (PK.behall[i]) return k; PK.nya.push(i); return PK.lek.shift(); });
+  var db = pkForslag(PK.dator, !PK_NIVAER[PK.niva].smart), bytte = 0;
+  PK.dator = PK.dator.map(function (k, i) { if (db[i]) return k; bytte++; return PK.lek.shift(); });
+  PK.datorBytte = bytte;
+  PK.fas = 'klar';
+  var r = pkVardera(PK.ronny), d = pkVardera(PK.dator), j = pkJamfor(r, d);
+  if (j > 0) PK.vunnit++; else if (j < 0) PK.forlorat++;
+  pkRita(j > 0, j < 0);
+  var datTxt = 'Datorn bytte ' + (bytte ? bytte + ' kort' : 'inga kort') + ' och fick ' + pkHandNamn(PK.dator).toLowerCase() + '.';
+  var info = document.getElementById('pkInfo');
+  if (j > 0) { info.textContent = '🎉 Du vann, Ronny! ' + datTxt; prata('Du vann, Ronny! ' + pkHandNamn(PK.ronny)); hjartan(document.getElementById('pkRonny')); }
+  else if (j < 0) { info.textContent = 'Datorn vann den här gången. ' + datTxt; prata('Datorn vann den här gången.'); }
+  else { info.textContent = 'Oavgjort! ' + datTxt; prata('Oavgjort!'); }
+}
+</script>
