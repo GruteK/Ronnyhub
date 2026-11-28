@@ -640,7 +640,7 @@ function apiRonny(r, sigFore) {
   });
   // Släktens födelsedagar – Ronnys sida säger till på dagen och några dagar innan
   var fodelsedagar = anvAlla_().filter(function (a) { return a.roll !== 'ronny' && a.fodd; })
-    .map(function (a) { return { namn: a.namn, fodd: a.fodd }; });
+    .map(function (a) { return { namn: a.namn, fodd: a.fodd, relation: a.relation || '' }; });
   // Minnen från frågorna om Ronny: utan datum blir de vanliga pratbubblor, med datum visas de även på årsdagen
   var arsdagar = [];
   try {

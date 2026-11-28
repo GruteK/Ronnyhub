@@ -29,6 +29,10 @@
   #matKnapp { background: linear-gradient(160deg, rgba(150, 90, 30, .95), rgba(30, 33, 40, .95)); border-radius: 26px; box-shadow: var(--skugga);
     display: flex; flex-direction: column; align-items: stretch; justify-content: flex-start; gap: 6px; padding: 12px 20px 14px; text-align: left; width: 340px; max-width: 340px; min-width: 0; }
   #matKnapp:active { transform: scale(.97); }
+  /* Rutan växlar mellan maten och aviseringar (födelsedag, match, skidskytte) */
+  #matKnapp { transition: background .8s, opacity .35s; } #matKnapp.byter { opacity: .15; }
+  #matKnapp.avisFodd { background: linear-gradient(160deg, rgba(190, 60, 110, .95), rgba(30, 33, 40, .95)); }
+  #matKnapp.avisSport { background: linear-gradient(160deg, rgba(40, 90, 170, .95), rgba(30, 33, 40, .95)); }
   #matKnapp .matHuvud { display: flex; align-items: center; gap: 10px; }
   #matKnapp .ikon { font-size: 36px; line-height: 1; flex: none; }
   #matKnapp b { display: block; font-size: 22px; }
@@ -114,10 +118,16 @@
   #dagRuta .stang { display: block; margin: 16px auto 0; }
 
   /* Dagens matmeny */
-  #meny { align-items: center; justify-content: center; background: rgba(12, 16, 22, .6); }
-  #menyRuta { background: #1e2128; border-radius: 36px; box-shadow: var(--skugga); padding: 34px 48px 30px; max-width: min(820px, 92vw); max-height: 88vh; overflow-y: auto; text-align: center; }
-  #menyRuta .ikon { font-size: 84px; line-height: 1; }
-  #menyRuta h1 { margin: 8px 0 4px; font-size: 40px; }
+  #meny, #avis { align-items: center; justify-content: center; background: rgba(12, 16, 22, .6); }
+  #menyRuta, #avisRuta { background: #1e2128; border-radius: 36px; box-shadow: var(--skugga); padding: 34px 48px 30px; max-width: min(820px, 92vw); max-height: 88vh; overflow-y: auto; text-align: center; }
+  #menyRuta .ikon, #avisRuta .ikon { font-size: 84px; line-height: 1; }
+  #menyRuta h1, #avisRuta h1 { margin: 8px 0 4px; font-size: 40px; }
+  #avisRuta .under { font-size: 24px; color: var(--mjuk); margin-bottom: 10px; }
+  #avisRuta .stor2 { font-size: 36px; font-weight: 800; line-height: 1.25; padding: 12px 0; }
+  #avisRuta .rad3 { font-size: 27px; line-height: 1.4; padding: 10px 0; border-top: 1px solid rgba(255,255,255,.1); }
+  #avisRuta .rad3 .mal { display: block; font-size: 20px; font-weight: 700; color: var(--rutaText); text-transform: uppercase; letter-spacing: .06em; }
+  #avisRuta .mjuk2 { font-size: 22px; color: var(--mjuk); margin-top: 8px; }
+  #avisRuta.Fodd { background: linear-gradient(170deg, #4a2034, #1e2128 55%); } #avisRuta.Sport { background: linear-gradient(170deg, #1d3157, #1e2128 55%); }
   #menyDatum { font-size: 24px; color: var(--mjuk); margin-bottom: 18px; }
   #menyRatter .ratt { font-size: 34px; font-weight: 700; line-height: 1.25; padding: 12px 0; border-top: 1px solid rgba(255,255,255,.1); }
   #menyRatter .ratt:first-child { border-top: 0; }
@@ -251,7 +261,7 @@
       <div id="klocka">--:--</div>
       <div><div id="halsning">Hej Ronny!</div><div id="datum"></div><div id="vader"></div></div>
     </div>
-    <button id="matKnapp" onclick="visaMeny()"><span class="matHuvud"><span class="ikon">🍽️</span><b>Dagens mat</b></span><span id="matKort">Tryck så får du se</span></button>
+    <button id="matKnapp" onclick="matKnappKlick()"><span class="matHuvud"><span class="ikon" id="matIkon">🍽️</span><b id="matRubrik">Dagens mat</b></span><span id="matKort">Tryck så får du se</span></button>
   </div>
   <div id="fodelsedag">🎉 Grattis på födelsedagen, Ronny! 🎂</div>
   <div id="slaktFodd"></div>
@@ -303,6 +313,10 @@
   </div>
 </div>
 
+<div id="avis" class="lage" onclick="if (event.target === this) hem()">
+  <div id="avisRuta"></div>
+</div>
+
 <div id="slut" class="lage">
   <div id="slutRuta">
     <div class="ikon">🌟</div>
@@ -348,7 +362,7 @@ var aktiv = null, qIndex = 0, qOrdning = [], bsIndex = 0, bsTimer = null;
 
 /* ---------- Inställningar från familjesidan (Admin → Inställningar). Kommer med varje hämtning. ---------- */
 var INST_STD = { djur: 'ibland', faglarMat: true, vaderBakgrund: true, hogtider: true, batar: true, klockHalsning: true, klockDatum: true, klockVader: true, klockIdag: true,
-  dagLag: true, dagFodd: true, dagMinnen: true, dagVader: true, dagMat: true, dagNyheter: true, lag: 'Färjestad',
+  dagLag: true, skidskytte: true, sportKort: true, dagFodd: true, dagMinnen: true, dagVader: true, dagMat: true, dagNyheter: true, lag: 'Färjestad',
   upplasning: false, bubblor: 'ibland', hemEfter: 10, foddDagar: 6, nyDagar: 7, matKort: true, kameror: true, ordlekar: true, dagensFraga: true };
 function inst(k) { var i = (DATA && DATA.inst) || {}; return i[k] === undefined ? INST_STD[k] : i[k]; }
 function tillampaInst() {
@@ -379,7 +393,7 @@ function foddRader(d) {
     var om = Math.round((nasta - idag) / 864e5), alder = nasta.getFullYear() - ar;
     if (om > inst('foddDagar')) return;
     var nar = om === 0 ? 'Idag' : om === 1 ? 'Imorgon' : 'På ' + DAGAR[nasta.getDay()];
-    rader.push({ om: om, text: (om === 0 ? '🎂 ' : '🎈 ') + nar + ' fyller ' + p.namn + ' ' + alder + ' år!' + (om === 0 ? ' Grattis! 🎉' : '') });
+    rader.push({ om: om, p: p, alder: alder, text: (om === 0 ? '🎂 ' : '🎈 ') + nar + ' fyller ' + p.namn + ' ' + alder + ' år!' + (om === 0 ? ' Grattis! 🎉' : '') });
   });
   rader.sort(function (a, b) { return a.om - b.om; });
   return rader;
@@ -614,6 +628,76 @@ var MENY = lsLas('rh_meny', null);
 function hamtaMeny() {
   api('apiMeny', START.r).then(function (m) { MENY = m; lsSkriv('rh_meny', m); matForhand(); if (document.getElementById('meny').classList.contains('visa')) visaMeny(); }).catch(function () {});
 }
+/* Aviseringar som delar ruta med maten: släktingar som fyller år idag, favoritlagets match och skidskytte (idag eller imorgon) */
+function ymdAv(d) { return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
+function aviseringar() {
+  var ut = [], nu = new Date(), idag = idagYmd(), imorgon = ymdAv(new Date(nu.getTime() + 864e5));
+  foddRader(nu).filter(function (r) { return r.om === 0; }).forEach(function (r) { ut.push({ typ: 'Fodd', ikon: '🎂', rubrik: 'Födelsedag', text: r.text.replace(/^🎂\s*/, ''), p: r.p, alder: r.alder }); });
+  if (!inst('sportKort')) return ut;
+  var nar = function (datum, tid) { return datum === idag ? (Number(String(tid).slice(0, 2)) >= 17 ? 'Ikväll' : 'Idag') : 'Imorgon'; };
+  var fbk = inst('dagLag') && DAGEN && DAGEN.fbk;
+  if (fbk && (fbk.datum === idag || fbk.datum === imorgon)) {
+    var slut = new Date(fbk.datum + 'T' + String(fbk.tid).replace('.', ':') + ':00').getTime() + 3 * 3600e3;
+    if (slut > nu.getTime()) ut.push({ typ: 'Sport', ikon: '🏒', rubrik: fbk.lag || 'Hockey', text: nar(fbk.datum, fbk.tid) + ' ' + fbk.tid + ' mot ' + fbk.mot, fbk: fbk, nar: nar(fbk.datum, fbk.tid) });
+  }
+  if (inst('skidskytte') && DAGEN && DAGEN.skidskytte) DAGEN.skidskytte.filter(function (l) {
+    return (l.datum === idag || l.datum === imorgon) && l.ts + 2 * 3600e3 > nu.getTime();
+  }).slice(0, 2).forEach(function (l) { ut.push({ typ: 'Sport', ikon: '🎯', rubrik: 'Skidskytte', text: nar(l.datum, l.tid) + ' ' + l.tid + ': ' + l.namn + (l.ort ? ' i ' + l.ort : ''), skidskytte: true }); });
+  return ut;
+}
+var avisNr = -1, avisNu = null, MAT_TEXT = 'Tryck så får du se';
+function avisVaxla() {
+  var lista = aviseringar(), knapp = document.getElementById('matKnapp');
+  // Ordningen: mat, avisering 1, mat, avisering 2 … Utan aviseringar står maten kvar.
+  avisNr = lista.length ? (avisNr + 1) % (lista.length * 2) : -1;
+  var ny = avisNr >= 0 && avisNr % 2 === 1 ? lista[(avisNr - 1) / 2] : null;
+  if (JSON.stringify(ny) === JSON.stringify(avisNu)) return;
+  knapp.classList.add('byter');
+  setTimeout(function () {
+    avisNu = ny;
+    knapp.classList.remove('avisFodd', 'avisSport');
+    if (ny) knapp.classList.add('avis' + ny.typ);
+    document.getElementById('matIkon').textContent = ny ? ny.ikon : '🍽️';
+    document.getElementById('matRubrik').textContent = ny ? ny.rubrik : 'Dagens mat';
+    document.getElementById('matKort').textContent = ny ? ny.text : MAT_TEXT;
+    knapp.classList.remove('byter');
+  }, 350);
+}
+setInterval(avisVaxla, 8000);
+function matKnappKlick() { if (!avisNu) visaMeny(); else visaAvis(avisNu); }
+/* Popup för en avisering, som matens: mer om den som fyller år, matchen eller skidskyttet */
+function langtDatum(ymd) { var d = new Date(ymd + 'T12:00:00'); return d.getDate() + ' ' + MAN[d.getMonth()] + ' ' + d.getFullYear(); }
+function visaAvis(a) {
+  gomBubbla();
+  var h = '<div class="ikon">' + a.ikon + '</div>', tal = '';
+  if (a.typ === 'Fodd') {
+    var p = a.p || {}, rel = String(p.relation || '').trim();
+    h += '<h1>Grattis ' + esc(p.namn) + '!</h1><div class="under">' + esc(rel ? p.namn + ' – ' + rel.toLowerCase() : '') + '</div>' +
+      '<div class="stor2">🎉 Idag fyller ' + esc(p.namn) + ' ' + a.alder + ' år</div>' +
+      (p.fodd ? '<div class="rad3"><span class="mal">Född</span>' + esc(langtDatum(p.fodd)) + '</div>' : '') +
+      '<div class="mjuk2">Kanske kan personalen hjälpa dig att ringa eller skicka en hälsning? 😊</div>';
+    tal = 'Idag fyller ' + p.namn + ' ' + a.alder + ' år! Grattis!';
+  } else if (a.fbk) {
+    var f = a.fbk, lag = f.lag || 'Färjestad', hemma = f.hemma;
+    var tv = f.tv ? 'Matchen visas på ' + f.tv + '.' : 'SHL-matcherna sänds av TV4 – fråga gärna personalen om ni kan se den på TV4 eller i TV4 Play.';
+    h += '<h1>' + esc(lag) + '</h1><div class="under">Ishockey</div>' +
+      '<div class="stor2">' + esc(hemma ? lag + ' – ' + f.mot : f.mot + ' – ' + lag) + '</div>' +
+      '<div class="rad3"><span class="mal">När</span>' + esc(a.nar + ' klockan ' + f.tid) + '</div>' +
+      '<div class="rad3"><span class="mal">Var</span>' + esc(hemma ? (/färjestad/i.test(lag) ? 'Hemma i Karlstad' : 'Hemmamatch') : 'Borta hos ' + f.mot) + '</div>' +
+      '<div class="rad3"><span class="mal">TV</span>📺 ' + esc(tv) + '</div>';
+    tal = a.nar + ' klockan ' + f.tid + ' spelar ' + lag + ' ' + (hemma ? 'hemma' : 'borta') + ' mot ' + f.mot + '. ' + tv;
+  } else {
+    var idag = idagYmd(), lopp = ((DAGEN && DAGEN.skidskytte) || []).filter(function (l) { return l.ts + 2 * 3600e3 > Date.now(); }).slice(0, 5);
+    h += '<h1>Skidskytte</h1><div class="under">Världscupen' + (lopp[0] && lopp[0].ort ? ' i ' + esc(lopp[0].ort) : '') + '</div>' +
+      lopp.map(function (l) { return '<div class="rad3"><span class="mal">' + (l.datum === idag ? 'Idag' : 'Imorgon') + ' ' + esc(l.tid) + '</span>' + esc(l.namn) + (l.ort ? ' i ' + esc(l.ort) : '') + '</div>'; }).join('') +
+      '<div class="mjuk2">Svenskarna brukar vara med i alla världscuplopp. 📺 Fråga gärna personalen vilken kanal som visar det.</div>';
+    tal = lopp.map(function (l) { return (l.datum === idag ? 'Idag' : 'Imorgon') + ' klockan ' + l.tid + ': ' + l.namn + '.'; }).join(' ');
+  }
+  h += '<button class="stor" onclick="hem()">Stäng</button>';
+  var r = document.getElementById('avisRuta'); r.className = a.typ; r.innerHTML = h;
+  visaLage('avis');
+  prata(tal);
+}
 function matForhand() {
   var m = MENY && MENY.datum === idagYmd() ? MENY : null, r = (m && m.ratter) || [];
   // Förhandstitt som följer dagen: lunchen på förmiddagen, middagen från klockan tolv
@@ -624,7 +708,8 @@ function matForhand() {
   var mal = val && (val === middag ? 'Middag' : val === lunch ? 'Lunch' : '');
   var namn = val ? String(val.namn).replace(/^\s*[A-Za-zÅÄÖåäö]{3,12}\s*:\s*/, '') : '';
   var fav = m && m.kommentar && val && (!m.kommentar.ratt || m.kommentar.ratt === val.namn);
-  document.getElementById('matKort').textContent = val ? (fav ? '😋 ' : '') + (mal ? mal + ': ' : '') + namn : 'Tryck så får du se';
+  MAT_TEXT = val ? (fav ? '😋 ' : '') + (mal ? mal + ': ' : '') + namn : 'Tryck så får du se';
+  if (!avisNu) document.getElementById('matKort').textContent = MAT_TEXT;
 }
 matForhand(); hamtaMeny(); setInterval(hamtaMeny, 30 * 60000); setInterval(matForhand, 10 * 60000);
 function namnLista(a) { return a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' och ' + a[a.length - 1]; }
@@ -717,6 +802,14 @@ function visaDagen(tyst) {
     var tv = fbk.tv ? 'Matchen visas på ' + fbk.tv + '.' : 'SHL-matcherna sänds av TV4 – fråga gärna personalen om ni kan se den på TV4 eller i TV4 Play.';
     delar.splice(0, 0, '<div class="dagDel"><h2>🏒 ' + esc(lag) + '</h2><div class="dagStor">' + esc(mt2) + '</div><div class="rad2 mjuk">📺 ' + esc(tv) + '</div></div>');
     tal2.splice(1, 0, mt2 + ' ' + tv);
+  }
+  // Skidskytte i världscupen idag eller imorgon
+  var sk = inst('skidskytte') && DAGEN && DAGEN.skidskytte ? DAGEN.skidskytte.filter(function (l) { return (l.datum === idagYmd() || l.datum === imorgonYmd) && l.ts + 2 * 3600e3 > Date.now(); }) : [];
+  if (sk.length) {
+    var skText = sk.slice(0, 4).map(function (l) { return (l.datum === idagYmd() ? (Number(l.tid.slice(0, 2)) >= 17 ? 'Ikväll' : 'Idag') : 'Imorgon') + ' klockan ' + l.tid + ': ' + l.namn + (l.ort ? ' i ' + l.ort : '') + '.'; });
+    delar.splice(fbk && (fbk.datum === idagYmd() || fbk.datum === imorgonYmd) ? 1 : 0, 0, '<div class="dagDel"><h2>🎯 Skidskytte</h2>' + skText.map(function (t, i) { return '<div class="' + (i ? 'rad2' : 'dagStor') + '">' + esc(t) + '</div>'; }).join('') +
+      '<div class="rad2 mjuk">📺 Fråga gärna personalen vilken kanal som visar skidskyttet.</div></div>');
+    tal2.splice(1, 0, 'Skidskytte. ' + skText.join(' '));
   }
   // Nyheter: mest sport (bara rubrik och några rader, aldrig länkar)
   var ny = inst('dagNyheter') ? (DAGEN && DAGEN.nyheter) || [] : [];
