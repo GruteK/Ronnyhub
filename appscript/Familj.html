@@ -292,6 +292,11 @@
           <button class="huvud" data-djur="massor">🎉 Massor av djur</button>
         </div>
       </div>
+      <div class="kort" id="nyttKort">
+        <b>✨ Nytt på Ronnys sida</b>
+        <div class="mjuk">Tryck innan Ronny får plattan, så visas inget av det som redan finns som nytt. Det som familjen lägger till efteråt får "Ny!" och hamnar i Nytt-raden som vanligt.</div>
+        <div class="rad" style="margin-top:10px"><button class="huvud" onclick="ingetNytt()">Markera allt som inte nytt</button><button onclick="angraIngetNytt()">Ångra</button></div>
+      </div>
       <div id="instInnehall" class="mjuk">Laddar …</div>
       <div class="kort" id="algKort">
         <b>🫎 Älgen på Ronnys sida</b>
@@ -674,6 +679,12 @@ document.getElementById('djurKort').addEventListener('click', function (e) {
   b.disabled = true;
   api('apiSkickaDjur', NYCKEL, typer).then(function (m) { medd(m); }).catch(fel).then(function () { b.disabled = false; });
 });
+function ingetNytt() {
+  fraga('Markera allt som finns nu som inte nytt? Det som läggs till efteråt blir nytt som vanligt.', 'Markera').then(function (ja) {
+    if (ja) api('apiIngetNytt', NYCKEL).then(medd).catch(fel);
+  });
+}
+function angraIngetNytt() { api('apiAngraIngetNytt', NYCKEL).then(medd).catch(fel); }
 function ritaInst(r) {
   INST = r.inst; INST_KALLOR = r.kallor; INST_KAMEROR = r.kameror || []; INST_EGNA_STATUS = r.egnaStatus || [];
   var i = INST;

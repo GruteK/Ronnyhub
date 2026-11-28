@@ -625,12 +625,14 @@ function apiRonny(r, sigFore) {
   });
   var nyDagar = nyDagar_();
   // AI-quiz räknas som nya bara om de kom till efter de första startquizen (inte de som fanns från början)
+  // "Inget är nytt just nu" (Inställningar): bara sådant som skapats efter den tiden räknas som nytt
+  var nyttFran = Number(prop_('NYTT_FRAN')) || 0;
   var forstaAi = synligt.filter(function (o) { return o.skapare === 'claude'; }).reduce(function (m, o) { return Math.min(m, o.skapad || nu); }, nu);
   var kort = synligt.filter(function (o) { return o.typ !== 'minne'; }).map(function (o) {
     var fran = o.skapare === 'claude' ? '' : (namn[o.skapare] || '');
     return {
       id: o.id, typ: o.typ, titel: o.titel, ikon: o.ikon, fran: fran,
-      ny: nu - o.skapad < nyDagar * 864e5 && (o.skapare !== 'claude' || o.skapad - forstaAi > 3600e3),
+      ny: nu - o.skapad < nyDagar * 864e5 && o.skapad > nyttFran && (o.skapare !== 'claude' || o.skapad - forstaAi > 3600e3),
       data: o.data
     };
   });
@@ -714,6 +716,20 @@ function apiNollaSpelad(nyckel) {
   });
   logg_(a.namn, 'Nollställde antal visningar', n + ' st');
   return 'Klart! Räknarna och tummarna står på 0, och alla quiz syns igen på Ronnys sida.';
+}
+
+/** Superadmin: inget som finns nu räknas som nytt på Ronnys sida. Bara det som läggs till härefter får "Ny!". */
+function apiIngetNytt(nyckel) {
+  var a = adminKrav_(nyckel);
+  setProp_('NYTT_FRAN', String(Date.now()));
+  logg_(a.namn, 'Markerade allt som inte nytt', '');
+  return 'Klart! Inget av det som finns nu visas som nytt. Det som familjen lägger till härefter får "Ny!" som vanligt. Plattan ändras inom en minut.';
+}
+function apiAngraIngetNytt(nyckel) {
+  var a = adminKrav_(nyckel);
+  delProp_('NYTT_FRAN');
+  logg_(a.namn, 'Ångrade "inget är nytt"', '');
+  return 'Ångrat. Allt som är yngre än "Ny!"-dagarna visas som nytt igen.';
 }
 
 /* När Ronny har gjort klart ett quiz vilar det ett par dagar (syns bara under "Fler quiz"). */
