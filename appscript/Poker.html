@@ -1,5 +1,5 @@
 <!-- Poker.html – Ronnys sida: femkortspoker (mörkpoker) mot datorn. Inga insatser, bara vem som får bäst hand.
-     Ronny trycker på korten han vill behålla och byter resten en gång. Tre nivåer. Ingår i Ronny.html efter FemFel.html. -->
+     Ronny trycker på korten han vill behålla och byter resten, två gånger. Tre nivåer. Ingår i Ronny.html efter FemFel.html. -->
 <style>
   #poker { justify-content: flex-start; }
   #pkNiva { display: flex; gap: 26px; flex-wrap: wrap; justify-content: center; margin-top: 10px; }
@@ -50,7 +50,7 @@
 <script>
 /* ================= Femkortspoker =================
  * Kort = { v: 2..14 (11 knekt, 12 dam, 13 kung, 14 ess), f: 0..3 (♠ ♥ ♦ ♣) }.
- * Ronny får fem kort, trycker på dem han vill behålla och byter resten en gång. Datorn gör likadant, sedan visas korten. */
+ * Ronny får fem kort, trycker på dem han vill behålla och byter resten – två byten. Datorn gör likadant, sedan visas korten. */
 var PK_FARG = ['♠', '♥', '♦', '♣'], PK_VALOR = { 11: 'Kn', 12: 'D', 13: 'K', 14: 'E' };
 var PK_HANDER = ['Högt kort', 'Ett par', 'Två par', 'Triss', 'Stege', 'Färg', 'Kåk', 'Fyrtal', 'Färgstege', 'Royal straight flush'];
 var PK_NAMN_PL = { 2: 'tvåor', 3: 'treor', 4: 'fyror', 5: 'femmor', 6: 'sexor', 7: 'sjuor', 8: 'åttor', 9: 'nior', 10: 'tior', 11: 'knektar', 12: 'damer', 13: 'kungar', 14: 'ess' };
@@ -87,7 +87,7 @@ function pkBlanda() {
 }
 function nyGiv() {
   PK.lek = pkBlanda(); PK.ronny = PK.lek.splice(0, 5); PK.dator = PK.lek.splice(0, 5);
-  PK.fas = 'valja'; PK.nya = [0, 1, 2, 3, 4];
+  PK.fas = 'valja'; PK.nya = [0, 1, 2, 3, 4]; PK.byte = 1; PK.datorBytte = 0;   // två byten var
   PK.behall = PK_NIVAER[PK.niva].markera ? pkForslag(PK.ronny) : [false, false, false, false, false];
   pkRita();
 }
@@ -172,7 +172,7 @@ function pkRita(vinstR, vinstD) {
   var mitt = document.getElementById('pkMitt'), info = document.getElementById('pkInfo');
   if (fas === 'valja') {
     var antal = PK.behall.filter(function (b) { return !b; }).length;
-    info.textContent = 'Tryck på korten du vill behålla.';
+    info.textContent = 'Byte ' + PK.byte + ' av 2: tryck på korten du vill behålla.' + (PK.byte === 2 ? ' Datorn bytte ' + PK.datorForst + ' kort.' : '');
     mitt.innerHTML = '<button class="stor" onclick="pkByt()">' + (antal ? '🔄 Byt ' + antal + ' kort' : '✋ Behåll alla') + '</button>' +
       (niva.tips && !niva.markera ? '<button class="stor gul" onclick="pkTips()">💡 Tips</button>' : '');
   } else {
@@ -190,14 +190,20 @@ function pkByt() {
   if (PK.fas !== 'valja') return;
   PK.nya = [];
   PK.ronny = PK.ronny.map(function (k, i) { if (PK.behall[i]) return k; PK.nya.push(i); return PK.lek.shift(); });
-  var db = pkForslag(PK.dator, !PK_NIVAER[PK.niva].smart), bytte = 0;
-  PK.dator = PK.dator.map(function (k, i) { if (db[i]) return k; bytte++; return PK.lek.shift(); });
-  PK.datorBytte = bytte;
+  var db = pkForslag(PK.dator, !PK_NIVAER[PK.niva].smart), n = 0;
+  PK.dator = PK.dator.map(function (k, i) { if (db[i]) return k; n++; return PK.lek.shift(); });
+  PK.datorBytte += n;
+  if (PK.byte === 1) {   // ett byte kvar
+    PK.byte = 2; PK.datorForst = n;
+    PK.behall = PK_NIVAER[PK.niva].markera ? pkForslag(PK.ronny) : [false, false, false, false, false];
+    pkRita(); return;
+  }
+  var bytte = PK.datorBytte;
   PK.fas = 'klar';
   var r = pkVardera(PK.ronny), d = pkVardera(PK.dator), j = pkJamfor(r, d);
   if (j > 0) PK.vunnit++; else if (j < 0) PK.forlorat++;
   pkRita(j > 0, j < 0);
-  var datTxt = 'Datorn bytte ' + (bytte ? bytte + ' kort' : 'inga kort') + ' och fick ' + pkHandNamn(PK.dator).toLowerCase() + '.';
+  var datTxt = 'Datorn bytte ' + (bytte ? bytte + ' kort' : 'inga kort') + ' totalt och fick ' + pkHandNamn(PK.dator).toLowerCase() + '.';
   var info = document.getElementById('pkInfo');
   if (j > 0) { info.textContent = '🎉 Du vann, Ronny! ' + datTxt; prata('Du vann, Ronny! ' + pkHandNamn(PK.ronny)); hjartan(document.getElementById('pkRonny')); }
   else if (j < 0) { info.textContent = 'Datorn vann den här gången. ' + datTxt; prata('Datorn vann den här gången.'); }
