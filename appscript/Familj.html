@@ -682,8 +682,8 @@
         <div class="reglage"><input type="range" id="mobGrans" min="480" max="1000" step="10"><output id="mobGransV"></output></div>
         <div class="mjuk">En vanlig mobil är 360–430 punkter bred, Ronnys platta är 800.</div>
       </div>
-      <div class="kort" data-kat="mobil">
-        <b>👁️ Förhandsgranska mobilversionen</b>
+      <div class="kort" data-kat="verktyg">
+        <b>📱 Förhandsgranska mobilversionen</b>
         <div class="mjuk">Se mobilversionen som den ser ut på en telefon, som dig själv eller som någon i familjen. Inget sparas i förhandsvisningen.</div>
         <label for="mobSom">Visa som</label>
         <select id="mobSom" style="max-width:360px"><option value="">Mig själv</option></select>
@@ -693,7 +693,7 @@
           <button onclick="skarmVy('familjBeta', 'liten', document.getElementById('mobSom').value)">Liten mobil</button>
         </div>
       </div>
-      <div class="kort" data-kat="forhand">
+      <div class="kort" data-kat="verktyg">
         <b>👁️ Förhandsgranska familjesidan</b>
         <div class="mjuk">Se familjesidan som någon i familjen ser den, på mobil eller platta, och tryck runt som vanligt. Inget går att spara eller ändra i förhandsvisningen.
           Storlek, vridning och vem du visar som kan du byta uppe i rutan.</div>
@@ -1663,6 +1663,7 @@ function alltNytt() {
 function angraIngetNytt() { api('apiAngraIngetNytt', NYCKEL).then(medd).catch(fel); }
 /* Kategorierna överst på Inställningar: visar bara korten i vald kategori. Sökrutan letar i alla kategorier. */
 var INST_KAT = lsLas('rh_instKat', 'bakgrund');
+if (INST_KAT === 'forhand') INST_KAT = 'verktyg';   // Förhandsgranska ligger nu under Test och verktyg
 function instFiltrera() {
   var q = (document.getElementById('instSok').value || '').trim().toLowerCase(), synliga = 0;
   instMarkera();
@@ -1674,7 +1675,7 @@ function instFiltrera() {
   if ((INST_KAT === 'anv' || q) && !anvHamtad) { anvHamtad = true; laddaAnv(); }
   if (INST_KAT === 'skript' && !q) laddaSkript();
   if (INST_KAT === 'utseende' || INST_KAT === 'mobil' || q) { if (UTS && UTS.anvStd) ritaUtsInst(); else api('apiUtseende', NYCKEL).then(function (u) { utsTillampa(u); ritaUtsInst(); }).catch(fel); }   // Användare är en kategori i Inställningar
-  if ((INST_KAT === 'forhand' || INST_KAT === 'mobil') && !instSomHamtad) {   // fyll i familjen i "Visa som"
+  if (INST_KAT === 'verktyg' && !instSomHamtad) {   // fyll i familjen i "Visa som"
     instSomHamtad = true;
     api('apiAdminOversikt', NYCKEL).then(function (r) {
       document.getElementById('instSom').innerHTML = document.getElementById('mobSom').innerHTML = '<option value="">Mig själv</option>' + (r.anv || []).filter(function (a) { return a.roll !== 'ronny' && a.id !== JAG.id; })
@@ -1686,7 +1687,7 @@ var instSomHamtad = false, anvHamtad = false;
 /* Kategoriflikarna. Alla visas om de får plats, annars samlas Ronnys sida-grupperna i en rullgardinsmeny. */
 var INST_FLIKAR = [['anv', 'Användare', 'folk'], ['utseende', 'Utseende', 'palett'], ['mobil', 'Mobil', 'mobil'],
   { grupp: 'ronny', namn: 'Ronnys sida', ik: 'bild', delar: [['bakgrund', 'Bakgrund och djur', 'trad'], ['start', 'Startsidan', 'hus'], ['idag', 'Idag och nyheter', 'kalender'], ['lekar', 'Spel, lekar och kameror', 'tarning']] },
-  ['forhand', 'Förhandsgranska', 'oga'], ['verktyg', 'Test och verktyg', 'verktyg'], ['skript', 'Skriptfiler', 'kod']];
+  ['verktyg', 'Test och verktyg', 'verktyg'], ['skript', 'Skriptfiler', 'kod']];
 var instGrupperad = false;
 function instFlikKnapp(x) { return '<button data-kat="' + x[0] + '">' + ik(x[2]) + '<span>' + x[1] + '</span></button>'; }
 function ritaInstFlikar() {
