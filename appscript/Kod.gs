@@ -403,7 +403,10 @@ function rensaVeckans_(d) {
   if (!bild) throw new Error('Välj en bild först.');
   var svar = text_(d.svar, 200);
   if (!svar) throw new Error('Skriv svaret, t.ex. vem som är på bilden.');
-  return { bild: bild, fraga: text_(d.fraga, 120) || 'Vem är det här?', svar: svar, berattelse: text_(d.berattelse, 500) };
+  // Svarsalternativ som i ett quiz (valfritt): rätt alternativ + upp till tre fel
+  var alt = text_(d.alt, 60), fel = (Array.isArray(d.fel) ? d.fel : []).map(function (x) { return text_(x, 60); }).filter(String).slice(0, 3);
+  if (!alt || !fel.length) { alt = ''; fel = []; }
+  return { bild: bild, fraga: text_(d.fraga, 120) || 'Vem är det här?', svar: svar, berattelse: text_(d.berattelse, 500), alt: alt, fel: fel };
 }
 function rensaBild_(b) {
   if (!b || !/^[\w-]{10,100}$/.test(String(b.id || ''))) return null;

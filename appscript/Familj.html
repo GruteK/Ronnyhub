@@ -1218,6 +1218,9 @@ function ritaRed() {
       (v.bild ? '<img class="vald" src="' + esc(bildUrl(v.bild, 600)) + '"><div class="rad"><button class="liten bla" data-g="ladda">📷 Byt bild</button></div>'
         : '<div class="mjuk">Ett gammalt foto passar bäst, gärna med Ronny eller någon han känner igen.</div><div class="rad" style="margin-top:8px"><button class="bla" data-g="ladda">📷 Välj bild</button></div>') +
       '<label>Frågan</label><input type="text" data-f="fraga" maxlength="120" value="' + esc(v.fraga) + '" placeholder="Vem är det här?">' +
+      '<label>Svarsalternativ (valfritt): då får Ronny välja som i ett quiz</label>' +
+      '<div class="svarRad"><span class="rattText">RÄTT</span><input type="text" data-f="alt" maxlength="60" value="' + esc(v.alt || '') + '" placeholder="t.ex. Cissi"></div>' +
+      [0, 1, 2].map(function (j) { return '<div class="svarRad"><span class="rattText" style="color:var(--mjuk)">fel</span><input type="text" data-f="fel" data-j="' + j + '" maxlength="60" value="' + esc((v.fel || [])[j] || '') + '" placeholder="' + ['t.ex. Jessi', 't.ex. Moster Anna', '(valfritt)'][j] + '"></div>'; }).join('') +
       '<label>Svaret (visas när Ronny trycker)</label><input type="text" data-f="svar" maxlength="200" value="' + esc(v.svar) + '" placeholder="t.ex. Det är du och Cissi på Väddö 1978">' +
       '<label>Berätta mer (valfritt)</label><textarea data-f="berattelse" maxlength="500" placeholder="t.ex. Ni hade precis varit ute och fiskat abborre.">' + esc(v.berattelse) + '</textarea></div>';
     lagg.innerHTML = '';
@@ -1270,7 +1273,7 @@ document.getElementById('redInnehall').addEventListener('input', function (e) {
     var q = RED.data.fragor[i];
     if (f === 'fraga' || f === 'ledtrad' || f === 'berattelse' || f === 'sok') q[f] = el.value;
     if (f === 'svar') q.svar[Number(el.getAttribute('data-j'))] = el.value;
-  } else if (RED.typ === 'veckans') { if (f === 'fraga' || f === 'svar' || f === 'berattelse') RED.data[f] = el.value; }
+  } else if (RED.typ === 'veckans') { if (f === 'fraga' || f === 'svar' || f === 'berattelse' || f === 'alt') RED.data[f] = el.value; else if (f === 'fel') { RED.data.fel = RED.data.fel || []; RED.data.fel[Number(el.getAttribute('data-j'))] = el.value; } }
   else if (f === 'text') RED.data.bilder[i].text = el.value;
 });
 document.getElementById('redInnehall').addEventListener('change', function (e) {
@@ -1356,6 +1359,9 @@ function sparaRed(status) {
   if (RED.typ === 'veckans') {
     if (!RED.data.bild) { medd('Välj en bild först.', true); return; }
     if (!String(RED.data.svar).trim()) { medd('Skriv svaret, t.ex. vem som är på bilden.', true); return; }
+    var harFel = (RED.data.fel || []).some(function (x) { return x && String(x).trim(); }), harAlt = String(RED.data.alt || '').trim();
+    if (harFel && !harAlt) { medd('Skriv också det rätta alternativet, eller ta bort de felaktiga.', true); return; }
+    if (harAlt && !harFel) { medd('Skriv minst ett felaktigt alternativ, eller ta bort det rätta.', true); return; }
     RED.titel = RED.titel || 'Veckans bild';
   }
   if (!RED.titel) { medd('Ge det ett namn först.', true); document.getElementById('redTitel').focus(); return; }
@@ -1380,7 +1386,7 @@ function sparaRed(status) {
       q.svar.forEach(function (s, j) { if (String(s).trim()) { if (j === q.ratt) ratt = svar.length; svar.push(s); } });
       return { fraga: q.fraga, svar: svar, ratt: ratt, ledtrad: q.ledtrad, berattelse: q.berattelse, bild: q.bild, bildSok: q.bildSok || '' };
     });
-    else if (RED.typ === 'veckans') ut.data = { bild: RED.data.bild, fraga: RED.data.fraga, svar: RED.data.svar, berattelse: RED.data.berattelse };
+    else if (RED.typ === 'veckans') ut.data = { bild: RED.data.bild, fraga: RED.data.fraga, svar: RED.data.svar, berattelse: RED.data.berattelse, alt: RED.data.alt || '', fel: (RED.data.fel || []).filter(function (x) { return x && String(x).trim(); }) };
     else ut.data.bilder = RED.data.bilder;
     if (RED.typ === 'quiz') {
       var fel1 = RED.data.fragor.findIndex(function (q) { return !String(q.svar[q.ratt] || '').trim(); });

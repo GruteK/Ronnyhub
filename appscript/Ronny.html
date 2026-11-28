@@ -263,6 +263,11 @@
   #veckSvar { display: none; background: var(--kort); border-radius: 26px; padding: 18px 30px; max-width: 900px; text-align: center; box-shadow: var(--skugga); }
   #veckSvar b { display: block; font-size: 32px; color: var(--rutaText); } #veckSvar span { display: block; font-size: 26px; line-height: 1.5; margin-top: 8px; }
   #veckans.visat #veckSvar { display: block; } #veckans.visat #veckVisa { display: none; }
+  #veckVal { display: flex; gap: 16px; flex-wrap: wrap; justify-content: center; width: 100%; }
+  #veckVal button { min-width: 220px; background: var(--kort); color: var(--rutaText); font-size: 30px; font-weight: 800; border-radius: 24px; padding: 18px 30px; box-shadow: var(--skugga); }
+  #veckVal button.fel { opacity: .4; text-decoration: line-through; }
+  #veckVal button.ratt { background: var(--gron); color: #fff; }
+  #veckans.visat #veckVal { display: none; }
   #veckans .knappar { display: flex; gap: 16px; flex-wrap: wrap; justify-content: center; }
   .kort.veckans { background: linear-gradient(160deg, rgba(120, 80, 160, .95), rgba(30, 33, 40, .95)); }
   .kort.veckans .bildIkon { width: 72%; height: 52px; border-radius: 10px; object-fit: cover; margin-bottom: 4px; }
@@ -374,6 +379,7 @@
   <div id="veckFraga">Vem är det här?</div>
   <div id="veckSvar"><b id="veckSvarText"></b><span id="veckBer"></span><span class="mjuk" id="veckFran" style="font-size:21px"></span></div>
   <div class="knappar">
+    <div id="veckVal"></div>
     <button class="stor gul" id="veckVisa" onclick="visaVeckansSvar()">Visa svaret</button>
     <button class="gilla" id="veckGilla" onclick="gilla(VECKANS && VECKANS.id, this)">👍 Den gillade jag</button>
   </div>
@@ -1214,9 +1220,25 @@ function visaVeckans() {
   document.getElementById('veckBer').textContent = v.data.berattelse || '';
   document.getElementById('veckFran').textContent = v.fran ? 'Bilden kommer från ' + v.fran + ' ❤️' : '';
   gillaKnapp(document.getElementById('veckGilla'), '👍 Den gillade jag');
+  // Svarsalternativ som i ett quiz, om familjen har skrivit sådana
+  var harVal = v.data.alt && (v.data.fel || []).length, vv = document.getElementById('veckVal');
+  vv.innerHTML = harVal ? blanda([v.data.alt].concat(v.data.fel)).map(function (a) { return '<button data-r="' + (a === v.data.alt ? 1 : 0) + '">' + esc(a) + '</button>'; }).join('') : '';
+  vv.setAttribute('data-miss', '0');
+  document.getElementById('veckVisa').style.display = harVal ? 'none' : '';
   visaLage('veckans');
   prata('Veckans bild. ' + (v.data.fraga || 'Vem är det här?') + ' Titta noga, och tryck på visa svaret när du vill.');
 }
+document.getElementById('veckVal').addEventListener('click', function (e) {
+  var b = e.target.closest('button'); if (!b || b.classList.contains('fel')) return;
+  if (b.getAttribute('data-r') === '1') {
+    b.classList.add('ratt'); b.textContent = '✔ ' + b.textContent + ' – Rätt! 🎉';
+    setTimeout(visaVeckansSvar, 1400);
+  } else {
+    b.classList.add('fel');
+    var miss = Number(this.getAttribute('data-miss')) + 1; this.setAttribute('data-miss', miss);
+    if (miss >= 2) setTimeout(visaVeckansSvar, 900);   // efter två försök visas svaret ändå
+  }
+});
 function visaVeckansSvar() {
   var v = VECKANS; if (!v) return;
   document.getElementById('veckans').classList.add('visat');
