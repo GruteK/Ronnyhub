@@ -321,6 +321,9 @@
   .rad2 > span:first-child .ik { width: 18px; height: 18px; }
   .toppK { display: inline-flex; align-items: center; gap: 6px; text-transform: uppercase; letter-spacing: .6px; font-size: 11.5px; }
   .toppK .ik { width: 16px; height: 16px; }
+  button.toppK, button.toppK:hover, button.toppK:focus { background: none !important; border: none !important; box-shadow: none !important; color: var(--text); }
+  button.toppK:hover { opacity: .7; } button.toppK.oppen { color: color-mix(in srgb, var(--dyn, #4a7cff) 70%, var(--text)); }
+  .spelKryss { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 0 12px; }
   #temaKnapp { padding: 6px 9px; }
   @media (max-width: 560px) { .toppK span { display: none; } .toppK { padding: 7px 9px; } }
   .sida { max-width: 1100px; padding: 22px 20px 120px; }
@@ -1506,8 +1509,10 @@ var INST_UI = [
     ['kryss', 'dagensFraga', 'Dagens fråga: en lätt fråga om Ronnys liv varje dag. Hans svar syns under Mitt innehåll'],
     ['kryss', 'ordlekar', 'Ordlekar under Spel: Ordspråk (hur slutar det?) och Hitta ordet (stora bokstäver)'],
     ['kryss', 'kameror', 'Kameror: "fönster mot världen" med livebilder från fågelbord, natur och Grisslehamn'],
+    ['spel'],
     ['kameror']]]
 ];
+var SPEL_LISTA = [['fyra', '4 i rad'], ['memory', 'Memory'], ['pussel', 'Pussel'], ['femfel', 'Finn fem fel'], ['poker', 'Poker'], ['solitar', 'Solitär'], ['bowling', 'Bowling'], ['lerduvor', 'Lerduvor'], ['biljard', 'Biljard'], ['dart', 'Dart'], ['ordsprak', 'Ordspråk'], ['hitta', 'Hitta ordet']];
 function kamStatus(st) {
   if (!st) return '<span class="mjuk">· inte provad än</span>';
   if (st === 'ok') return '<span style="color:#2f8a4a">· ✅ fungerar</span>';
@@ -1756,6 +1761,15 @@ function ritaInst(r) {
       if (t === 'text') return '<label>' + esc(x[2]) + '</label><input type="text" data-k="' + k + '" maxlength="40" value="' + esc(i[k]) + '" placeholder="' + esc(x[3]) + '">';
       if (t === 'tal') return '<label class="instTal"><span>' + esc(x[2]) + '</span><input type="number" data-k="' + k + '" min="' + x[3] + '" max="' + x[4] + '" value="' + i[k] + '"></label>';
       if (t === 'kallor') return '<label>Källor</label>' + INST_KALLOR.map(function (q) { return '<label class="kryss"><input type="checkbox" data-kalla="' + q.id + '"' + (i.kallor[q.id] ? ' checked' : '') + '> ' + esc(q.namn) + '</label>'; }).join('');
+      if (t === 'spel') {
+        var sav = i.spelAv || {}, sny = i.spelNy || {}, idag = new Date();
+        return '<label>Spel i spelmenyn (avbockade döljs för Ronny. Ett spel du slår på igen visas som Ny!)</label><div class="spelKryss">' +
+          SPEL_LISTA.map(function (q) {
+            var d = sny[q[0]] ? Math.floor((idag - new Date(sny[q[0]] + 'T00:00:00')) / 864e5) : -1;
+            var arNy = !sav[q[0]] && d >= 0 && d < (i.nyDagar || 7);
+            return '<label class="kryss"><input type="checkbox" data-spelpa="' + q[0] + '"' + (sav[q[0]] ? '' : ' checked') + '> ' + esc(q[1]) + (arNy ? ' <span class="mjuk">· Ny! för Ronny</span>' : '') + '</label>';
+          }).join('') + '</div>';
+      }
       if (t === 'kameror') {
         var av = i.kameraAv || {}, ek = (i.egnaKameror || []).slice(); while (ek.length < 3) ek.push({ namn: '', url: '' });
         return '<label>Vilka kameror (servern provar dem några gånger om dagen, och bara de som fungerar visas för Ronny)</label>' +
@@ -1784,6 +1798,8 @@ function lasInst() {
     ut[k] = el.type === 'checkbox' ? el.checked : el.type === 'number' ? Number(el.value) : el.value;
   });
   document.querySelectorAll('#instInnehall [data-kalla]').forEach(function (el) { ut.kallor[el.getAttribute('data-kalla')] = el.checked; });
+  ut.spelAv = {};
+  document.querySelectorAll('#instInnehall [data-spelpa]').forEach(function (el) { if (!el.checked) ut.spelAv[el.getAttribute('data-spelpa')] = true; });
   ut.kameraAv = {}; ut.egnaKameror = [];
   document.querySelectorAll('#instInnehall [data-kamav]').forEach(function (el) { if (!el.checked) ut.kameraAv[el.getAttribute('data-kamav')] = true; });
   document.querySelectorAll('#instInnehall .egenKamera').forEach(function (d) { ut.egnaKameror.push({ namn: d.querySelector('.kNamn').value, url: d.querySelector('.kUrl').value.trim() }); });

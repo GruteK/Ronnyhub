@@ -9,11 +9,14 @@
 
   /* Spelmenyn */
   #spelVal { display: flex; gap: 20px; flex-wrap: wrap; justify-content: center; }
-  #spelVal button { width: 230px; height: 186px; background: #1e2128; border-radius: 30px; box-shadow: var(--skugga);
+  #spelVal button { width: 230px; height: 186px; background: var(--panel, #1e2128); border-radius: 30px; box-shadow: var(--skugga);
     display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 30px; font-weight: 800; }
   #spelVal button .ikon { font-size: 66px; line-height: 1.1; white-space: nowrap; }
   #spelVal button small { font-size: 18px; font-weight: 600; color: var(--mjuk); margin-top: 6px; }
   #spelVal button:active { transform: scale(.96); }
+  /* Spel som är avstängda i Inställningar syns inte; ett nyss påslaget spel får en Ny!-stämpel */
+  #spelVal button { position: relative; } #spelVal button.spelAv { display: none !important; }
+  #spelVal button .ny { position: absolute; top: -10px; right: -6px; background: #e8463a; color: #fff; font-weight: 800; font-size: 18px; padding: 4px 12px; border-radius: 14px; transform: rotate(6deg); box-shadow: 0 3px 8px rgba(0,0,0,.35); }
 
   /* 4 i rad */
   #firaBrade { --cell: min(9.2vh, 10.5vw, 76px); background: #2357b8; border-radius: 26px; padding: 12px; box-shadow: var(--skugga);
@@ -64,18 +67,18 @@
   <button class="hemknapp" onclick="hem()">🏠 Hem</button>
   <div class="spelRubrik">🎲 Vad vill du spela?</div>
   <div id="spelVal">
-    <button onclick="fyraMeny()"><span class="ikon">🔴🟡</span>4 i rad<small>Datorn eller varandra</small></button>
-    <button onclick="memoryMeny()"><span class="ikon">🃏</span>Memory<small>Hitta paren</small></button>
-    <button onclick="pusselMeny()" id="pusselVal"><span class="ikon">🧩</span>Pussel<small>Familjens bilder</small></button>
-    <button onclick="startaFemFel()"><span class="ikon">🔍</span>Finn fem fel<small>Vad skiljer?</small></button>
-    <button onclick="startaPoker()"><span class="ikon">🂡</span>Poker<small>Fem kort mot datorn</small></button>
-    <button onclick="startaSolitar()"><span class="ikon">♠️</span>Solitär<small>Patiens</small></button>
-    <button onclick="bowlingMeny()"><span class="ikon">🎳</span>Bowling<small>Själv eller två</small></button>
-    <button onclick="lerduvorMeny()"><span class="ikon">🦆</span>Lerduvor<small>Skjut vid havet</small></button>
-    <button onclick="biljardMeny()"><span class="ikon">🎱</span>Biljard<small>Själv eller två</small></button>
-    <button onclick="dartMeny()"><span class="ikon">🎯</span>Dart<small>Själv eller två</small></button>
-    <button onclick="ordsprakMeny()" class="ordlek"><span class="ikon">📜</span>Ordspråk<small>Hur slutar det?</small></button>
-    <button onclick="startaHitta()" class="ordlek"><span class="ikon">🔤</span>Hitta ordet<small>Stora bokstäver</small></button>
+    <button data-spel="fyra" onclick="fyraMeny()"><span class="ikon">🔴🟡</span>4 i rad<small>Datorn eller varandra</small></button>
+    <button data-spel="memory" onclick="memoryMeny()"><span class="ikon">🃏</span>Memory<small>Hitta paren</small></button>
+    <button data-spel="pussel" onclick="pusselMeny()" id="pusselVal"><span class="ikon">🧩</span>Pussel<small>Familjens bilder</small></button>
+    <button data-spel="femfel" onclick="startaFemFel()"><span class="ikon">🔍</span>Finn fem fel<small>Vad skiljer?</small></button>
+    <button data-spel="poker" onclick="startaPoker()"><span class="ikon">🂡</span>Poker<small>Fem kort mot datorn</small></button>
+    <button data-spel="solitar" onclick="startaSolitar()"><span class="ikon">♠️</span>Solitär<small>Patiens</small></button>
+    <button data-spel="bowling" onclick="bowlingMeny()"><span class="ikon">🎳</span>Bowling<small>Själv eller två</small></button>
+    <button data-spel="lerduvor" onclick="lerduvorMeny()"><span class="ikon">🦆</span>Lerduvor<small>Skjut vid havet</small></button>
+    <button data-spel="biljard" onclick="biljardMeny()"><span class="ikon">🎱</span>Biljard<small>Själv eller två</small></button>
+    <button data-spel="dart" onclick="dartMeny()"><span class="ikon">🎯</span>Dart<small>Själv eller två</small></button>
+    <button data-spel="ordsprak" onclick="ordsprakMeny()" class="ordlek"><span class="ikon">📜</span>Ordspråk<small>Hur slutar det?</small></button>
+    <button data-spel="hitta" onclick="startaHitta()" class="ordlek"><span class="ikon">🔤</span>Hitta ordet<small>Stora bokstäver</small></button>
   </div>
 </div>
 
@@ -118,6 +121,17 @@
 
 <script>
 function visaSpelMeny() { gomBubbla(); visaLage('spelMeny'); }
+/* Inställningarna: dölj avstängda spel, och märk ett spel som slagits på nyligen med Ny! (lika länge som annat nytt) */
+function spelInst() {
+  var av = inst('spelAv') || {}, ny = inst('spelNy') || {}, idag = new Date();
+  document.querySelectorAll('#spelVal button[data-spel]').forEach(function (b) {
+    var id = b.getAttribute('data-spel'); b.classList.toggle('spelAv', !!av[id]);
+    var d = ny[id] ? Math.floor((idag - new Date(ny[id] + 'T00:00:00')) / 864e5) : -1, merk = b.querySelector('.ny');
+    var arNy = !av[id] && d >= 0 && d < inst('nyDagar');
+    if (arNy && !merk) b.insertAdjacentHTML('afterbegin', '<span class="ny">Ny!</span>');
+    if (!arNy && merk) merk.remove();
+  });
+}
 /* Nivåval före spelet: nivaer = [{ namn, stj, info }], nyckel = var valet sparas, klar(i) startar spelet. */
 var NV_KLAR = null;
 function valjNiva(rubrik, nivaer, nyckel, klar) {

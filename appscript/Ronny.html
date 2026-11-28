@@ -424,6 +424,7 @@ function tillampaInst() {
   if (!inst('upplasning') && window.speechSynthesis) try { speechSynthesis.cancel(); } catch (e) {}
   document.getElementById('topp').style.cursor = inst('klockIdag') ? 'pointer' : 'default';
   if (window.lekInst) lekInst();
+  if (window.spelInst) spelInst();
 }
 tillampaInst();
 

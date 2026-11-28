@@ -39,8 +39,11 @@ var INST_STD = {
   kameraAv: {},            // kameror i standardlistan som är avstängda: { index: true }
   egnaKameror: [],         // [{ namn, url }] – YouTube-länk eller adress till en webbkamerabild
   ordlekar: true,          // ordspråk och hitta ordet i Spel
-  dagensFraga: true        // en fråga om Ronnys liv varje dag
+  dagensFraga: true,       // en fråga om Ronnys liv varje dag
+  spelAv: {},              // spel som är dolda i spelmenyn: { id: true }
+  spelNy: {}               // när ett spel senast slogs på (ÅÅÅÅ-MM-DD) – visas som Ny! för Ronny; sätts av servern
 };
+var SPEL_IDS = ['fyra', 'memory', 'pussel', 'femfel', 'poker', 'solitar', 'bowling', 'lerduvor', 'biljard', 'dart', 'ordsprak', 'hitta'];
 
 /** Alla inställningar, med standardvärden för det som inte är sparat. */
 function inst_() {
@@ -90,6 +93,8 @@ function apiSparaInstallningar(nyckel, in_) {
         return { namn: text_(e.namn, 30) || 'Egen källa', url: url, sport: !!e.sport };
       }).filter(Boolean);
     }
+    else if (k === 'spelAv') { ny.spelAv = {}; Object.keys(v || {}).forEach(function (x) { if (SPEL_IDS.indexOf(x) >= 0 && v[x]) ny.spelAv[x] = true; }); }
+    else if (k === 'spelNy') ny.spelNy = gammal.spelNy || {};   // klienten bestämmer inte detta
     else if (k === 'kameraAv') { ny.kameraAv = {}; Object.keys(v || {}).forEach(function (x) { if (/^\d{1,2}$/.test(x) && v[x]) ny.kameraAv[x] = true; }); }
     else if (k === 'egnaKameror') {
       ny.egnaKameror = (Array.isArray(v) ? v : []).slice(0, 5).map(function (e, i) {
@@ -107,6 +112,9 @@ function apiSparaInstallningar(nyckel, in_) {
     else if (k === 'antalOvrigt') ny[k] = tal(v, 0, 6, std);
     else ny[k] = std;
   });
+  // Ett spel som slås på igen räknas som nytt för Ronny
+  ny.spelNy = JSON.parse(JSON.stringify(gammal.spelNy || {}));
+  SPEL_IDS.forEach(function (id) { if ((gammal.spelAv || {})[id] && !(ny.spelAv || {})[id]) ny.spelNy[id] = Utilities.formatDate(new Date(), 'Europe/Stockholm', 'yyyy-MM-dd'); });
   setProp_('INSTALLNINGAR', JSON.stringify(ny));
   if (ny.lag !== gammal.lag) delProp_('FBK_ID');           // leta upp det nya laget nästa gång
   try { CacheService.getScriptCache().remove('DAGEN3'); } catch (e) {}   // nyheterna hämtas om med de nya källorna
