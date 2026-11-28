@@ -52,7 +52,13 @@
   .kort.vicka { animation: vicka 3.2s ease-in-out infinite; }
   @keyframes vicka { 0%, 100% { transform: translateY(0) rotate(0); } 25% { transform: translateY(-6px) rotate(-1.2deg); } 75% { transform: translateY(-3px) rotate(1.2deg); } }
   /* Fasta platser: Spel, Quiz-kortet och bildspelen står still */
-  #fast { display: flex; gap: 14px; padding: 12px 26px 18px; margin-bottom: auto; overflow: hidden; flex-wrap: nowrap; }
+  #fast { display: grid; gap: 14px; padding: 12px 26px; flex: 1 1 0; min-height: 0; overflow: hidden; align-content: start; touch-action: none; -webkit-user-select: none; user-select: none; }
+  /* Flyttläget: korten gungar, tomma rutor syns och Klar-knappen dyker upp */
+  body.flyttar #fast .kort { animation: vicka 1.4s ease-in-out infinite; }
+  body.flyttar #fast .kort.dras { animation: none; z-index: 5; box-shadow: 0 14px 30px rgba(0,0,0,.45); transition: none; }
+  #fast .tomRuta { border: 3px dashed rgba(255,255,255,.45); border-radius: 20px; background: rgba(255,255,255,.08); }
+  #flyttKlar { display: none; position: fixed; right: 26px; bottom: 26px; z-index: 6; font-size: 28px; }
+  body.flyttar #flyttKlar { display: block; }
   #rad { margin-top: 0; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; padding: 12px 0 18px;
     -webkit-mask-image: linear-gradient(90deg, transparent, #000 40px, #000 calc(100% - 40px), transparent); }
   #rad::-webkit-scrollbar { display: none; }
@@ -201,6 +207,7 @@
   <div id="rad"><div id="spar"></div></div>
   <div id="fast"></div>
 </div>
+<button id="flyttKlar" class="stor" onclick="slutaFlytt()">✓ Klar</button>
 <div id="bubbla"><span id="bubbText"></span><span class="fran" id="bubbFran"></span><span class="lyssna" id="bubbLyssna">🔊 Tryck så läser jag</span></div>
 
 <!-- Quiz -->
@@ -383,9 +390,6 @@ function visaKort() {
   fast.innerHTML = '<button class="kort spel" data-i="spel"><div class="ikon">🎲</div><div class="titel">Spel</div><div class="fran">4 i rad och memory</div></button>' +
     '<button class="kort fler" data-i="fler"><div class="ikon">📚</div><div class="titel">Quiz</div><div class="fran">' + antalQuiz + ' st att välja på</div></button>' +
     ovriga.join('');
-  // Kort som inte får plats helt tas bort (de finns under Quiz-kortet)
-  var bredd = fast.clientWidth - 26;
-  Array.prototype.slice.call(fast.children).forEach(function (b) { if (b.offsetLeft + b.offsetWidth > bredd) fast.removeChild(b); });
   var html = nya.join('');
   document.getElementById('nyttRubrik').classList.toggle('visa', !!nya.length);
   rad.classList.toggle('tom', !nya.length);
@@ -394,7 +398,92 @@ function visaKort() {
   rullar = !!nya.length && spar.scrollWidth > rad.clientWidth + 10;
   if (rullar) spar.innerHTML = html + html;
   else { rad.scrollLeft = 0; Array.prototype.slice.call(spar.children).forEach(function (b, i) { b.classList.add('vicka'); b.style.animationDelay = (-i * .8) + 's'; }); }
+  placeraFasta();
 }
+
+/* ---------- Fasta kort i ett rutnät, som en hemskärm: håll kvar fingret på ett kort för att flytta det ----------
+ * Platserna sparas på plattan (rh_platser) som kolumn och rad räknat nerifrån, så att korten står kvar nere
+ * även om det kommer en födelsedagsrad eller nya kort ovanför. */
+var PLATSER = lsLas('rh_platser', {}), flyttLage = false;
+function kortNyckel(b) { var i = b.getAttribute('data-i'); return isNaN(Number(i)) ? i : ((DATA.kort[Number(i)] || {}).id || i); }
+function rutnat() {
+  var fast = document.getElementById('fast'), r = fast.getBoundingClientRect(), ett = fast.querySelector('.kort');
+  var cw = ett ? ett.offsetWidth : 124, ch = ett ? ett.offsetHeight : 138, gap = 14, pad = 26;
+  var kol = Math.max(1, Math.floor((r.width - 2 * pad + gap) / (cw + gap))), rader = Math.max(1, Math.floor((r.height - 24 + gap) / (ch + gap)));
+  return { kol: kol, rader: rader, cw: cw, ch: ch, gap: gap, pad: pad, r: r };
+}
+function placeraFasta() {
+  var fast = document.getElementById('fast');
+  fast.querySelectorAll('.tomRuta').forEach(function (x) { x.remove(); });
+  var g = rutnat(), upptagen = {}, kort = Array.prototype.slice.call(fast.querySelectorAll('.kort'));
+  fast.style.gridTemplateColumns = 'repeat(' + g.kol + ', ' + g.cw + 'px)';
+  fast.style.gridTemplateRows = 'repeat(' + g.rader + ', ' + g.ch + 'px)';
+  var satt = function (b, c, rn) { upptagen[c + ',' + rn] = b; b.style.gridColumn = String(c + 1); b.style.gridRow = String(g.rader - rn); b.style.display = ''; };
+  var utan = [];
+  kort.forEach(function (b) { var p = PLATSER[kortNyckel(b)]; if (p && p[0] < g.kol && p[1] < g.rader && !upptagen[p[0] + ',' + p[1]]) satt(b, p[0], p[1]); else utan.push(b); });
+  // Kort utan egen plats fyller på nerifrån, från vänster. Får de inte plats göms de (de finns under Quiz-kortet).
+  utan.forEach(function (b) {
+    for (var rn = 0; rn < g.rader; rn++) for (var c = 0; c < g.kol; c++) if (!upptagen[c + ',' + rn]) { satt(b, c, rn); return; }
+    b.style.display = 'none';
+  });
+  if (flyttLage) for (var rn = 0; rn < g.rader; rn++) for (var c = 0; c < g.kol; c++) if (!upptagen[c + ',' + rn]) {
+    var t = document.createElement('div'); t.className = 'tomRuta'; t.style.gridColumn = String(c + 1); t.style.gridRow = String(g.rader - rn); fast.appendChild(t);
+  }
+}
+function sparaPlatser() {
+  var g = rutnat();
+  document.querySelectorAll('#fast .kort').forEach(function (b) {
+    if (b.style.display === 'none') return;
+    PLATSER[kortNyckel(b)] = [Number(b.style.gridColumn) - 1, g.rader - Number(b.style.gridRow)];
+  });
+  lsSkriv('rh_platser', PLATSER);
+}
+function startaFlytt() {
+  if (flyttLage) return;
+  flyttLage = true; document.body.classList.add('flyttar'); placeraFasta();
+  prata('Nu kan du flytta korten. Dra dem dit du vill och tryck på Klar.');
+}
+function slutaFlytt() { flyttLage = false; document.body.classList.remove('flyttar'); sparaPlatser(); placeraFasta(); }
+(function () {
+  var fast = document.getElementById('fast'), hall = null, drag = null, start = null, klickBort = false;
+  fast.addEventListener('pointerdown', function (e) {
+    var b = e.target.closest('.kort'); if (!b) return;
+    start = { x: e.clientX, y: e.clientY, b: b };
+    if (flyttLage) {
+      e.preventDefault();
+      drag = b; b.setPointerCapture && b.setPointerCapture(e.pointerId); b.classList.add('dras');
+      return;
+    }
+    clearTimeout(hall);
+    hall = setTimeout(function () { klickBort = true; startaFlytt(); }, 900);     // håll kvar ungefär en sekund
+  });
+  fast.addEventListener('pointermove', function (e) {
+    if (!start) return;
+    var dx = e.clientX - start.x, dy = e.clientY - start.y;
+    if (!drag && Math.abs(dx) + Math.abs(dy) > 12) clearTimeout(hall);
+    if (drag) drag.style.transform = 'translate(' + dx + 'px,' + dy + 'px) scale(1.08)';
+  });
+  function slut(e) {
+    clearTimeout(hall);
+    if (drag) {
+      var g = rutnat(), b = drag; drag = null;
+      b.classList.remove('dras'); b.style.transform = '';
+      var c = Math.floor((e.clientX - g.r.left - g.pad + g.gap / 2) / (g.cw + g.gap)), rr = Math.floor((e.clientY - g.r.top - 12 + g.gap / 2) / (g.ch + g.gap));
+      c = Math.max(0, Math.min(g.kol - 1, c)); rr = Math.max(0, Math.min(g.rader - 1, rr));
+      var annan = null;
+      document.querySelectorAll('#fast .kort').forEach(function (x) { if (x !== b && Number(x.style.gridColumn) === c + 1 && Number(x.style.gridRow) === rr + 1) annan = x; });
+      if (annan) { annan.style.gridColumn = b.style.gridColumn; annan.style.gridRow = b.style.gridRow; }   // byter plats med kortet som stod där
+      b.style.gridColumn = String(c + 1); b.style.gridRow = String(rr + 1);
+      sparaPlatser(); placeraFasta();
+    }
+    start = null;
+  }
+  fast.addEventListener('pointerup', slut);
+  fast.addEventListener('pointercancel', function () { clearTimeout(hall); if (drag) { drag.classList.remove('dras'); drag.style.transform = ''; drag = null; } start = null; });
+  // Ett långt tryck ska inte också öppna kortet, och i flyttläget öppnas inget
+  fast.addEventListener('click', function (e) { if (klickBort || flyttLage) { e.stopImmediatePropagation(); e.preventDefault(); klickBort = false; } }, true);
+  fast.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+})();
 ['spar', 'fast'].forEach(function (id) { document.getElementById(id).addEventListener('click', kortKlick); });
 function kortKlick(e) {
   var b = e.target.closest('.kort'); if (!b) return;
@@ -586,6 +675,7 @@ setTimeout(visaBubbla, arsdagarIdag().length ? 15000 : 40000);   // första bubb
 setInterval(visaBubbla, 4 * 60000);            // sedan ungefär var fjärde minut
 
 function hem() {
+  if (flyttLage) slutaFlytt();
   if (aktiv) setTimeout(hamta, 800);
   aktiv = null; clearTimeout(bsTimer); visaLage(''); visaKort();
   if (window.speechSynthesis) speechSynthesis.cancel();
