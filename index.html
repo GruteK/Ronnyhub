@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#7cc0ef">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Ronnys Hub</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="ikon-192.png">
+<link rel="apple-touch-icon" href="ikon-192.png">
+<style>
+  html, body { margin: 0; height: 100%; background: #7cc0ef; overflow: hidden; }
+  iframe { position: fixed; inset: 0; width: 100%; height: 100%; border: 0; }
+  #vanta { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; flex-direction: column;
+    font: 700 28px/1.3 "Segoe UI", Roboto, Arial, sans-serif; color: #2a2622; text-align: center; padding: 20px; }
+  #vanta .djur { font-size: 90px; animation: guppa 1.6s ease-in-out infinite; }
+  @keyframes guppa { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-14px); } }
+</style>
+</head>
+<body>
+<div id="vanta"><div class="djur">🦌</div><div id="vantaText">Ronnys Hub laddas …</div></div>
+<script src="config.js"></script>
+<script>
+  // Ramen visar Apps Script-sidan i hela fönstret, utan Googles varningsrad.
+  // Allt efter ? i adressen (t.ex. ?r=<Ronnys nyckel>) skickas vidare till sidan.
+  (function () {
+    var bas = String(window.RONNYHUB_URL || '');
+    if (!/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(bas)) {
+      document.getElementById('vantaText').textContent = 'Live-adressen saknas i config.js.';
+      return;
+    }
+    // Appen på hemskärmen startar utan ?r=… – därför sparas den senaste länken på plattan och används igen.
+    var sok = location.search;
+    try {
+      if (/[?&]r=/.test(sok)) localStorage.setItem('ronnyhub_sok', sok);
+      else if (/[?&]familj/.test(sok)) localStorage.removeItem('ronnyhub_sok');
+      else if (!sok) sok = localStorage.getItem('ronnyhub_sok') || '';
+    } catch (e) {}
+    var f = document.createElement('iframe');
+    f.src = bas + sok;
+    f.allow = 'autoplay; fullscreen; camera';
+    f.onload = function () { setTimeout(function () { document.getElementById('vanta').style.display = 'none'; }, 400); };
+    document.body.appendChild(f);
+  })();
+</script>
+</body>
+</html>

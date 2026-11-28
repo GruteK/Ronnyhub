@@ -1,0 +1,311 @@
+<!-- Bakgrund.html – levande landskap i Roslagen: rådjur, kaniner och fåglar. Himlen följer tiden på dygnet. -->
+<style>
+  #bakgrund { position: fixed; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; }
+  #bakgrund svg { width: 100%; height: 100%; display: block; }
+  #bakgrund .sky-a { transition: stop-color 60s linear; }
+
+  @keyframes moln { from { transform: translateX(-500px); } to { transform: translateX(2100px); } }
+  .moln { animation: moln linear infinite; }
+
+  @keyframes glitter { 0%, 100% { opacity: .15; } 50% { opacity: .55; } }
+  .glitter { animation: glitter 4s ease-in-out infinite; }
+
+  @keyframes vaj { 0%, 100% { transform: rotate(-1.2deg); } 50% { transform: rotate(1.2deg); } }
+  .vaj { transform-box: fill-box; transform-origin: 50% 100%; animation: vaj 7s ease-in-out infinite; }
+
+  /* Fåglar */
+  @keyframes flyg { from { transform: translate(-150px, 0); } to { transform: translate(1800px, -80px); } }
+  @keyframes flyg2 { from { transform: translate(1750px, 0); } to { transform: translate(-200px, 60px); } }
+  @keyframes guppa { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(14px); } }
+  @keyframes flaxa { 0%, 100% { transform: scaleY(1); } 50% { transform: scaleY(-.55); } }
+  .fagel { animation: flyg linear infinite; }
+  .fagel.vanster { animation-name: flyg2; }
+  .fagel .gupp { animation: guppa 3s ease-in-out infinite; }
+  .fagel .vinge { transform-box: fill-box; transform-origin: 50% 100%; animation: flaxa .55s ease-in-out infinite; }
+
+  /* Liten fågel på staketet */
+  @keyframes pick { 0%, 70%, 100% { transform: rotate(0); } 75%, 85% { transform: rotate(28deg); } 80% { transform: rotate(10deg); } }
+  @keyframes hoppStaket { 0%, 40% { transform: translate(0, 0); } 45% { transform: translate(14px, -18px); } 50%, 90% { transform: translate(28px, 0); }
+    95% { transform: translate(14px, -18px); } 100% { transform: translate(0, 0); } }
+  .smafagel { animation: hoppStaket 16s ease-in-out infinite; }
+  .smafagel .kropp { transform-box: fill-box; transform-origin: 30% 90%; animation: pick 5s ease-in-out infinite; }
+
+  /* Rådjur som går */
+  @keyframes ga { from { transform: translateX(-260px); } to { transform: translateX(1900px); } }
+  @keyframes benA { 0%, 100% { transform: rotate(14deg); } 50% { transform: rotate(-14deg); } }
+  @keyframes benB { 0%, 100% { transform: rotate(-14deg); } 50% { transform: rotate(14deg); } }
+  @keyframes nicka { 0%, 100% { transform: rotate(0); } 50% { transform: rotate(4deg); } }
+  .radjur-ga { animation: ga 95s linear infinite; }
+  .radjur-ga .ben { transform-box: fill-box; transform-origin: 50% 0; }
+  .radjur-ga .ben.a { animation: benA 1.3s ease-in-out infinite; }
+  .radjur-ga .ben.b { animation: benB 1.3s ease-in-out infinite; }
+  .radjur-ga .huvud { transform-box: fill-box; transform-origin: 0 100%; animation: nicka 1.3s ease-in-out infinite; }
+
+  /* Rådjur som betar */
+  @keyframes beta { 0%, 8% { transform: rotate(0); } 14%, 52% { transform: rotate(62deg); } 58%, 70% { transform: rotate(0); }
+    76%, 92% { transform: rotate(58deg); } 100% { transform: rotate(0); } }
+  @keyframes ora { 0%, 90%, 100% { transform: rotate(0); } 93%, 97% { transform: rotate(-25deg); } }
+  @keyframes svans { 0%, 88%, 100% { transform: rotate(0); } 92%, 96% { transform: rotate(-30deg); } }
+  .radjur-beta .huvud { transform-box: fill-box; transform-origin: 0 100%; animation: beta 26s ease-in-out infinite; }
+  .radjur-beta .ora { transform-box: fill-box; transform-origin: 50% 100%; animation: ora 6s ease-in-out infinite; }
+  .radjur-beta .svans { transform-box: fill-box; transform-origin: 50% 0; animation: svans 9s ease-in-out infinite; }
+
+  /* Kaniner */
+  @keyframes kaninFram { from { transform: translateX(-120px); } to { transform: translateX(1800px); } }
+  @keyframes kaninBak { from { transform: translateX(1750px); } to { transform: translateX(-150px); } }
+  @keyframes skutt { 0%, 100% { transform: translateY(0); } 40% { transform: translateY(-38px); } 70% { transform: translateY(0); } }
+  @keyframes skuttPaus { 0%, 100% { transform: translateY(0); } 4% { transform: translateY(-30px); } 8%, 30% { transform: translateY(0); }
+    34% { transform: translateY(-34px); } 38%, 60% { transform: translateY(0); } 64% { transform: translateY(-30px); } 68% { transform: translateY(0); } }
+  @keyframes nos { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(1.5px); } }
+  @keyframes oronKanin { 0%, 80%, 100% { transform: rotate(0); } 85%, 95% { transform: rotate(-18deg); } }
+  .kanin-ga { animation: kaninFram 60s linear infinite; }
+  .kanin-ga.bak { animation-name: kaninBak; }
+  .kanin-ga .skutt { animation: skutt .75s ease-in-out infinite; }
+  .kanin-sitt .skutt { animation: skuttPaus 20s ease-in-out infinite; }
+  .kanin-sitt .nos { animation: nos .35s ease-in-out infinite; }
+  .kanin .oron { transform-box: fill-box; transform-origin: 50% 100%; animation: oronKanin 7s ease-in-out infinite; }
+
+  @keyframes stjarna { 0%, 100% { opacity: .2; } 50% { opacity: 1; } }
+  .stjarna { animation: stjarna 3s ease-in-out infinite; }
+  #bakgrund.natt .dag-only { opacity: 0; }
+  #bakgrund:not(.natt) .natt-only { opacity: 0; }
+
+  @media (prefers-reduced-motion: reduce) { #bakgrund * { animation-duration: 0s !important; } }
+</style>
+
+<div id="bakgrund" aria-hidden="true">
+<svg viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMax slice" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="himmel" x1="0" y1="0" x2="0" y2="1">
+      <stop id="sky1" class="sky-a" offset="0" stop-color="#7cc0ef"/>
+      <stop id="sky2" class="sky-a" offset="1" stop-color="#d8eefb"/>
+    </linearGradient>
+    <linearGradient id="hav" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#5a9fcf"/><stop offset="1" stop-color="#8cc3e6"/>
+    </linearGradient>
+    <linearGradient id="ang" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#8fc46a"/><stop offset="1" stop-color="#5f9e44"/>
+    </linearGradient>
+    <radialGradient id="solsken" cx=".5" cy=".5" r=".5">
+      <stop offset="0" stop-color="#fff6c2" stop-opacity=".9"/><stop offset="1" stop-color="#fff6c2" stop-opacity="0"/>
+    </radialGradient>
+
+    <!-- Rådjur (vänd åt höger, fötterna vid y=0) -->
+    <g id="radjurKropp">
+      <ellipse cx="0" cy="-80" rx="54" ry="25" fill="#a56a3b"/>
+      <ellipse cx="6" cy="-70" rx="40" ry="12" fill="#b97d4b" opacity=".6"/>
+      <ellipse cx="-50" cy="-84" rx="11" ry="14" fill="#f4ecdc"/>
+    </g>
+    <g id="radjurHuvud">
+      <path d="M0,0 L22,-46 L38,-40 L20,6 Z" fill="#a56a3b"/>
+      <g transform="translate(36,-50)">
+        <ellipse cx="0" cy="0" rx="21" ry="11.5" fill="#a56a3b" transform="rotate(22)"/>
+        <ellipse cx="17" cy="8" rx="5.5" ry="4.5" fill="#2e1f14"/>
+        <circle cx="-1" cy="-3" r="2.8" fill="#1a120b"/>
+        <circle cx="-.2" cy="-3.8" r=".9" fill="#fff"/>
+        <g class="ora"><ellipse cx="-12" cy="-16" rx="5.5" ry="12" fill="#8c5631" transform="rotate(-28 -12 -16)"/>
+          <ellipse cx="-12" cy="-16" rx="2.6" ry="8" fill="#e8c9a6" transform="rotate(-28 -12 -16)"/></g>
+        <path d="M-4,-12 l-4,-20 m2,9 l-7,-4 m9,-3 l6,-6" stroke="#5b3a20" stroke-width="3" stroke-linecap="round" fill="none"/>
+      </g>
+    </g>
+
+    <!-- Kanin (vänd åt höger) -->
+    <g id="kaninKropp">
+      <ellipse cx="0" cy="-19" rx="23" ry="17" fill="#9a8774"/>
+      <circle cx="-21" cy="-24" r="7.5" fill="#fbf8f2"/>
+      <ellipse cx="9" cy="-4" rx="11" ry="4.5" fill="#86735f"/>
+      <g class="nos">
+        <circle cx="20" cy="-31" r="12" fill="#9a8774"/>
+        <circle cx="25" cy="-34" r="2.3" fill="#1d1712"/>
+        <circle cx="31.5" cy="-29" r="2.2" fill="#e5a2a2"/>
+      </g>
+      <g class="oron">
+        <ellipse cx="13" cy="-55" rx="4.8" ry="16" fill="#9a8774" transform="rotate(-12 13 -55)"/>
+        <ellipse cx="22" cy="-55" rx="4.8" ry="16" fill="#a5927f" transform="rotate(10 22 -55)"/>
+        <ellipse cx="22" cy="-55" rx="2.2" ry="11" fill="#e8c4bb" transform="rotate(10 22 -55)"/>
+      </g>
+    </g>
+
+    <!-- Flygande fågel -->
+    <g id="fagelForm">
+      <path class="vinge" d="M0,0 Q12,-14 24,0 Q36,-14 48,0" stroke="#2f3a44" stroke-width="4.5" fill="none" stroke-linecap="round"/>
+    </g>
+  </defs>
+
+  <!-- Himmel -->
+  <rect width="1600" height="1000" fill="url(#himmel)"/>
+  <g class="natt-only" style="transition:opacity 30s">
+    <circle class="stjarna" cx="140" cy="90" r="2.2" fill="#fff"/><circle class="stjarna" cx="420" cy="160" r="1.8" fill="#fff" style="animation-delay:1s"/>
+    <circle class="stjarna" cx="760" cy="70" r="2.4" fill="#fff" style="animation-delay:2s"/><circle class="stjarna" cx="1040" cy="190" r="1.6" fill="#fff"/>
+    <circle class="stjarna" cx="1300" cy="110" r="2.2" fill="#fff" style="animation-delay:1.5s"/><circle class="stjarna" cx="1520" cy="230" r="1.8" fill="#fff" style="animation-delay:.5s"/>
+    <circle cx="1280" cy="150" r="44" fill="#f4f1dc"/><circle cx="1300" cy="138" r="40" fill="url(#himmel)"/>
+  </g>
+  <g id="sol" class="dag-only" style="transition:opacity 30s">
+    <circle cx="1270" cy="170" r="160" fill="url(#solsken)"/>
+    <circle cx="1270" cy="170" r="62" fill="#ffe98a"/>
+  </g>
+
+  <!-- Moln -->
+  <g class="moln" style="animation-duration:210s;animation-delay:-60s"><g transform="translate(0,120)" fill="#fff" opacity=".9">
+    <ellipse cx="0" cy="0" rx="90" ry="34"/><ellipse cx="60" cy="-20" rx="70" ry="40"/><ellipse cx="120" cy="2" rx="80" ry="30"/></g></g>
+  <g class="moln" style="animation-duration:260s;animation-delay:-170s"><g transform="translate(0,230) scale(.75)" fill="#fff" opacity=".8">
+    <ellipse cx="0" cy="0" rx="90" ry="34"/><ellipse cx="60" cy="-20" rx="70" ry="40"/><ellipse cx="120" cy="2" rx="80" ry="30"/></g></g>
+  <g class="moln" style="animation-duration:180s;animation-delay:-20s"><g transform="translate(0,70) scale(.55)" fill="#fff" opacity=".75">
+    <ellipse cx="0" cy="0" rx="90" ry="34"/><ellipse cx="70" cy="-16" rx="70" ry="40"/></g></g>
+
+  <!-- Fåglar skapas här av skriptet -->
+  <g id="faglar"></g>
+
+  <!-- Havet med kobbar -->
+  <rect x="0" y="560" width="1600" height="90" fill="url(#hav)"/>
+  <g fill="#fff">
+    <rect class="glitter" x="180" y="590" width="60" height="3" rx="1.5"/>
+    <rect class="glitter" x="520" y="610" width="40" height="3" rx="1.5" style="animation-delay:1.3s"/>
+    <rect class="glitter" x="900" y="585" width="70" height="3" rx="1.5" style="animation-delay:2.1s"/>
+    <rect class="glitter" x="1320" y="615" width="50" height="3" rx="1.5" style="animation-delay:.7s"/>
+  </g>
+  <path d="M660,575 q40,-26 90,-6 q30,8 40,6 z" fill="#7d8b76"/>
+  <path d="M1080,590 q30,-18 70,-4 z" fill="#7d8b76"/>
+
+  <!-- Bortre kullar med skog -->
+  <path d="M0,600 C200,540 380,560 560,590 C760,620 900,560 1100,575 C1300,590 1450,550 1600,570 L1600,680 L0,680 Z" fill="#6f9a5a"/>
+  <g fill="#3f6b3a">
+    <path d="M60,600 l22,-70 l22,70 z"/><path d="M95,600 l18,-56 l18,56 z"/><path d="M1460,585 l24,-78 l24,78 z"/>
+    <path d="M1500,585 l18,-60 l18,60 z"/><path d="M1420,590 l16,-50 l16,50 z"/>
+  </g>
+
+  <!-- Röd stuga med vita knutar och svart plåttak -->
+  <g transform="translate(330,560)">
+    <rect x="0" y="0" width="120" height="62" fill="#a8322a"/>
+    <path d="M-10,2 L60,-42 L130,2 Z" fill="#2b2f33"/>
+    <path d="M-10,2 L60,-42 L130,2" stroke="#3d4349" stroke-width="2" fill="none"/>
+    <g stroke="#4a5056" stroke-width="1.2"><line x1="20" y1="-10" x2="22" y2="0"/><line x1="40" y1="-23" x2="42" y2="0"/><line x1="60" y1="-36" x2="60" y2="0"/><line x1="80" y1="-23" x2="78" y2="0"/><line x1="100" y1="-10" x2="98" y2="0"/></g>
+    <rect x="0" y="0" width="6" height="62" fill="#fff"/><rect x="114" y="0" width="6" height="62" fill="#fff"/>
+    <rect x="18" y="18" width="22" height="20" fill="#fff"/><rect x="21" y="21" width="16" height="14" fill="#d8eefb"/>
+    <rect x="80" y="18" width="22" height="20" fill="#fff"/><rect x="83" y="21" width="16" height="14" fill="#d8eefb"/>
+    <rect x="50" y="28" width="18" height="34" fill="#fff"/><rect x="53" y="31" width="12" height="31" fill="#6b3a1f"/>
+    <rect x="90" y="-34" width="10" height="20" fill="#7a2a22"/>
+  </g>
+
+  <!-- Ängen -->
+  <path d="M0,660 C300,630 600,650 900,640 C1200,630 1400,650 1600,640 L1600,1000 L0,1000 Z" fill="url(#ang)"/>
+
+  <!-- Björkar och granar i förgrunden -->
+  <g class="vaj" style="animation-delay:-2s">
+    <rect x="1395" y="560" width="14" height="230" fill="#f4f1ea"/>
+    <g fill="#33363a"><rect x="1395" y="600" width="8" height="3"/><rect x="1401" y="650" width="8" height="3"/><rect x="1395" y="700" width="6" height="3"/><rect x="1400" y="745" width="9" height="3"/></g>
+    <ellipse cx="1402" cy="540" rx="95" ry="120" fill="#79b04e"/><ellipse cx="1360" cy="580" rx="60" ry="60" fill="#6aa043"/>
+    <ellipse cx="1450" cy="590" rx="55" ry="55" fill="#88bd5a"/>
+  </g>
+  <g fill="#2f5a2e">
+    <path d="M110,820 l70,-260 l70,260 z"/><path d="M125,720 l55,-190 l55,190 z" fill="#3a6a36"/>
+    <rect x="172" y="820" width="16" height="30" fill="#5b3a20"/>
+  </g>
+  <g class="vaj"><path d="M1540,850 l55,-220 l55,220 z" fill="#2f5a2e"/></g>
+
+  <!-- Gärdesgård med liten fågel -->
+  <g transform="translate(860,760)">
+    <g stroke="#8a6a44" stroke-width="8" stroke-linecap="round">
+      <line x1="0" y1="0" x2="300" y2="0"/><line x1="0" y1="34" x2="300" y2="34"/>
+      <line x1="20" y1="-28" x2="20" y2="80"/><line x1="150" y1="-28" x2="150" y2="80"/><line x1="280" y1="-28" x2="280" y2="80"/>
+    </g>
+    <g class="smafagel" transform="translate(70,-4)">
+      <g class="kropp">
+        <ellipse cx="0" cy="-12" rx="13" ry="10" fill="#f2cf3a"/>
+        <circle cx="10" cy="-22" r="7.5" fill="#3f7fc4"/>
+        <circle cx="10" cy="-21" r="4" fill="#fff"/>
+        <circle cx="12" cy="-22" r="1.6" fill="#111"/>
+        <path d="M17,-21 l6,1.5 l-6,1.5 z" fill="#333"/>
+        <path d="M-6,-16 q-12,-2 -18,4 q10,2 18,0 z" fill="#3f7fc4"/>
+        <line x1="-2" y1="-3" x2="-2" y2="4" stroke="#444" stroke-width="1.6"/><line x1="3" y1="-3" x2="3" y2="4" stroke="#444" stroke-width="1.6"/>
+      </g>
+    </g>
+  </g>
+
+  <!-- Rådjur som betar -->
+  <g class="radjur-beta" transform="translate(600,800) scale(1.15)">
+    <rect x="-40" y="-64" width="8" height="64" rx="3.5" fill="#8c5631"/><rect x="-26" y="-64" width="8" height="64" rx="3.5" fill="#9a5f36"/>
+    <rect x="24" y="-64" width="8" height="64" rx="3.5" fill="#8c5631"/><rect x="38" y="-64" width="8" height="64" rx="3.5" fill="#9a5f36"/>
+    <use href="#radjurKropp"/>
+    <g class="svans"><ellipse cx="-56" cy="-92" rx="5" ry="8" fill="#f4ecdc"/></g>
+    <g transform="translate(30,-92)"><g class="huvud"><use href="#radjurHuvud"/></g></g>
+  </g>
+
+  <!-- Rådjursmamma med kid som går över ängen -->
+  <g class="radjur-ga" style="animation-delay:-30s">
+    <g transform="translate(0,880) scale(1.25)">
+      <rect class="ben a" x="-40" y="-64" width="8" height="64" rx="3.5" fill="#8c5631"/><rect class="ben b" x="-26" y="-64" width="8" height="64" rx="3.5" fill="#9a5f36"/>
+      <rect class="ben b" x="24" y="-64" width="8" height="64" rx="3.5" fill="#8c5631"/><rect class="ben a" x="38" y="-64" width="8" height="64" rx="3.5" fill="#9a5f36"/>
+      <use href="#radjurKropp"/>
+      <g transform="translate(30,-92)"><g class="huvud"><use href="#radjurHuvud"/></g></g>
+    </g>
+    <g transform="translate(-150,895) scale(.7)">
+      <rect class="ben b" x="-40" y="-64" width="8" height="64" rx="3.5" fill="#9a5f36"/><rect class="ben a" x="-26" y="-64" width="8" height="64" rx="3.5" fill="#a86a3e"/>
+      <rect class="ben a" x="24" y="-64" width="8" height="64" rx="3.5" fill="#9a5f36"/><rect class="ben b" x="38" y="-64" width="8" height="64" rx="3.5" fill="#a86a3e"/>
+      <ellipse cx="0" cy="-80" rx="54" ry="25" fill="#b47746"/>
+      <g fill="#f6efe2"><circle cx="-20" cy="-92" r="4"/><circle cx="0" cy="-96" r="4"/><circle cx="20" cy="-92" r="4"/><circle cx="-8" cy="-84" r="3.5"/><circle cx="12" cy="-84" r="3.5"/></g>
+      <g transform="translate(30,-92)"><g class="huvud"><use href="#radjurHuvud"/></g></g>
+    </g>
+  </g>
+
+  <!-- Kaniner -->
+  <g class="kanin kanin-sitt" transform="translate(300,930)"><g class="skutt"><use href="#kaninKropp"/></g></g>
+  <g class="kanin kanin-ga" style="animation-duration:48s;animation-delay:-10s"><g transform="translate(0,965)"><g class="skutt"><use href="#kaninKropp"/></g></g></g>
+  <g class="kanin kanin-ga bak" style="animation-duration:70s;animation-delay:-40s"><g transform="translate(0,905) scale(-.85,.85)"><g class="skutt" style="animation-duration:.9s"><use href="#kaninKropp"/></g></g></g>
+  <g class="kanin kanin-sitt" transform="translate(1250,950) scale(-.9,.9)"><g class="skutt" style="animation-delay:-8s"><use href="#kaninKropp"/></g></g>
+
+  <!-- Gräs i förgrunden -->
+  <g stroke="#4f8a37" stroke-width="3" stroke-linecap="round" fill="none">
+    <path d="M40,1000 q4,-30 -6,-50 M52,1000 q2,-24 10,-40 M480,1000 q-2,-28 -10,-44 M492,1000 q4,-26 12,-38 M1020,1000 q0,-30 -8,-46 M1032,1000 q4,-22 12,-34 M1560,1000 q-4,-28 -12,-40"/>
+  </g>
+  <g>
+    <circle cx="210" cy="975" r="6" fill="#fff"/><circle cx="210" cy="975" r="2.5" fill="#f2cf3a"/>
+    <circle cx="760" cy="985" r="6" fill="#fff"/><circle cx="760" cy="985" r="2.5" fill="#f2cf3a"/>
+    <circle cx="1120" cy="970" r="6" fill="#e9a6c8"/><circle cx="1480" cy="990" r="6" fill="#fff"/><circle cx="1480" cy="990" r="2.5" fill="#f2cf3a"/>
+    <circle cx="560" cy="990" r="5" fill="#7a9ee8"/><circle cx="1320" cy="975" r="5" fill="#7a9ee8"/>
+  </g>
+</svg>
+</div>
+
+<script>
+(function () {
+  // Fåglar: några flyger åt höger, några åt vänster, i olika höjd och fart
+  var g = document.getElementById('faglar'), NS = 'http://www.w3.org/2000/svg';
+  var faglar = [
+    { y: 220, s: .9, d: 42, f: -5, v: false }, { y: 250, s: .7, d: 42, f: -7, v: false }, { y: 200, s: .6, d: 42, f: -8.5, v: false },
+    { y: 330, s: .8, d: 55, f: -30, v: true }, { y: 140, s: .5, d: 70, f: -12, v: false }, { y: 400, s: .65, d: 60, f: -48, v: true }
+  ];
+  faglar.forEach(function (b, i) {
+    var yttre = document.createElementNS(NS, 'g');
+    yttre.setAttribute('class', 'fagel' + (b.v ? ' vanster' : ''));
+    yttre.style.animationDuration = b.d + 's'; yttre.style.animationDelay = b.f + 's';
+    var pos = document.createElementNS(NS, 'g');
+    pos.setAttribute('transform', 'translate(0,' + b.y + ') scale(' + (b.v ? -b.s : b.s) + ',' + b.s + ')');
+    var gupp = document.createElementNS(NS, 'g'); gupp.setAttribute('class', 'gupp'); gupp.style.animationDelay = (-i * .7) + 's';
+    var use = document.createElementNS(NS, 'use'); use.setAttribute('href', '#fagelForm');
+    use.style.animationDelay = (-i * .2) + 's';
+    gupp.appendChild(use); pos.appendChild(gupp); yttre.appendChild(pos); g.appendChild(yttre);
+  });
+
+  // Himlens färg efter tiden på dygnet
+  var HIMMEL = [
+    [0, '#0e1a3a', '#24345e'], [5, '#2a3d6e', '#e9a98a'], [7, '#8fc3ec', '#fbe2c2'], [10, '#6cb6ec', '#d4ecfb'],
+    [16, '#6cb6ec', '#d4ecfb'], [18.5, '#5f86c4', '#f7c08a'], [20.5, '#2c3c70', '#c07a6a'], [22, '#0e1a3a', '#24345e'], [24, '#0e1a3a', '#24345e']
+  ];
+  function blandaFarg(a, b, t) {
+    var pa = parseInt(a.slice(1), 16), pb = parseInt(b.slice(1), 16), ut = '#';
+    [16, 8, 0].forEach(function (s) { var x = Math.round(((pa >> s) & 255) * (1 - t) + ((pb >> s) & 255) * t); ut += ('0' + x.toString(16)).slice(-2); });
+    return ut;
+  }
+  function uppdatera() {
+    var d = new Date(), h = d.getHours() + d.getMinutes() / 60, i = 0;
+    while (i < HIMMEL.length - 2 && HIMMEL[i + 1][0] <= h) i++;
+    var a = HIMMEL[i], b = HIMMEL[i + 1], t = (h - a[0]) / (b[0] - a[0]);
+    document.getElementById('sky1').setAttribute('stop-color', blandaFarg(a[1], b[1], t));
+    document.getElementById('sky2').setAttribute('stop-color', blandaFarg(a[2], b[2], t));
+    document.getElementById('bakgrund').classList.toggle('natt', h >= 21.5 || h < 5.5);
+  }
+  uppdatera();
+  setInterval(uppdatera, 60000);
+})();
+</script>
