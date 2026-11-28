@@ -71,6 +71,25 @@
   #bakgrund:not(.natt) .natt-only { opacity: 0; }
 
   /* Petbara djur och saker */
+  /* Roligare landskap: väderkvarn, fyr, får, tvättlina och snö på taken */
+  @keyframes kvarn { to { transform: rotate(360deg); } }
+  #bakgrund .kvarnVingar { transform-origin: 0 0; animation: kvarn 18s linear infinite; }
+  #bakgrund.blasigt .kvarnVingar { animation-duration: 7s; }
+  #bakgrund.storm .kvarnVingar { animation-duration: 3.5s; }
+  #bakgrund .kvarn .petad .kvarnVingar { animation-duration: 1.5s; }
+  @keyframes fyr { 0%, 62%, 100% { opacity: .1; } 72%, 82% { opacity: 1; } }
+  #bakgrund .fyrSken { animation: fyr 5s ease-in-out infinite; }
+  #bakgrund .snotak { opacity: 0; transition: opacity 20s; }
+  #bakgrund.snomark .snotak { opacity: .95; }
+  #bakgrund .fargard { transition: opacity 20s; }
+  #bakgrund.snomark .fargard { opacity: 0; pointer-events: none; }
+  @keyframes farBeta { 0%, 12% { transform: rotate(0); } 20%, 58% { transform: rotate(48deg); } 66%, 100% { transform: rotate(0); } }
+  #bakgrund .far .huvud { transform-box: fill-box; transform-origin: 0 50%; animation: farBeta 17s ease-in-out infinite; }
+  @keyframes tvatt { from { transform: rotate(-5deg); } to { transform: rotate(6deg); } }
+  #bakgrund .tvatt > g { transform-box: fill-box; transform-origin: 50% 0; animation: tvatt 2.8s ease-in-out infinite alternate; }
+  #bakgrund.blasigt .tvatt > g { animation-duration: 1s; }
+  #bakgrund .tvatt { transition: opacity 6s; }
+  #bakgrund.natt .tvatt, #bakgrund.regn .tvatt, #bakgrund.snomark .tvatt, #bakgrund.storm .tvatt { opacity: 0; }
   #bakgrund .petbar { pointer-events: auto; cursor: pointer; }
   #bakgrund .traff { fill: transparent; pointer-events: all; }
   #bakgrund.natt .dag-only, #bakgrund:not(.natt) .natt-only, #bakgrund.mulet #sol { pointer-events: none !important; }
@@ -329,11 +348,26 @@
     <rect class="glitter" x="900" y="585" width="70" height="3" rx="1.5" style="animation-delay:2.1s"/>
     <rect class="glitter" x="1320" y="615" width="50" height="3" rx="1.5" style="animation-delay:.7s"/>
   </g>
+  <!-- Skärgårdsöar långt ut vid horisonten -->
+  <g fill="#8fa9b4" opacity=".85">
+    <path d="M430,562 q22,-8 48,-6 q26,-3 44,6 z"/><path d="M1150,562 q40,-11 90,-5 q34,1 52,5 z"/><path d="M1330,562 q30,-7 70,-3 z"/>
+    <g fill="#7896a2"><path d="M452,558 l4,-9 l4,9 z"/><path d="M462,557 l3,-7 l3,7 z"/><path d="M1190,556 l4,-10 l4,10 z"/><path d="M1201,555 l3,-8 l3,8 z"/><path d="M1240,557 l4,-9 l4,9 z"/></g>
+    <rect x="1214" y="550" width="8" height="5" fill="#b46a5e"/><path d="M1212,551 l6,-4 l6,4 z" fill="#6e7d86"/>
+  </g>
   <!-- Fiskebåt och Finlandsfärja (skapas av skriptet) -->
   <g id="sjoLiv"></g>
   <path d="M660,575 q40,-26 90,-6 q30,8 40,6 z" fill="#7d8b76"/>
   <path d="M1080,590 q30,-18 70,-4 z" fill="#7d8b76"/>
 
+  <!-- Fyren på kobben -->
+  <g>
+    <path d="M1106,584 L1118,584 L1115.5,551 L1108.5,551 Z" fill="#f6f4ee"/>
+    <path d="M1107,576 L1117,576 L1116.4,569 L1107.6,569 Z M1108,562 L1116,562 L1115.5,556 L1108.5,556 Z" fill="#c7302b"/>
+    <rect x="1105" y="548" width="14" height="3" fill="#2b2f33"/>
+    <rect x="1108" y="540" width="8" height="8" fill="#ffe98a"/>
+    <path d="M1106,541 L1112,533 L1118,541 Z" fill="#c7302b"/>
+    <g class="natt-only" style="transition:opacity 30s"><circle class="fyrSken" cx="1112" cy="544" r="26" fill="url(#fonsterSken)"/></g>
+  </g>
   <!-- Bortre kullar med skog -->
   <path d="M0,600 C200,540 380,560 560,590 C760,620 900,560 1100,575 C1300,590 1450,550 1600,570 L1600,680 L0,680 Z" fill="#6f9a5a"/>
   <g fill="#3f6b3a">
@@ -341,8 +375,47 @@
     <path d="M1500,585 l18,-60 l18,60 z"/><path d="M1420,590 l16,-50 l16,50 z"/>
   </g>
 
+  <!-- Stubbåker med rundbalar på kullen bortåt -->
+  <path d="M1238,578 C1290,577 1340,573 1392,567 L1430,646 L1210,646 Z" fill="#d9b85e"/>
+  <g stroke="#c29c44" stroke-width="2"><path d="M1250,580 L1232,640 M1280,579 L1270,640 M1310,577 L1308,640 M1340,574 L1346,640 M1370,570 L1384,640"/></g>
+  <g><ellipse cx="1268" cy="598" rx="9" ry="8" fill="#f3f1ea"/><ellipse cx="1265" cy="598" rx="3.5" ry="7" fill="#dcd8cc"/>
+    <ellipse cx="1322" cy="610" rx="10" ry="9" fill="#f3f1ea"/><ellipse cx="1318" cy="610" rx="4" ry="8" fill="#dcd8cc"/>
+    <ellipse cx="1362" cy="592" rx="8" ry="7" fill="#f3f1ea"/><ellipse cx="1359" cy="592" rx="3" ry="6" fill="#dcd8cc"/></g>
   <!-- Snö på de bortre kullarna (bakom stugan) -->
   <g id="snomarkKulle"><path d="M0,602 C200,542 380,562 560,592 C760,622 900,562 1100,577 C1300,592 1450,552 1600,572 L1600,680 L0,680 Z" fill="#e6ebf0" opacity=".8"/></g>
+
+  <!-- Ladugård, väderkvarn och sjöbod med eka -->
+  <g>
+    <rect x="1172" y="553" width="70" height="28" fill="#a8322a"/>
+    <path d="M1167,555 L1180,539 L1207,531 L1234,539 L1247,555 Z" fill="#3a3f44"/>
+    <path class="snotak" d="M1167,555 L1180,539 L1207,531 L1234,539 L1247,555 L1240,552 L1207,535 L1174,552 Z" fill="#fff"/>
+    <rect x="1172" y="553" width="4" height="28" fill="#fff"/><rect x="1238" y="553" width="4" height="28" fill="#fff"/>
+    <rect x="1195" y="560" width="24" height="21" fill="#fff"/><rect x="1197" y="562" width="20" height="19" fill="#7a2a22"/>
+    <path d="M1197,562 L1217,581 M1217,562 L1197,581" stroke="#fff" stroke-width="2"/>
+    <rect x="1203" y="542" width="8" height="7" fill="#fff"/>
+  </g>
+  <g transform="translate(528,586)"><g class="petbar kvarn">
+    <rect class="traff" x="-40" y="-90" width="80" height="92"/>
+    <path d="M-12,0 L-2,-26 M12,0 L2,-26 M0,0 L0,-26" stroke="#5b3a20" stroke-width="3" stroke-linecap="round"/>
+    <rect x="-13" y="-56" width="26" height="31" fill="#8a5a3a"/>
+    <path d="M-15,-55 L0,-68 L15,-55 Z" fill="#5a3a24"/>
+    <path class="snotak" d="M-15,-55 L0,-68 L15,-55 L9,-55 L0,-63 L-9,-55 Z" fill="#fff"/>
+    <rect x="-4" y="-42" width="8" height="12" fill="#5a3a24"/>
+    <g transform="translate(0,-50)"><g class="kvarnVingar">
+      <g id="kvarnVinge"><rect x="-1.5" y="-40" width="3" height="40" fill="#6b4a2e"/><rect x="2" y="-38" width="10" height="28" fill="#f1ebdd" stroke="#8a6a44" stroke-width="1"/>
+        <path d="M2,-31 h10 M2,-24 h10 M2,-17 h10 M7,-38 v28" stroke="#8a6a44" stroke-width=".8"/></g>
+      <use href="#kvarnVinge" transform="rotate(90)"/><use href="#kvarnVinge" transform="rotate(180)"/><use href="#kvarnVinge" transform="rotate(270)"/>
+      <circle r="3.5" fill="#3a2a1a"/>
+    </g></g>
+  </g></g>
+  <g>
+    <path d="M734,592 q12,4 24,0 l-3,4 h-18 z" fill="#3f6fa5"/><path d="M734,592 h24" stroke="#f6f4ee" stroke-width="1.2"/>
+    <rect x="688" y="582" width="36" height="18" fill="#a8322a"/>
+    <path d="M684,583 L706,569 L728,583 Z" fill="#3a3f44"/>
+    <path class="snotak" d="M684,583 L706,569 L728,583 L722,582 L706,573 L690,582 Z" fill="#fff"/>
+    <rect x="688" y="582" width="3" height="18" fill="#fff"/><rect x="721" y="582" width="3" height="18" fill="#fff"/>
+    <rect x="700" y="587" width="12" height="13" fill="#fff"/><rect x="702" y="589" width="8" height="11" fill="#6b3a1f"/>
+  </g>
 
   <!-- Valborgsbrasa på kullen -->
   <g class="hogtid bara-valborg eld" transform="translate(930,592)">
@@ -372,12 +445,36 @@
   <!-- Ängen -->
   <path d="M0,660 C300,630 600,650 900,640 C1200,630 1400,650 1600,640 L1600,1000 L0,1000 Z" fill="url(#ang)"/>
 
+  <!-- Grusgången från stugan ner över ängen -->
+  <path d="M384,644 C384,720 470,800 600,1000 L800,1000 C640,800 430,720 408,644 Z" fill="#d6c49c" opacity=".85"/>
+  <path d="M396,660 C410,740 500,830 640,1000 M398,660 C430,740 560,830 740,1000" stroke="#c4af82" stroke-width="2" fill="none" opacity=".7"/>
   <g id="snomark">
   <path d="M0,662 C300,632 600,652 900,642 C1200,632 1400,652 1600,642 L1600,1000 L0,1000 Z" fill="#f2f5f8"/></g>
 
+  <!-- Tvättlina med tvätt som fladdrar -->
+  <g>
+    <path d="M556,650 V606 M662,650 V606" stroke="#7a5a3a" stroke-width="4" stroke-linecap="round"/>
+    <path d="M556,610 Q609,622 662,610" stroke="#e8e4da" stroke-width="1.2" fill="none"/>
+    <g class="tvatt">
+      <g style="animation-delay:-.4s"><path d="M570,613 h20 l3,6 -4,2 v16 h-14 v-16 l-4,-2 z" fill="#4b7fc4"/></g>
+      <g style="animation-delay:-1.3s"><rect x="598" y="616" width="24" height="26" fill="#f7f5ef"/><rect x="598" y="636" width="24" height="3" fill="#e15a5a"/></g>
+      <g style="animation-delay:-2s"><rect x="630" y="615" width="9" height="18" fill="#e6b93a"/></g>
+      <g style="animation-delay:-.9s"><rect x="644" y="612" width="8" height="12" fill="#d8443c"/></g>
+    </g>
+  </g>
   <!-- Folk som pysslar runt stugan (skapas av skriptet) -->
   <g id="gardsfolk"></g>
 
+  <!-- Postlådan vid grusgången -->
+  <g>
+    <rect x="474" y="690" width="5" height="34" fill="#6b4a2e"/>
+    <rect x="462" y="674" width="30" height="17" rx="7" fill="#3f7a56"/><rect x="462" y="684" width="30" height="7" fill="#3f7a56"/>
+    <rect x="460" y="683" width="3" height="8" fill="#2d5a3e"/>
+    <path d="M493,690 V670 h8 v5 h-8" fill="#d8262f" stroke="#d8262f" stroke-width="2"/>
+  </g>
+  <!-- Stenar (Roslagsgranit) -->
+  <path d="M1172,722 q4,-26 30,-26 q28,2 30,26 z" fill="#9c9891"/><path d="M1184,705 q10,-6 18,-2" stroke="#b8b4ad" stroke-width="3" fill="none"/>
+  <path d="M818,948 q6,-20 26,-22 q22,0 26,22 z" fill="#8f8b84"/>
   <!-- Björkar och granar i förgrunden -->
   <g class="vaj" style="animation-delay:-2s">
     <rect x="1395" y="560" width="14" height="230" fill="#f4f1ea"/>
@@ -398,6 +495,23 @@
     <path d="M180,536 l5,11 12,1.6 -8.8,8.4 2.2,12 -10.4,-5.8 -10.4,5.8 2.2,-12 -8.8,-8.4 12,-1.6 z" fill="#ffd84a" stroke="#f0b400" stroke-width="1.5"/>
   </g></g>
   <g class="vaj"><path d="M1540,850 l55,-220 l55,220 z" fill="#2f5a2e"/></g>
+
+  <!-- Får i hagen bakom gärdesgården (inne i ladugården på vintern) -->
+  <defs><g id="farKropp">
+    <rect x="-18" y="-16" width="5" height="16" fill="#3a3a3a"/><rect x="-8" y="-16" width="5" height="16" fill="#333"/>
+    <rect x="8" y="-16" width="5" height="16" fill="#3a3a3a"/><rect x="16" y="-16" width="5" height="16" fill="#333"/>
+    <g fill="#f4f1ea"><circle cx="-16" cy="-28" r="12"/><circle cx="-2" cy="-32" r="14"/><circle cx="13" cy="-29" r="12"/><circle cx="-8" cy="-22" r="10"/><circle cx="8" cy="-22" r="10"/><circle cx="-22" cy="-22" r="7"/></g>
+  </g><g id="farHuvud">
+    <ellipse cx="10" cy="2" rx="11" ry="7" fill="#3a3a3a"/><ellipse cx="2" cy="-4" rx="5" ry="2.6" fill="#2a2a2a" transform="rotate(-25 2 -4)"/>
+    <circle cx="12" cy="0" r="1.4" fill="#fff"/><circle cx="2" cy="-1" r="5" fill="#f4f1ea"/></g></defs>
+  <g class="fargard">
+    <g class="far" transform="translate(930,742)"><g class="petbar reakt"><rect class="traff" x="-34" y="-50" width="80" height="54"/>
+      <use href="#farKropp"/><g transform="translate(20,-32)"><g class="huvud"><use href="#farHuvud"/></g></g></g></g>
+    <g class="far" transform="translate(1075,736) scale(-.85,.85)"><g class="petbar reakt"><rect class="traff" x="-34" y="-50" width="80" height="54"/>
+      <use href="#farKropp"/><g transform="translate(20,-32)"><g class="huvud" style="animation-delay:-7s"><use href="#farHuvud"/></g></g></g></g>
+    <g class="far" transform="translate(1005,722) scale(.6)"><g class="petbar reakt"><rect class="traff" x="-34" y="-50" width="80" height="54"/>
+      <use href="#farKropp"/><g transform="translate(20,-32)"><g class="huvud" style="animation-delay:-12s"><use href="#farHuvud"/></g></g></g></g>
+  </g>
 
   <!-- Gärdesgård med liten fågel -->
   <g transform="translate(860,760)">
@@ -722,7 +836,7 @@
     var p = e.target.closest && e.target.closest('.petbar'); if (!p) return;
     if (p.classList.contains('petad')) return;
     p.classList.add('petad');
-    var tid = p.classList.contains('fagelreakt') ? 5100 : p.classList.contains('stuga') ? 3500 : 1300;
+    var tid = p.classList.contains('fagelreakt') ? 5100 : p.classList.contains('stuga') || p.classList.contains('kvarn') ? 3500 : 1300;
     setTimeout(function () { p.classList.remove('petad'); }, tid);
     var tecken = ['❤️'];
     if (p.classList.contains('tomte')) tecken = ['🎅', '🎁', '❤️'];
@@ -733,6 +847,8 @@
     else if (p.closest('.alg')) tecken = ['🫎', '❤️', '🫎'];
     else if (p.closest('.fiskebat')) tecken = ['🎣', '🐟', '❤️'];
     else if (p.closest('.farja')) tecken = ['⛴️', '👋', '❤️'];
+    else if (p.closest('.far')) tecken = ['🐑', '❤️'];
+    else if (p.closest('.kvarn')) tecken = ['💨', '🌾'];
     else if (p.classList.contains('himlakropp')) tecken = bg.classList.contains('natt') ? ['⭐', '✨'] : ['☀️', '✨'];
     hjartan(e.clientX, e.clientY, tecken);
   });

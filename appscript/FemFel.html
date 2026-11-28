@@ -1,0 +1,249 @@
+<!-- FemFel.html – Ronnys sida: "Finn fem fel". Två nästan likadana bilder, tryck där de skiljer sig.
+     Fyra motiv (gården, sjön, fikat, vintern) och tre nivåer. Ingår i Ronny.html efter Spel.html. -->
+<style>
+  #femfel { justify-content: flex-start; }
+  #ffNiva { display: flex; gap: 26px; flex-wrap: wrap; justify-content: center; margin-top: 10px; }
+  #ffNiva button { width: 300px; min-height: 250px; border-radius: 30px; background: var(--kort); color: #fff; box-shadow: var(--skugga); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; padding: 18px; }
+  #ffNiva button b { font-size: 40px; } #ffNiva button .stjarnor { font-size: 40px; color: var(--gul); letter-spacing: 4px; }
+  #ffNiva button small { font-size: 22px; color: var(--mjuk); line-height: 1.35; }
+  #ffNiva button.senast { box-shadow: 0 0 0 5px var(--gul), var(--skugga); }
+  #ffBilder { display: none; gap: 18px; justify-content: center; align-items: center; }
+  #ffBilder svg { width: min(46vw, calc((100vh - 300px) * 4 / 3)); height: auto; border-radius: 18px; box-shadow: var(--skugga); background: #fff; touch-action: manipulation; cursor: pointer; }
+  @media (orientation: portrait) {
+    #ffBilder { flex-direction: column; gap: 12px; }
+    #ffBilder svg { width: min(92vw, calc((50vh - 160px) * 4 / 3)); }
+  }
+  #ffBilder .ring { fill: none; stroke: #18b04a; stroke-width: 5; animation: ffRing .5s ease-out; }
+  #ffBilder .ring.inre { stroke: #fff; stroke-width: 2; }
+  @keyframes ffRing { from { transform: scale(1.8); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+  #ffBilder .ring, #ffBilder .miss, #ffBilder .tips { transform-box: fill-box; transform-origin: 50% 50%; }
+  #ffBilder .miss { stroke: #e0402f; stroke-width: 6; stroke-linecap: round; animation: ffMiss 1.1s ease-out forwards; }
+  @keyframes ffMiss { 0% { opacity: 0; transform: scale(.4); } 20% { opacity: 1; transform: scale(1); } 70% { opacity: 1; } 100% { opacity: 0; } }
+  #ffBilder .tips { fill: rgba(255, 226, 122, .25); stroke: #ffd23a; stroke-width: 5; stroke-dasharray: 10 7; animation: ffTips 1s ease-in-out 4; }
+  @keyframes ffTips { 0%, 100% { transform: scale(1); opacity: .9; } 50% { transform: scale(1.15); opacity: .5; } }
+  #ffPrickar { display: flex; gap: 10px; justify-content: center; margin-top: 8px; font-size: 34px; }
+  #ffPrickar span { opacity: .35; } #ffPrickar span.hittad { opacity: 1; }
+</style>
+
+<div id="femfel" class="lage spelLage">
+  <button class="hemknapp" onclick="visaSpelMeny()">‹ Spel</button>
+  <div class="spelRubrik" id="ffRubrik">Finn fem fel</div>
+  <div id="ffNiva"></div>
+  <div id="ffBilder"></div>
+  <div id="ffPrickar"></div>
+  <div class="spelInfo" id="ffInfo"></div>
+  <div class="spelKnappar" id="ffKnappar" style="display:none"></div>
+</div>
+
+<script>
+/* ================= Finn fem fel =================
+ * Varje motiv är en lista med delar: [namn, x, y, träffradie, storlek (1 stor, 2 mellan, 3 liten), färg, annan färg, sätt, rita(färg)].
+ * Sätt: b = kan saknas i ena bilden, f = kan få en annan färg, s = kan vara spegelvänd. Bilderna är 400×300. */
+var FF_MOTIV = [
+  { namn: 'Gården', bakgrund:
+      '<rect width="400" height="300" fill="#bfe3f7"/><path d="M0,185 C90,160 180,175 260,165 C320,158 370,170 400,165 L400,300 L0,300 Z" fill="#8cc56a"/>' +
+      '<path d="M0,215 C120,205 260,215 400,205 L400,300 L0,300 Z" fill="#7cb85a"/>',
+    delar: [
+      ['sol', 340, 48, 30, 1, '#ffd84a', '#ff8a3c', 'bf', function (c) { return '<circle cx="340" cy="48" r="24" fill="' + c + '"/>'; }],
+      ['moln', 95, 45, 34, 2, '#ffffff', '', 'b', function () { return '<g fill="#fff"><ellipse cx="85" cy="48" rx="30" ry="13"/><ellipse cx="105" cy="40" rx="22" ry="14"/></g>'; }],
+      ['moln2', 225, 32, 24, 3, '#ffffff', '', 'b', function () { return '<g fill="#fff"><ellipse cx="220" cy="34" rx="20" ry="8"/><ellipse cx="232" cy="29" rx="13" ry="9"/></g>'; }],
+      ['fagel', 165, 72, 12, 3, '#3d5a73', '', 'b', function (c) { return '<path d="M156,72 Q160,66 165,72 Q170,66 174,72" fill="none" stroke="' + c + '" stroke-width="2.5"/>'; }],
+      ['stuga', 110, 165, 46, 1, '#b8342b', '#e2b33c', 'f', function (c) { return '<rect x="70" y="140" width="80" height="55" fill="' + c + '"/><path d="M62,142 L110,108 L158,142 Z" fill="#2b2f33"/><rect x="70" y="140" width="5" height="55" fill="#fff"/><rect x="145" y="140" width="5" height="55" fill="#fff"/>'; }],
+      ['skorsten', 132, 118, 11, 3, '#7a2a22', '', 'b', function (c) { return '<rect x="127" y="108" width="10" height="20" fill="' + c + '"/>'; }],
+      ['dorr', 112, 180, 12, 2, '#6b3a1f', '#2f6db5', 'bf', function (c) { return '<rect x="103" y="165" width="18" height="30" fill="#fff"/><rect x="106" y="168" width="12" height="27" fill="' + c + '"/>'; }],
+      ['fonster', 87, 160, 11, 3, '#d8eefb', '', 'b', function (c) { return '<rect x="79" y="152" width="17" height="16" fill="#fff"/><rect x="81.5" y="154.5" width="12" height="11" fill="' + c + '"/>'; }],
+      ['flagga', 190, 128, 22, 2, '#2f6db5', '', 'b', function (c) { return '<path d="M186,195 V112" stroke="#eee" stroke-width="3"/><rect x="187" y="112" width="26" height="17" fill="' + c + '"/><rect x="194" y="112" width="5" height="17" fill="#f2cf3a"/><rect x="187" y="118" width="26" height="5" fill="#f2cf3a"/>'; }],
+      ['lada', 300, 158, 46, 1, '#a8322a', '#4a7fc0', 'f', function (c) { return '<rect x="260" y="135" width="80" height="50" fill="' + c + '"/><path d="M254,137 L270,115 L300,105 L330,115 L346,137 Z" fill="#3a3f44"/><rect x="288" y="150" width="24" height="35" fill="#fff"/><path d="M290,152 L310,183 M310,152 L290,183" stroke="' + c + '" stroke-width="3"/>'; }],
+      ['traktor', 225, 228, 30, 1, '#d8443c', '#3f8f3f', 'bfs', function (c) { return '<rect x="205" y="212" width="34" height="18" rx="3" fill="' + c + '"/><rect x="228" y="196" width="18" height="20" fill="' + c + '"/><rect x="231" y="199" width="12" height="10" fill="#d8eefb"/><rect x="210" y="203" width="4" height="10" fill="#333"/><circle cx="240" cy="236" r="12" fill="#333"/><circle cx="240" cy="236" r="5" fill="#bbb"/><circle cx="210" cy="240" r="8" fill="#333"/><circle cx="210" cy="240" r="3" fill="#bbb"/>'; }],
+      ['trad', 32, 160, 32, 1, '#3f8a3a', '#e0a030', 'bf', function (c) { return '<rect x="28" y="170" width="9" height="32" fill="#6b4a2e"/><circle cx="32" cy="155" r="26" fill="' + c + '"/>'; }],
+      ['ko', 330, 242, 30, 1, '#ffffff', '', 'bs', function () { return '<g><rect x="313" y="245" width="4" height="16" fill="#333"/><rect x="340" y="245" width="4" height="16" fill="#333"/><ellipse cx="328" cy="240" rx="22" ry="12" fill="#fff" stroke="#333" stroke-width="1.5"/><ellipse cx="322" cy="236" rx="6" ry="5" fill="#333"/><ellipse cx="337" cy="243" rx="5" ry="4" fill="#333"/><ellipse cx="353" cy="232" rx="8" ry="7" fill="#fff" stroke="#333" stroke-width="1.5"/><ellipse cx="358" cy="236" rx="4" ry="3" fill="#f2b0b0"/><path d="M349,226 l-3,-5 M356,226 l3,-5" stroke="#333" stroke-width="2"/></g>'; }],
+      ['hona', 172, 262, 13, 2, '#ffffff', '', 'bs', function () { return '<g><ellipse cx="170" cy="264" rx="9" ry="7" fill="#fff" stroke="#999" stroke-width="1"/><circle cx="178" cy="256" r="4.5" fill="#fff" stroke="#999" stroke-width="1"/><path d="M178,251 l1.5,-3 l1.5,3" fill="#d8262f"/><path d="M182,256 l4,1 l-4,1.5 z" fill="#f2a33c"/><path d="M168,271 v5 M172,271 v5" stroke="#f2a33c" stroke-width="1.5"/></g>'; }],
+      ['blomma', 60, 272, 10, 3, '#e84a6a', '#4a7ae8', 'bf', function (c) { return '<path d="M60,290 V275" stroke="#3f7a2e" stroke-width="2"/><circle cx="60" cy="272" r="6" fill="' + c + '"/><circle cx="60" cy="272" r="2.2" fill="#f2cf3a"/>'; }],
+      ['blomma2', 375, 282, 10, 3, '#f2cf3a', '#ffffff', 'bf', function (c) { return '<path d="M375,298 V285" stroke="#3f7a2e" stroke-width="2"/><circle cx="375" cy="282" r="6" fill="' + c + '"/><circle cx="375" cy="282" r="2.2" fill="#c98e12"/>'; }]
+    ] },
+  { namn: 'Sjön', bakgrund:
+      '<rect width="400" height="300" fill="#cfe8f6"/><rect y="150" width="400" height="150" fill="#4f8fbf"/>' +
+      '<path d="M0,152 q40,-14 90,-6 q40,4 60,6 z" fill="#6f9a5a"/><path d="M0,300 V250 q60,-18 120,-6 q30,8 40,56 z" fill="#c9b98a"/>',
+    delar: [
+      ['sol', 55, 50, 30, 1, '#ffd84a', '#ff8a3c', 'bf', function (c) { return '<circle cx="55" cy="50" r="24" fill="' + c + '"/>'; }],
+      ['moln', 185, 40, 32, 2, '#ffffff', '', 'b', function () { return '<g fill="#fff"><ellipse cx="175" cy="43" rx="28" ry="11"/><ellipse cx="195" cy="36" rx="20" ry="13"/></g>'; }],
+      ['mas', 255, 62, 13, 2, '#555', '', 'b', function (c) { return '<path d="M243,62 Q249,54 255,62 Q261,54 267,62" fill="none" stroke="' + c + '" stroke-width="3"/>'; }],
+      ['mas2', 300, 88, 10, 3, '#555', '', 'b', function (c) { return '<path d="M292,88 Q296,83 300,88 Q304,83 308,88" fill="none" stroke="' + c + '" stroke-width="2.2"/>'; }],
+      ['fyr', 335, 115, 30, 1, '#d8443c', '#3f7fc4', 'bf', function (c) { return '<path d="M300,160 q35,-22 70,0 z" fill="#8a8f86"/><path d="M326,148 L344,148 L340,92 L330,92 Z" fill="#fff"/><path d="M327.5,134 L342.5,134 L341.6,122 L328.4,122 Z M329,110 L341,110 L340.3,100 L329.7,100 Z" fill="' + c + '"/><rect x="326" y="86" width="18" height="6" fill="#ffe98a"/><path d="M324,87 L335,76 L346,87 Z" fill="' + c + '"/>'; }],
+      ['farja', 185, 132, 42, 1, '#c7302b', '#2f6db5', 'bf', function (c) { return '<path d="M140,140 L232,140 L226,152 L146,152 Z" fill="#33363d"/><rect x="142" y="128" width="88" height="13" fill="#f7f9fb"/><rect x="142" y="136" width="88" height="4" fill="' + c + '"/><rect x="155" y="116" width="60" height="12" rx="2" fill="#f7f9fb"/><g fill="#5d7391"><rect x="160" y="120" width="5" height="4"/><rect x="170" y="120" width="5" height="4"/><rect x="180" y="120" width="5" height="4"/><rect x="190" y="120" width="5" height="4"/><rect x="200" y="120" width="5" height="4"/></g><rect x="180" y="104" width="10" height="12" fill="' + c + '"/>'; }],
+      ['segel', 55, 150, 26, 2, '#ffffff', '#f2cf3a', 'bfs', function (c) { return '<path d="M38,165 L74,165 L68,172 L44,172 Z" fill="#8a5a3a"/><path d="M56,163 V122" stroke="#5b3a20" stroke-width="2"/><path d="M58,124 L58,160 L80,160 Z" fill="' + c + '"/><path d="M54,128 L54,160 L38,160 Z" fill="' + c + '" opacity=".9"/>'; }],
+      ['eka', 110, 215, 34, 1, '#e2b33c', '#d8443c', 'fs', function (c) { return '<path d="M75,215 Q110,232 145,215 L138,226 Q110,234 82,226 Z" fill="' + c + '"/><rect x="104" y="192" width="14" height="20" rx="4" fill="#3f7a56"/><circle cx="111" cy="186" r="7" fill="#f1c9a0"/><path d="M120,200 L158,168" stroke="#5b3a20" stroke-width="2"/><path d="M158,168 Q162,190 160,212" stroke="#ccc" stroke-width="1" fill="none"/>'; }],
+      ['hatt', 111, 180, 10, 3, '#3f6fa5', '#d8443c', 'bf', function (c) { return '<path d="M101,182 h20 l-4,-4 v-5 h-12 v5 z" fill="' + c + '"/>'; }],
+      ['fisk', 250, 262, 18, 2, '#f2a33c', '#7fbf5f', 'bfs', function (c) { return '<path d="M236,262 Q250,250 264,262 Q250,272 236,262 Z" fill="' + c + '"/><path d="M236,262 L228,255 L228,269 Z" fill="' + c + '"/><circle cx="258" cy="260" r="1.6" fill="#222"/>'; }],
+      ['boj', 305, 228, 11, 3, '#d8443c', '#f2cf3a', 'bf', function (c) { return '<path d="M298,234 Q305,238 312,234" stroke="#fff" stroke-width="2" fill="none"/><path d="M299,232 L311,232 L308,218 L302,218 Z" fill="' + c + '"/><rect x="304" y="212" width="2" height="6" fill="#333"/>'; }],
+      ['vass', 378, 268, 20, 3, '#5f8a3a', '', 'b', function (c) { return '<path d="M370,300 Q368,270 364,250 M378,300 Q378,268 380,244 M386,300 Q388,272 394,254" stroke="' + c + '" stroke-width="3" fill="none"/><ellipse cx="380" cy="246" rx="2.5" ry="7" fill="#6b4a2e"/>'; }],
+      ['sten', 60, 262, 18, 2, '#8f8b84', '', 'b', function (c) { return '<path d="M42,276 q4,-22 20,-22 q16,0 18,22 z" fill="' + c + '"/>'; }]
+    ] },
+  { namn: 'Fikat', bakgrund:
+      '<rect width="400" height="300" fill="#f3e3c4"/><rect y="200" width="400" height="100" fill="#b07a4a"/><rect y="200" width="400" height="6" fill="#8a5a34"/>',
+    delar: [
+      ['fonster', 105, 95, 46, 1, '#9fd0f0', '#2b3550', 'f', function (c) { return '<rect x="60" y="45" width="90" height="100" fill="#fff"/><rect x="66" y="51" width="78" height="88" fill="' + c + '"/><path d="M105,51 V139 M66,95 H144" stroke="#fff" stroke-width="5"/>'; }],
+      ['gardin', 105, 70, 52, 1, '#d8443c', '#3f7fc4', 'f', function (c) { return '<path d="M52,38 H158 V54 Q105,64 52,54 Z" fill="' + c + '"/><path d="M52,54 Q60,100 52,150 H64 Q70,100 64,54 Z M158,54 Q150,100 158,150 H146 Q140,100 146,54 Z" fill="' + c + '"/>'; }],
+      ['klocka', 300, 62, 28, 1, '#2f6db5', '#d8443c', 'bf', function (c) { return '<circle cx="300" cy="62" r="25" fill="' + c + '"/><circle cx="300" cy="62" r="20" fill="#fff"/><path d="M300,62 V47 M300,62 L310,66" stroke="#222" stroke-width="2.5" stroke-linecap="round"/>'; }],
+      ['visare', 300, 62, 14, 3, '#222', '', 's', function () { return '<path d="M300,62 L290,56" stroke="#d8262f" stroke-width="1.5" stroke-linecap="round"/>'; }],
+      ['vimpel', 222, 95, 24, 2, '#2e7d4a', '#d8443c', 'bf', function (c) { return '<path d="M200,78 H244 L222,122 Z" fill="' + c + '"/><text x="222" y="93" font-size="11" font-weight="800" text-anchor="middle" fill="#fff" font-family="sans-serif">FBK</text>'; }],
+      ['panna', 70, 195, 30, 1, '#d8443c', '#3f8f3f', 'bfs', function (c) { return '<path d="M52,218 L88,218 L84,186 Q70,176 56,186 Z" fill="' + c + '"/><path d="M84,192 Q100,192 100,180" stroke="' + c + '" stroke-width="4" fill="none"/><path d="M56,196 Q40,200 46,212" stroke="#333" stroke-width="4" fill="none"/><rect x="66" y="174" width="8" height="5" fill="#333"/>'; }],
+      ['kopp', 150, 214, 20, 1, '#ffffff', '#3f7fc4', 'f', function (c) { return '<ellipse cx="150" cy="226" rx="20" ry="5" fill="#ddd"/><path d="M137,206 H163 L160,224 H140 Z" fill="' + c + '" stroke="#999" stroke-width="1"/><path d="M163,210 q8,0 6,8 q-2,4 -7,3" stroke="#999" stroke-width="2" fill="none"/><ellipse cx="150" cy="207" rx="12" ry="2.5" fill="#6b3a1f"/>'; }],
+      ['anga', 150, 190, 12, 3, '#bbbbbb', '', 'b', function (c) { return '<path d="M146,200 q-5,-7 0,-13 q5,-6 0,-12 M154,200 q-5,-7 0,-13" stroke="' + c + '" stroke-width="2" fill="none"/>'; }],
+      ['fat', 222, 224, 24, 2, '#ffffff', '#f2cf3a', 'f', function (c) { return '<ellipse cx="222" cy="228" rx="24" ry="6" fill="' + c + '" stroke="#bbb" stroke-width="1"/>'; }],
+      ['bulle', 212, 219, 11, 2, '#c98a4a', '', 'b', function (c) { return '<ellipse cx="212" cy="221" rx="10" ry="6" fill="' + c + '"/><path d="M205,219 q7,-4 14,0" stroke="#8a5a2a" stroke-width="1.5" fill="none"/><circle cx="210" cy="218" r="1" fill="#fff"/><circle cx="214" cy="217" r="1" fill="#fff"/>'; }],
+      ['bulle2', 233, 220, 10, 3, '#c98a4a', '', 'b', function (c) { return '<ellipse cx="233" cy="222" rx="9" ry="5.5" fill="' + c + '"/><circle cx="231" cy="219" r="1" fill="#fff"/><circle cx="235" cy="220" r="1" fill="#fff"/>'; }],
+      ['ljus', 290, 186, 18, 2, '#f2f0e8', '#e84a6a', 'f', function (c) { return '<rect x="285" y="180" width="10" height="38" fill="' + c + '" stroke="#ccc" stroke-width="1"/><rect x="280" y="216" width="20" height="5" fill="#c9a24a"/>'; }],
+      ['laga', 290, 172, 9, 3, '#ffb02e', '', 'b', function (c) { return '<path d="M290,180 Q285,172 290,164 Q295,172 290,180 Z" fill="' + c + '"/>'; }],
+      ['vas', 352, 178, 30, 1, '#f2cf3a', '#e84a6a', 'bf', function (c) { return '<path d="M342,218 L362,218 L366,198 L338,198 Z" fill="#3f7fc4"/><path d="M352,198 V170 M346,198 L338,172 M358,198 L366,174" stroke="#3f7a2e" stroke-width="2"/><circle cx="352" cy="166" r="7" fill="' + c + '"/><circle cx="337" cy="169" r="6" fill="' + c + '"/><circle cx="367" cy="171" r="6" fill="' + c + '"/>'; }],
+      ['katt', 70, 262, 28, 1, '#e0913c', '', 'bs', function (c) { return '<ellipse cx="70" cy="270" rx="24" ry="14" fill="' + c + '"/><circle cx="92" cy="256" r="11" fill="' + c + '"/><path d="M85,248 L86,238 L92,246 Z M95,246 L100,238 L100,250 Z" fill="' + c + '"/><circle cx="95" cy="255" r="1.6" fill="#222"/><path d="M46,272 Q30,268 34,252" stroke="' + c + '" stroke-width="5" fill="none" stroke-linecap="round"/>'; }],
+      ['tidning', 282, 262, 26, 2, '#f4f4ef', '', 'b', function (c) { return '<path d="M255,250 L310,246 L314,280 L259,284 Z" fill="' + c + '" stroke="#bbb" stroke-width="1"/><path d="M262,256 H300 M263,264 H305 M264,272 H290" stroke="#999" stroke-width="2"/>'; }],
+      ['sked', 178, 238, 9, 3, '#b8b8b8', '', 'b', function (c) { return '<path d="M168,242 L186,236" stroke="' + c + '" stroke-width="2.5" stroke-linecap="round"/><ellipse cx="188" cy="235.5" rx="4" ry="2.5" fill="' + c + '"/>'; }]
+    ] },
+  { namn: 'Vintern', bakgrund:
+      '<rect width="400" height="300" fill="#dbe9f5"/><path d="M0,175 C100,150 220,170 300,160 C350,154 380,160 400,158 L400,300 L0,300 Z" fill="#eef3f8"/>' +
+      '<path d="M0,215 C140,200 260,212 400,200 L400,300 L0,300 Z" fill="#f8fafc"/>',
+    delar: [
+      ['sol', 335, 42, 26, 2, '#ffe98a', '#ffb02e', 'bf', function (c) { return '<circle cx="335" cy="42" r="20" fill="' + c + '"/>'; }],
+      ['moln', 175, 42, 30, 2, '#ffffff', '', 'b', function () { return '<g fill="#fff"><ellipse cx="165" cy="45" rx="27" ry="11"/><ellipse cx="185" cy="38" rx="20" ry="13"/></g>'; }],
+      ['gran', 205, 140, 32, 1, '#2f5a2e', '', 'b', function (c) { return '<path d="M205,95 L230,175 H180 Z" fill="' + c + '"/><path d="M205,95 L214,124 H196 Z M190,150 h14 l-4,-6 z" fill="#fff"/><rect x="201" y="175" width="8" height="8" fill="#5b3a20"/>'; }],
+      ['domherre', 150, 200, 9, 3, '#d8443c', '#3f7fc4', 'bf', function (c) { return '<path d="M148,206 v4 M152,206 v4" stroke="#555" stroke-width="1.2"/><circle cx="150" cy="201" r="5" fill="' + c + '"/><circle cx="154" cy="196" r="3.5" fill="#222"/><path d="M144,202 l-5,1 l5,2 z" fill="#555"/>'; }],
+      ['gran2', 380, 145, 24, 2, '#3a6a36', '', 'b', function (c) { return '<path d="M380,110 L398,170 H362 Z" fill="' + c + '"/><path d="M380,110 L386,130 H374 Z" fill="#fff"/>'; }],
+      ['alg', 288, 150, 36, 1, '#5b3f2a', '', 'bs', function (c) { return '<g fill="' + c + '"><rect x="268" y="152" width="5" height="26"/><rect x="278" y="152" width="5" height="26"/><rect x="296" y="152" width="5" height="26"/><rect x="304" y="152" width="5" height="26"/><ellipse cx="288" cy="145" rx="24" ry="13"/><path d="M306,140 L318,132 L330,140 L326,152 L314,150 Z"/></g><path d="M314,128 q-6,-10 -14,-8 M318,128 q4,-12 14,-10" stroke="#c9b48a" stroke-width="3" fill="none"/>'; }],
+      ['snogubbe', 82, 205, 42, 1, '#ffffff', '', '', function () { return '<circle cx="82" cy="232" r="26" fill="#fff" stroke="#c9d6e2" stroke-width="2"/><circle cx="82" cy="188" r="19" fill="#fff" stroke="#c9d6e2" stroke-width="2"/><circle cx="82" cy="158" r="14" fill="#fff" stroke="#c9d6e2" stroke-width="2"/><circle cx="77" cy="155" r="1.8" fill="#222"/><circle cx="86" cy="155" r="1.8" fill="#222"/><circle cx="82" cy="186" r="2" fill="#222"/><circle cx="82" cy="196" r="2" fill="#222"/>'; }],
+      ['hatt', 82, 141, 13, 2, '#2b2b2b', '#d8443c', 'bf', function (c) { return '<rect x="70" y="144" width="24" height="4" fill="' + c + '"/><rect x="74" y="130" width="16" height="15" fill="' + c + '"/>'; }],
+      ['morot', 90, 161, 8, 3, '#f28a2e', '', 'b', function (c) { return '<path d="M84,159 L99,162 L84,164 Z" fill="' + c + '"/>'; }],
+      ['halsduk', 82, 173, 13, 2, '#d8443c', '#3f7fc4', 'f', function (c) { return '<path d="M68,170 H96 V177 H68 Z M86,177 h7 v14 h-7 z" fill="' + c + '"/>'; }],
+      ['skidakare', 200, 238, 32, 1, '#f2cf3a', '#3f7fc4', 'fs', function (c) { return '<path d="M168,268 L238,262" stroke="#333" stroke-width="3" stroke-linecap="round"/><path d="M196,236 L188,262 M204,236 L214,260" stroke="#2b3550" stroke-width="6" stroke-linecap="round"/><path d="M190,212 L210,212 L206,238 L194,238 Z" fill="' + c + '"/><circle cx="201" cy="203" r="7" fill="#f1c9a0"/><path d="M194,200 q7,-8 14,0 z" fill="#3f7fc4"/><path d="M192,214 L178,232 M208,214 L224,228" stroke="' + c + '" stroke-width="4" stroke-linecap="round"/><path d="M178,232 L172,262 M224,228 L232,258" stroke="#555" stroke-width="1.5"/><path d="M192,210 L214,232" stroke="#4a3a2a" stroke-width="3"/>'; }],
+      ['tavla', 345, 232, 28, 1, '#222222', '#ffffff', 'f', function (c) { return '<rect x="318" y="220" width="56" height="20" fill="#fff" stroke="#999" stroke-width="1"/><g fill="#222"><circle cx="326" cy="230" r="5"/><circle cx="336" cy="230" r="5"/><circle cx="346" cy="230" r="5"/><circle cx="356" cy="230" r="5" fill="' + c + '" stroke="#222" stroke-width="1"/><circle cx="366" cy="230" r="5"/></g><path d="M324,240 V256 M368,240 V256" stroke="#6b4a2e" stroke-width="3"/>'; }],
+      ['spark', 42, 262, 24, 2, '#d8443c', '#3f8f3f', 'bfs', function (c) { return '<path d="M22,280 H66 Q72,280 72,274" stroke="#555" stroke-width="2.5" fill="none"/><path d="M30,280 V262 H50 V280" stroke="' + c + '" stroke-width="3" fill="none"/><rect x="28" y="258" width="24" height="5" fill="' + c + '"/><path d="M50,262 L58,240" stroke="' + c + '" stroke-width="3"/><path d="M54,240 H62" stroke="#333" stroke-width="3" stroke-linecap="round"/>'; }]
+    ] }
+];
+var FF_NIVAER = [
+  { namn: 'Lätt', stj: '★', antal: 3, info: 'Tre stora skillnader', storlek: [1], satt: 'bf', marg: 1.6, tipsEfter: 25 },
+  { namn: 'Mellan', stj: '★★', antal: 5, info: 'Fem skillnader', storlek: [1, 2, 3], satt: 'bfs', marg: 1.3, tipsEfter: 50 },
+  { namn: 'Svår', stj: '★★★', antal: 5, info: 'Fem små och kluriga skillnader', storlek: [2, 3], satt: 'bfs', marg: 1.05, tipsEfter: 0 }
+];
+var FF = { niva: 0, motiv: null, fel: [], hittade: 0, tipsTimer: null, senastMotiv: -1 };
+
+function startaFemFel() {
+  visaLage('femfel');
+  clearTimeout(FF.tipsTimer);
+  var senast = lsLas('rh_femfelNiva', 0);
+  document.getElementById('ffRubrik').textContent = 'Finn fem fel';
+  document.getElementById('ffBilder').style.display = 'none';
+  document.getElementById('ffPrickar').innerHTML = '';
+  document.getElementById('ffKnappar').style.display = 'none';
+  var n = document.getElementById('ffNiva'); n.style.display = 'flex';
+  n.innerHTML = FF_NIVAER.map(function (v, i) {
+    return '<button class="' + (i === senast ? 'senast' : '') + '" onclick="femFelNiva(' + i + ')"><span class="stjarnor">' + v.stj + '</span><b>' + v.namn + '</b><small>' + v.info + '</small></button>';
+  }).join('');
+  document.getElementById('ffInfo').textContent = 'Hur svårt ska det vara?';
+  prata('Finn fem fel. Hur svårt ska det vara?');
+}
+function femFelNiva(i) {
+  FF.niva = i; lsSkriv('rh_femfelNiva', i);
+  document.getElementById('ffNiva').style.display = 'none';
+  nyFemFel();
+}
+/* Väljer ett motiv (inte samma som förra gången) och slumpar vilka delar som skiljer sig */
+function nyFemFel() {
+  var niva = FF_NIVAER[FF.niva], m;
+  do { m = Math.floor(Math.random() * FF_MOTIV.length); } while (FF_MOTIV.length > 1 && m === FF.senastMotiv);
+  FF.senastMotiv = m; FF.motiv = FF_MOTIV[m];
+  var kand = blanda(FF.motiv.delar.filter(function (d) {
+    return niva.storlek.indexOf(d[4]) >= 0 && d[7].split('').some(function (s) { return niva.satt.indexOf(s) >= 0 && (s !== 'f' || d[6]); });
+  }));
+  FF.fel = [];
+  kand.forEach(function (d) {
+    if (FF.fel.length >= niva.antal) return;
+    // Inte två skillnader på samma ställe
+    if (FF.fel.some(function (f) { return Math.hypot(f.d[1] - d[1], f.d[2] - d[2]) < Math.max(26, (f.d[3] + d[3]) * .7); })) return;
+    var satt = blanda(d[7].split('').filter(function (s) { return niva.satt.indexOf(s) >= 0 && (s !== 'f' || d[6]); }))[0];
+    FF.fel.push({ d: d, satt: satt, sida: Math.random() < .5 ? 0 : 1, hittad: false });
+  });
+  FF.hittade = 0;
+  ritaFemFel();
+  document.getElementById('ffRubrik').textContent = 'Finn ' + ['', 'ett', 'två', 'tre', 'fyra', 'fem', 'sex', 'sju'][FF.fel.length] + ' fel – ' + FF.motiv.namn.toLowerCase();
+  document.getElementById('ffKnappar').style.display = 'flex';
+  document.getElementById('ffKnappar').innerHTML = '<button class="stor" onclick="femFelTips()">💡 Tips</button>';
+  ffInfo('Tryck där bilderna inte är likadana');
+  prata('Hitta ' + FF.fel.length + ' saker som skiljer bilderna åt.');
+  ffTipsSnart();
+}
+/* Ritar en bild. sida 0 = vänster/övre, 1 = höger/nedre. Skillnaden syns bara på den sida som står i felet. */
+function ffBild(sida) {
+  var h = '<svg viewBox="0 0 400 300" data-sida="' + sida + '" xmlns="http://www.w3.org/2000/svg">' + FF.motiv.bakgrund;
+  FF.motiv.delar.forEach(function (d) {
+    var f = FF.fel.filter(function (x) { return x.d === d; })[0], andrad = f && f.sida === sida;
+    if (andrad && f.satt === 'b') return;
+    var c = andrad && f.satt === 'f' ? d[6] : d[5], s = d[8](c);
+    if (andrad && f.satt === 's') s = '<g transform="translate(' + (2 * d[1]) + ',0) scale(-1,1)">' + s + '</g>';
+    h += s;
+  });
+  return h + '<g class="markeringar"></g></svg>';
+}
+function ritaFemFel() {
+  var b = document.getElementById('ffBilder');
+  b.innerHTML = ffBild(0) + ffBild(1); b.style.display = 'flex';
+  b.querySelectorAll('svg').forEach(function (svg) { svg.addEventListener('pointerdown', ffTryck); });
+  ffPrickar();
+}
+function ffPrickar() {
+  document.getElementById('ffPrickar').innerHTML = FF.fel.map(function (f) { return '<span class="' + (f.hittad ? 'hittad' : '') + '">' + (f.hittad ? '✅' : '⚪') + '</span>'; }).join('');
+}
+function ffInfo(t) { document.getElementById('ffInfo').textContent = t; }
+function ffSvg(namn, attr) { var e = document.createElementNS('http://www.w3.org/2000/svg', namn); for (var k in attr) e.setAttribute(k, attr[k]); return e; }
+function ffTryck(e) {
+  var svg = e.currentTarget, pt = svg.createSVGPoint(); pt.x = e.clientX; pt.y = e.clientY;
+  var p = pt.matrixTransform(svg.getScreenCTM().inverse()), niva = FF_NIVAER[FF.niva];
+  if (FF.hittade >= FF.fel.length) return;
+  var narmast = null, bast = 1e9;
+  FF.fel.forEach(function (f) {
+    if (f.hittad) return;
+    var a = Math.hypot(p.x - f.d[1], p.y - f.d[2]) / Math.max(16, f.d[3] * niva.marg);
+    if (a < 1 && a < bast) { bast = a; narmast = f; }
+  });
+  if (!narmast) {
+    var m = svg.querySelector('.markeringar'), x = ffSvg('path', { 'class': 'miss', d: 'M' + (p.x - 9) + ',' + (p.y - 9) + ' l18,18 M' + (p.x + 9) + ',' + (p.y - 9) + ' l-18,18' });
+    m.appendChild(x); setTimeout(function () { x.remove(); }, 1200);
+    ffInfo('Inte där – titta noga på båda bilderna');
+    return;
+  }
+  narmast.hittad = true; FF.hittade++;
+  document.querySelectorAll('#ffBilder .tips').forEach(function (t) { t.remove(); });
+  document.querySelectorAll('#ffBilder .markeringar').forEach(function (m) {
+    var r = Math.max(16, narmast.d[3]);
+    m.appendChild(ffSvg('circle', { 'class': 'ring', cx: narmast.d[1], cy: narmast.d[2], r: r }));
+    m.appendChild(ffSvg('circle', { 'class': 'ring inre', cx: narmast.d[1], cy: narmast.d[2], r: r + 4 }));
+  });
+  ffPrickar(); hjartan(svg);
+  if (FF.hittade < FF.fel.length) {
+    var kvar = FF.fel.length - FF.hittade;
+    ffInfo('Bra! ' + (kvar === 1 ? 'En kvar' : kvar + ' kvar'));
+    ffTipsSnart();
+    return;
+  }
+  clearTimeout(FF.tipsTimer);
+  ffInfo('Du hittade alla! 🌟');
+  prata('Bra jobbat, Ronny! Du hittade alla.');
+  document.getElementById('ffKnappar').innerHTML = '<button class="stor gul" onclick="nyFemFel()">En bild till</button><button class="stor" onclick="startaFemFel()">Byt nivå</button><button class="stor" onclick="hem()">🏠 Hem</button>';
+}
+/* Tips: en gul ring blinkar runt en skillnad som inte är hittad */
+function femFelTips() {
+  var kvar = FF.fel.filter(function (f) { return !f.hittad; }); if (!kvar.length) return;
+  var f = kvar[Math.floor(Math.random() * kvar.length)];
+  document.querySelectorAll('#ffBilder .tips').forEach(function (t) { t.remove(); });
+  document.querySelectorAll('#ffBilder .markeringar').forEach(function (m) {
+    var t = ffSvg('circle', { 'class': 'tips', cx: f.d[1], cy: f.d[2], r: Math.max(22, f.d[3] * 1.4) }); m.appendChild(t);
+    setTimeout(function () { t.remove(); }, 4200);
+  });
+  ffInfo('Titta i den gula ringen');
+  ffTipsSnart();
+}
+function ffTipsSnart() {
+  clearTimeout(FF.tipsTimer);
+  var s = FF_NIVAER[FF.niva].tipsEfter; if (!s) return;
+  FF.tipsTimer = setTimeout(function () { if (document.getElementById('femfel').classList.contains('visa') && FF.hittade < FF.fel.length) femFelTips(); }, s * 1000);
+}
+</script>

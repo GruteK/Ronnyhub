@@ -504,7 +504,7 @@ function visaKort() {
   var antalQuiz = kort.filter(function (k) { return k.typ === 'quiz'; }).length, antalBilder = kort.filter(function (k) { return k.typ === 'bildspel'; }).length;
   // Fasta kort. Nya funktioner (t.ex. kameror eller nya spel) ligger överst bland det nya tills de inte är nya längre.
   var fasta = [
-    { i: 'spel', h: '<button class="kort spel" data-i="spel">' + NY_MARK + '<div class="ikon">🎲</div><div class="titel">Spel</div><div class="fran">' + (inst('ordlekar') ? '4 i rad, pussel, ordlekar' : '4 i rad, memory, pussel') + '</div></button>' },
+    { i: 'spel', h: '<button class="kort spel" data-i="spel">' + NY_MARK + '<div class="ikon">🎲</div><div class="titel">Spel</div><div class="fran">' + (inst('ordlekar') ? '4 i rad, finn fem fel, ordlekar' : '4 i rad, finn fem fel, pussel') + '</div></button>' },
     { i: 'veckans', h: veckansKort() },
     { i: 'fler', h: '<button class="kort fler" data-i="fler"><div class="ikon">📚</div><div class="titel">Quiz</div><div class="fran">' + antalQuiz + ' st att välja på</div></button>' },
     { i: 'bilder', h: antalBilder ? '<button class="kort bilder" data-i="bilder"><div class="kortFoto"></div><div class="ikon">🖼️</div><div class="titel">Bilder</div><div class="fran">' + antalBilder + ' bildspel</div></button>' : '' }
@@ -1132,5 +1132,6 @@ window.addEventListener('resize', visaKort);
 </script>
 <?!= include('Spel') ?>
 <?!= include('LekarVy') ?>
+<?!= include('FemFel') ?>
 </body>
 </html>
