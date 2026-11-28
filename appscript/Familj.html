@@ -279,6 +279,95 @@
   #fhNav { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
   #fhNav button { font-size: 16px; }
 </style>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style id="s27">
+  /* ===== Design som Service 2027 (Mörkgrå / Ljusgrå): Inter, platta ytor, tunna linjer, flikar med understrykning.
+     Gäller bara familjens sida – Ronnys sida har sin egen stil och påverkas inte. ===== */
+  :root { --bg: #f3f3f3; --yta: #ffffff; --text: #1d1d1d; --mjuk: #6b6b6b; --linje: #e3e3e3; --linje2: #d2d2d2; --hover: #f2f2f2;
+    --gron: #3d7a53; --rod: #a8463e; --bla: #46688c; --gul: #8f6418; --lila: #66589e;
+    --knapp: #ffffff; --falt: #ffffff; --rodYta: rgba(168,70,62,.09); --fokus: #9c9c9c; --pill: rgba(0,0,0,.05); --pillLive: rgba(61,122,83,.1); --pillLiveT: #3d7a53;
+    --pillUtk: rgba(143,100,24,.1); --pillUtkT: #8f6418; --pillFast: rgba(70,104,140,.1); --valdText: #ffffff; --inloggBg: #f3f3f3;
+    --ronnyBg: #ffffff; --ronnyKant: #1d1d1d; --tradLinje: #d2d2d2; --parBg: rgba(0,0,0,.03); --bildRuta: #fafafa; --tom: #ededed;
+    --ikonVald: rgba(0,0,0,.06); --fot: rgba(255,255,255,.96); --bild: #e3e3e3; --medd: #1d1d1d; --meddT: #ffffff; --upptagen: rgba(30,30,30,.32);
+    --logg: #f6f6f6; --kortGron: #ffffff; --kortGul: #ffffff; --kort2: rgba(0,0,0,.03); --topp: #ffffff; color-scheme: light; }
+  :root[data-tema="mork"] { --bg: #0f0f0f; --yta: #1b1b1b; --text: #e8e8e8; --mjuk: #9b9b9b; --linje: #2b2b2b; --linje2: #3a3a3a; --hover: #242424;
+    --gron: #8cc7a1; --rod: #e0918a; --bla: #a3bcd6; --gul: #d6b47a; --lila: #b3a8d6;
+    --knapp: #1b1b1b; --falt: #161616; --rodYta: rgba(224,145,138,.12); --fokus: #6c6c6c; --pill: rgba(255,255,255,.06); --pillLive: rgba(140,199,161,.12); --pillLiveT: #8cc7a1;
+    --pillUtk: rgba(214,180,122,.12); --pillUtkT: #d6b47a; --pillFast: rgba(163,188,214,.12); --valdText: #141414; --inloggBg: #0f0f0f;
+    --ronnyBg: #1b1b1b; --ronnyKant: #e8e8e8; --tradLinje: #3a3a3a; --parBg: rgba(255,255,255,.035); --bildRuta: #161616; --tom: #242424;
+    --ikonVald: rgba(255,255,255,.08); --fot: rgba(15,15,15,.96); --bild: #2b2b2b; --medd: #e8e8e8; --meddT: #141414; --upptagen: rgba(0,0,0,.6);
+    --logg: #161616; --kortGron: #1b1b1b; --kortGul: #1b1b1b; --kort2: rgba(255,255,255,.035); --topp: #0f0f0f; color-scheme: dark; }
+  @media (prefers-color-scheme: dark) { :root[data-tema="auto"] { --bg: #0f0f0f; --yta: #1b1b1b; --text: #e8e8e8; --mjuk: #9b9b9b; --linje: #2b2b2b; --linje2: #3a3a3a; --hover: #242424;
+    --gron: #8cc7a1; --rod: #e0918a; --bla: #a3bcd6; --gul: #d6b47a; --lila: #b3a8d6;
+    --knapp: #1b1b1b; --falt: #161616; --rodYta: rgba(224,145,138,.12); --fokus: #6c6c6c; --pill: rgba(255,255,255,.06); --pillLive: rgba(140,199,161,.12); --pillLiveT: #8cc7a1;
+    --pillUtk: rgba(214,180,122,.12); --pillUtkT: #d6b47a; --pillFast: rgba(163,188,214,.12); --valdText: #141414; --inloggBg: #0f0f0f;
+    --ronnyBg: #1b1b1b; --ronnyKant: #e8e8e8; --tradLinje: #3a3a3a; --parBg: rgba(255,255,255,.035); --bildRuta: #161616; --tom: #242424;
+    --ikonVald: rgba(255,255,255,.08); --fot: rgba(15,15,15,.96); --bild: #2b2b2b; --medd: #e8e8e8; --meddT: #141414; --upptagen: rgba(0,0,0,.6);
+    --logg: #161616; --kortGron: #1b1b1b; --kortGul: #1b1b1b; --kort2: rgba(255,255,255,.035); --topp: #0f0f0f; color-scheme: dark; } }
+  html, body { font: 15px/1.45 Inter, "Segoe UI", Roboto, Arial, sans-serif; }
+  ::selection { background: color-mix(in srgb, var(--text) 18%, transparent); }
+  /* Topp med meny – som Service 2027 */
+  .topp { position: sticky; top: 0; z-index: 15; background: var(--topp); border-bottom: 1px solid var(--linje); }
+  .topp-inre { max-width: 1100px; margin: 0 auto; padding: 14px 20px 0; }
+  .topp .rubrik { margin: 0 0 6px; gap: 8px; }
+  .topp .rubrik h1 { font-size: 22px; font-weight: 700; letter-spacing: -.02em; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .topp .flikar { flex-wrap: nowrap; gap: 4px; margin: 0; overflow-x: auto; scrollbar-width: none; border-top: 1px solid var(--linje); }
+  .topp .flikar::-webkit-scrollbar { display: none; }
+  .topp .flikar button { flex: none; background: none; border: 0; border-bottom: 2px solid transparent; border-radius: 0; padding: 12px 12px; color: var(--mjuk); font-size: 14px; font-weight: 600; white-space: nowrap; }
+  .topp .flikar button:hover { color: var(--text); background: none; }
+  .topp .flikar button.vald { background: none; color: var(--text); border-bottom-color: var(--text); }
+  .sida { max-width: 1100px; padding: 22px 20px 120px; }
+  @media (max-width: 560px) { .topp-inre { padding: 12px 14px 0; } .sida { padding: 16px 14px 110px; } .topp .rubrik h1 { flex-basis: auto; flex: 1; font-size: 19px; } }
+  /* Knappar */
+  button { border: 1px solid var(--linje); border-radius: 10px; padding: 9px 14px; background: var(--knapp); font-weight: 600; font-size: 14px; transition: background .15s, border-color .15s, opacity .15s; }
+  button:hover:not(:disabled) { background: var(--hover); border-color: var(--linje2); }
+  button.huvud, button.bla, button.huvud:hover:not(:disabled), button.bla:hover:not(:disabled) { background: var(--text); color: var(--valdText); border-color: var(--text); }
+  button.huvud:hover:not(:disabled), button.bla:hover:not(:disabled) { opacity: .86; }
+  button.rod, button.rod:hover:not(:disabled) { background: var(--rodYta); color: var(--rod); border-color: transparent; }
+  button.liten { padding: 6px 11px; font-size: 13px; border-radius: 9px; }
+  /* Fält */
+  input[type=text], input[type=password], input[type=tel], input[type=date], input[type=search], input[type=number], input[type=time], textarea, select { border: 1px solid var(--linje); border-radius: 10px; background: var(--falt); padding: 10px 12px; }
+  input:focus, textarea:focus, select:focus { outline: 0; border-color: var(--fokus); box-shadow: 0 0 0 3px color-mix(in srgb, var(--text) 10%, transparent); }
+  label { font-size: 12.5px; font-weight: 600; color: var(--mjuk); }
+  /* Kort: platta, tunn ram, rubrik i versaler */
+  .kort { background: var(--yta); border: 1px solid var(--linje); border-radius: 14px; box-shadow: none; }
+  .kort > b:first-child { display: block; margin-bottom: 6px; font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .7px; color: var(--mjuk); }
+  .mjuk { font-size: 13.5px; }
+  h3 { font-size: 12px; text-transform: uppercase; letter-spacing: .7px; color: var(--mjuk); font-weight: 600; }
+  .pill { font-size: 11.5px; font-weight: 600; border-radius: 999px; }
+  .pill.ai { background: var(--lila); color: var(--valdText); } .pill.gillat { background: var(--pillUtk); color: var(--pillUtkT); }
+  /* Val-knappar (filter, perioder, kategorier): kapslar som i Service 2027 */
+  .listFilter button, .meddDagar button, .instKat button, .anPeriod button, .temaVal button { border: 1px solid var(--linje); background: var(--yta); color: var(--mjuk); border-radius: 999px; padding: 6px 13px; font-size: 13px; outline: 0; }
+  .listFilter button:hover, .meddDagar button:hover, .instKat button:hover, .anPeriod button:hover, .temaVal button:hover { color: var(--text); }
+  .listFilter button.vald, .meddDagar button.vald, .instKat button.vald, .anPeriod button.vald, .temaVal button.vald { background: var(--text); color: var(--valdText); border-color: var(--text); outline: 0; }
+  /* Startsidan: platta kort med en färgad kant till vänster */
+  .startHej { font-size: 13.5px; }
+  .startKnappar button[class], .startKnappar button[class]:hover:not(:disabled) { position: relative; overflow: hidden; background: var(--yta); color: var(--text); border: 1px solid var(--linje); border-radius: 14px; box-shadow: none; font-size: 16px; font-weight: 600; min-height: 118px; }
+  .startKnappar button[class]:hover:not(:disabled) { border-color: var(--linje2); background: var(--hover); }
+  @media (max-width: 699px) { .startKnappar .sRost[class] { min-height: 76px; } }
+  .startKnappar button::after { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; background: var(--ak, var(--linje2)); }
+  .startKnappar button small { color: var(--mjuk); opacity: 1; font-size: 12.5px; }
+  .startKnappar button .si { font-size: 34px; }
+  .startKnappar .sQuiz { --ak: var(--gron); } .startKnappar .sAlbum { --ak: var(--bla); } .startKnappar .sBesok { --ak: var(--gul); } .startKnappar .sMedd { --ak: var(--rod); } .startKnappar .sRost { --ak: var(--lila); }
+  .startSma button, .startSma button:hover:not(:disabled) { border-radius: 12px; font-size: 14px; border: 1px solid var(--linje); }
+  .startSma button:hover:not(:disabled) { background: var(--hover); }
+  /* Mikrofon, inspelning */
+  .mikKnapp { background: var(--text); color: var(--valdText); border-color: var(--text); border-radius: 12px; font-size: 17px; font-weight: 700; }
+  /* Popup-fönster, meddelanden, inloggning */
+  #ark .arkTopp { background: var(--topp); }
+  #ark .arkTopp b { font-size: 17px; font-weight: 700; }
+  #dialog .dialogRuta, #foddDialog .dialogRuta, #omDialog .dialogRuta { border-radius: 16px; font-size: 15px; box-shadow: 0 20px 50px rgba(0,0,0,.28); }
+  #meddelande { background: var(--yta); color: var(--text); border: 1px solid var(--linje2); border-radius: 12px; box-shadow: 0 8px 24px rgba(0,0,0,.18); font-size: 14px; }
+  #inlogg { background: var(--bg); }
+  .trad .ronnyRuta { border-width: 1px; border-radius: 14px; }
+  .trad button.p { border: 1px solid var(--linje); border-radius: 10px; font-size: 14px; }
+  .anStapel { background: var(--gron); } .anStapel.bla { background: var(--bla); } .anStapel.rosa { background: var(--rod); } .anStapel.gul { background: var(--gul); }
+  .anStaplar div { background: var(--bla); }
+  .anSiffror div { background: var(--yta); border: 1px solid var(--linje); border-radius: 12px; position: relative; overflow: hidden; }
+  .anSiffror div::after { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 2px; background: var(--linje2); }
+  .anSiffror b { font-size: 26px; letter-spacing: -.5px; }
+  pre.logg { border: 1px solid var(--linje); }
+</style>
 </head>
 <body>
 
@@ -301,7 +390,7 @@
 
 <!-- ============ Huvudsidan ============ -->
 <div id="huvud" class="gom">
-  <div class="sida">
+  <div class="topp"><div class="topp-inre">
     <div class="rubrik">
       <h1 id="hej">Hej!</h1>
       <button class="liten" id="temaKnapp" onclick="vaxlaTema()" title="Ljust eller mörkt">🌙</button>
@@ -309,6 +398,8 @@
       <button class="liten" onclick="loggaUt()">Logga ut</button>
     </div>
     <div class="flikar" id="flikar"></div>
+  </div></div>
+  <div class="sida">
 
     <!-- Min sida: stora knappar för det man oftast vill göra -->
     <div id="flik-start" class="gom">
@@ -429,7 +520,7 @@
         <div class="rad" style="margin-top:8px"><button onclick="kopiera('ronnyLankBeta')">Kopiera</button><button id="oppnaRonnyBeta" class="bla">Öppna Ronnys sida (beta)</button></div>
         <label>Familjens länk (skicka till familjen)</label>
         <input type="text" id="familjLank" readonly>
-        <div class="rad" style="margin-top:8px"><button onclick="kopiera('familjLank')">Kopiera</button></div>
+        <div class="rad" style="margin-top:8px"><button onclick="kopiera('familjLank')">Kopiera</button><button id="oppnaFamiljBeta" class="bla">Öppna familjesidan (beta)</button></div>
         <label>GitHub-ramens adress (valfri – döljer Googles varningsrad)</label>
         <div class="rad"><input type="text" id="ramUrl" placeholder="https://grutek.github.io/..." style="flex:1"><button onclick="sparaRam()">Spara</button></div>
       </div>
@@ -1302,6 +1393,8 @@ function ritaAnv(r) {
   document.getElementById('algTakt').value = r.alg || 'ibland';
   document.getElementById('oppnaRonny').onclick = function () { if (r.ronnyLank) window.open(r.ronnyLank, '_blank'); };
   document.getElementById('ronnyLankBeta').value = r.ronnyLankBeta || '(ingen beta publicerad än)';
+  var famBeta = r.ronnyLankBeta ? r.ronnyLankBeta.replace(/&r=.*$/, '') : '';   // betans adress med ?beta=1, utan Ronnys nyckel
+  document.getElementById('oppnaFamiljBeta').onclick = function () { if (famBeta) window.open(famBeta, '_blank'); else medd('Det finns ingen beta publicerad än.', true); };
   document.getElementById('oppnaRonnyBeta').onclick = function () { if (r.ronnyLankBeta) window.open(r.ronnyLankBeta, '_blank'); };
   ritaAnvTabell(r.anv);
 }
