@@ -137,6 +137,13 @@
   .plog { animation: plogFlyg 48s linear forwards; }
   .plog .vinge { transform-box: fill-box; transform-origin: 50% 100%; animation: flaxa .8s ease-in-out infinite; }
 
+  /* Djur som går förbi på olika avstånd: långt bort små och långsamma, nära stora */
+  #bakgrund .vandrare { animation-name: algGa; animation-timing-function: linear; animation-iteration-count: 1; animation-fill-mode: forwards; animation-delay: 0s; }
+  #bakgrund .vandrare.kanin .skutt { animation: skutt .8s ease-in-out infinite; }
+  /* Fåglar som kommer och äter när man knackar på samma ställe */
+  #bakgrund .matfagel .kropp { transform-box: fill-box; transform-origin: 30% 90%; animation: pick 1.8s ease-in-out infinite; }
+  #bakgrund .fro { transition: opacity 3s; }
+
   /* Högtider – varje grupp syns bara på sina dagar */
   #bakgrund .hogtid { display: none; }
   #bakgrund.jul .bara-jul, #bakgrund.pask .bara-pask, #bakgrund.midsommar .bara-midsommar,
@@ -775,6 +782,95 @@
     setTimeout(handelse, (2 + Math.random() * 3) * 60000);
   }
   setTimeout(handelse, 25000);
+
+  /* ---------- Djur som går förbi på olika avstånd: ibland långt bort, ibland nära, ensamma eller flera ---------- */
+  function radjurSvg(kid) {
+    var f = kid ? ['#9a5f36', '#a86a3e', '#b47746'] : ['#8c5631', '#9a5f36', '#a56a3b'];
+    return '<rect class="ben b" x="-40" y="-64" width="8" height="64" rx="3.5" fill="' + f[0] + '"/><rect class="ben a" x="-26" y="-64" width="8" height="64" rx="3.5" fill="' + f[1] + '"/>' +
+      '<rect class="ben a" x="24" y="-64" width="8" height="64" rx="3.5" fill="' + f[0] + '"/><rect class="ben b" x="38" y="-64" width="8" height="64" rx="3.5" fill="' + f[1] + '"/>' +
+      (kid ? '<ellipse cx="0" cy="-80" rx="54" ry="25" fill="' + f[2] + '"/><g fill="#f6efe2"><circle cx="-20" cy="-92" r="4"/><circle cx="0" cy="-96" r="4"/><circle cx="20" cy="-92" r="4"/><circle cx="-8" cy="-84" r="3.5"/><circle cx="12" cy="-84" r="3.5"/></g>'
+        : '<use href="#radjurKropp"/>') +
+      '<g transform="translate(30,-92)"><g class="huvud"><use href="#radjurHuvud"/></g></g>';
+  }
+  function vandrare(typ, nara) {
+    typ = typ || (Math.random() < .55 ? 'radjur' : 'kanin');
+    var d = nara === undefined ? Math.random() : nara;            // 0 = långt bort vid skogsbrynet, 1 = alldeles nära
+    var hoger = Math.random() < .5, s = typ === 'radjur' ? .3 + d * 1.5 : .45 + d * 1.25, y = 650 + d * 350;
+    var antal = typ === 'radjur' ? 1 + Math.floor(Math.random() * 3) : 1 + Math.floor(Math.random() * 4);
+    var bredd = (typ === 'radjur' ? 160 : 60) * s * antal + 120 * s, tid = (1600 + 2 * bredd) / ((typ === 'radjur' ? 20 : 34) * s);
+    var yttre = el('g', { 'class': 'vandrare ' + (typ === 'radjur' ? 'radjur-ga' : 'kanin') });
+    yttre.style.setProperty('--fran', (hoger ? -bredd : 1600 + bredd) + 'px');
+    yttre.style.setProperty('--till', (hoger ? 1600 + bredd : -bredd) + 'px');
+    yttre.style.animationDuration = tid + 's';
+    for (var i = 0; i < antal; i++) {
+      var kid = typ === 'radjur' && i > 0 && Math.random() < .6, ss = kid ? s * .7 : s * (typ === 'kanin' ? .85 + Math.random() * .3 : 1);
+      var dx = -i * (typ === 'radjur' ? 150 : 70) * s * (hoger ? 1 : -1), dy = (Math.random() - .5) * 30 * s;
+      var pos = el('g', { transform: 'translate(' + Math.round(dx) + ',' + Math.round(y + dy) + ') scale(' + (hoger ? ss : -ss) + ',' + ss + ')' });
+      var reakt = el('g', { 'class': 'petbar reakt' });
+      if (typ === 'radjur') { reakt.appendChild(el('rect', { 'class': 'traff', x: -75, y: -165, width: 165, height: 168 })); var k = el('g', {}); k.innerHTML = radjurSvg(kid); reakt.appendChild(k); }
+      else { reakt.appendChild(el('rect', { 'class': 'traff', x: -45, y: -85, width: 95, height: 90 })); var sk = el('g', { 'class': 'skutt' }); sk.style.animationDelay = (-Math.random()) + 's'; sk.appendChild(el('use', { href: '#kaninKropp' })); reakt.appendChild(sk); }
+      pos.appendChild(reakt); yttre.appendChild(pos);
+    }
+    (d < .35 ? document.getElementById('algLangt') : hand).appendChild(yttre);   // långt bort hamnar bakom det betande rådjuret
+    setTimeout(function () { yttre.parentNode && yttre.parentNode.removeChild(yttre); }, tid * 1000 + 500);
+    return yttre;
+  }
+  window.bakgrundVandrare = vandrare;   // för test
+  (function vandra() {
+    if (!document.hidden && HOGTID.namn !== 'jul') vandrare();
+    setTimeout(vandra, (1 + Math.random() * 2.5) * 60000);
+  })();
+
+  /* ---------- Knackar man flera gånger på samma ställe tror fåglarna att de ska få mat ---------- */
+  var FAGEL_FARGER = [['#f2cf3a', '#3f7fc4'], ['#d98d6a', '#6d7f93'], ['#a78462', '#7a5a3e'], ['#f0e6d2', '#2c2c2c'], ['#e86a4a', '#5a4a3a']];
+  function smaFagel(f) {
+    return '<g class="kropp"><ellipse cx="0" cy="-12" rx="13" ry="10" fill="' + f[0] + '"/><circle cx="10" cy="-22" r="7.5" fill="' + f[1] + '"/>' +
+      '<circle cx="12" cy="-22" r="1.6" fill="#111"/><path d="M17,-21 l6,1.5 l-6,1.5 z" fill="#333"/><path d="M-6,-16 q-12,-2 -18,4 q10,2 18,0 z" fill="' + f[1] + '"/></g>' +
+      '<line x1="-2" y1="-3" x2="-2" y2="4" stroke="#444" stroke-width="1.6"/><line x1="3" y1="-3" x2="3" y2="4" stroke="#444" stroke-width="1.6"/>';
+  }
+  var knackar = [], senastMatad = 0;
+  function mata(x, y) {
+    if (Date.now() - senastMatad < 15000) return;
+    senastMatad = Date.now();
+    y = Math.max(700, Math.min(985, y)); x = Math.max(60, Math.min(1540, x));
+    var grupp = el('g', {});
+    for (var i = 0; i < 12; i++) grupp.appendChild(el('circle', { 'class': 'fro', cx: Math.round(x + (Math.random() - .5) * 110), cy: Math.round(y + (Math.random() - .5) * 26), r: 2.6, fill: '#c9a25a' }));
+    var n = 4 + Math.floor(Math.random() * 5);
+    for (var j = 0; j < n; j++) {
+      var bx = Math.round(x + (Math.random() - .5) * 150), by = Math.round(y + (Math.random() - .5) * 30), sc = 1.1 + Math.random() * .5, vand = Math.random() < .5;
+      var pos = el('g', { transform: 'translate(' + bx + ',' + by + ')' });
+      var flyg = el('g', {}), b = el('g', { transform: 'scale(' + (vand ? -sc : sc) + ',' + sc + ')' });
+      b.innerHTML = smaFagel(FAGEL_FARGER[Math.floor(Math.random() * FAGEL_FARGER.length)]);
+      b.firstChild.style.animationDelay = (-Math.random() * 2) + 's';
+      var petbar = el('g', { 'class': 'petbar fagelreakt' }); petbar.appendChild(el('rect', { 'class': 'traff', x: -34, y: -48, width: 70, height: 60 })); petbar.appendChild(b);
+      flyg.appendChild(petbar); pos.appendChild(flyg); grupp.appendChild(pos);
+      var fx = (Math.random() < .5 ? -1 : 1) * (500 + Math.random() * 500), fy = -(600 + Math.random() * 300), sen = j * 350 + Math.random() * 400;
+      if (flyg.animate) {
+        flyg.animate([{ transform: 'translate(' + fx + 'px,' + fy + 'px)' }, { transform: 'translate(0,-30px)', offset: .85 }, { transform: 'translate(0,0)' }],
+          { duration: 2200, delay: sen, easing: 'ease-out', fill: 'backwards' });
+        // De hoppar lite medan de äter och flyger sedan iväg
+        flyg.animate([{ transform: 'translate(0,0)' }, { transform: 'translate(10px,-12px)' }, { transform: 'translate(20px,0)' }],
+          { duration: 600, delay: sen + 6000 + Math.random() * 3000, easing: 'ease-in-out', fill: 'forwards' });
+        flyg.animate([{ transform: 'translate(20px,0)' }, { transform: 'translate(' + (-fx) + 'px,' + fy + 'px)' }],
+          { duration: 2500, delay: 16000 + Math.random() * 3000, easing: 'ease-in', fill: 'forwards' });
+      }
+    }
+    hand.appendChild(grupp);
+    setTimeout(function () { grupp.querySelectorAll('.fro').forEach(function (c) { c.style.opacity = '0'; }); }, 15000);
+    setTimeout(function () { grupp.parentNode && grupp.parentNode.removeChild(grupp); }, 22000);
+  }
+  window.bakgrundMata = mata;   // för test
+  document.addEventListener('pointerdown', function (e) {
+    var t = e.target;
+    if (t !== document.body && t !== document.documentElement && !(t.id === 'lager')) return;   // bara tryck på tomma ytan
+    var svg = bg.querySelector('svg'), m = svg.getScreenCTM && svg.getScreenCTM();
+    if (!m) return;
+    var pt = svg.createSVGPoint(); pt.x = e.clientX; pt.y = e.clientY; pt = pt.matrixTransform(m.inverse());
+    var nu = Date.now();
+    knackar = knackar.filter(function (k) { return nu - k.t < 3000 && Math.abs(k.x - pt.x) < 140 && Math.abs(k.y - pt.y) < 140; });
+    knackar.push({ x: pt.x, y: pt.y, t: nu });
+    if (knackar.length >= 3) { knackar = []; mata(pt.x, pt.y); }
+  });
 
   /* ---------- Älgen: kommer förbi någon gång ibland, ibland långt bort och ibland jättenära ---------- */
   var ALG_BEN = function (x, k) {

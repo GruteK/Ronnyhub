@@ -54,7 +54,7 @@ function utanHtml_(s) { return String(s || '').replace(/<[^>]*>/g, '').replace(/
 function commons_(q, antal) {
   var url = 'https://commons.wikimedia.org/w/api.php?action=query&format=json&generator=search&gsrnamespace=6' +
     '&gsrlimit=' + (antal || 8) + '&gsrsearch=' + encodeURIComponent(q + ' filetype:bitmap') +
-    '&prop=imageinfo&iiprop=url|extmetadata|mime&iiurlwidth=1280';
+    '&prop=imageinfo&iiprop=url%7Cextmetadata%7Cmime&iiurlwidth=1280';
   var d = hamtaJson_(url), sidor = (d.query && d.query.pages) || {};
   return Object.keys(sidor).map(function (k) { return sidor[k]; })
     .sort(function (a, b) { return (a.index || 0) - (b.index || 0); })
@@ -220,7 +220,7 @@ function commonsFilUrl_(fil) { return 'https://commons.wikimedia.org/wiki/Specia
 function rattaStartBilder_(maxMs) {
   var p = PropertiesService.getScriptProperties();
   if (p.getProperty('STARTBILD_V') === STARTBILD_V) return 0;
-  if (Date.now() - Number(p.getProperty('STARTBILD_T') || 0) < 20 * 60000) return 0;     // inte oftare än var 20:e minut
+  if (Date.now() - Number(p.getProperty('STARTBILD_T') || 0) < 8 * 60000) return 0;     // inte oftare än var 8:e minut
   p.setProperty('STARTBILD_T', String(Date.now()));
   // Svarar Commons alls? Annars: skriv en diagnosfil och försök igen senare.
   try { if (!commons_('Ferguson TE20 tractor', 2).length) throw new Error('inga träffar'); }
