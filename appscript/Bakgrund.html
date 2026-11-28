@@ -238,6 +238,19 @@
   #bakgrund .dansa .armV, #bakgrund .dansa .armH { transform-box: fill-box; animation: armVift .55s ease-in-out infinite alternate; }
   #bakgrund .dansa .armV { transform-origin: 100% 100%; }
   #bakgrund .dansa .armH { transform-origin: 0 100%; animation-direction: alternate-reverse; }
+  /* Påsk: påskkärringen flyger förbi på kvasten */
+  @keyframes kvastFlyg { 0% { transform: translate(-300px, 0); } 100% { transform: translate(1950px, -120px); } }
+  #bakgrund .kvastFlyg { animation: kvastFlyg 34s linear infinite; animation-delay: -6s; }
+  @keyframes kvastGupp { from { transform: translateY(-8px) rotate(-3deg); } to { transform: translateY(8px) rotate(3deg); } }
+  #bakgrund .kvastGupp { transform-box: fill-box; transform-origin: 50% 50%; animation: kvastGupp 1.6s ease-in-out infinite alternate; }
+  @keyframes oraVift { 0%, 85%, 100% { transform: rotate(0); } 90% { transform: rotate(-14deg); } }
+  #bakgrund .harOra { transform-box: fill-box; transform-origin: 50% 100%; animation: oraVift 5s ease-in-out infinite; }
+  /* Valborg: gnistor stiger från brasan, och fler när man trycker */
+  @keyframes gnistUpp { from { transform: translate(0, 0); opacity: 1; } to { transform: translate(var(--dx), -260px); opacity: 0; } }
+  #bakgrund .gnistUpp { animation: gnistUpp 3s ease-out infinite; }
+  #bakgrund .brasa.petad .gnistUpp { animation-duration: 1s; }
+  #bakgrund .brasa { transform-box: fill-box; transform-origin: 50% 100%; }
+  #bakgrund .brasa.petad .eld { transform: scale(1.15); transition: transform .3s; }
   /* Nyår: folk som skålar i champagne */
   @keyframes skala { 0%, 55%, 100% { transform: rotate(0); } 68%, 80% { transform: rotate(16deg); } }
   #bakgrund .skal { transform-box: fill-box; transform-origin: 0 100%; animation: skala 3.4s ease-in-out infinite; }
@@ -634,6 +647,7 @@
     <ellipse cx="27" cy="-80" rx="5" ry="9" fill="#46b1e8" transform="rotate(25 27 -80)"/><ellipse cx="-34" cy="-60" rx="5" ry="9" fill="#7ac943" transform="rotate(-50 -34 -60)"/>
     <ellipse cx="-12" cy="-58" rx="4.5" ry="8" fill="#a36be8"/><ellipse cx="16" cy="-56" rx="4.5" ry="8" fill="#f27a2e"/>
   </g>
+<g class="hogtid bara-pask"><g transform="translate(700,830) scale(1.25)"><g class="petbar reakt" data-tecken="🐰,🥚,❤️"><rect class="traff" x="-45" y="-170" width="90" height="172"/><ellipse cx="-16" cy="-4" rx="16" ry="7" fill="#efe6da"/><ellipse cx="16" cy="-4" rx="16" ry="7" fill="#efe6da"/><ellipse cx="0" cy="-40" rx="30" ry="38" fill="#c9a98a"/><ellipse cx="0" cy="-34" rx="19" ry="26" fill="#f4ece2"/><g class="harOra"><ellipse cx="-11" cy="-128" rx="8" ry="28" fill="#c9a98a"/><ellipse cx="-11" cy="-126" rx="4" ry="21" fill="#f2b3c4"/></g><g class="harOra" style="animation-delay:-2.3s"><ellipse cx="11" cy="-130" rx="8" ry="28" fill="#c9a98a" transform="rotate(10 11 -130)"/><ellipse cx="11" cy="-128" rx="4" ry="21" fill="#f2b3c4" transform="rotate(10 11 -128)"/></g><circle cx="0" cy="-88" r="24" fill="#c9a98a"/><ellipse cx="-9" cy="-80" rx="9" ry="7" fill="#f4ece2"/><ellipse cx="9" cy="-80" rx="9" ry="7" fill="#f4ece2"/><circle cx="-9" cy="-94" r="3.4" fill="#2b2b2b"/><circle cx="9" cy="-94" r="3.4" fill="#2b2b2b"/><circle cx="-8" cy="-95" r="1" fill="#fff"/><circle cx="10" cy="-95" r="1" fill="#fff"/><ellipse cx="0" cy="-84" rx="4" ry="3" fill="#e8869a"/><path d="M-4,-76 h8" stroke="#fff" stroke-width="3"/><g stroke="#8a7a6a" stroke-width="1"><path d="M-6,-83 l-20,-4 M-6,-81 l-20,2 M6,-83 l20,-4 M6,-81 l20,2"/></g><path d="M-14,-64 h28 l-4,8 h-20 z" fill="#46b1e8"/><path d="M-6,-60 l6,-6 l6,6 l-6,6 z" fill="#f2b62e"/><g transform="translate(0,-14)"><path d="M-22,-14 Q0,-48 22,-14" stroke="#8a5a2b" stroke-width="3.5" fill="none"/><ellipse cx="-12" cy="-16" rx="7" ry="9.5" fill="#e8467a" transform="rotate(0 -12 -16)"/><ellipse cx="0" cy="-19" rx="7" ry="9.5" fill="#f2b62e" transform="rotate(0 0 -19)"/><ellipse cx="12" cy="-16" rx="7" ry="9.5" fill="#7ac943" transform="rotate(0 12 -16)"/><path d="M-24,-12 L24,-12 L19,6 L-19,6 Z" fill="#c9893f"/><g stroke="#8a5a2b" stroke-width="1.5"><path d="M-22,-5 h44 M-20,1 h40"/></g></g><ellipse cx="-24" cy="-30" rx="7" ry="6" fill="#c9a98a"/><ellipse cx="24" cy="-30" rx="7" ry="6" fill="#c9a98a"/></g></g><g transform="translate(250,870) scale(1.1)"><g class="petbar reakt" data-tecken="🥚,🐣,🌷"><rect class="traff" x="-36" y="-56" width="72" height="58"/><path d="M-26,-14 Q0,-58 26,-14" stroke="#8a5a2b" stroke-width="4" fill="none"/><ellipse cx="-16" cy="-16" rx="7" ry="9.5" fill="#f2b62e" transform="rotate(-15 -16 -16)"/><ellipse cx="-4" cy="-19" rx="7" ry="9.5" fill="#e8467a" transform="rotate(0 -4 -19)"/><ellipse cx="9" cy="-17" rx="7" ry="9.5" fill="#46b1e8" transform="rotate(12 9 -17)"/><ellipse cx="19" cy="-13" rx="7" ry="9.5" fill="#7ac943" transform="rotate(25 19 -13)"/><ellipse cx="-22" cy="-10" rx="7" ry="9.5" fill="#a36be8" transform="rotate(-30 -22 -10)"/><ellipse cx="3" cy="-11" rx="7" ry="9.5" fill="#f27a2e" transform="rotate(0 3 -11)"/><path d="M-30,-12 L30,-12 L24,4 L-24,4 Z" fill="#c9893f"/><g stroke="#8a5a2b" stroke-width="1.6"><path d="M-27,-6 h54 M-25,0 h50"/><path d="M-16,-12 l-2,16 M0,-12 v16 M16,-12 l2,16"/></g><path d="M-30,-12 q-4,-6 6,-6 h48 q10,0 6,6" fill="#f2d24a" opacity=".9"/></g></g><g transform="translate(900,830) scale(1)"><g class="petbar reakt" data-tecken="🥚,🐣,🌷"><rect class="traff" x="-36" y="-56" width="72" height="58"/><path d="M-26,-14 Q0,-58 26,-14" stroke="#8a5a2b" stroke-width="4" fill="none"/><ellipse cx="-16" cy="-16" rx="7" ry="9.5" fill="#f2b62e" transform="rotate(-15 -16 -16)"/><ellipse cx="-4" cy="-19" rx="7" ry="9.5" fill="#e8467a" transform="rotate(0 -4 -19)"/><ellipse cx="9" cy="-17" rx="7" ry="9.5" fill="#46b1e8" transform="rotate(12 9 -17)"/><ellipse cx="19" cy="-13" rx="7" ry="9.5" fill="#7ac943" transform="rotate(25 19 -13)"/><ellipse cx="-22" cy="-10" rx="7" ry="9.5" fill="#a36be8" transform="rotate(-30 -22 -10)"/><ellipse cx="3" cy="-11" rx="7" ry="9.5" fill="#f27a2e" transform="rotate(0 3 -11)"/><path d="M-30,-12 L30,-12 L24,4 L-24,4 Z" fill="#c9893f"/><g stroke="#8a5a2b" stroke-width="1.6"><path d="M-27,-6 h54 M-25,0 h50"/><path d="M-16,-12 l-2,16 M0,-12 v16 M16,-12 l2,16"/></g><path d="M-30,-12 q-4,-6 6,-6 h48 q10,0 6,6" fill="#f2d24a" opacity=".9"/></g></g><g transform="translate(1360,840) scale(1.15)"><g class="petbar reakt" data-tecken="🥚,🐣,🌷"><rect class="traff" x="-36" y="-56" width="72" height="58"/><path d="M-26,-14 Q0,-58 26,-14" stroke="#8a5a2b" stroke-width="4" fill="none"/><ellipse cx="-16" cy="-16" rx="7" ry="9.5" fill="#f2b62e" transform="rotate(-15 -16 -16)"/><ellipse cx="-4" cy="-19" rx="7" ry="9.5" fill="#e8467a" transform="rotate(0 -4 -19)"/><ellipse cx="9" cy="-17" rx="7" ry="9.5" fill="#46b1e8" transform="rotate(12 9 -17)"/><ellipse cx="19" cy="-13" rx="7" ry="9.5" fill="#7ac943" transform="rotate(25 19 -13)"/><ellipse cx="-22" cy="-10" rx="7" ry="9.5" fill="#a36be8" transform="rotate(-30 -22 -10)"/><ellipse cx="3" cy="-11" rx="7" ry="9.5" fill="#f27a2e" transform="rotate(0 3 -11)"/><path d="M-30,-12 L30,-12 L24,4 L-24,4 Z" fill="#c9893f"/><g stroke="#8a5a2b" stroke-width="1.6"><path d="M-27,-6 h54 M-25,0 h50"/><path d="M-16,-12 l-2,16 M0,-12 v16 M16,-12 l2,16"/></g><path d="M-30,-12 q-4,-6 6,-6 h48 q10,0 6,6" fill="#f2d24a" opacity=".9"/></g></g><g transform="translate(470,700) scale(0.8)"><g class="petbar reakt" data-tecken="🥚,🐣,🌷"><rect class="traff" x="-36" y="-56" width="72" height="58"/><path d="M-26,-14 Q0,-58 26,-14" stroke="#8a5a2b" stroke-width="4" fill="none"/><ellipse cx="-16" cy="-16" rx="7" ry="9.5" fill="#f2b62e" transform="rotate(-15 -16 -16)"/><ellipse cx="-4" cy="-19" rx="7" ry="9.5" fill="#e8467a" transform="rotate(0 -4 -19)"/><ellipse cx="9" cy="-17" rx="7" ry="9.5" fill="#46b1e8" transform="rotate(12 9 -17)"/><ellipse cx="19" cy="-13" rx="7" ry="9.5" fill="#7ac943" transform="rotate(25 19 -13)"/><ellipse cx="-22" cy="-10" rx="7" ry="9.5" fill="#a36be8" transform="rotate(-30 -22 -10)"/><ellipse cx="3" cy="-11" rx="7" ry="9.5" fill="#f27a2e" transform="rotate(0 3 -11)"/><path d="M-30,-12 L30,-12 L24,4 L-24,4 Z" fill="#c9893f"/><g stroke="#8a5a2b" stroke-width="1.6"><path d="M-27,-6 h54 M-25,0 h50"/><path d="M-16,-12 l-2,16 M0,-12 v16 M16,-12 l2,16"/></g><path d="M-30,-12 q-4,-6 6,-6 h48 q10,0 6,6" fill="#f2d24a" opacity=".9"/></g></g><g class="kvastFlyg"><g transform="translate(0,220) scale(1.5)"><g class="kvastGupp"><g class="petbar reakt" data-tecken="🧹,✨,🐣"><rect class="traff" x="-90" y="-80" width="190" height="110"/><path d="M-80,18 L90,-8" stroke="#8a5a2b" stroke-width="5" stroke-linecap="round"/><path d="M-78,18 L-120,8 L-124,26 L-118,40 Z" fill="#d9b26a"/><g stroke="#a8823e" stroke-width="1.5"><path d="M-80,18 L-122,14 M-80,20 L-120,30 M-80,22 L-116,38"/></g><path d="M-20,8 Q-34,-22 -10,-40 Q14,-40 18,4 Z" fill="#7a3a8a"/><path d="M-26,10 Q-6,34 22,4 L18,0 Q-4,16 -26,4 Z" fill="#c8202b"/><path d="M-24,10 q-6,18 -2,26 M-14,12 q-2,18 4,24" stroke="#2b2b2b" stroke-width="4" fill="none" stroke-linecap="round"/><path d="M-30,36 h10 M-14,36 h12" stroke="#2b2b2b" stroke-width="5" stroke-linecap="round"/><path d="M10,-26 q14,8 26,14" stroke="#7a3a8a" stroke-width="7" stroke-linecap="round"/><circle cx="38" cy="-12" r="4" fill="#f2c9a5"/><circle cx="0" cy="-54" r="15" fill="#f2c9a5"/><circle cx="-6" cy="-48" r="4.5" fill="#f08080" opacity=".85"/><circle cx="9" cy="-48" r="4.5" fill="#f08080" opacity=".85"/><circle cx="-3" cy="-56" r="1.8" fill="#222"/><circle cx="7" cy="-56" r="1.8" fill="#222"/><path d="M-1,-49 q4,3 7,0" stroke="#7a3a2a" stroke-width="1.5" fill="none"/><path d="M-18,-52 Q-18,-76 2,-74 Q20,-74 18,-52 Q14,-64 2,-66 Q-12,-66 -18,-52 Z" fill="#e8c34a"/><path d="M-18,-52 l-8,14 l10,-6 z" fill="#e8c34a"/><g transform="translate(58,-2)"><path d="M0,0 v14" stroke="#555" stroke-width="1.5"/><path d="M-10,14 h20 l-3,16 h-14 z" fill="#3f6fa0"/><path d="M10,18 l8,-6" stroke="#3f6fa0" stroke-width="3"/><path d="M-8,14 q8,-8 16,0" stroke="#555" stroke-width="1.5" fill="none"/></g><path d="M-30,-10 q-20,-4 -34,6" stroke="#fff" stroke-width="0"/></g></g></g></g></g>
   <g class="hogtid bara-pask">
     <g transform="translate(395,965)"><ellipse rx="11" ry="14" fill="#f2b62e"/><path d="M-11,0 h22" stroke="#e8467a" stroke-width="3"/></g>
     <g transform="translate(720,975)"><ellipse rx="11" ry="14" fill="#46b1e8"/><path d="M-10,-4 h20 M-10,4 h20" stroke="#fff" stroke-width="2.5"/></g>
@@ -660,6 +674,9 @@
 
   <!-- Ronnys födelsedag (7 januari): fylls av skriptet -->
   <g id="kalas" class="hogtid bara-fodelsedag"></g>
+
+  <!-- Valborgsbrasa med folk runt omkring (fylls av skriptet) -->
+  <g id="valborgBrasa" class="hogtid bara-valborg"></g>
 
   <!-- Nyårsfest med champagne (fylls av skriptet) -->
   <g id="nyarFest" class="hogtid bara-nyar"></g>
@@ -1181,20 +1198,48 @@
       var f = JULF[j % JULF.length]; jp += paket(p[0], p[1], p[2], p[3], f[0], f[1]);
     });
     document.getElementById('julPaket').innerHTML = jp;
-    byggNyar();
+    byggNyar(); byggValborg();
   }
-  function festPerson(i, hoger) {
+  function festPerson(i, hoger, valborg) {
     var kl = ['#1d1d2b', '#7a1f3a', '#2b3f6b', '#c9a646', '#3a3a3a', '#8a2be2'][i % 6], hud = ['#f1c9a5', '#e0ac85', '#c98e66'][i % 3], har = ['#5a3a22', '#d9b26a', '#2b2b2b', '#9a5a2a', '#ddd'][i % 5];
     var hatt = i % 2 ? '#e8c34a' : '#1d1d1d';
-    var glas = '<g transform="translate(36,-100)"><path d="M-5,-20 L5,-20 L3,-4 L-3,-4 Z" fill="#f3d97a" stroke="#fff" stroke-width="1.2"/><circle cx="-1" cy="-13" r="1.2" fill="#fff"/><circle cx="1.5" cy="-9" r="1" fill="#fff"/><path d="M0,-4 v8 M-4,4 h8" stroke="#fff" stroke-width="1.6"/></g>';
-    return '<g class="petbar reakt" data-tecken="🥂,🎉,✨"' + (hoger ? ' transform="scale(-1,1)"' : '') + '><rect class="traff" x="-26" y="-130" width="70" height="132"/>' +
+    var glas = valborg ? '' : '<g transform="translate(36,-100)"><path d="M-5,-20 L5,-20 L3,-4 L-3,-4 Z" fill="#f3d97a" stroke="#fff" stroke-width="1.2"/><circle cx="-1" cy="-13" r="1.2" fill="#fff"/><circle cx="1.5" cy="-9" r="1" fill="#fff"/><path d="M0,-4 v8 M-4,4 h8" stroke="#fff" stroke-width="1.6"/></g>';
+    var huvudbonad = valborg ? (i % 3 ? '<path d="M-14,-92 q14,-18 28,0 z" fill="' + ['#c8202b', '#3f6fa0', '#2f7a3a'][i % 3] + '"/><circle cx="0" cy="-102" r="3" fill="#fff"/>'
+        : '<path d="M-14,-94 h28 l-2,-12 h-24 z" fill="#fff"/><path d="M-15,-94 h30 l4,4 h-20 z" fill="#1d1d1d"/><circle cx="0" cy="-106" r="2.5" fill="#e8c34a"/>')
+      : '<path d="M-9,-97 L0,-122 L9,-97 Z" fill="' + hatt + '"/><path d="M-6,-104 h12" stroke="' + (i % 2 ? '#1d1d1d' : '#e8c34a') + '" stroke-width="2"/><circle cx="0" cy="-123" r="3.5" fill="#e8c34a"/>';
+    if (valborg) kl = ['#3a5a8a', '#7a4a2a', '#4a6a3a', '#8a2a2a', '#5a5a6a', '#2a4a5a'][i % 6];
+    return '<g class="petbar reakt" data-tecken="' + (valborg ? '🔥,🌸,❤️' : '🥂,🎉,✨') + '"' + (hoger ? ' transform="scale(-1,1)"' : '') + '><rect class="traff" x="-26" y="-130" width="70" height="132"/>' +
       '<rect x="-12" y="-30" width="10" height="30" rx="3" fill="#2f3640"/><rect x="2" y="-30" width="10" height="30" rx="3" fill="#2f3640"/>' +
       '<path d="M-20,-28 Q-22,-70 0,-74 Q22,-70 20,-28 Z" fill="' + kl + '"/>' +
       '<path d="M-17,-64 q-10,14 -8,30" stroke="' + kl + '" stroke-width="9" stroke-linecap="round" fill="none"/><circle cx="-25" cy="-32" r="5" fill="' + hud + '"/>' +
       '<g class="skal" style="animation-delay:-' + (i % 3) * .1 + 's"><path d="M17,-64 q14,-10 18,-30" stroke="' + kl + '" stroke-width="9" stroke-linecap="round" fill="none"/><circle cx="35" cy="-96" r="5" fill="' + hud + '"/>' + glas + '</g>' +
       '<circle cx="0" cy="-86" r="13" fill="' + hud + '"/><path d="M-13,-88 q13,-16 26,0 q-4,-10 -13,-11 q-9,1 -13,11" fill="' + har + '"/>' +
       '<circle cx="2" cy="-88" r="1.7" fill="#222"/><circle cx="9" cy="-88" r="1.7" fill="#222"/><path d="M0,-81 q5,5 10,0" stroke="#7a3a2a" stroke-width="1.8" fill="none"/>' +
-      '<path d="M-9,-97 L0,-122 L9,-97 Z" fill="' + hatt + '"/><path d="M-6,-104 h12" stroke="' + (i % 2 ? '#1d1d1d' : '#e8c34a') + '" stroke-width="2"/><circle cx="0" cy="-123" r="3.5" fill="#e8c34a"/></g>';
+      huvudbonad + '</g>';
+  }
+  /* Valborg: en stor brasa med folk runt omkring */
+  function byggValborg() {
+    var h = '<g transform="translate(1060,890)">';
+    // Folk bakom brasan (mindre, längre bort)
+    [[-150, -40, .8, false], [-60, -60, .75, false], [60, -60, .75, true], [150, -40, .8, true]].forEach(function (p, j) {
+      h += '<g transform="translate(' + p[0] + ',' + p[1] + ') scale(' + p[2] + ')">' + festPerson(j + 7, p[3], true) + '</g>';
+    });
+    h += '<circle cx="0" cy="-90" r="190" fill="url(#fonsterSken)" opacity=".9"/>';
+    h += '<g class="petbar brasa" data-tecken="🔥,✨,🌸"><rect class="traff" x="-110" y="-250" width="220" height="256"/>';
+    // Vedhögen
+    h += '<path d="M-100,0 L0,-110 L100,0 Z" fill="#5b3a20"/>';
+    for (var i = 0; i < 9; i++) { var a = -60 + i * 15; h += '<path d="M' + (a * 1.4).toFixed(0) + ',0 L' + (a * .3).toFixed(0) + ',-100" stroke="' + (i % 2 ? '#7a5233' : '#6b4428') + '" stroke-width="9" stroke-linecap="round"/>'; }
+    h += '<g class="eld">' +
+      '<path d="M-80,-20 Q-96,-110 -40,-170 Q-36,-110 -14,-130 Q-18,-200 20,-250 Q24,-170 46,-180 Q40,-120 70,-140 Q96,-80 80,-20 Z" fill="#e8501e"/>' +
+      '<path d="M-56,-24 Q-66,-90 -24,-130 Q-18,-90 2,-110 Q4,-160 30,-190 Q34,-130 50,-120 Q66,-70 56,-24 Z" fill="#f27a2e" style="animation-delay:.15s"/>' +
+      '<path d="M-34,-26 Q-40,-70 -10,-96 Q0,-60 12,-80 Q20,-110 30,-120 Q46,-70 34,-26 Z" fill="#ffd84a" style="animation-delay:.3s"/></g>';
+    for (var g = 0; g < 10; g++) h += '<circle class="gnistUpp" cx="' + Math.round(-50 + Math.random() * 100) + '" cy="-150" r="' + (2 + Math.random() * 2).toFixed(1) + '" fill="#ffd84a" style="animation-delay:-' + (Math.random() * 3).toFixed(1) + 's;--dx:' + Math.round((Math.random() - .5) * 120) + 'px"/>';
+    h += '</g>';
+    // Folk framför brasan
+    [[-190, 40, 1.05, false], [-100, 70, 1.1, false], [100, 70, 1.1, true], [195, 40, 1.05, true]].forEach(function (p, j) {
+      h += '<g transform="translate(' + p[0] + ',' + p[1] + ') scale(' + p[2] + ')">' + festPerson(j + 1, p[3], true) + '</g>';
+    });
+    document.getElementById('valborgBrasa').innerHTML = h + '</g>';
   }
   function byggNyar() {
     var h = '';
