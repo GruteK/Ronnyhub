@@ -29,29 +29,91 @@ function dagPrognos_() {
 
 /* Nyheter: bara lugna nyheter – Ronny ska inte oroa sig. Rubriker med de här orden hoppas över. */
 var NYHET_UNDVIK = /död|dödad|döda\b|mord|mörda|skjut|skott|kniv|våld|krig|attack|terror|bomb|explo|olyck|omkom|krasch|brand|brinn|cancer|sjuk|smitt|pandemi|kris|hot\b|hotad|hotet|rån|stöld|gripen|gripits|häkta|åtal|dömd|döms|fängelse|polis|larm|varning|evakuer|drunkn|självmord|narkotik|kollaps|katastrof|svält|flykt|gaza|israel|ukraina|ryssland|putin|iran|skadad|skadade|allvarlig|misstänk|utreds|dödl|offer|saknad|försvunn|kidnapp|övergrepp|avliden|begravning|sorg/i;
+/* Ronny gillar sport: skidskytte, ishockey (helst Färjestad), OS och VM. Sportflödena kommer först och sorteras
+ * efter vad han tycker om; sedan en lokal nyhet. Flera källor prövas – den som inte svarar hoppas över. */
 var NYHET_KALLOR = [
-  { namn: 'Uppsala', url: 'https://www.svt.se/nyheter/lokalt/uppsala/rss.xml', antal: 2 },
-  { namn: 'Sverige', url: 'https://www.svt.se/nyheter/rss.xml', antal: 4 }
+  { namn: 'Sport', url: 'https://www.svt.se/sport/rss.xml', sport: true },
+  { namn: 'Sport', url: 'https://www.svt.se/sport/ishockey/rss.xml', sport: true },
+  { namn: 'Sport', url: 'https://www.svt.se/sport/vintersport/rss.xml', sport: true },
+  { namn: 'Sport', url: 'https://www.expressen.se/rss/sport', sport: true },
+  { namn: 'Uppsala', url: 'https://www.svt.se/nyheter/lokalt/uppsala/rss.xml', antal: 1 },
+  { namn: 'Stockholm', url: 'https://www.svt.se/nyheter/lokalt/stockholm/rss.xml', antal: 0 },
+  { namn: 'Sverige', url: 'https://www.svt.se/nyheter/rss.xml', antal: 1, topp: true }
 ];
-function dagNyheter_() {
-  var ut = [], sett = {};
+/* Viktiga nyheter kommer alltid med, även om de är tråkiga: allt som händer där familjen bor (Örsundsbro, Väddö),
+ * och riktigt stora händelser som ligger överst hos SVT (terrordåd i Sverige, krig, katastrofer, kungahuset …). */
+var NYHET_HEMMA = /örsundsbro|väddö|senneby|grisslehamn|älmsta/i;
+var NYHET_STOR = /terror|attentat|krigsutbrott|förklarar krig|anfall mot sverige|invader|kärnvapen|katastrof|jordbävning|tsunami|ny statsminister|regeringen avgår|undantagstillstånd|kungen är död|kungen har avlidit/i;
+var SPORT_POANG = [
+  [/färjestad|fbk\b|löfbergs/i, 10], [/skidskytt|biathlon|öberg|samuelsson|ponsiluoma|magnusson/i, 6],
+  [/ishockey|hockey|shl\b|tre kronor|damkronor|nhl/i, 4], [/\bos\b|olympi|\bvm\b|världsmästerskap|\bem\b|världscup/i, 3],
+  [/längdskid|skidor|alpint|bandy|skidskytte/i, 2]
+];
+function sportPoang_(t) { var p = 0; SPORT_POANG.forEach(function (x) { if (x[0].test(t)) p += x[1]; }); return p; }
+function rssPoster_(url) {
+  var r = UrlFetchApp.fetch(url, { muteHttpExceptions: true, followRedirects: true });
+  if (r.getResponseCode() !== 200) throw new Error('svarade ' + r.getResponseCode());
+  var kanal = XmlService.parse(r.getContentText()).getRootElement().getChild('channel');
+  return (kanal ? kanal.getChildren('item') : []).map(function (it) {
+    return { titel: utanTaggar_(it.getChildText('title')), text: utanTaggar_(it.getChildText('description')) };
+  });
+}
+function dagNyheter_(diag) {
+  var sport = [], ovrigt = [], viktiga = [], sett = {};
   NYHET_KALLOR.forEach(function (k) {
     try {
-      var r = UrlFetchApp.fetch(k.url, { muteHttpExceptions: true, followRedirects: true });
-      if (r.getResponseCode() !== 200) throw new Error('svarade ' + r.getResponseCode());
-      var kanal = XmlService.parse(r.getContentText()).getRootElement().getChild('channel');
-      var n = 0;
-      (kanal ? kanal.getChildren('item') : []).forEach(function (it) {
+      var poster = rssPoster_(k.url), n = 0;
+      if (diag) diag.push(k.url + ': ' + poster.length + ' poster');
+      poster.forEach(function (p, i) {
+        if (!p.titel || sett[p.titel]) return;
+        var allt = p.titel + ' ' + p.text;
+        var post = { titel: p.titel.slice(0, 140), text: p.text.slice(0, 260), omrade: k.namn };
+        if (!k.sport && (NYHET_HEMMA.test(allt) || (k.topp && i < 3 && NYHET_STOR.test(allt)))) {
+          post.viktig = true; post.stor = NYHET_STOR.test(allt); sett[p.titel] = 1; viktiga.push(post); return;
+        }
+        if (NYHET_UNDVIK.test(allt)) return;
+        if (k.sport) { post.poang = sportPoang_(allt); if (post.poang > 0) { sett[p.titel] = 1; sport.push(post); } return; }
         if (n >= k.antal) return;
-        var titel = utanTaggar_(it.getChildText('title')), text = utanTaggar_(it.getChildText('description'));
-        if (!titel || sett[titel] || NYHET_UNDVIK.test(titel + ' ' + text)) return;
-        sett[titel] = 1; n++;
-        ut.push({ titel: titel.slice(0, 140), text: text.slice(0, 260), omrade: k.namn });
+        sett[p.titel] = 1; n++; ovrigt.push(post);
       });
-    } catch (e) { console.error('nyheter ' + k.namn + ': ' + e); }
+    } catch (e) { if (diag) diag.push(k.url + ': FEL ' + e.message); console.error('nyheter ' + k.url + ': ' + e); }
   });
-  return ut;
+  sport.sort(function (a, b) { return b.poang - a.poang; });
+  viktiga.sort(function (a, b) { return (b.stor ? 1 : 0) - (a.stor ? 1 : 0); });
+  return viktiga.slice(0, 3).map(function (p) { delete p.stor; return p; }).concat(sport.slice(0, 5).map(function (p) { delete p.poang; return p; }), ovrigt.slice(0, 2));
 }
+
+/* ---------- Färjestads nästa match (TheSportsDB, gratis) ---------- */
+var FBK_NAMN = 'Farjestad';
+function sportsDb_(sokvag) {
+  var fel = '';
+  for (var i = 0, nycklar = ['123', '3']; i < nycklar.length; i++) {
+    try {
+      var r = UrlFetchApp.fetch('https://www.thesportsdb.com/api/v1/json/' + nycklar[i] + '/' + sokvag, { muteHttpExceptions: true });
+      if (r.getResponseCode() === 200) return JSON.parse(r.getContentText());
+      fel = 'svarade ' + r.getResponseCode();
+    } catch (e) { fel = e.message; }
+  }
+  throw new Error('TheSportsDB ' + fel);
+}
+function fbkMatch_(diag) {
+  var p = PropertiesService.getScriptProperties(), id = p.getProperty('FBK_ID');
+  if (!id) {
+    var t = (sportsDb_('searchteams.php?t=' + encodeURIComponent(FBK_NAMN)).teams || []).filter(function (x) { return /ice hockey/i.test(x.strSport || ''); })[0];
+    if (!t) throw new Error('hittar inte Färjestad');
+    id = t.idTeam; p.setProperty('FBK_ID', id);
+  }
+  var ev = (sportsDb_('eventsnext.php?id=' + id).events || []).filter(Boolean);
+  if (diag) diag.push('Färjestad id ' + id + ', nästa: ' + JSON.stringify(ev.slice(0, 2).map(function (e) { return [e.strEvent, e.dateEvent, e.strTime, e.strTimestamp, e.strTVStation]; })));
+  var e = ev[0]; if (!e) return null;
+  // strTimestamp är UTC (2026-11-28T18:00:00), räkna om till svensk tid
+  var t = e.strTimestamp ? new Date(String(e.strTimestamp).replace(/(\+00:00)?$/, '') + 'Z') : new Date(e.dateEvent + 'T' + (e.strTime || '00:00:00').slice(0, 8) + 'Z');
+  if (isNaN(t)) return null;
+  var hemma = /farjestad|färjestad/i.test(e.strHomeTeam || ''), mot = hemma ? e.strAwayTeam : e.strHomeTeam;
+  return { datum: Utilities.formatDate(t, 'Europe/Stockholm', 'yyyy-MM-dd'), tid: Utilities.formatDate(t, 'Europe/Stockholm', 'HH.mm'),
+    mot: String(mot || ''), hemma: hemma, tv: e.strTVStation || '' };
+}
+
 function utanTaggar_(s) {
   return String(s || '').replace(/<[^>]*>/g, ' ').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#39;/g, "'")
     .replace(/https?:\/\/\S+/g, '').replace(/\s+/g, ' ').trim();
@@ -64,7 +126,11 @@ function apiDagen(r) {
   if (sparat) return JSON.parse(sparat);
   var ut = { prognos: null, nyheter: [], tid: Date.now() };
   try { ut.prognos = dagPrognos_(); } catch (e) { console.error('prognos: ' + e); }
-  try { ut.nyheter = dagNyheter_(); } catch (e) { console.error('nyheter: ' + e); }
+  var p = PropertiesService.getScriptProperties(), diag = p.getProperty('DAG_DIAG') !== '1' ? [] : null;
+  try { ut.nyheter = dagNyheter_(diag); } catch (e) { console.error('nyheter: ' + e); }
+  try { ut.fbk = fbkMatch_(diag); } catch (e) { if (diag) diag.push('Färjestad: FEL ' + e.message); console.error('fbk: ' + e); }
+  // Första gången: spara vad källorna svarade, så att det går att se att allt fungerar
+  if (diag) { try { rhMapp_().createFile('dag-diagnos.txt', diag.join('\n') + '\n\n' + JSON.stringify(ut).slice(0, 8000), 'text/plain'); p.setProperty('DAG_DIAG', '1'); } catch (e) {} }
   if (ut.prognos || ut.nyheter.length) c.put('DAGEN', JSON.stringify(ut), 3600);
   return ut;
 }
