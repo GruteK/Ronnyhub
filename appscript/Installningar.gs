@@ -99,7 +99,7 @@ function apiSparaInstallningar(nyckel, in_) {
   });
   setProp_('INSTALLNINGAR', JSON.stringify(ny));
   if (ny.lag !== gammal.lag) delProp_('FBK_ID');           // leta upp det nya laget nästa gång
-  try { CacheService.getScriptCache().remove('DAGEN2'); } catch (e) {}   // nyheterna hämtas om med de nya källorna
+  try { CacheService.getScriptCache().remove('DAGEN3'); } catch (e) {}   // nyheterna hämtas om med de nya källorna
   var andrat = Object.keys(ny).filter(function (k) { return JSON.stringify(ny[k]) !== JSON.stringify(gammal[k]); });
   // Ändrade kameror: prova dem direkt så att familjesidan kan visa vilka som fungerar
   if (typeof kameror_ === 'function' && andrat.some(function (k) { return ['kameror', 'kameraAv', 'egnaKameror'].indexOf(k) >= 0; }) && ny.kameror) {
@@ -113,7 +113,7 @@ function apiSparaInstallningar(nyckel, in_) {
 function apiAterstallInstallningar(nyckel) {
   var a = adminKrav_(nyckel);
   delProp_('INSTALLNINGAR'); delProp_('FBK_ID');
-  try { CacheService.getScriptCache().removeAll(['DAGEN2', 'KAMEROR4']); } catch (e) {}
+  try { CacheService.getScriptCache().removeAll(['DAGEN3', 'KAMEROR4']); } catch (e) {}
   logg_(a.namn, 'Återställde inställningarna', '');
   return apiInstallningar(nyckel);
 }

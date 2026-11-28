@@ -188,7 +188,7 @@ function utanTaggar_(s) {
 /** Ronnys sida: prognos och nyheter. Sparas en timme så att alla anrop delar på samma svar. */
 function apiDagen(r) {
   ronnyKrav_(r);
-  var c = CacheService.getScriptCache(), sparat = c.get('DAGEN2');
+  var c = CacheService.getScriptCache(), sparat = c.get('DAGEN3');
   if (sparat) return JSON.parse(sparat);
   var ut = { prognos: null, nyheter: [], tid: Date.now() };
   try { ut.prognos = dagPrognos_(); } catch (e) { console.error('prognos: ' + e); }
@@ -199,7 +199,7 @@ function apiDagen(r) {
   try { if (!inst || inst.dagLag) ut.fbk = fbkMatch_(diag, inst && inst.lag); } catch (e) { if (diag) diag.push('Färjestad: FEL ' + e.message); console.error('fbk: ' + e); }
   // Första gången: spara vad källorna svarade, så att det går att se att allt fungerar
   if (diag) { try { rhMapp_().createFile('dag-diagnos.txt', diag.join('\n') + '\n\n' + JSON.stringify(ut).slice(0, 8000), 'text/plain'); p.setProperty('DAG_DIAG', '1'); } catch (e) {} }
-  if (ut.prognos || ut.nyheter.length) c.put('DAGEN2', JSON.stringify(ut), 3600);
+  if (ut.prognos || ut.nyheter.length) c.put('DAGEN3', JSON.stringify(ut), 3600);
   return ut;
 }
 
