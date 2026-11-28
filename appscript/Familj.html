@@ -1537,6 +1537,7 @@ var INST = null, INST_KALLOR = [], INST_KAMEROR = [], INST_EGNA_STATUS = [];
 var TAKT_VAL = [['aldrig', 'Aldrig'], ['sallan', 'Sällan'], ['ibland', 'Ibland'], ['ofta', 'Ofta']];
 var INST_UI = [
   ['🌳 Bakgrunden', 'bakgrund', [
+    ['val', 'ikonStil', 'Ikoner på korten', [['nuvarande', 'Som nu'], ['moderna', 'Moderna (i en mjuk rund ruta)'], ['farggranna', 'Färggranna (starkare färger och glöd)'], ['skrikiga', 'Skrikiga (klistermärken med vit kant)'], ['animerade', 'Animerade (gungar lite)']]],
     ['val', 'ronnyTema', 'Tema för Ronnys sida (färgen på rutor och knappar)', [['standard', 'Standard (som sidan ser ut nu)'], ['skog', 'Skog (mörkgrönt)'], ['hav', 'Hav (mörkblått)'], ['varm', 'Varm (mörkbrunt)'], ['kvall', 'Kväll (mörklila)'], ['kontrast', 'Hög kontrast (svart och vitt)']]],
     ['val', 'miljo', 'Landskapet bakom stugan', [['auto', 'Byts varje vecka'], ['norrtalje', 'Roslagen (Norrtälje)'], ['hav', 'Havet'], ['skog', 'Skogen'], ['bergigt', 'Fjällen'], ['stockholm', 'Stockholm'], ['norge', 'Norge']]],
     ['val', 'tema', 'Temabakgrund (för att prova)', [['auto', 'Automatiskt efter datum'], ['fodelsedag', 'Ronnys födelsedag'], ['jul', 'Jul'], ['nyar', 'Nyårsafton (fyrverkerier)'], ['lucia', 'Lucia'], ['pask', 'Påsk'], ['valborg', 'Valborg'], ['nationaldag', 'Nationaldagen'], ['midsommar', 'Midsommar'], ['vinter', 'Vinter'], ['var', 'Vår'], ['sommar', 'Sommar'], ['host', 'Höst']]],
@@ -1641,7 +1642,7 @@ function skarmSkala() {
 window.addEventListener('resize', skarmSkala);
 function skarmVrid() { SKARM.liggande = !SKARM.liggande; skarmRita(); }
 /* Inställningar bredvid förhandsvisningen: det som påverkar sidan som visas. Varje ändring sparas och sidan laddas om. */
-var SKI_RONNY = ['ronnyTema', 'miljo', 'tema', 'dygn', 'djur', 'bubblor', 'vaderBakgrund', 'batar', 'gardsfolk', 'hogtider', 'matKort', 'klockVader', 'upplasning', 'dagensFraga', 'ordlekar', 'kameror'];
+var SKI_RONNY = ['ronnyTema', 'ikonStil', 'miljo', 'tema', 'dygn', 'djur', 'bubblor', 'vaderBakgrund', 'batar', 'gardsfolk', 'hogtider', 'matKort', 'klockVader', 'upplasning', 'dagensFraga', 'ordlekar', 'kameror'];
 function skarmInstVaxla(visa) {
   var el = document.getElementById('skarmInst'), pa = visa === undefined ? el.classList.contains('gom') : visa;
   el.classList.toggle('gom', !pa); document.getElementById('skarmInstKnapp').classList.toggle('vald', pa);

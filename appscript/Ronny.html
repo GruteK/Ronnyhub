@@ -113,6 +113,20 @@
   .kort.bilder .ikon { transition: opacity 1.2s ease; } .kort.bilder .titel, .kort.bilder .fran { position: relative; z-index: 1; }
   .kort.bilder.visaFoto .kortFoto { opacity: 1; } .kort.bilder.visaFoto .ikon { opacity: 0; }
   .kort.bilder.visaFoto .titel { text-shadow: 0 1px 4px rgba(0,0,0,.8); } .kort.bilder.visaFoto .fran { color: #eee; }
+  /* Ikonstil (Inställningar → Ronnys sida). Emojin är densamma, men ytan runt den och hur den ritas skiljer sig. */
+  :root[data-ikon="moderna"] .kort .ikon { display: inline-grid; place-items: center; width: 52px; height: 52px; margin: 0 auto; border-radius: 50%; font-size: 30px; line-height: 1;
+    background: radial-gradient(circle at 35% 30%, rgba(255,255,255,.26), rgba(255,255,255,.08) 70%); box-shadow: inset 0 1px 0 rgba(255,255,255,.3), 0 3px 10px rgba(0,0,0,.25); }
+  :root[data-ikon="moderna"] #dock .kort .ikon { width: 44px; height: 44px; font-size: 26px; }
+  :root[data-ikon="farggranna"] .kort .ikon, :root[data-ikon="farggranna"] #dock .kort .ikon { filter: saturate(1.8) brightness(1.08) drop-shadow(0 0 8px rgba(255, 210, 90, .55)) drop-shadow(0 0 14px rgba(255, 90, 160, .35)) !important; transform: scale(1.06); }
+  :root[data-ikon="skrikiga"] .kort .ikon, :root[data-ikon="skrikiga"] #dock .kort .ikon { filter: saturate(2.4) contrast(1.25) drop-shadow(2px 0 0 #fff) drop-shadow(-2px 0 0 #fff) drop-shadow(0 2px 0 #fff) drop-shadow(0 -2px 0 #fff) drop-shadow(0 4px 0 rgba(0,0,0,.55)) !important;
+    transform: rotate(-7deg) scale(1.14); }
+  :root[data-ikon="skrikiga"] .kort:nth-child(even) .ikon, :root[data-ikon="skrikiga"] #dock .kort:nth-child(even) .ikon { transform: rotate(6deg) scale(1.14); }
+  :root[data-ikon="skrikiga"] #dock .kort .ikon { transform: rotate(-7deg) scale(.92) translateY(-3px); } :root[data-ikon="skrikiga"] #dock .kort:nth-child(even) .ikon { transform: rotate(6deg) scale(.92) translateY(-3px); }
+  :root[data-ikon="animerade"] .kort .ikon { display: inline-block; animation: ikonGung 2.8s ease-in-out infinite; transform-origin: 50% 85%; }
+  :root[data-ikon="animerade"] .kort:nth-child(2n) .ikon { animation-delay: -.7s; animation-duration: 3.1s; }
+  :root[data-ikon="animerade"] .kort:nth-child(3n) .ikon { animation-delay: -1.5s; animation-duration: 2.5s; }
+  @keyframes ikonGung { 0%, 100% { transform: translateY(0) rotate(0); } 25% { transform: translateY(-5px) rotate(-6deg); } 50% { transform: translateY(0) rotate(0); } 75% { transform: translateY(-3px) rotate(5deg); } }
+  @media (prefers-reduced-motion: reduce) { :root[data-ikon="animerade"] .kort .ikon { animation-duration: 6s; } }
   .kort .titel { font-size: 16px; font-weight: 700; margin-top: 4px; line-height: 1.15; }
   .kort .fran { font-size: 13px; color: var(--mjuk); margin-top: 3px; }
   .kort .typ { font-size: 12px; color: var(--bla); margin-top: 4px; font-weight: 600; }
@@ -433,6 +447,7 @@ function inst(k) { var i = (DATA && DATA.inst) || {}; return i[k] === undefined 
 function tillampaInst() {
   window.RH_INST = (DATA && DATA.inst) || {};
   document.documentElement.setAttribute('data-rtema', inst('ronnyTema') || 'standard');
+  document.documentElement.setAttribute('data-ikon', inst('ikonStil') || 'nuvarande');
   var b = document.body.classList;
   b.toggle('utanHalsning', !inst('klockHalsning')); b.toggle('utanDatum', !inst('klockDatum'));
   b.toggle('utanVader', !inst('klockVader')); b.toggle('utanMat', !inst('matKort'));
@@ -1022,7 +1037,9 @@ setInterval(djurFraga, 5000); setTimeout(djurFraga, 1500);
 
 /* Var 11:e sekund: växla Bilder-kortet mellan ikonen och ett slumpat foto (bilden laddas klart innan den visas). */
 var fotoVisas = false;
+var FOTO_VAXLING = false;   // avstängd: korten visar bara ikoner (Niklas önskemål)
 setInterval(function () {
+  if (!FOTO_VAXLING) return;
   var kortEl = document.querySelectorAll('.kort.bilder'); if (!kortEl.length) return;
   if (fotoVisas) { fotoVisas = false; kortEl.forEach(function (el) { el.classList.remove('visaFoto'); }); return; }
   var alla = []; ((DATA && DATA.kort) || []).forEach(function (k) { if (k.typ === 'bildspel') (k.data.bilder || []).forEach(function (b) { if (b && b.id) alla.push(b); }); });
@@ -1307,7 +1324,7 @@ function veckansVal() {
 function veckansKort() {
   VECKANS = veckansVal(); if (!VECKANS) return '';
   return '<button class="kort veckans" data-i="veckans">' + (VECKANS.ny ? '<span class="ny">Ny!</span>' : '') +
-    '<img class="bildIkon" src="' + esc(bildUrl(VECKANS.data.bild, 300)) + '" alt="" onerror="this.outerHTML=\'<div class=ikon>🔍</div>\'"><div class="titel">Veckans bild</div><div class="fran">Vem är det här?</div></button>';
+    '<div class="ikon">🔍</div><div class="titel">Veckans bild</div><div class="fran">Vem är det här?</div></button>';
 }
 function visaVeckans() {
   var v = VECKANS = veckansVal(); if (!v) return;

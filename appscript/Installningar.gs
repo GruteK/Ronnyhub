@@ -15,6 +15,7 @@ var INST_STD = {
   batar: true,             // en fiskebåt ibland och Finlandsfärjan en gång om dagen
   tema: 'auto',           // temabakgrund att prova: 'auto' = dagens datum, annars en högtid eller årstid
   dygn: 'auto',           // tid på dygnet att prova: 'auto' = riktig tid, annars morgon, dag, kvall eller natt
+  ikonStil: 'nuvarande',   // hur ikonerna på Ronnys kort ser ut: nuvarande, moderna, farggranna, skrikiga, animerade
   ronnyTema: 'standard',   // färgtema för rutor och knappar på Ronnys sida: 'standard' = så som sidan alltid sett ut
   miljo: 'auto',           // landskapet: 'auto' = byts varje vecka, annars ett fast (norrtalje, hav, skog, bergigt, stockholm, norge)
   // Klockrutan
@@ -82,6 +83,7 @@ function apiSparaInstallningar(nyckel, in_) {
     else if (k === 'lag') ny[k] = text_(v, 40) || std;
     else if (k === 'tema') ny[k] = ['auto', 'fodelsedag', 'jul', 'nyar', 'lucia', 'pask', 'valborg', 'nationaldag', 'midsommar', 'vinter', 'var', 'sommar', 'host'].indexOf(v) >= 0 ? v : std;
     else if (k === 'ronnyTema') ny[k] = RONNY_TEMAN.indexOf(v) >= 0 ? v : std;
+    else if (k === 'ikonStil') ny[k] = ['nuvarande', 'moderna', 'farggranna', 'skrikiga', 'animerade'].indexOf(v) >= 0 ? v : std;
     else if (k === 'dygn') ny[k] = ['auto', 'morgon', 'dag', 'kvall', 'natt'].indexOf(v) >= 0 ? v : std;
     else if (k === 'miljo') ny[k] = ['auto', 'norrtalje', 'hav', 'skog', 'bergigt', 'stockholm', 'norge'].indexOf(v) >= 0 ? v : std;
     else if (k === 'kallor') { ny.kallor = {}; Object.keys(INST_STD.kallor).forEach(function (x) { ny.kallor[x] = !!(v || {})[x]; }); }
