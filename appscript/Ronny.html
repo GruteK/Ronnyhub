@@ -19,6 +19,7 @@
   #lager > * { pointer-events: auto; }   /* tomma ytor släpper igenom tryck till djuren i bakgrunden */
   #vader { font-size: 24px; color: var(--mjuk); margin-top: 4px; }
   #vader:empty { display: none; }
+  body.utanTal .talknapp, body.utanTal .barTal { display: none !important; }
   body.utanHalsning #halsning, body.utanDatum #datum, body.utanVader #vader, body.utanMat #matKnapp { display: none !important; }
 
   /* Hälsning och klocka */
@@ -236,7 +237,7 @@
   <div id="slaktFodd"></div>
   <div id="hogtidRuta"></div>
   <div id="tomt">Snart kommer det roliga saker här från familjen ❤️</div>
-  <div id="nyttRubrik">✨ Nytt från familjen</div>
+  <div id="nyttRubrik">✨ Nytt</div>
   <div id="rad"><div id="spar"></div></div>
   <div id="fast"></div>
 </div>
@@ -325,15 +326,17 @@ var tal = lsLas('rh_tal', true);
 var aktiv = null, qIndex = 0, qOrdning = [], bsIndex = 0, bsTimer = null;
 
 /* ---------- Inställningar från familjesidan (Admin → Inställningar). Kommer med varje hämtning. ---------- */
-var INST_STD = { djur: 'ibland', faglarMat: true, vaderBakgrund: true, hogtider: true, klockHalsning: true, klockDatum: true, klockVader: true, klockIdag: true,
+var INST_STD = { djur: 'ibland', faglarMat: true, vaderBakgrund: true, hogtider: true, batar: true, klockHalsning: true, klockDatum: true, klockVader: true, klockIdag: true,
   dagLag: true, dagFodd: true, dagMinnen: true, dagVader: true, dagMat: true, dagNyheter: true, lag: 'Färjestad',
-  bubblor: 'ibland', hemEfter: 10, foddDagar: 6, matKort: true, kameror: true, ordlekar: true, dagensFraga: true };
+  upplasning: false, bubblor: 'ibland', hemEfter: 10, foddDagar: 6, nyDagar: 7, matKort: true, kameror: true, ordlekar: true, dagensFraga: true };
 function inst(k) { var i = (DATA && DATA.inst) || {}; return i[k] === undefined ? INST_STD[k] : i[k]; }
 function tillampaInst() {
   window.RH_INST = (DATA && DATA.inst) || {};
   var b = document.body.classList;
   b.toggle('utanHalsning', !inst('klockHalsning')); b.toggle('utanDatum', !inst('klockDatum'));
   b.toggle('utanVader', !inst('klockVader')); b.toggle('utanMat', !inst('matKort'));
+  b.toggle('utanTal', !inst('upplasning'));
+  if (!inst('upplasning') && window.speechSynthesis) try { speechSynthesis.cancel(); } catch (e) {}
   document.getElementById('topp').style.cursor = inst('klockIdag') ? 'pointer' : 'default';
   if (window.lekInst) lekInst();
 }
@@ -411,8 +414,10 @@ function hamtaVader() {
 })();
 
 /* ---------- Uppläsning ---------- */
+/* Uppläsning: av som standard (Ronny hör dåligt). Slås på under Admin → Inställningar. */
+function talPa() { return tal && !!inst('upplasning'); }
 function prata(text) {
-  if (!tal || !window.speechSynthesis) return;
+  if (!talPa() || !window.speechSynthesis) return;
   try {
     speechSynthesis.cancel();
     var u = new SpeechSynthesisUtterance(String(text).replace(/[\u{1F300}-\u{1FAFF}☀-➿]/gu, ''));
@@ -446,6 +451,13 @@ function kortHtml(k, i, medGjort) {
     (niva ? '<div class="niva n' + k.data.niva + '">' + niva + '</div>' :
       '<div class="typ">' + (k.typ === 'bildspel' ? '🖼️ Bilder' : k.typ === 'veckans' ? '🔍 Veckans bild' : '❓ Quiz') + '</div>') + '</button>';
 }
+/* Nya funktioner på Ronnys sida: datumet de kom till. De ligger bland det nya överst så länge de räknas som nya (Inställningar → "Ny!"-dagar). */
+var NYA_FUNKTIONER = { spel: '2026-11-28', kameror: '2026-11-28', dagfraga: '2026-11-28' }, NY_MARK = '<!--ny-->';
+function funktionNy(i) {
+  var d = NYA_FUNKTIONER[i]; if (!d) return false;
+  var dagar = (Date.now() - new Date(d + 'T00:00:00').getTime()) / 864e5;
+  return dagar >= 0 && dagar < inst('nyDagar');
+}
 function visaKort() {
   var spar = document.getElementById('spar'), fast = document.getElementById('fast'), kort = (DATA && DATA.kort) || [];
   document.getElementById('tomt').style.display = kort.length ? 'none' : 'block';
@@ -455,11 +467,21 @@ function visaKort() {
   kort.forEach(function (k, i) { if (vilar(k) || k.typ === 'veckans') return; if (k.ny) nya.push(kortHtml(k, i, false)); });
   // Quiz och bildspel ligger samlade bakom var sitt kort; bara nya syns direkt på hemskärmen
   var antalQuiz = kort.filter(function (k) { return k.typ === 'quiz'; }).length, antalBilder = kort.filter(function (k) { return k.typ === 'bildspel'; }).length;
-  fast.innerHTML = '<button class="kort spel" data-i="spel"><div class="ikon">🎲</div><div class="titel">Spel</div><div class="fran">' + (inst('ordlekar') ? '4 i rad, pussel, ordlekar' : '4 i rad, memory, pussel') + '</div></button>' +
-    (window.lekKort ? lekKort() : '') +
-    veckansKort() +
-    '<button class="kort fler" data-i="fler"><div class="ikon">📚</div><div class="titel">Quiz</div><div class="fran">' + antalQuiz + ' st att välja på</div></button>' +
-    (antalBilder ? '<button class="kort bilder" data-i="bilder"><div class="ikon">🖼️</div><div class="titel">Bilder</div><div class="fran">' + antalBilder + ' bildspel</div></button>' : '');
+  // Fasta kort. Nya funktioner (t.ex. kameror eller nya spel) ligger överst bland det nya tills de inte är nya längre.
+  var fasta = [
+    { i: 'spel', h: '<button class="kort spel" data-i="spel">' + NY_MARK + '<div class="ikon">🎲</div><div class="titel">Spel</div><div class="fran">' + (inst('ordlekar') ? '4 i rad, pussel, ordlekar' : '4 i rad, memory, pussel') + '</div></button>' },
+    { i: 'veckans', h: veckansKort() },
+    { i: 'fler', h: '<button class="kort fler" data-i="fler"><div class="ikon">📚</div><div class="titel">Quiz</div><div class="fran">' + antalQuiz + ' st att välja på</div></button>' },
+    { i: 'bilder', h: antalBilder ? '<button class="kort bilder" data-i="bilder"><div class="ikon">🖼️</div><div class="titel">Bilder</div><div class="fran">' + antalBilder + ' bildspel</div></button>' : '' }
+  ].concat(window.lekKort ? lekKort() : []);
+  var fastHtml = '', nyaFunk = [];
+  fasta.forEach(function (f) {
+    if (!f.h) return;
+    if (funktionNy(f.i)) nyaFunk.push(f.h.indexOf(NY_MARK) >= 0 || /class="ny"/.test(f.h) ? f.h : f.h.replace(/(<button[^>]*>)/, '$1<span class="ny">Ny!</span>'));
+    else fastHtml += f.h;
+  });
+  fast.innerHTML = fastHtml.split(NY_MARK).join('');
+  nya = nyaFunk.map(function (h) { return h.split(NY_MARK).join('<span class="ny">Ny!</span>'); }).concat(nya);
   var html = nya.join('');
   document.getElementById('nyttRubrik').classList.toggle('visa', !!nya.length);
   rad.classList.toggle('tom', !nya.length);
@@ -746,7 +768,7 @@ function visaBubbla() {
   bubbMinne = m; bubbLast = false;
   document.getElementById('bubbText').textContent = m.text;
   document.getElementById('bubbFran').textContent = m.fran ? '– ' + m.fran + ' ❤️' : '';
-  document.getElementById('bubbLyssna').style.display = tal ? '' : 'none';
+  document.getElementById('bubbLyssna').style.display = talPa() ? '' : 'none';
   gillaKnapp(document.getElementById('bubbGilla'), '👍 Fint minne'); document.getElementById('bubbGilla').style.display = m.id && /^m_/.test(m.id) ? '' : 'none';
   document.getElementById('bubbla').classList.add('visa');
   clearTimeout(bubbTimer); bubbTimer = setTimeout(gomBubbla, 40000);
@@ -762,7 +784,7 @@ document.getElementById('bubbGilla').addEventListener('click', function (e) {
 });
 document.getElementById('bubbla').addEventListener('click', function () {
   if (!bubbMinne) return;
-  if (bubbLast || !tal) { gomBubbla(); if (window.speechSynthesis) speechSynthesis.cancel(); return; }
+  if (bubbLast || !talPa()) { gomBubbla(); if (window.speechSynthesis) speechSynthesis.cancel(); return; }
   bubbLast = true;
   prata(bubbMinne.text + (bubbMinne.fran ? '. Hälsningar från ' + bubbMinne.fran + '.' : ''));
   document.getElementById('bubbLyssna').style.display = 'none';
