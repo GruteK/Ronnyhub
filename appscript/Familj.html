@@ -451,6 +451,13 @@
   html.mobil .startKnappar { grid-template-columns: repeat(2, 1fr); }
   html.mobil .startKnappar .sRost { grid-column: span 2; flex-direction: row; min-height: 84px; gap: 14px; }
   html.mobil .startHej { font-size: 20px; }
+  /* AI-tipsen på mobilen: luftigare, ett tips per block med tydlig avgränsning */
+  html.mobil #tipsLista { list-style: none; padding-left: 0 !important; margin: 10px 0 4px !important; }
+  html.mobil #tipsLista li { font-size: 16px; line-height: 1.65; margin: 0; padding: 12px 0 12px 14px; border-top: 1px solid var(--linje); position: relative; }
+  html.mobil #tipsLista li:first-child { border-top: 0; padding-top: 4px; }
+  html.mobil #tipsLista li::before { content: ''; position: absolute; left: 0; top: 22px; width: 6px; height: 6px; border-radius: 50%; background: var(--dyn); }
+  html.mobil #tipsLista li:first-child::before { top: 14px; }
+  html.mobil #tipsKort > .mjuk { font-size: 13px !important; line-height: 1.55; margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--linje); }
   html.mobil #mobilNav .ik { opacity: 1; }
   /* Mobil: färglinjen vandrar runt svepmenyns rundade kant (en SVG-bana längs kanten, ritas i draLinjeRita) */
   .draLinje { position: absolute; left: 0; top: 0; width: 100%; height: 60px; overflow: visible; pointer-events: none; z-index: 2; display: none;
