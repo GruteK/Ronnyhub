@@ -122,7 +122,8 @@ function importKontroll_(nya) {
     if (!String(k).trim()) { fel.push(namn + ': filen är tom'); return; }
     if (n.typ === 'JSON') { try { JSON.parse(k); } catch (e) { fel.push(namn + ': ' + e.message); } return; }
     if (n.typ === 'SERVER_JS') { prova(namn, k); return; }
-    var re = /<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/gi, m, i = 0;
+    var tagg = 'scr' + 'ipt';  // skrivs så för att koden ska gå att klistra in via chatten
+    var re = new RegExp('<' + tagg + '(?![^>]*\\bsrc=)[^>]*>([\\s\\S]*?)</' + tagg + '>', 'gi'), m, i = 0;
     while ((m = re.exec(k))) { i++; prova(namn + ' (skript ' + i + ')', m[1].replace(/<\?[\s\S]*?\?>/g, 'null')); }
   });
   return fel;
