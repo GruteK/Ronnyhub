@@ -566,9 +566,15 @@ function hamtaMeny() {
 }
 function matForhand() {
   var m = MENY && MENY.datum === idagYmd() ? MENY : null, r = (m && m.ratter) || [];
-  // Förhandstitt: lunchen om den finns, annars första rätten
-  var lunch = r.filter(function (x) { return /^\s*lunch\s*:/i.test(x.namn); })[0] || r[0];
-  document.getElementById('matKort').textContent = lunch ? (m.kommentar ? '😋 ' : '') + lunch.namn.replace(/^\s*lunch\s*:\s*/i, '') : 'Tryck så får du se';
+  // Förhandstitt som följer dagen: lunchen fram till halv två, sedan middagen
+  var d = new Date(), efterLunch = d.getHours() * 60 + d.getMinutes() >= 13 * 60 + 30;
+  var hitta = function (re) { return r.filter(function (x) { return re.test(x.namn); })[0]; };
+  var lunch = hitta(/^\s*lunch\s*:/i), middag = hitta(/^\s*(middag|kvällsmat|kvallsmat)\s*:/i);
+  var val = (efterLunch ? middag || lunch : lunch || middag) || r[0];
+  var mal = val && (val === middag ? 'Middag' : val === lunch ? 'Lunch' : '');
+  var namn = val ? String(val.namn).replace(/^\s*[A-Za-zÅÄÖåäö]{3,12}\s*:\s*/, '') : '';
+  var fav = m && m.kommentar && val && (!m.kommentar.ratt || m.kommentar.ratt === val.namn);
+  document.getElementById('matKort').textContent = val ? (fav ? '😋 ' : '') + (mal ? mal + ': ' : '') + namn : 'Tryck så får du se';
 }
 matForhand(); hamtaMeny(); setInterval(hamtaMeny, 30 * 60000); setInterval(matForhand, 10 * 60000);
 function namnLista(a) { return a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' och ' + a[a.length - 1]; }
