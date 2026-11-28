@@ -174,7 +174,7 @@
   #allaFlikar button { font-size: 24px; font-weight: 800; padding: 12px 22px; border-radius: 18px; background: rgba(255,255,255,.12); color: #fff; box-shadow: var(--skugga); border: 3px solid transparent; }
   #allaFlikar button small { font-size: 17px; font-weight: 700; opacity: .8; margin-left: 6px; }
   #allaFlikar button.vald { border-color: #fff; }
-  #allaFlikar button.n1.vald { background: #2f8a4a; } #allaFlikar button.n2.vald { background: #e0a21b; color: #2a2000; } #allaFlikar button.n3.vald { background: #c8352b; } #allaFlikar button.n0.vald { background: #2f528c; }
+  #allaFlikar button.n1.vald { background: #2f8a4a; } #allaFlikar button.n2.vald { background: #e0a21b; color: #2a2000; } #allaFlikar button.n3.vald { background: #c8352b; } #allaFlikar button.n0.vald { background: #2f528c; } #allaFlikar button.nf.vald { background: #c2416b; }
   #allaLista .nivaRubrik { grid-column: 1 / -1; font-size: 26px; font-weight: 800; color: #fff; margin: 4px 0 -10px; text-shadow: 0 2px 6px rgba(0,0,0,.5); }
   .kort .ny { position: absolute; top: -10px; right: -6px; background: #e8463a; color: #fff; font-weight: 800; font-size: 16px;
     padding: 4px 10px; border-radius: 14px; transform: rotate(6deg); box-shadow: 0 4px 10px rgba(0,0,0,.25); }
@@ -1018,20 +1018,20 @@ function visaAlla(typ) {
   document.getElementById('allaLista').scrollTop = 0;
   visaLage('alla'); prata(typ === 'quiz' ? 'Här är alla quiz. Välj ett!' : 'Här är bilderna från familjen.');
 }
-/* Quizen sorterade efter svårighetsgrad: flikar för Lätt, Mellan, Svår och Alla (med rubriker). Nya quiz ligger först i varje grupp. */
+/* Quizen sorterade: familjens egna quiz alltid först (❤️ Familjen), sedan Claudes efter svårighetsgrad. Alla-fliken visar allt med rubriker. Nya quiz ligger först i varje grupp. */
 function ritaQuizNiva(flik) {
-  var kort = (DATA && DATA.kort) || [], grupper = { 1: [], 2: [], 3: [], 0: [] };
-  kort.forEach(function (k, i) { if (k.typ !== 'quiz') return; var n = (k.data && NIVAER[k.data.niva]) ? k.data.niva : 0; grupper[n].push({ k: k, i: i }); });
+  var kort = (DATA && DATA.kort) || [], grupper = { f: [], 1: [], 2: [], 3: [], 0: [] };
+  kort.forEach(function (k, i) { if (k.typ !== 'quiz') return; var n = k.fran ? 'f' : (k.data && NIVAER[k.data.niva]) ? k.data.niva : 0; grupper[n].push({ k: k, i: i }); });
   Object.keys(grupper).forEach(function (n) { grupper[n].sort(function (a, b) { return (b.k.ny ? 1 : 0) - (a.k.ny ? 1 : 0) || a.i - b.i; }); });
   if (flik !== 'alla' && !grupper[flik]) flik = 'alla';
-  var antal = function (n) { return grupper[n].length; }, alla = antal(1) + antal(2) + antal(3) + antal(0);
-  var flikar = [['1', NIVAER[1], antal(1)], ['2', NIVAER[2], antal(2)], ['3', NIVAER[3], antal(3)], ['alla', '📚 Alla', alla]];
+  var antal = function (n) { return grupper[n].length; }, alla = antal('f') + antal(1) + antal(2) + antal(3) + antal(0);
+  var flikar = [['f', '❤️ Familjen', antal('f')], ['1', NIVAER[1], antal(1)], ['2', NIVAER[2], antal(2)], ['3', NIVAER[3], antal(3)], ['alla', '📚 Alla', alla]];
   document.getElementById('allaFlikar').innerHTML = flikar.map(function (f) {
     return f[2] ? '<button class="n' + (f[0] === 'alla' ? 0 : f[0]) + (String(flik) === f[0] ? ' vald' : '') + '" onclick="valjQuizFlik(\'' + f[0] + '\')">' + f[1] + '<small>' + f[2] + ' st</small></button>' : '';
   }).join('');
   var lista = function (n) { return grupper[n].map(function (x) { return kortHtml(x.k, x.i, true); }).join(''); };
   document.getElementById('allaLista').innerHTML = flik === 'alla'
-    ? ['1', '2', '3', '0'].map(function (n) { return antal(n) ? '<div class="nivaRubrik">' + (NIVAER[n] || 'Utan svårighetsgrad') + '</div>' + lista(n) : ''; }).join('')
+    ? ['f', '1', '2', '3', '0'].map(function (n) { return antal(n) ? '<div class="nivaRubrik">' + (n === 'f' ? '❤️ Från familjen' : NIVAER[n] || 'Utan svårighetsgrad') + '</div>' + lista(n) : ''; }).join('')
     : lista(flik);
 }
 function valjQuizFlik(f) { lsSkriv('rh_quizFlik', f); ritaQuizNiva(f); document.getElementById('allaLista').scrollTop = 0; }
