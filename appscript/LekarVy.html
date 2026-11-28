@@ -324,9 +324,15 @@ var ORDSPRAK = [
   ['Nöden har ingen', 'lag', 'hatt', 'bil'], ['Man får ta seden dit man', 'kommer', 'åker', 'bor'],
   ['Ända in i', 'kaklet', 'kaminen', 'kvällen']
 ];
-var OS = { lista: [], nr: 0, ratt: 0, svarat: false }, OS_RUNDA = 5;
+var OS = { lista: [], nr: 0, ratt: 0, svarat: false, niva: 1 }, OS_RUNDA = 5;
+var OS_NIVAER = [
+  { namn: 'Lätt', stj: '★', info: 'Två svar att välja på' },
+  { namn: 'Mellan', stj: '★★', info: 'Tre svar att välja på' },
+  { namn: 'Svår', stj: '★★★', info: 'Tre svar, bara ett försök och åtta ordspråk' }
+];
+function ordsprakMeny() { valjNiva('Ordspråk', OS_NIVAER, 'rh_ordsprakNiva', function (i) { OS.niva = i; startaOrdsprak(); }); }
 function startaOrdsprak() {
-  OS.lista = blanda(ORDSPRAK).slice(0, OS_RUNDA); OS.nr = 0; OS.ratt = 0;
+  OS.lista = blanda(ORDSPRAK).slice(0, OS.niva === 2 ? 8 : OS_RUNDA); OS.nr = 0; OS.ratt = 0;
   visaLage('ordsprak'); visaOrdsprak();
   prata('Ordspråk. Hur slutar det? Tryck på rätt slut.');
 }
@@ -336,7 +342,7 @@ function visaOrdsprak() {
   document.getElementById('osInfo').textContent = 'Ordspråk ' + (OS.nr + 1) + ' av ' + OS.lista.length;
   document.getElementById('osKnappar').style.display = 'none';
   var box = document.getElementById('osSvar'); box.innerHTML = '';
-  blanda([o[1], o[2], o[3]]).forEach(function (s) {
+  blanda(OS.niva === 0 ? [o[1], blanda([o[2], o[3]])[0]] : [o[1], o[2], o[3]]).forEach(function (s) {
     var b = document.createElement('button'); b.textContent = s;
     b.onclick = function () { svaraOrdsprak(b, s === o[1]); };
     box.appendChild(b);
@@ -346,15 +352,19 @@ function visaOrdsprak() {
 function svaraOrdsprak(b, ratt) {
   var o = OS.lista[OS.nr];
   if (OS.svarat) return;
-  if (!ratt) { b.classList.add('fel'); b.disabled = true; document.getElementById('osInfo').textContent = 'Inte riktigt – prova ett annat!'; prata('Nej, prova ett annat.'); return; }
+  if (!ratt && OS.niva === 2) {   // Svår: ett försök, sedan visas rätt svar
+    b.classList.add('fel');
+    b = Array.prototype.filter.call(document.querySelectorAll('#osSvar button'), function (x) { return x.textContent === o[1]; })[0];
+    document.getElementById('osInfo').textContent = 'Det rätta var: ' + o[1];
+  } else if (!ratt) { b.classList.add('fel'); b.disabled = true; document.getElementById('osInfo').textContent = 'Inte riktigt – prova ett annat!'; prata('Nej, prova ett annat.'); return; }
   OS.svarat = true;
   if (!document.querySelector('#osSvar .fel')) OS.ratt++;
-  b.classList.add('ratt'); hjartan(b);
+  b.classList.add('ratt'); if (ratt) hjartan(b);
   document.getElementById('osStart').innerHTML = esc(o[0]) + ' <span class="lucka">' + esc(o[1]) + '</span>';
-  prata('Ja! ' + o[0] + ' ' + o[1] + '.');
+  prata((ratt ? 'Ja! ' : 'Det heter: ') + o[0] + ' ' + o[1] + '.');
   var k = document.getElementById('osKnappar'); k.style.display = 'flex';
   var sista = OS.nr >= OS.lista.length - 1;
-  k.innerHTML = sista ? '<button class="stor gul" onclick="startaOrdsprak()">Fler ordspråk</button><button class="stor" onclick="hem()">🏠 Hem</button>'
+  k.innerHTML = sista ? '<button class="stor gul" onclick="startaOrdsprak()">Fler ordspråk</button><button class="stor" onclick="ordsprakMeny()">Byt nivå</button><button class="stor" onclick="hem()">🏠 Hem</button>'
     : '<button class="stor gul" onclick="OS.nr++; visaOrdsprak()">Nästa ›</button>';
   if (sista) {
     document.getElementById('osInfo').textContent = 'Bra jobbat! Du kunde ' + OS.ratt + ' av ' + OS.lista.length + ' på första försöket 🌟';
