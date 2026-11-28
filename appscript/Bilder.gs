@@ -193,3 +193,39 @@ function fyllSaknadeBilder_(maxMs) {
   if (klara) logg_('Claude', 'Hämtade bilder från nätet till frågor som saknade bild', klara + ' st');
   return { klara: klara, misslyckade: misslyckade, kvar: kvar };
 }
+
+/* ---------- Handplockade bilder till startquizen ----------
+ * Sökningen hittade ibland fel sak (t.ex. en röd Massey Ferguson i stället för en grå Grålle). De här frågorna får en
+ * utvald bild från Wikimedia Commons i stället. Bara automatiska bilder byts – en bild som familjen har valt rörs aldrig.
+ * Körs av den automatiska importen tills alla är klara (STARTBILD_V), sedan aldrig igen. */
+var STARTBILD_V = '1';
+var STARTBILD_FASTA = [
+  { fraga: 'Vad kallades den lilla grå Fergusontraktorn?',
+    fil: 'Traktor, Grålle, Årsmodell 1947, Ferguson TE20, Molkom Grålledag 29 juli 2017.jpg' },
+  { fraga: 'Vilket svenskt märke byggde traktorer ihop med Volvo?',
+    fil: 'OLD Volvo BM 350 (3).jpg' }
+];
+function commonsFilUrl_(fil) { return 'https://commons.wikimedia.org/wiki/Special:FilePath/' + encodeURIComponent(fil.replace(/ /g, '_')) + '?width=1024'; }
+
+function rattaStartBilder_() {
+  if (prop_('STARTBILD_V') === STARTBILD_V) return 0;
+  var bytta = 0, fel = 0;
+  STARTBILD_FASTA.forEach(function (x) {
+    innAlla_().filter(function (o) { return o.typ === 'quiz' && o.skapare === 'claude'; }).forEach(function (o) {
+      (o.data.fragor || []).forEach(function (f, i) {
+        if (f.fraga !== x.fraga || f.bildFil === x.fil || (f.bild && !f.bildAuto)) return;
+        var bild = null;
+        try { bild = sparaWebbild_(commonsFilUrl_(x.fil), 'Wikimedia Commons · ' + x.fil, 'Claude'); } catch (e) { fel++; console.error('startbild: ' + e); return; }
+        las_(function () {
+          var n = innHamta_(o.id), g = n && n.data && n.data.fragor && n.data.fragor[i];
+          if (!g || g.fraga !== x.fraga || (g.bild && !g.bildAuto)) return;
+          g.bild = bild; g.bildAuto = true; g.bildFil = x.fil; delete g.bildForsok;
+          innSkriv_(n); bytta++;
+        });
+      });
+    });
+  });
+  if (!fel) setProp_('STARTBILD_V', STARTBILD_V);
+  if (bytta) logg_('Claude', 'Bytte till utvalda bilder i startquizen', bytta + ' st');
+  return bytta;
+}
