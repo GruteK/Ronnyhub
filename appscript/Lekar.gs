@@ -1,6 +1,6 @@
 /**
  * Lekar.gs – Ronnys Hub: livekameror ("fönster mot världen") och dagens fråga.
- * Ordlekarna ligger helt i Lekar.html. Allt går att stänga av under Admin → Inställningar.
+ * Ordlekarna ligger helt i LekarVy.html (Apps Script tillåter inte samma namn på .gs och .html). Allt går att stänga av under Admin → Inställningar.
  */
 
 /* ---------- Livekameror ----------
