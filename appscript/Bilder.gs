@@ -85,6 +85,9 @@ function engelska_(q) {
 /** Bildförslag till en fråga. text = fritt sökord eller fråga + svar. */
 function apiBildForslag(nyckel, text, redanSokord) {
   anvKrav_(nyckel);
+  return bildForslag_(text, redanSokord);
+}
+function bildForslag_(text, redanSokord) {
   var q = redanSokord ? text_(text, 80) : sokord_(text);
   if (!q) throw new Error('Skriv några ord att söka på.');
   var en = engelska_(q), ut = [], sett = {};
@@ -126,4 +129,67 @@ function apiAutoBild(nyckel, text) {
     try { return sparaWebbild_(f.bilder[i].full, f.bilder[i].kalla, a.namn); } catch (e) { console.error(e); }
   }
   return null;
+}
+
+/* ============================== Automatiska bilder ==============================
+ * Frågor som saknar bild får en bild från nätet (Wikimedia Commons / Openverse).
+ * En bild som någon har laddat upp eller valt själv rörs aldrig – bara tomma frågor fylls i.
+ * Körs av utlösaren autoBilder var 10:e minut så länge något saknar bild, sedan tar den bort sig själv.
+ */
+var AUTO_BILD_MAX_FORSOK = 3;
+
+function startaAutoBilder_() {
+  var finns = ScriptApp.getProjectTriggers().some(function (t) { return t.getHandlerFunction() === 'autoBilder'; });
+  if (!finns) ScriptApp.newTrigger('autoBilder').timeBased().everyMinutes(10).create();
+}
+function stoppaAutoBilder_() {
+  ScriptApp.getProjectTriggers().forEach(function (t) { if (t.getHandlerFunction() === 'autoBilder') ScriptApp.deleteTrigger(t); });
+}
+function autoBilder() {
+  var r = fyllSaknadeBilder_(240000);
+  if (!r.kvar) stoppaAutoBilder_();
+}
+
+/** Sökord till en fråga: startquizens egna sökord, annars frågan + rätt svar. */
+function autoSok_(o, f) {
+  if (o.skapare === 'claude' && typeof STARTQUIZ !== 'undefined') {
+    for (var i = 0; i < STARTQUIZ.length; i++) for (var j = 0; j < STARTQUIZ[i].fragor.length; j++)
+      if (STARTQUIZ[i].fragor[j][0] === f.fraga && STARTQUIZ[i].fragor[j][5]) return { q: STARTQUIZ[i].fragor[j][5], fast: true };
+  }
+  if (f.bildSok) return { q: f.bildSok, fast: true };
+  return { q: f.fraga + ' ' + ((f.svar || [])[f.ratt] || ''), fast: false };
+}
+
+/** Går igenom alla quiz och hämtar bild till frågor som saknar. Returnerar { klara, misslyckade, kvar }. */
+function fyllSaknadeBilder_(maxMs) {
+  var start = Date.now(), klara = 0, misslyckade = 0, kvar = 0;
+  innAlla_().filter(function (o) { return o.typ === 'quiz'; }).forEach(function (o) {
+    var nya = {};
+    (o.data.fragor || []).forEach(function (f, i) {
+      if (f.bild || (f.bildForsok || 0) >= AUTO_BILD_MAX_FORSOK) return;
+      if (Date.now() - start > maxMs) { kvar++; return; }
+      var s = autoSok_(o, f), bild = null, lista = [];
+      try { lista = s.fast ? commons_(s.q, 6) : []; } catch (e) { console.error('commons: ' + e); }
+      if (!lista.length) { try { lista = bildForslag_(s.q, s.fast).bilder; } catch (e) { console.error(e); } }
+      for (var k = 0; k < lista.length && k < 4 && !bild; k++) {
+        try { bild = sparaWebbild_(lista[k].full, lista[k].kalla, 'Claude'); } catch (e) { console.error(e); }
+      }
+      if (bild) { klara++; nya[i] = { fraga: f.fraga, bild: bild }; }
+      else { misslyckade++; nya[i] = { fraga: f.fraga, fel: true }; if ((f.bildForsok || 0) + 1 < AUTO_BILD_MAX_FORSOK) kvar++; }
+    });
+    if (!Object.keys(nya).length) return;
+    // Skriv bara in i frågor som fortfarande saknar bild – någon kan ha ändrat quizet under tiden.
+    las_(function () {
+      var n = innHamta_(o.id); if (!n || !n.data || !n.data.fragor) return;
+      Object.keys(nya).forEach(function (i) {
+        var f = n.data.fragor[i], u = nya[i];
+        if (!f || f.fraga !== u.fraga || f.bild) return;
+        if (u.bild) { f.bild = u.bild; f.bildAuto = true; delete f.bildForsok; }
+        else f.bildForsok = (f.bildForsok || 0) + 1;
+      });
+      innSkriv_(n);
+    });
+  });
+  if (klara) logg_('Claude', 'Hämtade bilder från nätet till frågor som saknade bild', klara + ' st');
+  return { klara: klara, misslyckade: misslyckade, kvar: kvar };
 }

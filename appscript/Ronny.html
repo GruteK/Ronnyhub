@@ -5,8 +5,10 @@
 <meta charset="utf-8">
 <style>
   :root {
-    --kort: rgba(255, 253, 248, .94); --text: #2a2622; --mjuk: #6b625a; --gron: #3c8d4f; --gul: #f2b62e; --bla: #2f6fb0;
-    --skugga: 0 10px 30px rgba(30, 40, 20, .25);
+    /* Mörka rutor och knappar (landskapet bakom är som vanligt) */
+    --kort: rgba(30, 33, 40, .93); --text: #f3efe8; --mjuk: #b9b1a7; --gron: #3f9a57; --gul: #f2b62e; --bla: #86b9f0;
+    --svar: #2b2f37; --svarRatt: #1f4b2b; --ruta: #3a3222; --rutaText: #ffe3a0;
+    --skugga: 0 10px 30px rgba(0, 0, 0, .4);
   }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body { margin: 0; height: 100%; overflow: hidden; background: #7cc0ef; color: var(--text);
@@ -24,10 +26,10 @@
   #klocka { font-size: 64px; font-weight: 700; letter-spacing: 1px; line-height: 1; font-variant-numeric: tabular-nums; }
   #halsning { font-size: 32px; font-weight: 700; line-height: 1.15; }
   #datum { font-size: 26px; color: var(--mjuk); margin-top: 4px; }
-  #hogtidRuta { display: none; margin: 14px 26px 0; align-self: flex-start; background: #fff3c4; border-radius: 22px; padding: 12px 24px;
+  #hogtidRuta { display: none; margin: 14px 26px 0; align-self: flex-start; background: var(--ruta); color: var(--rutaText); border-radius: 22px; padding: 12px 24px;
     font-size: 30px; font-weight: 700; box-shadow: var(--skugga); }
   #hogtidRuta.jul { background: #c8202b; color: #fff; } #hogtidRuta.nyar { background: #1d2b55; color: #ffe27a; }
-  #fodelsedag { display: none; margin: 14px 26px 0; align-self: flex-start; background: #fff3c4; border-radius: 22px; padding: 12px 24px;
+  #fodelsedag { display: none; margin: 14px 26px 0; align-self: flex-start; background: var(--ruta); color: var(--rutaText); border-radius: 22px; padding: 12px 24px;
     font-size: 30px; font-weight: 700; box-shadow: var(--skugga); }
 
   /* Kortlistan som rullar sakta */
@@ -48,13 +50,13 @@
   #tomt { display: none; margin: 6vh auto 0; background: var(--kort); border-radius: 28px; padding: 26px 36px; font-size: 30px; text-align: center; box-shadow: var(--skugga); }
 
   /* Pratbubblan med minnen från familjen */
-  #bubbla { position: fixed; left: 4vw; bottom: 7vh; z-index: 2; max-width: min(640px, 60vw); background: #fffdf6; border-radius: 34px;
+  #bubbla { position: fixed; left: 4vw; bottom: 7vh; z-index: 2; max-width: min(640px, 60vw); background: var(--kort); border-radius: 34px;
     padding: 22px 30px 18px; box-shadow: 0 10px 30px rgba(0,0,0,.22); font-size: 31px; font-weight: 700; line-height: 1.25; color: var(--text, #2a2622);
     opacity: 0; transform: translateY(30px) scale(.85); transform-origin: 12% 100%; pointer-events: none; transition: opacity .9s, transform .9s cubic-bezier(.2,1.4,.4,1); }
   #bubbla.visa { opacity: 1; transform: none; pointer-events: auto; }
-  #bubbla::after { content: ''; position: absolute; left: 46px; bottom: -26px; border: 16px solid transparent; border-top: 22px solid #fffdf6; border-left-width: 6px; }
-  #bubbla .fran { display: block; font-size: 23px; font-weight: 600; color: #8a7d70; margin-top: 10px; }
-  #bubbla .lyssna { font-size: 19px; font-weight: 600; color: #3a74b5; margin-top: 6px; display: block; }
+  #bubbla::after { content: ''; position: absolute; left: 46px; bottom: -26px; border: 16px solid transparent; border-top: 22px solid rgba(30, 33, 40, .93); border-left-width: 6px; }
+  #bubbla .fran { display: block; font-size: 23px; font-weight: 600; color: var(--mjuk); margin-top: 10px; }
+  #bubbla .lyssna { font-size: 19px; font-weight: 600; color: var(--bla); margin-top: 6px; display: block; }
 
   /* Helskärmslägen */
   .lage { position: fixed; inset: 0; z-index: 5; display: none; }
@@ -65,8 +67,8 @@
     font-size: 28px; box-shadow: var(--skugga); }
 
   /* Quiz */
-  #quiz { background: rgba(255, 250, 240, .55); backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px); padding: 92px 28px 24px; gap: 26px; }
-  #qBildRuta { flex: 1 1 46%; background: var(--kort); border-radius: 30px; box-shadow: var(--skugga); display: flex; align-items: center;
+  #quiz { background: rgba(12, 16, 22, .45); backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px); padding: 92px 28px 24px; gap: 26px; }
+  #qBildRuta { flex: 1 1 46%; background: #1e2128; border-radius: 30px; box-shadow: var(--skugga); display: flex; align-items: center;
     justify-content: center; overflow: hidden; min-width: 0; }
   #qBild { width: 100%; height: 100%; object-fit: contain; display: none; }
   #qIkon { font-size: 180px; }
@@ -75,10 +77,10 @@
   #qFraga { background: var(--kort); border-radius: 30px; box-shadow: var(--skugga); padding: 22px 26px; font-size: 36px; font-weight: 700; line-height: 1.2; }
   #qRakna { font-size: 22px; color: var(--mjuk); font-weight: 600; margin-bottom: 6px; }
   #qSvar { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
-  .svar { background: #fff; border-radius: 26px; box-shadow: var(--skugga); min-height: 104px; padding: 14px 18px; font-size: 31px; font-weight: 700;
+  .svar { background: var(--svar); border-radius: 26px; box-shadow: var(--skugga); min-height: 104px; padding: 14px 18px; font-size: 31px; font-weight: 700;
     line-height: 1.15; border: 5px solid transparent; transition: opacity .4s, background .3s, transform .15s; }
   .svar:active { transform: scale(.97); }
-  .svar.ratt { background: #d9f3d9; border-color: var(--gron); }
+  .svar.ratt { background: var(--svarRatt); border-color: var(--gron); }
   .svar.fel { opacity: .3; pointer-events: none; }
   .svar.borta { display: none; }               /* efter rätt svar göms de andra så att knappen får plats */
   .svar.ratt.ensam { grid-column: 1 / -1; min-height: 0; }
@@ -93,7 +95,7 @@
   .stor.gul { background: var(--gul); color: #2a2622; }
 
   /* Slut på quizet */
-  #slut { align-items: center; justify-content: center; background: rgba(255, 250, 240, .5); }
+  #slut { align-items: center; justify-content: center; background: rgba(12, 16, 22, .45); }
   #slutRuta { background: var(--kort); border-radius: 36px; box-shadow: var(--skugga); padding: 40px 56px; text-align: center; max-width: 760px; }
   #slutRuta .ikon { font-size: 120px; }
   #slutRuta h1 { font-size: 48px; margin: 10px 0; }
@@ -106,7 +108,7 @@
   @keyframes kenburns { from { transform: scale(1); } to { transform: scale(1.07); } }
   #bsText { position: absolute; left: 0; right: 0; bottom: 0; padding: 60px 120px 34px; font-size: 38px; font-weight: 700; color: #fff; text-align: center;
     background: linear-gradient(transparent, rgba(0,0,0,.75)); text-shadow: 0 2px 6px rgba(0,0,0,.6); }
-  .pil { position: absolute; top: 50%; transform: translateY(-50%); background: rgba(255,255,255,.85); border-radius: 50%; width: 92px; height: 92px;
+  .pil { position: absolute; top: 50%; transform: translateY(-50%); background: var(--kort); border-radius: 50%; width: 92px; height: 92px;
     font-size: 44px; font-weight: 800; box-shadow: var(--skugga); z-index: 3; }
   #bsVanster { left: 18px; } #bsHoger { right: 18px; }
 
@@ -413,6 +415,7 @@ function bsSteg(n) {
 /* ---------- Hämta innehåll (och spara på plattan om nätet försvinner) ---------- */
 function hamta() {
   api('apiRonny', START.r, DATA && DATA.sig || '').then(function (d) {
+    if (d.alg && window.bakgrundAlgTakt) bakgrundAlgTakt(d.alg);
     if (d.samma) return;   // inget nytt sedan förra gången
     var fore = JSON.stringify(DATA && DATA.kort);
     DATA = d; lsSkriv('rh_ronny', d);

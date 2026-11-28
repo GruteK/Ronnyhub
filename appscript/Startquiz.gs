@@ -46,9 +46,9 @@ var STARTQUIZ = [
   {
     titel: 'Livet på gården', ikon: '🚜', fragor: [
       ['Vad kallades den lilla grå Fergusontraktorn?', ['Grålle', 'Rödtjut', 'Blåbär', 'Gullan'], 0,
-        'Namnet kommer från färgen.', 'Grålle – en Ferguson TE-20 som fanns på nästan varenda gård på 50-talet.', 'Ferguson TE20 tractor'],
+        'Namnet kommer från färgen.', 'Grålle – en Ferguson TE-20 som fanns på nästan varenda gård på 50-talet.', 'Ferguson TE20 grey tractor'],
       ['Vilket svenskt märke byggde traktorer ihop med Volvo?', ['Bolinder-Munktell', 'Saab', 'Husqvarna', 'Electrolux'], 0,
-        'Förkortas BM.', 'BM Volvo – traktorerna från Eskilstuna. Många minns BM Volvo Boxer och Buster.', 'BM Volvo tractor'],
+        'Förkortas BM.', 'BM Volvo – traktorerna från Eskilstuna. Många minns BM Volvo Boxer och Buster.', 'Volvo BM Boxer tractor'],
       ['Vad gör man när det är slåtter?', ['Slår gräs till hö', 'Plockar äpplen', 'Klipper får', 'Plogar snö'], 0,
         'Det sker på sommaren och djuren äter det på vintern.', 'Slåttern – varmt, dammigt och doftande hö. Sen in i ladan med alltihop!', 'haymaking'],
       ['Vad hängde man höet på förr för att det skulle torka?', ['Hässjor', 'Galgar', 'Klädstreck', 'Flaggstänger'], 0,
@@ -119,28 +119,12 @@ function laggInStartquiz_() {
   });
 }
 
-/**
- * Admin-knapp: hämtar en bild från Wikimedia Commons till varje startquizfråga som saknar bild.
- * Stannar efter ca 4 minuter (Apps Script tillåter 6) – tryck igen så fortsätter den där den slutade.
- */
+/** Admin-knapp: hämtar bilder direkt till alla frågor som saknar (annars sker det automatiskt inom 10 minuter). */
 function apiStartquizBilder(nyckel) {
-  var a = adminKrav_(nyckel), start = Date.now(), klara = 0, kvar = 0, misslyckade = 0;
-  innAlla_().filter(function (o) { return o.skapare === 'claude' && o.typ === 'quiz'; }).forEach(function (o) {
-    var andrat = false;
-    (o.data.fragor || []).forEach(function (f) {
-      if (f.bild || !f.bildSok) return;
-      if (Date.now() - start > 240000) { kvar++; return; }
-      try {
-        var lista = commons_(f.bildSok, 4);
-        for (var i = 0; i < lista.length && !f.bild; i++) {
-          try { f.bild = sparaWebbild_(lista[i].full, lista[i].kalla, 'Claude'); } catch (e) {}
-        }
-      } catch (e) { console.error(e); }
-      if (f.bild) { klara++; andrat = true; } else misslyckade++;
-    });
-    if (andrat) las_(function () { var n = innHamta_(o.id); if (n) { n.data = o.data; innSkriv_(n); } });
-  });
-  logg_(a.namn, 'Hämtade bilder till startquizen', klara + ' st');
-  return 'Hämtade ' + klara + ' bilder.' + (misslyckade ? ' ' + misslyckade + ' frågor fick ingen bild.' : '') +
-    (kvar ? ' Det finns ' + kvar + ' kvar – tryck igen för att fortsätta.' : '');
+  var a = adminKrav_(nyckel);
+  var r = fyllSaknadeBilder_(240000);
+  if (r.kvar) startaAutoBilder_();
+  logg_(a.namn, 'Hämtade bilder från nätet', r.klara + ' st');
+  return 'Hämtade ' + r.klara + ' bilder.' + (r.misslyckade ? ' ' + r.misslyckade + ' frågor fick ingen bild den här gången.' : '') +
+    (r.kvar ? ' Resten hämtas automatiskt inom en stund.' : '');
 }

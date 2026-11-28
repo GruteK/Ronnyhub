@@ -197,7 +197,8 @@
       <div class="kort">
         <b>Så här ser Ronnys sida ut just nu</b>
         <div class="mjuk">Ordning: fästa först, sedan familjens (nyast först) och sist startquizen. Pilarna flyttar inom samma grupp.</div>
-        <div class="rad" style="margin-top:10px"><button onclick="startBilder()">🖼️ Hämta bilder till startquizen</button></div>
+        <div class="rad" style="margin-top:10px"><button onclick="startBilder()">🖼️ Hämta bilder nu</button></div>
+        <div class="mjuk" style="margin-top:6px">Frågor utan bild får automatiskt en bild från nätet inom 10 minuter. Egna bilder rörs aldrig.</div>
       </div>
       <div id="alltLista"></div>
     </div>
@@ -215,6 +216,17 @@
         <div class="rad" style="margin-top:8px"><button onclick="kopiera('familjLank')">Kopiera</button></div>
         <label>GitHub-ramens adress (valfri – döljer Googles varningsrad)</label>
         <div class="rad"><input type="text" id="ramUrl" placeholder="https://grutek.github.io/..." style="flex:1"><button onclick="sparaRam()">Spara</button></div>
+      </div>
+      <div class="kort">
+        <b>🫎 Älgen på Ronnys sida</b>
+        <div class="mjuk">Hur ofta älgen kommer förbi. Ibland går den långt bort, ibland jättenära. Ändringen når plattan inom en minut.</div>
+        <select id="algTakt" onchange="sparaAlg()" style="margin-top:8px;width:100%">
+          <option value="aldrig">Aldrig</option>
+          <option value="sallan">Sällan (var 3–6:e timme)</option>
+          <option value="ibland">Ibland (var 1–2,5 timme)</option>
+          <option value="ofta">Ofta (var 15–30:e minut)</option>
+          <option value="test">Test (varannan minut, växlar nära och långt bort)</option>
+        </select>
       </div>
       <div class="kort">
         <b>Familjen</b>
@@ -502,6 +514,7 @@ function ritaAnv(r) {
   document.getElementById('ronnyLank').value = r.ronnyLank || '(publicera först – se Skriptfiler)';
   document.getElementById('familjLank').value = r.familjLank || '(publicera först – se Skriptfiler)';
   document.getElementById('ramUrl').value = r.ramUrl || '';
+  document.getElementById('algTakt').value = r.alg || 'ibland';
   document.getElementById('oppnaRonny').onclick = function () { var u = START.beta && r.ronnyLankBeta ? r.ronnyLankBeta : r.ronnyLank; if (u) window.open(u, '_blank'); };
   ritaAnvTabell(r.anv);
 }
@@ -542,6 +555,7 @@ function laggTillAnv() {
     .then(function (l) { ritaAnvTabell(l); document.getElementById('nyNamn').value = ''; document.getElementById('nyRel').value = ''; medd('Tillagd.'); }).catch(fel);
 }
 function nyRonnyLank() { fraga('Skapa en ny länk? Den gamla på Ronnys platta slutar fungera.', 'Skapa ny länk', true).then(function (ja) { if (ja) api('apiNyRonnyLank', NYCKEL).then(function (r) { ritaAnv(r); medd('Ny länk skapad – öppna den på Ronnys platta.'); }).catch(fel); }); }
+function sparaAlg() { api('apiSparaAlgTakt', NYCKEL, document.getElementById('algTakt').value).then(function (r) { ritaAnv(r); medd('Sparat. Plattan får det inom en minut.'); }).catch(fel); }
 function sparaRam() { api('apiSparaRamUrl', NYCKEL, document.getElementById('ramUrl').value).then(function (r) { ritaAnv(r); medd('Sparat.'); }).catch(fel); }
 
 /* ---------- Skriptfiler (superadmin) ---------- */
@@ -672,7 +686,8 @@ function fragaHtml(f, i) {
       '<input type="text" data-f="svar" data-j="' + j + '" maxlength="90" value="' + esc(s) + '" placeholder="' + (j === f.ratt ? 'Rätt svar' : 'Annat svar' + (j > 1 ? ' (valfritt)' : '')) + '"></div>';
   }).join('');
   var bild = '';
-  if (f.bild) bild = '<img class="vald" src="' + esc(bildUrl(f.bild, 600)) + '"><div class="rad"><button class="liten rod" data-g="taBortBild">Ta bort bilden</button><span class="mjuk">' + esc(f.bild.kalla || '') + '</span></div>';
+  if (f.bild) bild = '<img class="vald" src="' + esc(bildUrl(f.bild, 600)) + '">' + (f.bildAuto ? '<div class="mjuk">🌐 Hämtad automatiskt från nätet. Har du en egen bild kan du byta.</div>' : '') +
+    '<div class="rad">' + (f.bildAuto ? '<button class="liten bla" data-g="ladda">📷 Byt mot egen bild</button>' : '') + '<button class="liten rod" data-g="taBortBild">Ta bort bilden</button><span class="mjuk">' + esc(f.bild.kalla || '') + '</span></div>';
   else if (f.valdForslag) bild = '<img class="vald" src="' + esc(f.valdForslag.tumme) + '"><div class="mjuk">Bilden sparas när du sparar quizet.</div>';
   return '<div class="kort fraga" data-i="' + i + '">' +
     '<div class="rad"><span class="nr" style="flex:1">Fråga ' + (i + 1) + '</span>' +
@@ -683,7 +698,8 @@ function fragaHtml(f, i) {
     '<label>Berätta mer när han svarar rätt (valfri)</label><textarea data-f="berattelse" maxlength="500" placeholder="t.ex. Kommer du ihåg när han sprang efter traktorn?">' + esc(f.berattelse) + '</textarea>' +
     '<div class="bildRuta">' + bild +
     (f.bild || f.valdForslag ? '' : '<div class="rad"><button class="bla" data-g="ladda">📷 Ladda upp bild</button></div>') +
-    (f.bild ? '' : '<label class="kryss"><input type="checkbox" data-f="ingenBild"' + (f.ingenBild ? ' checked' : '') + '> Jag har ingen bild – hitta en som passar</label>') +
+    (f.bild ? '' : '<label class="kryss"><input type="checkbox" data-f="ingenBild"' + (f.ingenBild ? ' checked' : '') + '> Välj själv bland bilder från nätet</label>' +
+      (f.ingenBild ? '' : '<div class="mjuk">Utan bild letar vi upp en på nätet automatiskt när quizet är sparat.</div>')) +
     (f.ingenBild && !f.bild ? '<div class="rad" style="margin-top:8px"><input type="text" data-f="sok" placeholder="Sökord (lämna tomt så väljer vi utifrån frågan)" value="' + esc(f.sok || '') + '" style="flex:1"><button class="liten" data-g="sok">🔎 Sök bilder</button></div>' +
       '<div class="forslag">' + (f.forslag || []).map(function (b, k) { return '<button data-g="valj" data-k="' + k + '" class="' + (f.valdForslag && f.valdForslag.full === b.full ? 'vald' : '') + '" title="' + esc(b.kalla) + '"><img loading="lazy" src="' + esc(b.tumme) + '"></button>'; }).join('') + '</div>' +
       (f.forslag ? '' : '<div class="mjuk" style="margin-top:6px">Tryck på Sök bilder för att se förslag. Väljer du inget tar vi den första som passar när du sparar.</div>') : '') +
@@ -728,7 +744,7 @@ document.getElementById('redInnehall').addEventListener('click', function (e) {
   if (RED.typ !== 'quiz') return;
   var q = lista[i];
   if (g === 'ladda') { laddaFor = i; document.getElementById('filVal').value = ''; document.getElementById('filVal').click(); }
-  if (g === 'taBortBild') { q.bild = null; q.valdForslag = null; ritaRed(); }
+  if (g === 'taBortBild') { q.bild = null; q.bildAuto = false; q.valdForslag = null; ritaRed(); }
   if (g === 'sok') sokBilder(i);
   if (g === 'valj') { q.valdForslag = q.forslag[Number(b.getAttribute('data-k'))]; ritaRed(); }
 });
@@ -771,7 +787,7 @@ function laddaUpp(fil) {
 document.getElementById('filVal').addEventListener('change', function () {
   var fil = this.files[0]; if (!fil || laddaFor === null) return;
   var i = laddaFor; upptagen('Laddar upp bilden …');
-  laddaUpp(fil).then(function (b) { upptagen(false); var q = RED.data.fragor[i]; q.bild = b; q.ingenBild = false; q.forslag = null; q.valdForslag = null; ritaRed(); }).catch(fel);
+  laddaUpp(fil).then(function (b) { upptagen(false); var q = RED.data.fragor[i]; q.bild = b; q.bildAuto = false; q.ingenBild = false; q.forslag = null; q.valdForslag = null; ritaRed(); }).catch(fel);
 });
 document.getElementById('filValFlera').addEventListener('change', function () {
   var filer = Array.prototype.slice.call(this.files); this.value = '';
@@ -795,7 +811,7 @@ function sparaRed(status) {
       if (q.bild || !q.ingenBild) return;
       steg = steg.then(function () {
         upptagen('Hämtar bild till fråga ' + (i + 1) + ' …');
-        if (q.valdForslag) return api('apiSparaWebbild', NYCKEL, q.valdForslag.full, q.valdForslag.kalla).then(function (b) { q.bild = b; });
+        if (q.valdForslag) return api('apiSparaWebbild', NYCKEL, q.valdForslag.full, q.valdForslag.kalla).then(function (b) { q.bild = b; q.bildAuto = false; });
         if (!q.fraga.trim()) return;
         return api('apiAutoBild', NYCKEL, (q.sok || '').trim() || sokText(q)).then(function (b) { if (b) q.bild = b; });
       }).catch(function (e) { console.log(e); });

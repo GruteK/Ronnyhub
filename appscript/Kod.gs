@@ -17,7 +17,7 @@ var INN_KOL = ['id', 'typ', 'titel', 'ikon', 'skapare', 'status', 'dold', 'fast'
 var LOGG_KOL = ['tid', 'vem', 'handling', 'detalj'];
 var SES_DAGAR = 90;     // så länge man är inloggad på sin telefon
 var NY_DAGAR = 7;       // så länge något räknas som "Ny!" på Ronnys sida
-var SAKER_V = '2';      // höjs när sakerstall_ ska köras om
+var SAKER_V = '3';      // höjs när sakerstall_ ska köras om
 
 /* [id, namn, relation, roll, förälder (id), partner till (id)] – styr släktträdet på inloggningssidan */
 var START_ANV = [
@@ -142,6 +142,7 @@ function sakerstall_() {
       setProp_('STARTQUIZ_V', '1');
     }
     if (!prop_('RONNY_NYCKEL')) setProp_('RONNY_NYCKEL', slump_(24));
+    try { startaAutoBilder_(); } catch (e) { console.error(e); }
     try { ss_().deleteSheet(ss_().getSheetByName('Blad1')); } catch (e) {}
     try { ss_().deleteSheet(ss_().getSheetByName('Sheet1')); } catch (e) {}
   });
@@ -341,7 +342,8 @@ function rensaQuiz_(d) {
       return {
         fraga: fraga, svar: svar, ratt: ratt,
         ledtrad: text_(f.ledtrad, 250), berattelse: text_(f.berattelse, 500),
-        bild: rensaBild_(f.bild), bildSok: text_(f.bildSok, 80)
+        bild: rensaBild_(f.bild), bildSok: text_(f.bildSok, 80),
+        bildAuto: !!(f.bildAuto && f.bild)
       };
     })
   };
@@ -388,6 +390,7 @@ function apiSpara(nyckel, in_) {
     o.titel = titel; o.ikon = typ === 'minne' ? '💬' : text_(in_.ikon, 8) || (typ === 'quiz' ? '❓' : '🖼️');
     o.status = status; o.andrad = nu; o.data = data;
     innSkriv_(o);
+    if (typ === 'quiz' && data.fragor.some(function (f) { return !f.bild; })) { try { startaAutoBilder_(); } catch (e) { console.error(e); } }
     logg_(a.namn, (in_.id ? 'Ändrade ' : 'Skapade ') + typ + (status === 'live' ? ' (visas för Ronny)' : ' (utkast)'), titel);
     return utan_(innHamta_(o.id), namnKarta_());
   });
@@ -464,8 +467,20 @@ function apiAdminOversikt(nyckel) {
     ronnyLank: bas ? bas + (bas.indexOf('?') >= 0 ? '&' : '?') + 'r=' + r : '',
     ronnyLankBeta: beta ? beta + '?beta=1&r=' + r : '',
     familjLank: ram ? ram + (ram.indexOf('?') >= 0 ? '&' : '?') + 'familj=1' : bas,
-    ramUrl: ram
+    ramUrl: ram,
+    alg: algTakt_()
   };
+}
+
+/* Hur ofta älgen kommer förbi på Ronnys sida. Ronnys sida får inställningen inom en minut. */
+var ALG_TAKTER = ['aldrig', 'sallan', 'ibland', 'ofta', 'test'];
+function algTakt_() { var v = prop_('ALG_TAKT'); return ALG_TAKTER.indexOf(v) >= 0 ? v : 'ibland'; }
+function apiSparaAlgTakt(nyckel, v) {
+  var a = adminKrav_(nyckel);
+  if (ALG_TAKTER.indexOf(v) < 0) throw new Error('Okänt val.');
+  setProp_('ALG_TAKT', v);
+  logg_(a.namn, 'Ändrade hur ofta älgen kommer', v);
+  return apiAdminOversikt(nyckel);
 }
 
 function apiAnvSpara(nyckel, u) {
@@ -571,8 +586,8 @@ function apiRonny(r, sigFore) {
     };
   });
   var sig = Utilities.base64Encode(Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, JSON.stringify([kort, minnen]), Utilities.Charset.UTF_8));
-  if (sigFore && sigFore === sig) return { samma: true, sig: sig };
-  return { kort: kort, minnen: minnen, fodd: RONNY_FODD, hamtad: nu, sig: sig };
+  if (sigFore && sigFore === sig) return { samma: true, sig: sig, alg: algTakt_() };
+  return { kort: kort, minnen: minnen, fodd: RONNY_FODD, hamtad: nu, sig: sig, alg: algTakt_() };
 }
 
 /** Vädret i Örsundsbro just nu (Open-Meteo, ingen nyckel). Sparas en knapp timme så att alla anrop delar på samma svar. */

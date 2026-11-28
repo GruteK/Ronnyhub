@@ -117,6 +117,16 @@
   /* Små händelser som dyker upp då och då */
   @keyframes harRus { from { transform: translateX(-140px); } to { transform: translateX(1800px); } }
   .har-rus { animation: harRus 9s linear forwards; }
+  /* Älgen – dyker upp någon gång ibland, långt bort eller jättenära */
+  @keyframes algGa { from { transform: translateX(var(--fran)); } to { transform: translateX(var(--till)); } }
+  @keyframes algTitta { 0%, 100% { transform: rotate(0); } 30%, 70% { transform: rotate(-9deg); } }
+  .alg { animation: algGa 120s linear forwards; }
+  .alg .ben { transform-box: fill-box; transform-origin: 50% 0; }
+  .alg .ben.a { animation: benA var(--steg, 2s) ease-in-out infinite; }
+  .alg .ben.b { animation: benB var(--steg, 2s) ease-in-out infinite; }
+  .alg .algHuvud { transform-box: fill-box; transform-origin: 0 100%; animation: nicka var(--steg, 2s) ease-in-out infinite; }
+  #bakgrund .alg .reakt.petad { animation: none; }
+  #bakgrund .alg .petad .algHuvud { animation: algTitta 1.6s ease-in-out; }
   .har-rus .skutt { animation: skutt .45s ease-in-out infinite; }
   @keyframes fjarilFlyg { 0% { transform: translate(-60px, 760px); } 20% { transform: translate(300px, 690px); } 40% { transform: translate(620px, 800px); }
     60% { transform: translate(950px, 700px); } 80% { transform: translate(1280px, 790px); } 100% { transform: translate(1680px, 720px); } }
@@ -398,6 +408,9 @@
     <rect x="-18" y="-117" width="36" height="8" rx="4" fill="#fff"/>
   </g></g>
 
+  <!-- Älg långt bort (läggs in härifrån, bakom rådjuren) -->
+  <g id="algLangt"></g>
+
   <!-- Rådjur som betar -->
   <g class="radjur-beta" transform="translate(600,800) scale(1.15)"><g class="petbar reakt">
     <rect class="traff" x="-75" y="-165" width="165" height="168"/>
@@ -652,6 +665,7 @@
     else if (p.closest('.kanin')) tecken = HOGTID.namn === 'pask' ? ['🥚', '🐣'] : ['❤️', '🥕'];
     else if (p.classList.contains('stuga')) { tecken = ['🏠', '❤️']; LAMPOR_TILL = Date.now() + 20000; uppdatera(); setTimeout(uppdatera, 20500); }
     else if (p.classList.contains('fagelreakt')) tecken = ['🎵', '🎶'];
+    else if (p.closest('.alg')) tecken = ['🫎', '❤️', '🫎'];
     else if (p.classList.contains('himlakropp')) tecken = bg.classList.contains('natt') ? ['⭐', '✨'] : ['☀️', '✨'];
     hjartan(e.clientX, e.clientY, tecken);
   });
@@ -761,6 +775,74 @@
     setTimeout(handelse, (2 + Math.random() * 3) * 60000);
   }
   setTimeout(handelse, 25000);
+
+  /* ---------- Älgen: kommer förbi någon gång ibland, ibland långt bort och ibland jättenära ---------- */
+  var ALG_BEN = function (x, k) {
+    return '<g class="ben ' + k + '"><rect x="' + x + '" y="-128" width="15" height="70" rx="6" fill="#3d2a1c"/>' +
+      '<rect x="' + (x + 1.5) + '" y="-62" width="12" height="56" rx="5" fill="#a8977f"/><rect x="' + x + '" y="-8" width="15" height="8" rx="2" fill="#2a1d14"/></g>';
+  };
+  var ALG_SVG =
+    ALG_BEN(-82, 'b') + ALG_BEN(48, 'a') +   // benen på bortre sidan
+    '<path d="M-100,-140 C-104,-160 -80,-172 -40,-170 C0,-168 20,-180 40,-198 C60,-214 88,-208 98,-182 C106,-160 98,-128 80,-112 C40,-100 -60,-100 -86,-110 C-100,-116 -102,-128 -100,-140 Z" fill="#4a3222"/>' +
+    '<path d="M-86,-110 C-60,-100 40,-100 80,-112 C50,-120 -50,-122 -86,-110 Z" fill="#3a2719"/>' +
+    '<path d="M30,-190 C50,-206 80,-206 92,-186 C70,-196 50,-194 30,-190 Z" fill="#5a3f2b"/>' +
+    '<ellipse cx="-104" cy="-146" rx="5" ry="9" fill="#3a2719"/>' +
+    ALG_BEN(-66, 'a') + ALG_BEN(66, 'b') +   // benen på närmre sidan
+    '<g class="algHuvud">' +
+      '<path d="M70,-202 L110,-178 L116,-140 L82,-120 Z" fill="#4a3222"/>' +
+      '<path d="M118,-128 Q116,-98 108,-94 Q102,-112 106,-132 Z" fill="#3a2719"/>' +
+      '<g class="algHorn" fill="#cdb48a"><g transform="translate(14,4)" opacity=".75">' +
+        '<path d="M108,-188 C98,-206 84,-214 66,-212 L72,-222 L66,-233 L80,-228 L82,-241 L92,-231 L100,-243 L106,-229 L116,-237 L116,-220 C118,-205 114,-196 112,-188 Z"/></g>' +
+        '<path d="M108,-188 C98,-206 84,-214 66,-212 L72,-222 L66,-233 L80,-228 L82,-241 L92,-231 L100,-243 L106,-229 L116,-237 L116,-220 C118,-205 114,-196 112,-188 Z"/></g>' +
+      '<ellipse cx="102" cy="-190" rx="6" ry="15" fill="#3a2719" transform="rotate(-35 102 -190)"/>' +
+      '<path d="M100,-180 C120,-190 150,-174 170,-152 C180,-140 178,-122 164,-120 C152,-118 142,-128 128,-132 C114,-136 100,-142 98,-158 Z" fill="#4a3222"/>' +
+      '<path d="M150,-160 C166,-150 178,-140 176,-126 C174,-118 162,-118 156,-124 Z" fill="#3a2719"/>' +
+      '<circle cx="170" cy="-136" r="3" fill="#1a120b"/>' +
+      '<circle cx="122" cy="-166" r="4" fill="#120c08"/><circle cx="123.2" cy="-167.3" r="1.3" fill="#fff"/>' +
+    '</g>';
+  function alg(nara, hoger) {
+    if (hoger === undefined) hoger = Math.random() < .5;
+    var s = nara ? 2.6 : .42 + Math.random() * .1, y = nara ? 1060 : 640 + Math.round(Math.random() * 20);
+    var tid = nara ? 26 : 110 + Math.random() * 30, bredd = 300 * s;
+    var yttre = el('g', { 'class': 'alg' });
+    yttre.style.setProperty('--fran', (hoger ? -bredd : 1600 + bredd) + 'px');
+    yttre.style.setProperty('--till', (hoger ? 1600 + bredd : -bredd) + 'px');
+    yttre.style.setProperty('--steg', (nara ? 1.7 : 2.4) + 's');
+    yttre.style.animationDuration = tid + 's';
+    var pos = el('g', { transform: 'translate(0,' + y + ') scale(' + (hoger ? s : -s) + ',' + s + ')' });
+    var reakt = el('g', { 'class': 'petbar reakt' });
+    reakt.appendChild(el('rect', { 'class': 'traff', x: -110, y: -250, width: 295, height: 250 }));
+    var kropp = el('g', {}); kropp.innerHTML = ALG_SVG;
+    // Älgtjurar tappar hornen på vintern – januari till april syns en älg utan horn
+    var m = idag().getMonth() + 1; if (m >= 1 && m <= 4) { var h = kropp.querySelector('.algHorn'); h.parentNode.removeChild(h); }
+    reakt.appendChild(kropp); pos.appendChild(reakt); yttre.appendChild(pos);
+    var dit = nara ? hand : document.getElementById('algLangt');
+    dit.appendChild(yttre);
+    setTimeout(function () { yttre.parentNode && yttre.parentNode.removeChild(yttre); }, tid * 1000 + 500);
+    try { localStorage.setItem('rh_alg', String(Date.now())); } catch (e) {}
+  }
+  window.bakgrundAlg = alg;   // för test
+  function algSenast() { try { return Number(localStorage.getItem('rh_alg')) || 0; } catch (e) { return 0; } }
+  // Takten ställs in av superadmin (Admin → Användare). min/max = minuter mellan besöken, vila = minsta paus även om sidan laddas om.
+  var ALG_TAKTER = { aldrig: null, sallan: { min: 180, max: 360, vila: 120 }, ibland: { min: 60, max: 150, vila: 40 },
+    ofta: { min: 15, max: 30, vila: 10 }, test: { min: 1.5, max: 2.5, vila: 0 } };
+  var algTakt = 'ibland', algTimer = null, algNr = 0;
+  try { algTakt = localStorage.getItem('rh_alg_takt') || 'ibland'; } catch (e) {}
+  function algPlanera(min) { clearTimeout(algTimer); if (ALG_TAKTER[algTakt]) algTimer = setTimeout(algKanske, min * 60000); }
+  function algKanske() {
+    var t = ALG_TAKTER[algTakt]; if (!t) return;
+    if (document.hidden) return algPlanera(5);
+    var sen = Date.now() - algSenast();
+    if (sen < t.vila * 60000) return algPlanera(Math.max(.5, (t.vila * 60000 - sen) / 60000));   // inte för ofta, även om sidan laddas om
+    alg(algTakt === 'test' ? algNr++ % 2 === 1 : Math.random() < .3);
+    algPlanera(t.min + Math.random() * (t.max - t.min));
+  }
+  window.bakgrundAlgTakt = function (v) {
+    if (!(v in ALG_TAKTER) || v === algTakt) return;
+    algTakt = v; try { localStorage.setItem('rh_alg_takt', v); } catch (e) {}
+    algPlanera(v === 'test' ? .2 : 4 + Math.random() * 10);
+  };
+  algPlanera(algTakt === 'test' ? .2 : 4 + Math.random() * 10);
   setTimeout(function () { if (HOGTID.namn === 'jul') slade(); }, 6000);   // på julen kommer släden snart
 
   uppdatera();
