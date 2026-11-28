@@ -456,6 +456,12 @@
   :root[data-tema="dyn"] input:focus, :root[data-tema="dyn"] textarea:focus, :root[data-tema="dyn"] select:focus { outline-color: var(--dyn); border-color: var(--dyn); }
   /* Den vandrande färglinjen längs linjen under rubriken. Glöden styrs av --glodPx. */
   .topp { overflow-x: clip; }
+  /* Frostat glas på kort, toppen och rutor (styrs av --kortOp = hur tät ytan är och --kortBlur = oskärpan bakom) */
+  :root.glasKort .kort, :root.glasKort .fot { background-color: color-mix(in srgb, var(--yta) var(--kortOp, 80%), transparent) !important;
+    -webkit-backdrop-filter: blur(var(--kortBlur, 14px)) saturate(1.4); backdrop-filter: blur(var(--kortBlur, 14px)) saturate(1.4); border-color: color-mix(in srgb, var(--linje) 70%, transparent); }
+  :root.glasKort .kort .kort { -webkit-backdrop-filter: none; backdrop-filter: none; }
+  :root.glasKort .topp { background-color: color-mix(in srgb, var(--topp) var(--kortOp, 80%), transparent) !important;
+    -webkit-backdrop-filter: blur(var(--kortBlur, 14px)) saturate(1.4); backdrop-filter: blur(var(--kortBlur, 14px)) saturate(1.4); }
   .vandLinje { position: absolute; left: 0; right: 0; bottom: -1px; height: 0; z-index: 1; pointer-events: none; display: none; }
   :root.medLinje .vandLinje { display: block; }
   /* Färgtoning i toppen: starkast vid menyns linje och bleknar uppåt (följer de skiftande färgerna) */
@@ -681,6 +687,14 @@
         <label for="utsFart">Hur fort färgerna skiftar</label>
         <div class="reglage"><input type="range" id="utsFart" min="2" max="30" step="1"><output id="utsFartV"></output></div>
         <div class="rad" style="margin-top:12px"><button onclick="sattTema(temaNu() === 'dyn' ? 'std' : 'dyn', temaNu() !== 'dyn')" id="utsProva">Prova skiftande färger på mig</button></div>
+      </div>
+      <div class="kort" data-kat="utseende">
+        <b>🧊 Frostat glas</b>
+        <div class="mjuk">Kort, rutor och toppen blir genomskinliga med oskärpa bakom. Syns mest med "Skiftande färger", där bakgrunden rör sig. 0 % genomskinlighet = vanliga täta kort.</div>
+        <label for="utsKortGlas">Genomskinlighet</label>
+        <div class="reglage"><input type="range" id="utsKortGlas" min="0" max="80" step="1"><output id="utsKortGlasV"></output></div>
+        <label for="utsKortBlur">Oskärpa</label>
+        <div class="reglage"><input type="range" id="utsKortBlur" min="0" max="40" step="1"><output id="utsKortBlurV"></output></div>
       </div>
       <div class="kort" data-kat="utseende">
         <b>✨ Den vandrande färglinjen</b>
@@ -1067,6 +1081,7 @@ function utsTillampa(u) {
   r.style.setProperty('--vfart', Math.max(3, u.fart * 0.9).toFixed(1) + 's');
   var lang = u.langd || 32; r.style.setProperty('--vlang', lang + '%'); r.style.setProperty('--vslut', (100 / lang).toFixed(3));
   r.style.setProperty('--vtjock', (u.tjock || 3.5) + 'px');
+  var kg = u.kortGlas || 0; r.classList.toggle('glasKort', kg > 0); r.style.setProperty('--kortOp', (100 - kg) + '%'); r.style.setProperty('--kortBlur', (u.kortBlur === undefined ? 14 : u.kortBlur) + 'px');
   var glas = u.glas === undefined ? 30 : u.glas; r.style.setProperty('--glasOp', (100 - glas) + '%'); r.style.setProperty('--glasOp2', Math.round((100 - glas) * 0.8) + '%');
   utsLoopKoll();
   if (JAG) mobilKoll();
@@ -1088,7 +1103,7 @@ function utsLoopKoll() {
 }
 function laddaUtseende() {
   api('apiUtseende', NYCKEL).then(function (u) {
-    if (!START.som) { lsSkriv('rh_uts', { farger: u.farger, linje: u.linje, glod: u.glod, fart: u.fart, langd: u.langd, tjock: u.tjock, glas: u.glas, mobil: u.mobil }); lsSkriv('rh_temaStd', u.tema); }
+    if (!START.som) { lsSkriv('rh_uts', { farger: u.farger, linje: u.linje, glod: u.glod, fart: u.fart, langd: u.langd, tjock: u.tjock, glas: u.glas, kortGlas: u.kortGlas, kortBlur: u.kortBlur, mobil: u.mobil }); lsSkriv('rh_temaStd', u.tema); }
     var varMobil = arMobil(); utsTillampa(u); mobilKoll();
     if (!varMobil && arMobil() && FLIK_NU === 'start' && mobInst().start !== 'skapa') visaFlik(mobInst().start);
     if (START.som || !lsLas('rh_temaEget', false)) sattTema(u.tema); else sattTema(temaNu());
@@ -1429,7 +1444,7 @@ function utsSpara(andring) {
   utsSparTimer = setTimeout(function () {
     var alla = window.UTS_VANTAR; window.UTS_VANTAR = {};
     api('apiSparaUtseende', NYCKEL, alla).then(function (u) {
-      lsSkriv('rh_uts', { farger: u.farger, linje: u.linje, glod: u.glod, fart: u.fart, langd: u.langd, tjock: u.tjock, glas: u.glas, mobil: u.mobil }); lsSkriv('rh_temaStd', u.tema); UTS = u;
+      lsSkriv('rh_uts', { farger: u.farger, linje: u.linje, glod: u.glod, fart: u.fart, langd: u.langd, tjock: u.tjock, glas: u.glas, kortGlas: u.kortGlas, kortBlur: u.kortBlur, mobil: u.mobil }); lsSkriv('rh_temaStd', u.tema); UTS = u;
       medd('Sparat.');
     }).catch(fel);
   }, 500);
@@ -1445,6 +1460,8 @@ function ritaUtsInst() {
   }).join('');
   document.getElementById('utsFart').value = UTS.fart; document.getElementById('utsFartV').textContent = UTS.fart + ' s';
   document.getElementById('utsGlod').value = UTS.glod; document.getElementById('utsGlodV').textContent = UTS.glod + ' %';
+  document.getElementById('utsKortGlas').value = UTS.kortGlas || 0; document.getElementById('utsKortGlasV').textContent = (UTS.kortGlas || 0) + ' %';
+  var kb = UTS.kortBlur === undefined ? 14 : UTS.kortBlur; document.getElementById('utsKortBlur').value = kb; document.getElementById('utsKortBlurV').textContent = kb + ' px';
   document.getElementById('utsLangd').value = UTS.langd || 32; document.getElementById('utsLangdV').textContent = (UTS.langd || 32) + ' %';
   document.getElementById('utsTjock').value = UTS.tjock || 3.5; document.getElementById('utsTjockV').textContent = String(UTS.tjock || 3.5).replace('.', ',') + ' px';
   document.getElementById('utsLinje').checked = !!UTS.linje;
@@ -1484,6 +1501,10 @@ document.getElementById('utsFart').addEventListener('input', function (e) { docu
 document.getElementById('utsFart').addEventListener('change', function (e) { utsSpara({ fart: +e.target.value }); });
 document.getElementById('utsGlod').addEventListener('input', function (e) { document.getElementById('utsGlodV').textContent = e.target.value + ' %'; UTS.glod = +e.target.value; utsTillampa(UTS); });
 document.getElementById('utsGlod').addEventListener('change', function (e) { utsSpara({ glod: +e.target.value }); });
+[['utsKortGlas', 'kortGlas', ' %'], ['utsKortBlur', 'kortBlur', ' px']].forEach(function (x) {
+  document.getElementById(x[0]).addEventListener('input', function (e) { document.getElementById(x[0] + 'V').textContent = e.target.value + x[2]; UTS[x[1]] = +e.target.value; utsTillampa(UTS); });
+  document.getElementById(x[0]).addEventListener('change', function (e) { var a = {}; a[x[1]] = +e.target.value; utsSpara(a); });
+});
 document.getElementById('utsLangd').addEventListener('input', function (e) { document.getElementById('utsLangdV').textContent = e.target.value + ' %'; UTS.langd = +e.target.value; utsTillampa(UTS); });
 document.getElementById('utsLangd').addEventListener('change', function (e) { utsSpara({ langd: +e.target.value }); });
 document.getElementById('utsTjock').addEventListener('input', function (e) { document.getElementById('utsTjockV').textContent = e.target.value.replace('.', ',') + ' px'; UTS.tjock = +e.target.value; utsTillampa(UTS); });
@@ -1638,6 +1659,7 @@ function skarmInstRita() {
       regl('fart', 'Hur fort färgerna skiftar', 2, 30, 1, UTS.fart, ' s') +
       '<b class="rub">✨ Färglinjen</b><label class="kryss"><input type="checkbox" data-ski="linje"' + (UTS.linje ? ' checked' : '') + '> Visa färglinjen</label>' +
       regl('glod', 'Glöd', 0, 100, 1, UTS.glod, ' %') + regl('langd', 'Längd', 8, 80, 1, UTS.langd || 32, ' %') + regl('tjock', 'Bredd', 1, 10, 0.5, UTS.tjock || 3.5, ' px') +
+      '<b class="rub">🧊 Frostat glas</b>' + regl('kortGlas', 'Genomskinlighet', 0, 80, 1, UTS.kortGlas || 0, ' %') + regl('kortBlur', 'Oskärpa', 0, 40, 1, UTS.kortBlur === undefined ? 14 : UTS.kortBlur, ' px') +
       '<b class="rub">📱 Mobilen</b>' + regl('glas', 'Genomskinlig svepmeny', 0, 85, 1, gl, ' %') +
       '<div class="mjuk">Ändringarna sparas direkt och gäller hela familjen. Sidan till vänster laddas om när du släpper reglaget. Ett tema som någon har valt själv på sin telefon går före standardtemat.</div>';
     return;
