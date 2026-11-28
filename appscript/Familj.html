@@ -415,7 +415,12 @@
   html.mobil .startHej { font-size: 20px; }
   html.mobil #mobilNav .ik { opacity: 1; }
   html.mobil .topp .vandLinje { display: none !important; }
-  #mDra { overflow-x: clip; } #mDra .vandLinje { top: 0; bottom: auto; z-index: 2; }
+  /* Mobil: färglinjen vandrar runt svepmenyns rundade kant (en SVG-bana längs kanten, ritas i draLinjeRita) */
+  .draLinje { position: absolute; left: 0; top: 0; width: 100%; height: 60px; overflow: visible; pointer-events: none; z-index: 2; display: none;
+    filter: drop-shadow(0 0 var(--glodPx) var(--dyn)) drop-shadow(0 0 calc(var(--glodPx) / 2) var(--dyn2)); }
+  :root.medLinje .draLinje { display: block; }
+  .draLinje path { fill: none; stroke: url(#draGrad); stroke-width: 3.5; stroke-linecap: round; stroke-dasharray: 18 300; animation: draVandra var(--vfart) linear infinite; }
+  @keyframes draVandra { from { stroke-dashoffset: 18; } to { stroke-dashoffset: -100; } }
   .mobFlikar { display: flex; flex-wrap: wrap; gap: 6px 18px; margin-top: 4px; }
   #temaKnapp .ner { width: 12px; height: 12px; margin-left: -2px; } #temaKnapp.oppen .ner { transform: rotate(180deg); }
   @media (max-width: 760px) { #temaKnapp span { display: none; } }
@@ -504,7 +509,7 @@
   <!-- Mobilversionen: menyn längst ner med ett grepp. Dra upp (eller tryck på greppet/Skapa) så kommer panelen med allt man kan skapa. Samma idé som i Service 2027. -->
   <div id="mDraBg" class="m-dra-bg"></div>
   <div id="mDra" class="m-dra">
-    <div class="vandLinje" aria-hidden="true"><i></i></div>
+    <svg class="draLinje" id="draLinje" aria-hidden="true"></svg>
     <div class="m-dra-grepp" id="mDraGrepp" role="button" tabindex="0" aria-label="Dra upp för att skapa något"><span class="m-dra-streck"></span><span class="m-dra-txt" id="mDraTxt"></span></div>
     <nav id="mobilNav" aria-label="Meny"></nav>
     <div class="m-dra-panel" id="mDraPanel"><div class="m-dra-inre" id="mDraInre"></div></div>
@@ -1100,6 +1105,7 @@ function draBygg() {
   inre.innerHTML = '<div class="startHej">Vad vill du göra för Ronny idag?</div><div class="startKnappar">' + document.querySelector('#flik-skapa .startKnappar').innerHTML + '</div>' +
     '<div class="startSma tre">' + document.querySelector('#flik-skapa .startSma').innerHTML + '</div>';
   document.getElementById('mDraTxt').innerHTML = ik('plus') + 'Skapa';
+  draLinjeRita();
   if (DRA.byggd) { draSatt(DRA.oppen ? 0 : draMax(), false); return; }
   DRA.byggd = true;
   [document.getElementById('mDraGrepp'), document.getElementById('mobilNav')].forEach(function (el) {
@@ -1114,8 +1120,17 @@ function draBygg() {
   document.getElementById('mDraBg').addEventListener('click', function () { draOppna(false); });
   inre.addEventListener('click', function (e) { if (e.target.closest('button')) setTimeout(function () { draOppna(false); }, 0); });   // valt något: stäng panelen
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && DRA.oppen) draOppna(false); });
-  window.addEventListener('resize', function () { draSatt(DRA.oppen ? 0 : draMax(), false); });
+  window.addEventListener('resize', function () { draLinjeRita(); draSatt(DRA.oppen ? 0 : draMax(), false); });
   draSatt(draMax(), false);
+}
+function draLinjeRita() {
+  var svg = document.getElementById('draLinje'), w = document.getElementById('mDra').clientWidth; if (!svg || !w) return;
+  var r = 16, h = 60, y = 0.5;   // samma rundning som greppet; banan går upp längs vänster kant, över toppen och ner längs höger kant
+  var d = 'M1,' + h + ' V' + (r + y) + ' A' + (r - 1) + ',' + (r - 1) + ' 0 0 1 ' + r + ',' + y + ' H' + (w - r) + ' A' + (r - 1) + ',' + (r - 1) + ' 0 0 1 ' + (w - 1) + ',' + (r + y) + ' V' + h;
+  svg.setAttribute('viewBox', '0 0 ' + w + ' ' + h);
+  svg.innerHTML = '<defs><linearGradient id="draGrad" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="' + w + '" y2="0">' +
+    '<stop offset="0" style="stop-color:var(--dyn)"/><stop offset=".5" style="stop-color:var(--dyn2)"/><stop offset="1" style="stop-color:var(--dyn)"/></linearGradient></defs>' +
+    '<path pathLength="100" d="' + d + '"/>';
 }
 function draMax() { var p = document.getElementById('mDraPanel'); return p ? p.offsetHeight : 0; }
 function draSatt(y, anim) {
