@@ -159,7 +159,10 @@ function apiDjurKo(r, efter) {
  * den vandrande färglinjen och dess glöd, och vilket tema familjen får från början (för alla eller per person).
  * Var och en kan ändå byta tema själv på sin enhet. */
 var UTS_TEMAN = ['auto', 'ljus', 'mork', 'dyn'];
-var UTS_STD = { farger: ['#7c5cff', '#00b4d8', '#2ec4b6', '#ff6b6b'], linje: true, glod: 50, fart: 8, std: 'auto', anvStd: {} };
+var UTS_STD = { farger: ['#7c5cff', '#00b4d8', '#2ec4b6', '#ff6b6b'], linje: true, glod: 50, fart: 8, std: 'auto', anvStd: {},
+  // Mobilversionen: visas på skärmar smalare än grans punkter. flikar = knapparna i menyn längst ner, start = fliken som öppnas först.
+  mobil: { pa: true, flikar: ['start', 'skapa', 'mitt', 'konto'], start: 'start', grans: 700 } };
+var MOB_FLIKAR = ['start', 'skapa', 'mitt', 'konto'];
 
 function uts_() {
   var s = {}; try { s = JSON.parse(prop_('FAMILJ_UTSEENDE') || '{}') || {}; } catch (e) {}
@@ -171,7 +174,7 @@ function uts_() {
 /** Det som en inloggad behöver: färgerna, linjen och sitt eget standardtema. Admin får även allas. */
 function apiUtseende(nyckel) {
   var a = anvKrav_(nyckel), u = uts_();
-  var ut = { farger: u.farger, linje: u.linje, glod: u.glod, fart: u.fart, tema: u.anvStd[a.id] || u.std };
+  var ut = { farger: u.farger, linje: u.linje, glod: u.glod, fart: u.fart, tema: u.anvStd[a.id] || u.std, mobil: u.mobil };
   if (a.roll === 'admin') { ut.std = u.std; ut.anvStd = u.anvStd; }
   return ut;
 }
@@ -190,6 +193,12 @@ function apiSparaUtseende(nyckel, in_) {
   else {
     ny.anvStd = {};
     Object.keys(in_.anvStd || {}).forEach(function (id) { var t = in_.anvStd[id]; if (UTS_TEMAN.indexOf(t) >= 0 && anvHamta_(id)) ny.anvStd[id] = t; });
+  }
+  if (in_.mobil === undefined) ny.mobil = g.mobil;
+  else {
+    var m = in_.mobil || {}, f = (Array.isArray(m.flikar) ? m.flikar : []).filter(function (x, i, l) { return MOB_FLIKAR.indexOf(x) >= 0 && l.indexOf(x) === i; });
+    if (!f.length) throw new Error('Välj minst en flik till mobilmenyn.');
+    ny.mobil = { pa: !!m.pa, flikar: f, start: f.indexOf(m.start) >= 0 && m.start !== 'konto' ? m.start : (f.filter(function (x) { return x !== 'konto'; })[0] || 'start'), grans: tal(m.grans, 480, 1000, 700) };
   }
   setProp_('FAMILJ_UTSEENDE', JSON.stringify(ny));
   logg_(a.namn, 'Ändrade familjesidans utseende', '');
