@@ -9,7 +9,14 @@
     --kort: rgba(30, 33, 40, .93); --text: #f3efe8; --mjuk: #b9b1a7; --gron: #3f9a57; --gul: #f2b62e; --bla: #86b9f0;
     --svar: #2b2f37; --svarRatt: #1f4b2b; --ruta: #3a3222; --rutaText: #ffe3a0;
     --skugga: 0 10px 30px rgba(0, 0, 0, .4);
+    --kortSlut: rgba(30, 33, 40, .95); --panel: #1e2128; --bar: rgba(20, 23, 29, .62);
   }
+  /* Färgteman för rutor och knappar (väljs i Inställningar). "standard" är utseendet ovan. Alla är mörka så att texten syns lika bra. */
+  :root[data-rtema="skog"] { --kort: rgba(24, 44, 32, .93); --kortSlut: rgba(24, 44, 32, .95); --panel: #18261d; --svar: #263a2c; --bar: rgba(16, 32, 22, .62); }
+  :root[data-rtema="hav"] { --kort: rgba(22, 36, 58, .93); --kortSlut: rgba(22, 36, 58, .95); --panel: #172238; --svar: #243552; --bar: rgba(14, 26, 44, .62); }
+  :root[data-rtema="varm"] { --kort: rgba(52, 36, 26, .93); --kortSlut: rgba(52, 36, 26, .95); --panel: #2b2019; --svar: #43322a; --bar: rgba(40, 26, 18, .62); }
+  :root[data-rtema="kvall"] { --kort: rgba(42, 30, 58, .93); --kortSlut: rgba(42, 30, 58, .95); --panel: #231a33; --svar: #3a2d4f; --bar: rgba(30, 20, 44, .62); }
+  :root[data-rtema="kontrast"] { --kort: rgba(0, 0, 0, .95); --kortSlut: rgba(0, 0, 0, .97); --panel: #000; --svar: #1c1c1c; --bar: rgba(0, 0, 0, .8); --text: #fff; --mjuk: #e2ddd5; }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body { margin: 0; height: 100%; overflow: hidden; background: #7cc0ef; color: var(--text);
     font-family: "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; user-select: none; -webkit-user-select: none; }
@@ -26,15 +33,15 @@
   #toppRad { display: flex; align-items: stretch; gap: 18px; margin: 22px 26px 0; max-width: calc(100% - 52px); }
   #toppRad #topp { margin: 0; max-width: none; }
   /* Dagens mat: ikon och rubrik överst, maträtten stort under */
-  #matKnapp { background: linear-gradient(160deg, rgba(150, 90, 30, .95), rgba(30, 33, 40, .95)); border-radius: 26px; box-shadow: var(--skugga);
+  #matKnapp { background: linear-gradient(160deg, rgba(150, 90, 30, .95), var(--kortSlut)); border-radius: 26px; box-shadow: var(--skugga);
     display: flex; flex-direction: column; align-items: stretch; justify-content: flex-start; gap: 6px; padding: 12px 20px 14px; text-align: left; width: 340px; max-width: 340px; min-width: 0; }
   #matKnapp:active { transform: scale(.97); }
   /* Rutan växlar mellan maten och aviseringar (födelsedag, match, skidskytte) */
   #matKnapp { transition: background .8s, opacity .35s; } #matKnapp.byter { opacity: .15; }
-  #matKnapp.avisFodd { background: linear-gradient(160deg, rgba(190, 60, 110, .95), rgba(30, 33, 40, .95)); }
-  #matKnapp.avisSport { background: linear-gradient(160deg, rgba(40, 90, 170, .95), rgba(30, 33, 40, .95)); }
-  #matKnapp.avisBesok { background: linear-gradient(160deg, rgba(40, 140, 90, .95), rgba(30, 33, 40, .95)); }
-  #matKnapp.avisMedd { background: linear-gradient(160deg, rgba(200, 80, 120, .95), rgba(30, 33, 40, .95)); }
+  #matKnapp.avisFodd { background: linear-gradient(160deg, rgba(190, 60, 110, .95), var(--kortSlut)); }
+  #matKnapp.avisSport { background: linear-gradient(160deg, rgba(40, 90, 170, .95), var(--kortSlut)); }
+  #matKnapp.avisBesok { background: linear-gradient(160deg, rgba(40, 140, 90, .95), var(--kortSlut)); }
+  #matKnapp.avisMedd { background: linear-gradient(160deg, rgba(200, 80, 120, .95), var(--kortSlut)); }
   #matKnapp .matHuvud { display: flex; align-items: center; gap: 10px; }
   #matKnapp .ikon { font-size: 36px; line-height: 1; flex: none; }
   #matKnapp b { display: block; font-size: 22px; }
@@ -51,9 +58,9 @@
   #klockAvis .ikon { font-size: 64px; line-height: 1; flex: none; }
   #klockAvis b { display: block; font-size: 24px; color: rgba(255,255,255,.8); }
   #klockAvisText { font-size: 34px; font-weight: 800; line-height: 1.2; color: #fff; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-  #topp.avisBesok { background: linear-gradient(160deg, rgba(40, 140, 90, .95), rgba(30, 33, 40, .95)); }
-  #topp.avisFodd { background: linear-gradient(160deg, rgba(190, 60, 110, .95), rgba(30, 33, 40, .95)); }
-  #topp.avisMedd { background: linear-gradient(160deg, rgba(200, 80, 120, .95), rgba(30, 33, 40, .95)); }
+  #topp.avisBesok { background: linear-gradient(160deg, rgba(40, 140, 90, .95), var(--kortSlut)); }
+  #topp.avisFodd { background: linear-gradient(160deg, rgba(190, 60, 110, .95), var(--kortSlut)); }
+  #topp.avisMedd { background: linear-gradient(160deg, rgba(200, 80, 120, .95), var(--kortSlut)); }
   @media (max-width: 900px), (orientation: portrait) { #klockAvis .ikon { font-size: 48px; } #klockAvisText { font-size: 26px; } #klockAvis b { font-size: 20px; } }
   #klocka { font-size: 64px; font-weight: 700; letter-spacing: 1px; line-height: 1; font-variant-numeric: tabular-nums; }
   #halsning { font-size: 32px; font-weight: 700; line-height: 1.15; }
@@ -107,12 +114,12 @@
   .kort .niva { position: absolute; left: 0; right: 0; bottom: 0; padding: 4px 0 5px; border-radius: 0 0 20px 20px; font-size: 14px; font-weight: 800; letter-spacing: .3px; }
   .kort .niva.n1 { background: #2f8a4a; color: #fff; } .kort .niva.n2 { background: #e0a21b; color: #2a2000; } .kort .niva.n3 { background: #c8352b; color: #fff; }
   .kort.harNiva { padding-bottom: 22px; }
-  .kort.spel { background: linear-gradient(160deg, rgba(120, 50, 140, .95), rgba(30, 33, 40, .95)); }
-  .kort.mat { background: linear-gradient(160deg, rgba(150, 90, 30, .95), rgba(30, 33, 40, .95)); }
+  .kort.spel { background: linear-gradient(160deg, rgba(120, 50, 140, .95), var(--kortSlut)); }
+  .kort.mat { background: linear-gradient(160deg, rgba(150, 90, 30, .95), var(--kortSlut)); }
   /* Idag-rutan (tryck på klockan) */
   #topp { cursor: pointer; } #topp:active { transform: scale(.98); }
   #dag { align-items: center; justify-content: center; background: rgba(12, 16, 22, .6); }
-  #dagRuta { background: #1e2128; border-radius: 36px; box-shadow: var(--skugga); padding: 40px 52px 36px; width: min(1000px, 96vw); max-height: 92vh; overflow-y: auto; }
+  #dagRuta { background: var(--panel); border-radius: 36px; box-shadow: var(--skugga); padding: 40px 52px 36px; width: min(1000px, 96vw); max-height: 92vh; overflow-y: auto; }
   #dagRuta h1 { margin: 0; font-size: 44px; text-align: center; letter-spacing: .01em; }
   #dagRuta .under { text-align: center; font-size: 23px; color: var(--mjuk); margin: 10px 0 32px; }
   /* Varje del är ett eget lugnt kort med gott om luft */
@@ -142,7 +149,7 @@
 
   /* Dagens matmeny */
   #meny, #avis { align-items: center; justify-content: center; background: rgba(12, 16, 22, .6); }
-  #menyRuta, #avisRuta { background: #1e2128; border-radius: 36px; box-shadow: var(--skugga); padding: 34px 48px 30px; max-width: min(820px, 92vw); max-height: 88vh; overflow-y: auto; text-align: center; }
+  #menyRuta, #avisRuta { background: var(--panel); border-radius: 36px; box-shadow: var(--skugga); padding: 34px 48px 30px; max-width: min(820px, 92vw); max-height: 88vh; overflow-y: auto; text-align: center; }
   #menyRuta .ikon, #avisRuta .ikon { font-size: 84px; line-height: 1; }
   #menyRuta h1, #avisRuta h1 { margin: 8px 0 4px; font-size: 40px; }
   #avisRuta .under { font-size: 24px; color: var(--mjuk); margin-bottom: 10px; }
@@ -150,8 +157,8 @@
   #avisRuta .rad3 { font-size: 27px; line-height: 1.4; padding: 10px 0; border-top: 1px solid rgba(255,255,255,.1); }
   #avisRuta .rad3 .mal { display: block; font-size: 20px; font-weight: 700; color: var(--rutaText); text-transform: uppercase; letter-spacing: .06em; }
   #avisRuta .mjuk2 { font-size: 22px; color: var(--mjuk); margin-top: 8px; }
-  #avisRuta.Fodd { background: linear-gradient(170deg, #4a2034, #1e2128 55%); } #avisRuta.Sport { background: linear-gradient(170deg, #1d3157, #1e2128 55%); } #avisRuta.Besok { background: linear-gradient(170deg, #1d4a33, #1e2128 55%); }
-  #avisRuta.Medd { background: linear-gradient(170deg, #4d2238, #1e2128 60%); }
+  #avisRuta.Fodd { background: linear-gradient(170deg, #4a2034, var(--panel) 55%); } #avisRuta.Sport { background: linear-gradient(170deg, #1d3157, var(--panel) 55%); } #avisRuta.Besok { background: linear-gradient(170deg, #1d4a33, var(--panel) 55%); }
+  #avisRuta.Medd { background: linear-gradient(170deg, #4d2238, var(--panel) 60%); }
   #avisRuta .meddText { font-size: 38px; font-weight: 700; line-height: 1.35; padding: 18px 6px; white-space: pre-line; }
   #menyDatum { font-size: 24px; color: var(--mjuk); margin-bottom: 18px; }
   #menyRatter .ratt { font-size: 34px; font-weight: 700; line-height: 1.25; padding: 12px 0; border-top: 1px solid rgba(255,255,255,.1); }
@@ -162,8 +169,8 @@
   #menyRatter .ratt.fav { color: #ffd98a; }
   #menyFav { margin: 10px auto 6px; padding: 14px 22px; border-radius: 22px; background: rgba(255, 196, 80, .16); border: 2px solid rgba(255, 196, 80, .45); font-size: 30px; font-weight: 800; }
   #menyFav .vem { display: block; font-size: 20px; font-weight: 600; color: var(--mjuk); margin-top: 4px; }
-  .kort.bilder { background: linear-gradient(160deg, rgba(40, 120, 110, .95), rgba(30, 33, 40, .95)); }
-  .kort.fler { background: linear-gradient(160deg, rgba(47, 82, 140, .95), rgba(30, 33, 40, .95)); }
+  .kort.bilder { background: linear-gradient(160deg, rgba(40, 120, 110, .95), var(--kortSlut)); }
+  .kort.fler { background: linear-gradient(160deg, rgba(47, 82, 140, .95), var(--kortSlut)); }
   .kort .gjort { position: absolute; top: -10px; left: -6px; background: #2f8a4a; color: #fff; font-size: 14px; font-weight: 800; padding: 4px 10px; border-radius: 12px; box-shadow: 0 3px 8px rgba(0,0,0,.3); }
   /* Alla quiz (även de som vilar) */
   #alla { flex-direction: column; background: rgba(12, 16, 22, .78); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); padding: 92px 28px 24px; }
@@ -180,7 +187,7 @@
     padding: 4px 10px; border-radius: 14px; transform: rotate(6deg); box-shadow: 0 4px 10px rgba(0,0,0,.25); }
   /* Dockan längst ner (som på Android): de vanliga korten på en rad */
   #dock { align-self: center; display: flex; gap: 10px; padding: 8px 12px; margin: 0 16px 14px; max-width: calc(100% - 32px); overflow-x: auto; scrollbar-width: none;
-    background: rgba(20, 23, 29, .62); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); border-radius: 30px; box-shadow: var(--skugga); pointer-events: auto; }
+    background: var(--bar); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); border-radius: 30px; box-shadow: var(--skugga); pointer-events: auto; }
   #dock:empty { display: none; }
   #dock::-webkit-scrollbar { display: none; }
   #dock .kort { width: 98px; height: 90px; padding: 5px; border-radius: 20px; }
@@ -195,7 +202,7 @@
     padding: 22px 30px 18px; box-shadow: 0 10px 30px rgba(0,0,0,.22); font-size: 31px; font-weight: 700; line-height: 1.25; color: var(--text, #2a2622);
     opacity: 0; transform: translateY(30px) scale(.85); transform-origin: 12% 100%; pointer-events: none; transition: opacity .9s, transform .9s cubic-bezier(.2,1.4,.4,1); }
   #bubbla.visa { opacity: 1; transform: none; pointer-events: auto; }
-  #bubbla::after { content: ''; position: absolute; left: 46px; bottom: -26px; border: 16px solid transparent; border-top: 22px solid rgba(30, 33, 40, .93); border-left-width: 6px; }
+  #bubbla::after { content: ''; position: absolute; left: 46px; bottom: -26px; border: 16px solid transparent; border-top: 22px solid var(--kort); border-left-width: 6px; }
   #bubbla .fran { display: block; font-size: 23px; font-weight: 600; color: var(--mjuk); margin-top: 10px; }
   #bubbla .lyssna { font-size: 19px; font-weight: 600; color: var(--bla); margin-top: 6px; display: block; }
 
@@ -209,7 +216,7 @@
 
   /* Quiz */
   #quiz { background: rgba(12, 16, 22, .45); backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px); padding: 92px 28px 24px; gap: 26px; }
-  #qBildRuta { flex: 1 1 46%; background: #1e2128; border-radius: 30px; box-shadow: var(--skugga); display: flex; align-items: center;
+  #qBildRuta { flex: 1 1 46%; background: var(--panel); border-radius: 30px; box-shadow: var(--skugga); display: flex; align-items: center;
     justify-content: center; overflow: hidden; min-width: 0; }
   #qBild { width: 100%; height: 100%; object-fit: contain; display: none; }
   #qIkon { font-size: 180px; }
@@ -277,7 +284,7 @@
   #veckVal button.ratt { background: var(--gron); color: #fff; }
   #veckans.visat #veckVal { display: none; }
   #veckans .knappar { display: flex; gap: 16px; flex-wrap: wrap; justify-content: center; }
-  .kort.veckans { background: linear-gradient(160deg, rgba(120, 80, 160, .95), rgba(30, 33, 40, .95)); }
+  .kort.veckans { background: linear-gradient(160deg, rgba(120, 80, 160, .95), var(--kortSlut)); }
   .kort.veckans .bildIkon { width: 72%; height: 52px; border-radius: 10px; object-fit: cover; margin-bottom: 4px; }
 
   /* Hjärtan vid rätt svar */
@@ -409,6 +416,7 @@ var INST_STD = { djur: 'ibland', faglarMat: true, vaderBakgrund: true, hogtider:
 function inst(k) { var i = (DATA && DATA.inst) || {}; return i[k] === undefined ? INST_STD[k] : i[k]; }
 function tillampaInst() {
   window.RH_INST = (DATA && DATA.inst) || {};
+  document.documentElement.setAttribute('data-rtema', inst('ronnyTema') || 'standard');
   var b = document.body.classList;
   b.toggle('utanHalsning', !inst('klockHalsning')); b.toggle('utanDatum', !inst('klockDatum'));
   b.toggle('utanVader', !inst('klockVader')); b.toggle('utanMat', !inst('matKort'));

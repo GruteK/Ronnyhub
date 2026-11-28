@@ -4,6 +4,7 @@
  * så ändringar når plattan inom en minut.
  */
 var INST_TAKTER = ['aldrig', 'sallan', 'ibland', 'ofta'];
+var RONNY_TEMAN = ['standard', 'skog', 'hav', 'varm', 'kvall', 'kontrast'];
 var INST_STD = {
   // Bakgrunden
   djur: 'ibland',          // rådjur och harar som vandrar förbi
@@ -14,6 +15,7 @@ var INST_STD = {
   batar: true,             // en fiskebåt ibland och Finlandsfärjan en gång om dagen
   tema: 'auto',           // temabakgrund att prova: 'auto' = dagens datum, annars en högtid eller årstid
   dygn: 'auto',           // tid på dygnet att prova: 'auto' = riktig tid, annars morgon, dag, kvall eller natt
+  ronnyTema: 'standard',   // färgtema för rutor och knappar på Ronnys sida: 'standard' = så som sidan alltid sett ut
   miljo: 'auto',           // landskapet: 'auto' = byts varje vecka, annars ett fast (norrtalje, hav, skog, bergigt, stockholm, norge)
   // Klockrutan
   klockHalsning: true, klockDatum: true, klockVader: true, klockIdag: true,
@@ -76,6 +78,7 @@ function apiSparaInstallningar(nyckel, in_) {
     else if (k === 'djur' || k === 'bubblor') ny[k] = INST_TAKTER.indexOf(v) >= 0 ? v : std;
     else if (k === 'lag') ny[k] = text_(v, 40) || std;
     else if (k === 'tema') ny[k] = ['auto', 'fodelsedag', 'jul', 'nyar', 'lucia', 'pask', 'valborg', 'nationaldag', 'midsommar', 'vinter', 'var', 'sommar', 'host'].indexOf(v) >= 0 ? v : std;
+    else if (k === 'ronnyTema') ny[k] = RONNY_TEMAN.indexOf(v) >= 0 ? v : std;
     else if (k === 'dygn') ny[k] = ['auto', 'morgon', 'dag', 'kvall', 'natt'].indexOf(v) >= 0 ? v : std;
     else if (k === 'miljo') ny[k] = ['auto', 'norrtalje', 'hav', 'skog', 'bergigt', 'stockholm', 'norge'].indexOf(v) >= 0 ? v : std;
     else if (k === 'kallor') { ny.kallor = {}; Object.keys(INST_STD.kallor).forEach(function (x) { ny.kallor[x] = !!(v || {})[x]; }); }
@@ -149,4 +152,46 @@ function apiDjurKo(r, efter) {
   efter = Number(efter);
   if (!(efter >= 0) || efter > ko.n) return { n: ko.n, lista: [] };
   return { n: ko.n, lista: ko.lista.filter(function (x) { return x.n > efter; }).map(function (x) { return x.typ; }) };
+}
+
+/* ---------- Familjesidans utseende (inte Ronnys sida) ----------
+ * Sparas i skriptets egenskaper (FAMILJ_UTSEENDE). Superadmin väljer färgerna för det dynamiska temat,
+ * den vandrande färglinjen och dess glöd, och vilket tema familjen får från början (för alla eller per person).
+ * Var och en kan ändå byta tema själv på sin enhet. */
+var UTS_TEMAN = ['auto', 'ljus', 'mork', 'dyn'];
+var UTS_STD = { farger: ['#7c5cff', '#00b4d8', '#2ec4b6', '#ff6b6b'], linje: true, glod: 50, fart: 8, std: 'auto', anvStd: {} };
+
+function uts_() {
+  var s = {}; try { s = JSON.parse(prop_('FAMILJ_UTSEENDE') || '{}') || {}; } catch (e) {}
+  var ut = {};
+  Object.keys(UTS_STD).forEach(function (k) { ut[k] = s[k] === undefined ? UTS_STD[k] : s[k]; });
+  return ut;
+}
+
+/** Det som en inloggad behöver: färgerna, linjen och sitt eget standardtema. Admin får även allas. */
+function apiUtseende(nyckel) {
+  var a = anvKrav_(nyckel), u = uts_();
+  var ut = { farger: u.farger, linje: u.linje, glod: u.glod, fart: u.fart, tema: u.anvStd[a.id] || u.std };
+  if (a.roll === 'admin') { ut.std = u.std; ut.anvStd = u.anvStd; }
+  return ut;
+}
+
+function apiSparaUtseende(nyckel, in_) {
+  var a = adminKrav_(nyckel), g = uts_(), ny = {};
+  in_ = in_ || {};
+  var tal = function (v, min, max, std) { v = Math.round(Number(v)); return isNaN(v) ? std : Math.max(min, Math.min(max, v)); };
+  ny.farger = Array.isArray(in_.farger) ? in_.farger.map(function (f) { return String(f || '').toLowerCase(); }).filter(function (f) { return /^#[0-9a-f]{6}$/.test(f); }).slice(0, 8) : g.farger;
+  if (ny.farger.length < 2) throw new Error('Välj minst två färger.');
+  ny.linje = in_.linje === undefined ? g.linje : !!in_.linje;
+  ny.glod = in_.glod === undefined ? g.glod : tal(in_.glod, 0, 100, UTS_STD.glod);
+  ny.fart = in_.fart === undefined ? g.fart : tal(in_.fart, 2, 30, UTS_STD.fart);
+  ny.std = in_.std === undefined ? g.std : (UTS_TEMAN.indexOf(in_.std) >= 0 ? in_.std : UTS_STD.std);
+  if (in_.anvStd === undefined) ny.anvStd = g.anvStd;
+  else {
+    ny.anvStd = {};
+    Object.keys(in_.anvStd || {}).forEach(function (id) { var t = in_.anvStd[id]; if (UTS_TEMAN.indexOf(t) >= 0 && anvHamta_(id)) ny.anvStd[id] = t; });
+  }
+  setProp_('FAMILJ_UTSEENDE', JSON.stringify(ny));
+  logg_(a.namn, 'Ändrade familjesidans utseende', '');
+  return apiUtseende(nyckel);
 }
