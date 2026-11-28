@@ -319,6 +319,10 @@
   .ik { width: 1.15em; height: 1.15em; flex: none; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; vertical-align: -.2em; }
   .topp .flikar button { display: inline-flex; align-items: center; gap: 7px; text-transform: uppercase; letter-spacing: .7px; font-size: 12px; }
   .topp .flikar button .ik { width: 16px; height: 16px; opacity: .85; } .topp .flikar button.vald .ik { opacity: 1; }
+  .ikt .ik { width: 1.15em; height: 1.15em; vertical-align: -.2em; margin-right: .1em; }
+  .startKnappar .si .ik { width: 30px; height: 30px; stroke-width: 1.5; }
+  .trad .hjarta .ik { width: 12px; height: 12px; }
+  .rad2 > span:first-child .ik { width: 18px; height: 18px; }
   .toppK { display: inline-flex; align-items: center; gap: 6px; text-transform: uppercase; letter-spacing: .6px; font-size: 11.5px; }
   .toppK .ik { width: 16px; height: 16px; }
   #temaKnapp { padding: 6px 9px; }
@@ -575,17 +579,20 @@
         <div class="mjuk">Allt sparas direkt när du ändrar något, och plattan får det inom en minut. Nyheterna hämtas om nästa gång Ronny öppnar Idag-rutan.</div>
         <div class="instKat" id="instKat">
           <button data-kat="bakgrund">🌳 Bakgrund och djur</button><button data-kat="start">🏠 Startsidan</button><button data-kat="idag">📅 Idag och nyheter</button>
-          <button data-kat="lekar">🎲 Spel, lekar och kameror</button><button data-kat="verktyg">🛠️ Test och verktyg</button>
+          <button data-kat="lekar">🎲 Spel, lekar och kameror</button><button data-kat="forhand">👁️ Förhandsgranska</button><button data-kat="verktyg">🛠️ Test och verktyg</button>
         </div>
         <input type="search" id="instSok" placeholder="🔎 Sök bland alla inställningar, t.ex. älg, nyheter, kameror" style="margin-top:10px;width:100%">
       </div>
-      <div class="kort" data-kat="verktyg">
-        <b>📱 Familjesidan på mobil och som någon annan</b>
-        <div class="mjuk">Se hur familjesidan ser ut på en mobil, stående eller liggande, och tryck runt som vanligt. Välj storlek och sida uppe i rutan.
-          Under 👁️ kan du välja vem sidan ska visas som, t.ex. Cissi eller Mackan. Då ser du precis det de ser, men inget går att spara eller ändra.</div>
+      <div class="kort" data-kat="forhand">
+        <b>👁️ Förhandsgranska familjesidan</b>
+        <div class="mjuk">Se familjesidan som någon i familjen ser den, på mobil eller platta, och tryck runt som vanligt. Inget går att spara eller ändra i förhandsvisningen.
+          Storlek, vridning och vem du visar som kan du byta uppe i rutan.</div>
+        <label for="instSom">Visa som</label>
+        <select id="instSom" style="max-width:360px"><option value="">Mig själv</option></select>
         <div class="rad" style="margin-top:10px">
-          <button class="bla" onclick="skarmVy('familjBeta', 'mobil')">📱 Visa på mobil (beta)</button>
-          <button onclick="skarmVy('familj', 'mobil')">📱 Visa på mobil (live)</button>
+          <button class="bla" onclick="skarmVy('familjBeta', 'mobil', document.getElementById('instSom').value)">📱 Förhandsgranska (beta)</button>
+          <button onclick="skarmVy('familj', 'mobil', document.getElementById('instSom').value)">📱 Förhandsgranska (live)</button>
+          <button onclick="skarmVy('familjBeta', 'platta', document.getElementById('instSom').value)">Som platta</button>
         </div>
       </div>
       <div class="kort" id="djurKort" data-kat="bakgrund">
@@ -767,6 +774,60 @@ var IKONER = ['❓', '🦌', '🐇', '🐦', '🚜', '🔨', '🌊', '🏡', '�
 
 /* ---------- Linjeikoner (samma stil som Service 2027) ---------- */
 var IKON = {
+  flagga: '<path d="M5.5 21V4M5.5 4.5h12l-2.5 4 2.5 4h-12"/>',
+  las: '<rect x="5" y="10.5" width="14" height="10" rx="2.2"/><path d="M8.2 10.5V7.6a3.8 3.8 0 0 1 7.6 0v2.9"/>',
+  hjarta: '<path d="M12 20s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7a4.3 4.3 0 0 1 7.5 2.8C19.5 15.4 12 20 12 20z"/>',
+  prat: '<path d="M5 5h14a1.5 1.5 0 0 1 1.5 1.5v8.5a1.5 1.5 0 0 1-1.5 1.5h-8.5L6 20v-3.5H5A1.5 1.5 0 0 1 3.5 15V6.5A1.5 1.5 0 0 1 5 5z"/>',
+  brev: '<rect x="3.5" y="5.5" width="17" height="13" rx="2"/><path d="M4.2 7.2 12 13l7.8-5.8"/>',
+  oga: '<path d="M2.5 12S6 5.8 12 5.8 21.5 12 21.5 12 18 18.2 12 18.2 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.8"/>',
+  ogaAv: '<path d="M4 4l16 16M9.9 6.1A9.6 9.6 0 0 1 12 5.8c6 0 9.5 6.2 9.5 6.2a16 16 0 0 1-3 3.6M14 17.9a9.5 9.5 0 0 1-2 .3C6 18.2 2.5 12 2.5 12a16.5 16.5 0 0 1 3.6-4.2"/>',
+  tumme: '<path d="M7.5 10.5v9h-3v-9zM7.5 10.5 11 4a2 2 0 0 1 2.5 2.4l-.8 3.6h5.3a2 2 0 0 1 2 2.4l-1.3 6a2 2 0 0 1-2 1.6H7.5"/>',
+  mik: '<rect x="9" y="3.5" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v2.5M9 20.5h6"/>',
+  kalender: '<rect x="4" y="5.5" width="16" height="15" rx="2.2"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4"/>',
+  hand: '<path d="M8 12V6.5a1.5 1.5 0 0 1 3 0V11M11 10.5V5a1.5 1.5 0 0 1 3 0v6M14 10.5V6.5a1.5 1.5 0 0 1 3 0v7c0 4-2.5 7-6 7-2.5 0-4-1.2-5.4-3.4L3.8 14a1.5 1.5 0 0 1 2.5-1.6L8 14.5"/>',
+  kamera: '<path d="M4.5 7.5h3l1.5-2h6l1.5 2h3a1 1 0 0 1 1 1V18a1 1 0 0 1-1 1h-15a1 1 0 0 1-1-1V8.5a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="3.4"/>',
+  djur: '<circle cx="7" cy="9" r="1.8"/><circle cx="11" cy="6.2" r="1.8"/><circle cx="15.5" cy="7" r="1.8"/><circle cx="18.2" cy="11" r="1.8"/><path d="M8.5 17.5c0-3 2-5.5 4.3-5.5s3.7 2.2 3.7 4.3c0 2-1.5 3.2-3.2 3.2-1 0-1.6-.5-2.4-.5-1 0-2.4 1-2.4-1.5z"/>',
+  tarta: '<path d="M4.5 20.5h15v-7.5a1.5 1.5 0 0 0-1.5-1.5H6a1.5 1.5 0 0 0-1.5 1.5zM4.5 15.5c1.3 1.2 2.5 1.2 3.75 0s2.5-1.2 3.75 0 2.5 1.2 3.75 0 2.5-1.2 3.75 0M12 11.5V8M12 5.5v-.5"/>',
+  robot: '<rect x="5" y="8" width="14" height="11" rx="2.5"/><path d="M12 4.5V8M9.5 13h.01M14.5 13h.01M9.5 16h5M3 12.5v3M21 12.5v3"/><circle cx="12" cy="4" r=".9"/>',
+  fraga: '<circle cx="12" cy="12" r="8.5"/><path d="M9.6 9.4a2.5 2.5 0 0 1 4.8.9c0 1.7-2.4 2.1-2.4 3.7M12 16.8h.01"/>',
+  bild: '<rect x="3.5" y="4.5" width="17" height="15" rx="2"/><circle cx="9" cy="9.5" r="1.6"/><path d="M20.5 15.5l-5-5-9 9"/>',
+  mobil: '<rect x="7" y="2.5" width="10" height="19" rx="2.2"/><path d="M11 18.5h2"/>',
+  matare: '<path d="M4.4 17.5a8.6 8.6 0 1 1 15.2 0"/><path d="M12 13.5l3.8-3.8"/><circle cx="12" cy="13.5" r="1.2"/>',
+  stjarnor: '<path d="M12 3.5l1.6 4.4 4.4 1.6-4.4 1.6L12 15.5l-1.6-4.4L6 9.5l4.4-1.6zM18.5 15l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"/>',
+  sok: '<circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5 5"/>',
+  papperskorg: '<path d="M4.5 7h15M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13M10 11v5.5M14 11v5.5"/>',
+  uppdatera: '<path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3M19.5 4.5v4h-4"/>',
+  penna: '<path d="M15.5 4.5l4 4L8 20H4v-4z"/><path d="M13.5 6.5l4 4"/>',
+  timglas: '<path d="M7 3.5h10M7 20.5h10M8 3.5c0 4 4 5 4 8.5s-4 4.5-4 8.5M16 3.5c0 4-4 5-4 8.5s4 4.5 4 8.5"/>',
+  trad: '<path d="M12 21v-5M12 3l5.5 7.5H15l4 5.5H5l4-5.5H6.5z"/>',
+  tarning: '<rect x="4" y="4" width="16" height="16" rx="3"/><circle cx="9" cy="9" r=".9"/><circle cx="15" cy="15" r=".9"/><circle cx="15" cy="9" r=".9"/><circle cx="9" cy="15" r=".9"/><circle cx="12" cy="12" r=".9"/>',
+  raket: '<path d="M14.5 4.5c3-1 5-1 5-1s0 2-1 5l-6.5 6.5-4-4zM9.5 10.5 6 10l-2.5 2.5 4 1M13.5 14.5l.5 3.5-2.5 2.5-1-4M7 17c-1 1-1.5 3-1.5 3s2-.5 3-1.5"/><circle cx="15" cy="9" r="1.3"/>',
+  spara: '<path d="M5.5 3.5h10l3 3v12a2 2 0 0 1-2 2h-11a2 2 0 0 1-2-2v-13a2 2 0 0 1 2-2z"/><path d="M8 3.5v5h7v-5M8 20.5v-6h8v6"/>',
+  klocka: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
+  bock: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
+  stift: '<path d="M9 3.5h6l-1 5.5 3.5 3.5h-11L10 9z"/><path d="M12 12.5v8"/>',
+  glob: '<circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.5 2.5 3.5 5.3 3.5 8.5s-1 6-3.5 8.5c-2.5-2.5-3.5-5.3-3.5-8.5s1-6 3.5-8.5z"/>',
+  stopp: '<rect x="6.5" y="6.5" width="11" height="11" rx="1.5"/>',
+  mapp: '<path d="M3.5 7a1.5 1.5 0 0 1 1.5-1.5h4.5l2 2.5H19a1.5 1.5 0 0 1 1.5 1.5v8a1.5 1.5 0 0 1-1.5 1.5H5A1.5 1.5 0 0 1 3.5 17.5z"/>',
+  kopp: '<path d="M5 9.5h11v5a5 5 0 0 1-5 5h-1a5 5 0 0 1-5-5zM16 11h1.5a2.5 2.5 0 0 1 0 5H16M8.5 3.5v2.5M11.5 3.5v2.5"/>',
+  kugge: '<circle cx="12" cy="12" r="3"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M5.5 18.5l1.7-1.7M16.8 7.2l1.7-1.7"/>',
+  verktyg: '<path d="M14.5 6.5a4 4 0 0 0 5 5L12 19a2.1 2.1 0 0 1-3-3l7.5-7.5a4 4 0 0 1-2-2z"/>',
+  fagel: '<path d="M4 14c3 0 5-1.5 6.5-4.5C12 6.5 14 5 16.5 5c1.4 0 2.5.8 3 2L21 8l-1.5.8c0 4.7-3.5 9.2-9.5 9.2-2.5 0-4.6-.8-6-2.2z"/><path d="M10 13l-2 5"/>',
+  fjaril: '<path d="M12 8v11M12 9c-1.5-3-5-5.5-7-4.5S4 10 7.5 12C4 13 4 17 6.5 17.5S11 15 12 13c1 2 3 5 5.5 4.5S20 13 16.5 12C20 10 21 5.5 19 4.5S13.5 6 12 9z"/>',
+  bat: '<path d="M3 15h18l-2.5 4.5h-13zM12 4v11M12 5l6 8h-6"/>',
+  person: '<circle cx="12" cy="8" r="3.6"/><path d="M4.5 20.5c.8-3.8 3.9-5.8 7.5-5.8s6.7 2 7.5 5.8"/>',
+  fest: '<path d="M4 20l4.5-12.5 8 8zM14 4.5l.5 1.5M18 8l1.5-.5M17 3.5l-1.5 3M20.5 6.5l-3 1.5"/>',
+  pilUpp: '<path d="M12 19V5M6 11l6-6 6 6"/>',
+  pilNer: '<path d="M12 5v14M6 13l6 6 6-6"/>',
+  kolv: '<path d="M9.5 3.5h5M10.5 3.5v6L5 18.5a1.5 1.5 0 0 0 1.3 2h11.4a1.5 1.5 0 0 0 1.3-2L13.5 9.5v-6M7.5 15h9"/>',
+  sol: '<circle cx="12" cy="12" r="4"/><path d="M12 2.8v2M12 19.2v2M2.8 12h2M19.2 12h2M5.5 5.5l1.4 1.4M17.1 17.1l1.4 1.4M5.5 18.5l1.4-1.4M17.1 6.9l1.4-1.4"/>',
+  mane: '<path d="M19.5 14.2A7.8 7.8 0 0 1 9.8 4.5a7.8 7.8 0 1 0 9.7 9.7z"/>',
+  tidning: '<path d="M4.5 5.5h12v13a2 2 0 0 0 2 2h-12a2 2 0 0 1-2-2zM16.5 9h3v9.5a2 2 0 0 1-2 2M7.5 9h6M7.5 12.5h6M7.5 16h4"/>',
+  hogtalare: '<path d="M4.5 9.5h3l4.5-4v13l-4.5-4h-3zM15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/>',
+  varning: '<path d="M12 4l9 15.5H3zM12 10v4M12 17h.01"/>',
+  lampa: '<path d="M9 17.5h6M10 20.5h4M12 3.5a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2V17h5v-.6c0-.8.4-1.5 1-2A6 6 0 0 0 12 3.5z"/>',
+  stjarna: '<path d="M12 4l2.5 5.1 5.5.8-4 3.9 1 5.5-5-2.7-5 2.7 1-5.5-4-3.9 5.5-.8z"/>',
+  folk: '<circle cx="9" cy="8.5" r="3.2"/><path d="M2.8 19.5c.7-3.4 3.2-5.2 6.2-5.2s5.5 1.8 6.2 5.2"/><path d="M15.2 5.6a3 3 0 0 1 0 5.8M17.4 14.6c2 .6 3.4 2.3 3.8 4.9"/>',
   plus: '<path d="M12 5v14M5 12h14"/>',
   hus: '<path d="M4 11l8-6.5 8 6.5M6 9.6V20h12V9.6M10 20v-5h4v5"/>',
   lista: '<path d="M10.5 6.5h9.5M10.5 12h9.5M10.5 17.5h9.5"/><path d="M4 6.6l1.4 1.4L8 5.4M4 12.1l1.4 1.4L8 10.9M4 17.6l1.4 1.4L8 16.4"/>',
@@ -1214,7 +1275,15 @@ function instFiltrera() {
     k.classList.toggle('gomKat', !visa); if (visa) synliga++;
   });
   document.getElementById('instTomt').classList.toggle('gom', !!synliga);
+  if (INST_KAT === 'forhand' && !instSomHamtad) {   // fyll i familjen i "Visa som"
+    instSomHamtad = true;
+    api('apiAdminOversikt', NYCKEL).then(function (r) {
+      document.getElementById('instSom').innerHTML = '<option value="">Mig själv</option>' + (r.anv || []).filter(function (a) { return a.roll !== 'ronny' && a.id !== JAG.id; })
+        .map(function (a) { return '<option value="' + esc(a.id) + '">' + esc(a.namn) + (a.relation ? ' (' + esc(a.relation) + ')' : '') + '</option>'; }).join('');
+    }).catch(function () { instSomHamtad = false; });
+  }
 }
+var instSomHamtad = false;
 document.getElementById('instKat').addEventListener('click', function (e) {
   var b = e.target.closest('button[data-kat]'); if (!b) return;
   INST_KAT = b.getAttribute('data-kat'); lsSkriv('rh_instKat', INST_KAT);
@@ -2066,7 +2135,7 @@ function laddaReaktioner() {
     visa('reaktSakerKort', saker.length > 0);
     document.getElementById('reaktSaker').innerHTML = saker.slice(0, 8).map(function (x) {
       var d = []; if (x.spelad) d.push('öppnat ' + x.spelad + (x.spelad === 1 ? ' gång' : ' gånger')); if (x.klar) d.push('klart ' + x.klar + (x.klar === 1 ? ' gång' : ' gånger')); if (x.gillat) d.push(x.gillat + ' 👍');
-      return nyRadHtml(x.ikon || ikonFor[x.typ] || '✨', '<b>' + esc(x.titel) + '</b><br><span class="mjuk">' + esc(d.join(' · ')) + '</span>');
+      return nyRadHtml(ikonFor[x.typ] || '✨', '<b>' + esc(x.titel) + '</b><br><span class="mjuk">' + esc(d.join(' · ')) + '</span>');
     }).join('');
   }).catch(function (e) { document.getElementById('reaktLista').innerHTML = '<div class="tom">Kunde inte hämta: ' + esc(e.message) + '</div>'; });
 }
@@ -2107,6 +2176,45 @@ function taBortMedd(id) {
   });
 }
 
+
+/* Alla färgglada emojis i familjesidans gränssnitt visas som enfärgade linjeikoner (samma stil som Service 2027).
+   Ronnys förhandsvisning (#fhPlatta) och innehållets egna ikoner (.ikon, ikonväljaren) lämnas som de är. */
+var IK_EMO = { '❤': 'hjarta', '♥': 'hjarta', '💬': 'prat', '💌': 'brev', '👁': 'oga', '👀': 'oga', '🙈': 'ogaAv', '👍': 'tumme', '🎙': 'mik', '🎤': 'mik', '🗓': 'kalender', '📅': 'kalender',
+  '👋': 'hand', '📷': 'kamera', '🦌': 'djur', '🫎': 'djur', '🐻': 'djur', '🐇': 'djur', '🎂': 'tarta', '🤖': 'robot', '❓': 'fraga', '🖼': 'bild', '📱': 'mobil', '📊': 'matare',
+  '✨': 'stjarnor', '🔍': 'sok', '🔎': 'sok', '🗑': 'papperskorg', '🔄': 'uppdatera', '↻': 'uppdatera', '↺': 'uppdatera', '✏': 'penna', '⏳': 'timglas', '🌳': 'trad', '🎲': 'tarning',
+  '🚀': 'raket', '💾': 'spara', '🕐': 'klocka', '⏱': 'klocka', '✅': 'bock', '📌': 'stift', '🌐': 'glob', '⏹': 'stopp', '📂': 'mapp', '☕': 'kopp', '⚙': 'kugge', '🏠': 'hus',
+  '🛠': 'verktyg', '🐦': 'fagel', '🦋': 'fjaril', '🚣': 'bat', '⛴': 'bat', '🧑‍🌾': 'person', '🧓': 'person', '🙋': 'person', '👪': 'folk', '🎉': 'fest', '⬆': 'pilUpp', '⬇': 'pilNer',
+  '🧪': 'kolv', '☀': 'sol', '🌙': 'mane', '📰': 'tidning', '🔊': 'hogtalare', '⚠': 'varning', '💡': 'lampa', '⭐': 'stjarna', '🏁': 'flagga', '📋': 'lista', '📝': 'penna', '🔒': 'las', '🔔': 'klocka' };
+var IK_RE = new RegExp('(' + Object.keys(IK_EMO).sort(function (a, b) { return b.length - a.length; }).map(function (k) { return k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }).join('|') + ')️?', 'g');
+// Lämnas orörda: allt som Ronny ser (förhandsvisningen av hans platta, innehållets egna ikoner, ikonväljaren, titlar och texter som familjen har skrivit).
+var IK_UTAN = '#fhPlatta, #fhNav, .ikon, .ikonval, .post .info > b, .tittaInne, .meddRad, .dfSvar, textarea, input, script, style, svg, .ikt';
+function ikonera(rot) {
+  if (!rot || rot.nodeType !== 1 && rot.nodeType !== 3) return;
+  var noder = [];
+  if (rot.nodeType === 3) noder.push(rot);
+  else { var w = document.createTreeWalker(rot, NodeFilter.SHOW_TEXT, null); while (w.nextNode()) noder.push(w.currentNode); }
+  if (rot.nodeType === 1) Array.prototype.forEach.call(rot.querySelectorAll('[placeholder]'), function (e) {
+    var ph = e.getAttribute('placeholder'); IK_RE.lastIndex = 0;
+    if (IK_RE.test(ph)) { IK_RE.lastIndex = 0; e.setAttribute('placeholder', ph.replace(IK_RE, '').replace(/\s{2,}/g, ' ').trim()); }
+  });
+  noder.forEach(function (n) {
+    var t = n.nodeValue, p = n.parentNode; IK_RE.lastIndex = 0;
+    if (!t || !p || p.nodeType !== 1 || !IK_RE.test(t)) return;
+    if (p.closest(IK_UTAN)) return;
+    IK_RE.lastIndex = 0;
+    if (p.tagName === 'OPTION' || p.tagName === 'TITLE') { n.nodeValue = t.replace(IK_RE, '').replace(/^\s+/, ''); return; }
+    var sp = document.createElement('span'); sp.className = 'ikt';
+    sp.innerHTML = esc(t).replace(IK_RE, function (m) { var k = IK_EMO[m.replace(/️/g, '')]; return k ? ik(k) : m; });
+    p.replaceChild(sp, n);
+  });
+}
+ikonera(document.body);
+new MutationObserver(function (lista) {
+  lista.forEach(function (m) {
+    if (m.type === 'characterData') ikonera(m.target);
+    else for (var i = 0; i < m.addedNodes.length; i++) ikonera(m.addedNodes[i]);
+  });
+}).observe(document.body, { childList: true, subtree: true, characterData: true });
 /* ---------- Start ---------- */
 function startaSidan() {
   if (NYCKEL) api('apiJag', NYCKEL).then(function (a) { JAG = a; ramSkicka({ typ: 'rh-spara', nyckel: NYCKEL }); startaHuvud(); }).catch(function () { glomNyckel(); visaInlogg(); });
