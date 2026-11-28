@@ -11,7 +11,7 @@
  * Vad som fungerade skrivs till kamera-diagnos.txt i Ronnyhub-mappen. */
 var KAMEROR_STD = [
   // explore.org sänder många naturkameror samtidigt: servern plockar de som pågår just nu (fågelbord, björnar, örnar …)
-  { namn: 'Naturkameror', ikon: '🐦', yt: '@exploreLiveNatureCams', flera: 4 },
+  { namn: 'Naturkameror', ikon: '🐦', yt: '@exploreLiveNatureCams', flera: 6 },
   { namn: 'Fågelbordet i Kanada', ikon: '🐦', yt: '@CornellLabBirdCams' },
   { namn: 'Vinterfåglar i Lappland', ikon: '🐦', yt: '@WWFSuomi' },
   // Reserv: YouTubes sökning bland sändningar som pågår just nu
@@ -20,10 +20,10 @@ var KAMEROR_STD = [
 ];
 // Engelska kamerarubriker → korta svenska namn. Bara sändningar som passar någon av dessa tas med.
 var KAMERA_ORD = [
-  [/feeder|bird ?feed|songbird/i, 'Fågelbord', '🐦'], [/bear/i, 'Björnar', '🐻'], [/eagle|osprey|hawk|falcon/i, 'Rovfåglar', '🦅'],
+  [/manatee|sea cow/i, 'Sjökor under vattnet', '🌊'], [/feeder|bird ?feed|songbird/i, 'Fågelbord', '🐦'], [/bear|brooks falls|katmai/i, 'Björnar', '🐻'], [/wolf|wolves/i, 'Vargar', '🐺'], [/eagle|osprey|hawk|falcon/i, 'Rovfåglar', '🦅'],
   [/owl/i, 'Ugglor', '🦉'], [/puppy|puppies|dog/i, 'Valpar', '🐶'], [/kitten|cat\b/i, 'Kattungar', '🐱'],
   [/watering hole|africa|safari/i, 'Vattenhål i Afrika', '🦒'], [/penguin/i, 'Pingviner', '🐧'], [/aquarium|reef|fish|jelly/i, 'Akvarium', '🐠'],
-  [/horse|pony/i, 'Hästar', '🐴'], [/farm|goat|chicken|cow/i, 'Bondgård', '🐄'], [/moose|elk|deer|wildlife|nature/i, 'Djur i naturen', '🦌']
+  [/horse|pony/i, 'Hästar', '🐴'], [/farm|goat|chicken|\bcows?\b/i, 'Bondgård', '🐄'], [/moose|elk|deer|wildlife|nature/i, 'Djur i naturen', '🦌']
 ];
 // Datorns webbläsare: mobilsidan (m.youtube.com) packar datan annorlunda
 var KAMERA_HUVUD = { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36', 'Accept-Language': 'sv-SE,sv;q=0.9,en;q=0.8' };
@@ -108,7 +108,7 @@ function bildKoll_(url) {
 
 /** Kollar alla kameror och returnerar de som fungerar: [{namn, ikon, yt?: videoId, bild?: url}]. Sparas sex timmar. */
 function kameror_(tvinga) {
-  var c = CacheService.getScriptCache(), sparat = c.get('KAMEROR3');
+  var c = CacheService.getScriptCache(), sparat = c.get('KAMEROR4');
   if (sparat && !tvinga) return JSON.parse(sparat);
   var inst = typeof inst_ === 'function' ? inst_() : {}, diag = [], ut = [], status = {};
   var lista = KAMEROR_STD.filter(function (k, i) { return !(inst.kameraAv || {})[i]; })
@@ -145,7 +145,7 @@ function kameror_(tvinga) {
   ut.forEach(function (k) { delete k.fran; });
   // Hittades inget provas det igen om 20 minuter i stället för sex timmar
   var tid = ut.length ? 6 * 3600 : 1200;
-  c.put('KAMEROR3', JSON.stringify(ut), tid);
+  c.put('KAMEROR4', JSON.stringify(ut), tid);
   c.put('KAMERA_STATUS', JSON.stringify(status), tid);
   try {
     var text = new Date().toISOString() + '  (' + ut.length + ' kameror fungerar)\n' + diag.join('\n'), m = rhMapp_(), f = m.getFilesByName('kamera-diagnos.txt');
