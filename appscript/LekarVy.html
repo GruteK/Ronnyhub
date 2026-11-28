@@ -72,7 +72,6 @@
   <div id="dfFraga"></div>
   <div id="dfTidigare"></div>
   <textarea id="dfSvar" maxlength="1000" placeholder="Skriv ditt svar här…"></textarea>
-  <div id="dfTips">🎤 Tryck på mikrofonen på tangentbordet om du hellre vill prata in svaret.</div>
   <div class="knappar"><button class="stor" id="dfSpara" onclick="sparaDagensSvar()">Spara svaret</button><button class="stor gul barTal" onclick="lasDagensFraga()">🔊 Läs frågan</button></div>
 </div>
 
@@ -209,10 +208,10 @@ function visaDagensFraga() {
   visaLage('dagFraga');
   lasDagensFraga();
 }
-function lasDagensFraga() { var d = dfAktuell(); if (d) prata('Dagens fråga. ' + d.fraga + (d.svar ? '' : ' Skriv ditt svar, eller tryck på mikrofonen och prata in det.')); }
+function lasDagensFraga() { var d = dfAktuell(); if (d) prata('Dagens fråga. ' + d.fraga + (d.svar ? '' : ' Skriv ditt svar i rutan.')); }
 function sparaDagensSvar() {
   var ta = document.getElementById('dfSvar'), svar = ta.value.trim(), knapp = document.getElementById('dfSpara');
-  if (!svar) { dfMedd('✏️ Skriv ett svar i rutan först.'); prata('Skriv eller prata in ett svar först.'); ta.focus(); return; }
+  if (!svar) { dfMedd('✏️ Skriv ett svar i rutan först.'); prata('Skriv ett svar först.'); ta.focus(); return; }
   knapp.disabled = true; knapp.textContent = 'Sparar …';
   api('apiSvaraDagensFraga', START.r, svar).then(function (d) {
     DF = { datum: d.datum, fraga: d.fraga, svar: d.svar }; lsSkriv('rh_df', DF);
