@@ -1033,6 +1033,14 @@ function oppna(k) {
 }
 /* ---------- Pratbubblan: "Kommer du ihåg när vi …" ---------- */
 var minneKo = [], bubbTimer = null, bubbMinne = null, bubbLast = false, arsVarv = 0;
+/* Minnen som Ronny har reagerat på (tryckt på bubblan eller 👍) kommer inte tillbaka */
+var bubbReagerat = lsLas('rh_bubbReagerat', {});
+function minneNyckel(m) { return m.id || ('t:' + String(m.text).slice(0, 80)); }
+function minneReagerat(m) {
+  if (!m) return;
+  bubbReagerat[minneNyckel(m)] = Date.now(); lsSkriv('rh_bubbReagerat', bubbReagerat);
+  minneKo = minneKo.filter(function (x) { return minneNyckel(x) !== minneNyckel(m); });
+}
 /* Minnen med datum från familjen: på årsdagen kommer de varannan gång, "Idag för 47 år sedan …" */
 function arsdagarIdag(d) {
   d = d || new Date();
@@ -1045,10 +1053,12 @@ function arsdagarIdag(d) {
   });
 }
 function nastaMinne() {
-  var idag = arsdagarIdag();
+  var ny = function (x) { return !bubbReagerat[minneNyckel(x)]; };
+  var idag = arsdagarIdag().filter(ny);
   if (idag.length && arsVarv++ % 2 === 0) return idag[Math.floor(arsVarv / 2) % idag.length];
-  var m = ((DATA && DATA.minnen) || []).concat(meddelanden().filter(function (x) { return x.sett || meddTackad[x.id]; }).map(function (x) { return { id: 'h' + x.id, text: x.text, fran: x.fran }; }));
+  var m = ((DATA && DATA.minnen) || []).concat(meddelanden().filter(function (x) { return x.sett || meddTackad[x.id]; }).map(function (x) { return { id: 'h' + x.id, text: x.text, fran: x.fran }; })).filter(ny);
   if (!m.length) return idag[0] || null;
+  minneKo = minneKo.filter(ny);
   if (!minneKo.length) minneKo = blanda(m);
   return minneKo.shift();
 }
@@ -1069,11 +1079,13 @@ function gomBubbla() {
 }
 document.getElementById('bubbGilla').addEventListener('click', function (e) {
   e.stopPropagation(); if (!bubbMinne) return;
+  minneReagerat(bubbMinne);
   gilla(bubbMinne.id, this);
   clearTimeout(bubbTimer); bubbTimer = setTimeout(gomBubbla, 4000);
 });
 document.getElementById('bubbla').addEventListener('click', function () {
   if (!bubbMinne) return;
+  minneReagerat(bubbMinne);
   if (bubbLast || !talPa()) { gomBubbla(); if (window.speechSynthesis) speechSynthesis.cancel(); return; }
   bubbLast = true;
   prata(bubbMinne.text + (bubbMinne.fran ? '. Hälsningar från ' + bubbMinne.fran + '.' : ''));
