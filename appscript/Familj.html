@@ -429,8 +429,10 @@
   .topp .flikar button.vald .ik, .uflikar > button.vald .ik { stroke-width: 2.1; opacity: 1; }
   /* Dynamiskt tema: mörk grund där färgerna sakta skiftar (--dyn och --dyn2 sätts av utsLoop). */
   :root { --dyn: #7c5cff; --dyn2: #00b4d8; --glodPx: 7px; --vfart: 8s; }
-  :root[data-tema="dyn"] { background: radial-gradient(1000px 560px at 0% 0%, color-mix(in srgb, var(--dyn) 17%, transparent), transparent 70%),
-    radial-gradient(900px 640px at 100% 100%, color-mix(in srgb, var(--dyn2) 13%, transparent), transparent 70%), var(--bg) fixed; }
+  /* Alla lager fasta mot fönstret och utan upprepning, så att toningen täcker hela höjden sömlöst även när sidan är kort eller lång */
+  :root[data-tema="dyn"] { min-height: 100%; background-color: var(--bg); background-repeat: no-repeat; background-attachment: fixed;
+    background-image: radial-gradient(1000px 560px at 0% 0%, color-mix(in srgb, var(--dyn) 17%, transparent), transparent 70%),
+      radial-gradient(900px 640px at 100% 100%, color-mix(in srgb, var(--dyn2) 13%, transparent), transparent 70%); }
   :root[data-tema="dyn"] body { background: transparent; }
   :root[data-tema="dyn"] .topp { background: color-mix(in srgb, var(--topp) 86%, var(--dyn)); }
   :root[data-tema="dyn"] .kort { border-color: color-mix(in srgb, var(--linje) 72%, var(--dyn)); }
