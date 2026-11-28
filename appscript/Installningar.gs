@@ -15,7 +15,7 @@ var INST_STD = {
   // Klockrutan
   klockHalsning: true, klockDatum: true, klockVader: true, klockIdag: true,
   // Idag-rutan (öppnas från klockan)
-  dagLag: true, skidskytte: true, sportKort: true, dagFodd: true, dagMinnen: true, dagVader: true, dagMat: true, dagNyheter: true,
+  dagLag: true, skidskytte: true, sportKort: true, dagKalender: true, dagFodd: true, dagMinnen: true, dagVader: true, dagMat: true, dagNyheter: true,
   // Nyheter
   kallor: { svtSport: true, svtHockey: true, svtVinter: true, expSport: true, uppsala: true, stockholm: false, sverige: true },
   egnaKallor: [],          // [{ namn, url, sport }]

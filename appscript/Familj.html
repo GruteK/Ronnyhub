@@ -160,6 +160,15 @@
   .omFraga { margin-top: 14px; } .omFraga label { margin-top: 0; font-weight: 700; }
   .omMinne { border: 1px solid var(--linje); border-radius: 12px; padding: 10px; margin-top: 8px; }
   .omMinne input[type=date] { width: 100%; margin-bottom: 6px; }
+  .besokFalt { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
+  .besokFalt label { display: flex; flex-direction: column; gap: 4px; font-size: 14px; color: var(--mjuk); }
+  .besokFalt input[type=time] { width: 100%; padding: 10px 12px; border: 1.5px solid var(--linje); border-radius: 12px; background: var(--falt); color: inherit; font: inherit; }
+  @media (max-width: 600px) { .besokFalt { grid-template-columns: 1fr; } }
+  .besokRad { display: flex; gap: 10px; align-items: center; padding: 10px 0; border-top: 1px solid var(--linje); flex-wrap: wrap; }
+  .besokRad:first-child { margin-top: 12px; }
+  .besokRad .nar { font-weight: 700; min-width: 150px; }
+  .besokRad .vad { flex: 1; min-width: 160px; }
+  .besokRad .knappar { display: flex; gap: 6px; }
   .omSvarFraga { margin-top: 12px; font-weight: 700; } .omSvarRad { margin: 3px 0 0 10px; } .omSvarRad b { color: var(--mjuk); font-weight: 600; }
   #dialog, #foddDialog, #omDialog { position: fixed; inset: 0; z-index: 70; background: rgba(0,0,0,.45); display: flex; align-items: center; justify-content: center; padding: 20px; }
   #dialog .dialogRuta, #foddDialog .dialogRuta, #omDialog .dialogRuta { background: var(--yta); color: var(--text); border: 1px solid var(--linje); border-radius: 18px; padding: 20px; max-width: 420px; width: 100%;
@@ -217,6 +226,21 @@
           <button onclick="sparaMinne('utkast')">Spara som utkast</button>
           <button id="minneAvbryt" class="gom" onclick="nyttMinne()">Avbryt</button>
         </div>
+      </div>
+      <div class="kort" id="besokKort">
+        <b>🗓️ När kommer du och hälsar på?</b>
+        <div class="mjuk">Lägg in ditt besök. Ronny ser det i veckokalendern (tryck på klockan) en vecka innan, och på dagen dyker det upp i matrutan på hemskärmen.</div>
+        <div class="besokFalt">
+          <label>Dag<input type="date" id="besokDatum"></label>
+          <label>Ungefär klockan (frivilligt)<input type="time" id="besokTid" step="900"></label>
+          <label>Vem kommer?<input type="text" id="besokVilka" maxlength="80" placeholder="Till exempel: Jessi och Niklas"></label>
+          <label>Hälsning till Ronny (frivilligt)<input type="text" id="besokText" maxlength="200" placeholder="Vi tar med fika! ☕"></label>
+        </div>
+        <div class="rad" style="margin-top:10px">
+          <button class="huvud" id="besokSpara" onclick="sparaBesok()">👋 Lägg in besöket</button>
+          <button id="besokAvbryt" class="gom" onclick="nyttBesok()">Avbryt</button>
+        </div>
+        <div id="besokLista"></div>
       </div>
       <div class="kort gom" id="dfKort">
         <b>❓ Ronnys svar på dagens fråga</b>
@@ -639,6 +663,7 @@ var INST_UI = [
     ['kryss', 'matKort', 'Dagens mat-rutan bredvid klockan'],
     ['kryss', 'sportKort', 'Mat-rutan växlar till sport när favoritlaget spelar eller det är skidskytte idag eller imorgon']]],
   ['📅 Idag-rutan (när Ronny trycker på klockan)', [
+    ['kryss', 'dagKalender', 'Veckan: kalender med familjens besök, födelsedagar och sport de närmaste sju dagarna'],
     ['kryss', 'dagLag', 'Favoritlagets match idag eller imorgon'],
     ['text', 'lag', 'Favoritlag i ishockey', 't.ex. Färjestad'],
     ['kryss', 'skidskytte', 'Skidskytte i världscupen idag eller imorgon'],
@@ -773,7 +798,7 @@ function ritaDagensSvar() {
   }).join('');
 }
 function laddaLista() {
-  laddaDagensSvar();
+  laddaDagensSvar(); laddaBesok();
   api('apiMittInnehall', NYCKEL).then(function (r) { LISTA = r.lista; ORDNING = r.ordning; ritaListor(); }).catch(fel);
 }
 function hitta(id) { return LISTA.filter(function (o) { return o.id === id; })[0]; }
@@ -981,6 +1006,51 @@ function andraMinne(o) {
   if (document.getElementById('flik-mitt').classList.contains('gom')) visaFlik('mitt');
   document.getElementById('minneKort').scrollIntoView({ behavior: 'smooth', block: 'center' });
   document.getElementById('minneText').focus();
+}
+/* ---------- Besök hos Ronny (Besok.gs) ---------- */
+var BESOK = [], besokRedigerar = null;
+function laddaBesok() { api('apiBesokLista', NYCKEL).then(ritaBesok).catch(function () {}); nyttBesok(true); }
+function besokIdag() { var d = new Date(); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
+function nyttBesok(behallLista) {
+  besokRedigerar = null;
+  var d = document.getElementById('besokDatum'); d.min = besokIdag(); d.value = '';
+  document.getElementById('besokTid').value = ''; document.getElementById('besokText').value = '';
+  document.getElementById('besokVilka').value = JAG ? JAG.namn : '';
+  document.getElementById('besokSpara').textContent = '👋 Lägg in besöket';
+  visa('besokAvbryt', false);
+}
+function besokNar(b) {
+  var d = new Date(b.datum + 'T12:00:00'), idag = besokIdag(), imorgon = new Date(Date.now() + 864e5);
+  var im = imorgon.getFullYear() + '-' + ('0' + (imorgon.getMonth() + 1)).slice(-2) + '-' + ('0' + imorgon.getDate()).slice(-2);
+  var dag = b.datum === idag ? 'Idag' : b.datum === im ? 'Imorgon' : ['Sön', 'Mån', 'Tis', 'Ons', 'Tor', 'Fre', 'Lör'][d.getDay()] + ' ' + d.getDate() + '/' + (d.getMonth() + 1);
+  return dag + (b.tid ? ' kl ' + b.tid : '');
+}
+function ritaBesok(lista) {
+  BESOK = lista || [];
+  document.getElementById('besokLista').innerHTML = BESOK.length ? BESOK.map(function (b) {
+    return '<div class="besokRad"><span class="nar">' + esc(besokNar(b)) + '</span><span class="vad"><b>' + esc(b.vilka) + '</b>' + (b.text ? ' – ' + esc(b.text) : '') +
+      (b.fran && b.fran !== b.vilka ? ' <span class="mjuk">(inlagt av ' + esc(b.fran) + ')</span>' : '') + '</span>' +
+      (b.min ? '<span class="knappar"><button class="liten" onclick="redigeraBesok(\'' + b.id + '\')">✏️ Ändra</button><button class="liten" onclick="taBortBesok(\'' + b.id + '\')">Ta bort</button></span>' : '') + '</div>';
+  }).join('') : '<div class="mjuk" style="margin-top:10px">Inga besök inlagda än.</div>';
+}
+function redigeraBesok(id) {
+  var b = BESOK.filter(function (x) { return x.id === id; })[0]; if (!b) return;
+  besokRedigerar = id;
+  document.getElementById('besokDatum').value = b.datum; document.getElementById('besokTid').value = b.tid;
+  document.getElementById('besokVilka').value = b.vilka; document.getElementById('besokText').value = b.text;
+  document.getElementById('besokSpara').textContent = '💾 Spara ändringen';
+  visa('besokAvbryt', true);
+  document.getElementById('besokKort').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+function sparaBesok() {
+  var b = { id: besokRedigerar || '', datum: document.getElementById('besokDatum').value, tid: document.getElementById('besokTid').value,
+    vilka: document.getElementById('besokVilka').value.trim(), text: document.getElementById('besokText').value.trim() };
+  if (!b.datum) { medd('Välj vilken dag du kommer.', true); return; }
+  api('apiBesokSpara', NYCKEL, b).then(function (r) { ritaBesok(r); nyttBesok(); medd('Besöket är inlagt. Ronny ser det i veckokalendern 👋'); }).catch(fel);
+}
+function taBortBesok(id) {
+  if (!confirm('Ta bort besöket?')) return;
+  api('apiBesokTaBort', NYCKEL, id).then(function (r) { ritaBesok(r); if (besokRedigerar === id) nyttBesok(); medd('Borttaget.'); }).catch(fel);
 }
 function sparaMinne(status) {
   var t = document.getElementById('minneText').value.trim();
