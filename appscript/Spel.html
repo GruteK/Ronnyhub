@@ -8,10 +8,10 @@
   .spelKnappar .stor { margin-top: 6px; }
 
   /* Spelmenyn */
-  #spelVal { display: flex; gap: 26px; flex-wrap: wrap; justify-content: center; }
-  #spelVal button { width: 270px; height: 250px; background: #1e2128; border-radius: 30px; box-shadow: var(--skugga);
+  #spelVal { display: flex; gap: 20px; flex-wrap: wrap; justify-content: center; }
+  #spelVal button { width: 230px; height: 186px; background: #1e2128; border-radius: 30px; box-shadow: var(--skugga);
     display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 30px; font-weight: 800; }
-  #spelVal button .ikon { font-size: 96px; line-height: 1.1; }
+  #spelVal button .ikon { font-size: 66px; line-height: 1.1; white-space: nowrap; }
   #spelVal button small { font-size: 18px; font-weight: 600; color: var(--mjuk); margin-top: 6px; }
   #spelVal button:active { transform: scale(.96); }
 
@@ -64,12 +64,13 @@
   <button class="hemknapp" onclick="hem()">🏠 Hem</button>
   <div class="spelRubrik">🎲 Vad vill du spela?</div>
   <div id="spelVal">
-    <button onclick="fyraMeny()"><span class="ikon">🔴🟡</span>4 i rad<small>Mot datorn eller varandra</small></button>
+    <button onclick="fyraMeny()"><span class="ikon">🔴🟡</span>4 i rad<small>Datorn eller varandra</small></button>
     <button onclick="memoryMeny()"><span class="ikon">🃏</span>Memory<small>Hitta paren</small></button>
     <button onclick="pusselMeny()" id="pusselVal"><span class="ikon">🧩</span>Pussel<small>Familjens bilder</small></button>
     <button onclick="startaFemFel()"><span class="ikon">🔍</span>Finn fem fel<small>Vad skiljer?</small></button>
     <button onclick="startaPoker()"><span class="ikon">🂡</span>Poker<small>Fem kort mot datorn</small></button>
     <button onclick="startaSolitar()"><span class="ikon">♠️</span>Solitär<small>Patiens</small></button>
+    <button onclick="lerduvorMeny()"><span class="ikon">🎯</span>Lerduvor<small>Skjut vid havet</small></button>
     <button onclick="ordsprakMeny()" class="ordlek"><span class="ikon">📜</span>Ordspråk<small>Hur slutar det?</small></button>
     <button onclick="startaHitta()" class="ordlek"><span class="ikon">🔤</span>Hitta ordet<small>Stora bokstäver</small></button>
   </div>
