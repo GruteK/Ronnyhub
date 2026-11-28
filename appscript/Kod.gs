@@ -617,9 +617,17 @@ function apiRonny(r, sigFore) {
   // Släktens födelsedagar – Ronnys sida säger till på dagen och några dagar innan
   var fodelsedagar = anvAlla_().filter(function (a) { return a.roll !== 'ronny' && a.fodd; })
     .map(function (a) { return { namn: a.namn, fodd: a.fodd }; });
-  var sig = Utilities.base64Encode(Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, JSON.stringify([kort, minnen, fodelsedagar]), Utilities.Charset.UTF_8));
+  // Minnen från frågorna om Ronny: utan datum blir de vanliga pratbubblor, med datum visas de även på årsdagen
+  var arsdagar = [];
+  try {
+    if (typeof omMinnen_ === 'function') omMinnen_().forEach(function (m, i) {
+      if (m.datum) arsdagar.push(m);
+      else minnen.push({ id: 'om' + i, text: m.text, fran: m.fran });
+    });
+  } catch (e) { console.error('omMinnen_: ' + e); }
+  var sig = Utilities.base64Encode(Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, JSON.stringify([kort, minnen, fodelsedagar, arsdagar]), Utilities.Charset.UTF_8));
   if (sigFore && sigFore === sig) return { samma: true, sig: sig, alg: algTakt_(), klar: klarLista_(), vila: VILA_DAGAR };
-  return { kort: kort, minnen: minnen, fodelsedagar: fodelsedagar, fodd: RONNY_FODD, hamtad: nu, sig: sig, alg: algTakt_(), klar: klarLista_(), vila: VILA_DAGAR };
+  return { kort: kort, minnen: minnen, fodelsedagar: fodelsedagar, arsdagar: arsdagar, fodd: RONNY_FODD, hamtad: nu, sig: sig, alg: algTakt_(), klar: klarLista_(), vila: VILA_DAGAR };
 }
 
 /** Vädret i Örsundsbro just nu (Open-Meteo, ingen nyckel). Sparas en knapp timme så att alla anrop delar på samma svar. */

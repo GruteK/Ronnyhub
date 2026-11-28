@@ -89,6 +89,8 @@ function apiMeny(r) {
   ronnyKrav_(r);
   var m = menyIdag_();
   if (!m) { try { menyKoll_(); } catch (e) {} m = menyIdag_(); }
+  // Familjens svar om favoritmat ger en kommentar, t.ex. "Oj, det är ju en av dina favoriter!"
+  if (m) { try { m.kommentar = typeof matKommentar_ === 'function' ? matKommentar_(m.ratter) : null; } catch (e) { m.kommentar = null; } }
   return m;
 }
 

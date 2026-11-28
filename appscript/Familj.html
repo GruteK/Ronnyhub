@@ -137,8 +137,14 @@
   .matare { height: 16px; border-radius: 99px; background: var(--knapp); overflow: hidden; }
   #matareFyll { height: 100%; width: 0; border-radius: 99px; background: linear-gradient(90deg, #3c8d4f, #6cbf7c); transition: width .5s; }
   #matareFyll.fel { background: var(--rod); }
-  #dialog, #foddDialog { position: fixed; inset: 0; z-index: 70; background: rgba(0,0,0,.45); display: flex; align-items: center; justify-content: center; padding: 20px; }
-  #dialog .dialogRuta, #foddDialog .dialogRuta { background: var(--yta); color: var(--text); border: 1px solid var(--linje); border-radius: 18px; padding: 20px; max-width: 420px; width: 100%;
+  #omDialog .dialogRuta { max-width: 560px; max-height: 88vh; overflow-y: auto; }
+  #omDialog textarea, #omSvar textarea { width: 100%; min-height: 54px; }
+  .omFraga { margin-top: 14px; } .omFraga label { margin-top: 0; font-weight: 700; }
+  .omMinne { border: 1px solid var(--linje); border-radius: 12px; padding: 10px; margin-top: 8px; }
+  .omMinne input[type=date] { width: 100%; margin-bottom: 6px; }
+  .omSvarFraga { margin-top: 12px; font-weight: 700; } .omSvarRad { margin: 3px 0 0 10px; } .omSvarRad b { color: var(--mjuk); font-weight: 600; }
+  #dialog, #foddDialog, #omDialog { position: fixed; inset: 0; z-index: 70; background: rgba(0,0,0,.45); display: flex; align-items: center; justify-content: center; padding: 20px; }
+  #dialog .dialogRuta, #foddDialog .dialogRuta, #omDialog .dialogRuta { background: var(--yta); color: var(--text); border: 1px solid var(--linje); border-radius: 18px; padding: 20px; max-width: 420px; width: 100%;
     box-shadow: 0 16px 40px rgba(0,0,0,.35); font-size: 17px; line-height: 1.4; }
   #dialogJa.farlig { background: var(--rod); color: #fff; }
   #upptagen { position: fixed; inset: 0; background: var(--upptagen); z-index: 60; display: flex; align-items: center; justify-content: center; font-size: 20px; font-weight: 700; }
@@ -222,6 +228,10 @@
         <div class="rad"><input type="text" id="ramUrl" placeholder="https://grutek.github.io/..." style="flex:1"><button onclick="sparaRam()">Spara</button></div>
       </div>
       <div class="kort">
+        <b>💬 Familjens svar om Ronny</b>
+        <div id="omSvar" class="mjuk">Hämtar …</div>
+      </div>
+      <div class="kort">
         <b>🫎 Älgen på Ronnys sida</b>
         <div class="mjuk">Hur ofta älgen kommer förbi. Ibland går den långt bort, ibland jättenära. Ändringen når plattan inom en minut.</div>
         <select id="algTakt" onchange="sparaAlg()" style="margin-top:8px;width:100%">
@@ -284,6 +294,11 @@
         <div class="rad" style="margin-top:8px"><input type="date" id="minFodd" min="1900-01-01" style="flex:1"><button onclick="sparaMinFodd()">Spara</button></div>
       </div>
       <div class="kort" style="max-width:420px">
+        <b>💬 Frågor om Ronny</b>
+        <div class="mjuk">Det du berättar om Ronny används på hans sida, t.ex. en kommentar när det blir hans favoritmat, och minnen som han får höra på årsdagen.</div>
+        <div class="rad" style="margin-top:8px"><button onclick="oppnaOm(false)">Svara eller ändra dina svar</button></div>
+      </div>
+      <div class="kort" style="max-width:420px">
         <b>Byt kod</b>
         <label>Nuvarande kod</label><input type="password" inputmode="numeric" id="kGammal" maxlength="8">
         <label>Ny kod (4–8 siffror)</label><input type="password" inputmode="numeric" id="kNy" maxlength="8">
@@ -324,6 +339,15 @@
   <div class="mjuk" style="margin-top:6px">Fyll i din födelsedag så att Ronnys sida kan säga till honom när det är dags att gratulera.</div>
   <input type="date" id="foddIn" min="1900-01-01" style="margin-top:12px;width:100%">
   <div class="rad" style="justify-content:flex-end;margin-top:18px"><button class="huvud" onclick="sparaFoddDialog()">Spara</button></div></div></div>
+<div id="omDialog" class="gom"><div class="dialogRuta">
+  <b style="font-size:20px">💬 Berätta lite om Ronny</b>
+  <div class="mjuk" style="margin-top:6px">Svaren används på Ronnys sida. Om det blir hans favoritmat på Liljegården säger sidan till exempel "Oj, det är ju en av dina favoriter!". Svara på det du vill, allt är frivilligt.</div>
+  <div class="omFraga"><label>📅 Ett minne med Ronny och när det var</label>
+    <div class="mjuk">Skriv det som du skulle säga till Ronny, t.ex. "Du och jag gick på bio i Stockholm och såg Ronja Rövardotter". Med ett datum får han höra minnet på årsdagen: "Idag för 47 år sedan …". Vet du inte datumet? Lämna det tomt, så kommer minnet som en vanlig pratbubbla.</div>
+    <div id="omMinnen"></div>
+    <button class="liten" style="margin-top:6px" onclick="omNyttMinne()">＋ Ett minne till</button></div>
+  <div id="omFragor"></div>
+  <div class="rad" style="justify-content:flex-end;margin-top:18px"><button id="omHoppa" onclick="sparaOm(true)">Hoppa över</button><button class="huvud" onclick="sparaOm(false)">Spara</button></div></div></div>
 <div id="upptagen" class="gom"><span id="upptagenText">Sparar …</span></div>
 
 <?!= include('Gemensam') ?>
@@ -457,7 +481,52 @@ function startaHuvud() {
   visaFlik('mitt');
   document.getElementById('minFodd').value = JAG.fodd || '';
   document.getElementById('minFodd').max = new Date().toISOString().slice(0, 10);
-  if (!JAG.fodd) fragaFodd();
+  if (!JAG.fodd) fragaFodd(); else kollaOm();
+}
+/* ---------- Frågor om Ronny: visas en gång efter första inloggningen, går att ändra under Mitt konto ---------- */
+var OM = null;
+function kollaOm() { api('apiOmRonny', NYCKEL).then(function (r) { OM = r; if (!r.klar) visaOm(true); }).catch(function () {}); }
+function oppnaOm() { api('apiOmRonny', NYCKEL).then(function (r) { OM = r; visaOm(false); }).catch(fel); }
+function visaOm(forsta) {
+  var sv = OM.svar || {};
+  document.getElementById('omFragor').innerHTML = OM.fragor.map(function (f) {
+    return '<div class="omFraga"><label for="om_' + f.id + '">' + esc(f.text) + '</label><textarea id="om_' + f.id + '" data-f="' + f.id + '" maxlength="400" placeholder="' + esc(f.tips || '') + '">' + esc(sv[f.id] || '') + '</textarea></div>';
+  }).join('');
+  document.getElementById('omMinnen').innerHTML = '';
+  var m = sv.minnen && sv.minnen.length ? sv.minnen : [{}];
+  m.forEach(omNyttMinne);
+  document.getElementById('omHoppa').textContent = forsta ? 'Hoppa över (går att svara senare under Mitt konto)' : 'Avbryt';
+  document.getElementById('omHoppa').onclick = forsta ? function () { sparaOm(true); } : function () { document.getElementById('omDialog').className = 'gom'; };
+  document.getElementById('omDialog').className = '';
+  document.querySelector('#omDialog .dialogRuta').scrollTop = 0;
+}
+function omNyttMinne(m) {
+  m = m && m.text !== undefined ? m : {};
+  var box = document.getElementById('omMinnen');
+  if (box.children.length >= 10) { medd('Högst 10 minnen.'); return; }
+  var d = document.createElement('div'); d.className = 'omMinne';
+  d.innerHTML = '<input type="date" min="1900-01-01" max="' + new Date().toISOString().slice(0, 10) + '" value="' + esc(m.datum || '') + '">' +
+    '<textarea maxlength="400" placeholder="Du och jag …">' + esc(m.text || '') + '</textarea>';
+  box.appendChild(d);
+}
+function sparaOm(hoppa) {
+  var svar = { minnen: [] };
+  document.querySelectorAll('#omFragor textarea').forEach(function (t) { svar[t.getAttribute('data-f')] = t.value; });
+  document.querySelectorAll('#omMinnen .omMinne').forEach(function (d) { svar.minnen.push({ datum: d.querySelector('input').value, text: d.querySelector('textarea').value }); });
+  api('apiSparaOmRonny', NYCKEL, svar).then(function (r) {
+    OM = r; document.getElementById('omDialog').className = 'gom';
+    var n = Object.keys(r.svar).length;
+    medd(n ? 'Tack! Ronnys sida använder det du berättat ❤️' : 'Okej! Du kan svara senare under Mitt konto.');
+    if (JAG.admin && !document.getElementById('flik-anv').classList.contains('gom')) laddaOmSvar();
+  }).catch(fel);
+}
+function laddaOmSvar() {
+  api('apiOmRonnyAlla', NYCKEL).then(function (r) {
+    var html = r.fragor.filter(function (f) { return f.svar.length; }).map(function (f) {
+      return '<div class="omSvarFraga">' + esc(f.fraga) + '</div>' + f.svar.map(function (x) { return '<div class="omSvarRad"><b>' + esc(x.namn) + ':</b> ' + esc(x.text) + '</div>'; }).join('');
+    }).join('');
+    document.getElementById('omSvar').innerHTML = (r.svarat.length ? 'Har svarat: ' + esc(r.svarat.join(', ')) : 'Ingen har svarat än.') + html;
+  }).catch(function (e) { document.getElementById('omSvar').textContent = 'Kunde inte hämta svaren: ' + e.message; });
 }
 /* Födelsedag krävs: den som skapade konto innan frågan fanns får fylla i den nu. */
 function fragaFodd() {
@@ -467,6 +536,7 @@ function fragaFodd() {
 function sparaFoddDialog() {
   api('apiSparaFodd', NYCKEL, document.getElementById('foddIn').value).then(function (a) {
     JAG = a; document.getElementById('foddDialog').className = 'gom'; document.getElementById('minFodd').value = a.fodd; medd('Tack! Nu vet Ronnys sida när du fyller år 🎂');
+    kollaOm();
   }).catch(fel);
 }
 function sparaMinFodd() {
@@ -541,7 +611,7 @@ function startBilder() {
 }
 
 /* ---------- Användare (admin) ---------- */
-function laddaAnv() { api('apiAdminOversikt', NYCKEL).then(ritaAnv).catch(fel); }
+function laddaAnv() { api('apiAdminOversikt', NYCKEL).then(ritaAnv).catch(fel); laddaOmSvar(); }
 function ritaAnv(r) {
   document.getElementById('ronnyLank').value = r.ronnyLank || '(publicera först – se Skriptfiler)';
   document.getElementById('familjLank').value = r.familjLank || '(publicera först – se Skriptfiler)';
