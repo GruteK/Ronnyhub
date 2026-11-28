@@ -333,6 +333,10 @@
   button.toppK:hover { opacity: .7; } button.toppK.oppen { color: color-mix(in srgb, var(--dyn, #4a7cff) 70%, var(--text)); }
   .spelKryss { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 0 12px; }
   #temaKnapp { padding: 6px 9px; }
+  /* Skriptfiler väntar i Import: ikonen blinkar orange */
+  #skriptKnapp.nyaFiler { color: #f08a24 !important; animation: skriptBlink 1.4s ease-in-out infinite; }
+  #skriptKnapp.nyaFiler .ik { filter: drop-shadow(0 0 5px rgba(240, 138, 36, .8)); }
+  @keyframes skriptBlink { 0%, 100% { opacity: 1; } 50% { opacity: .3; } }
   @media (max-width: 560px) { .toppK span { display: none; } .toppK { padding: 7px 9px; } }
   .sida { max-width: 1100px; padding: 22px 20px 120px; }
   @media (max-width: 560px) { .topp-inre { padding: 12px 14px 0; } .sida { padding: 16px 14px 110px; } .topp .rubrik h1 { flex-basis: auto; flex: 1; font-size: 19px; } }
@@ -1342,6 +1346,7 @@ function startaHuvud() {
   var ikFor = { skapa: 'plus', start: 'hus', mitt: 'lista', allt: 'bild', analys: 'matare', anv: 'folk', inst: 'reglage', skript: 'kod' };
   document.getElementById('flikar').innerHTML = f.map(function (x) { return '<button data-f="' + x[0] + '">' + ik(ikFor[x[0]]) + '<span>' + x[1] + '</span></button>'; }).join('');
   var sk = document.getElementById('skriptKnapp'); sk.innerHTML = ik('kod'); sk.classList.toggle('gom', !JAG.admin);
+  if (JAG.admin && !(typeof START !== 'undefined' && START.som)) skriptNyaKoll();
   mobilKoll(); visaFlik(arMobil() && mobInst().start !== 'skapa' ? mobInst().start : 'start'); laddaUtseende();
   document.getElementById('minFodd').value = JAG.fodd || '';
   document.getElementById('minFodd').max = new Date().toISOString().slice(0, 10);
@@ -1689,6 +1694,18 @@ document.getElementById('skarmInst').addEventListener('change', function (e) {
     api('apiSparaInstallningar', NYCKEL, a).then(function (r) { if (r && r.inst) INST = r.inst; medd('Sparat.'); skarmLadda(); }).catch(fel);
   }
 });
+/* Skriptfiler som väntar på att synkas (Import-mappen): kollas vid inloggning, varannan minut och när fliken blir synlig igen */
+var skriptNyaTimer = null;
+function skriptNyaKoll() {
+  if (!JAG || !JAG.admin || document.hidden) return;
+  api('apiSkriptNya', NYCKEL).then(function (l) {
+    var k = document.getElementById('skriptKnapp'), n = (l || []).length;
+    k.classList.toggle('nyaFiler', n > 0);
+    k.title = n ? 'Skriptfiler: ' + n + ' fil' + (n === 1 ? '' : 'er') + ' väntar på att synkas (' + l.join(', ') + ')' : 'Skriptfiler';
+  }).catch(function () {});
+  clearTimeout(skriptNyaTimer); skriptNyaTimer = setTimeout(skriptNyaKoll, 120000);
+}
+document.addEventListener('visibilitychange', function () { if (!document.hidden && JAG && JAG.admin) skriptNyaKoll(); });
 function skarmLadda() { var f = document.getElementById('skarmFrame'); if (SKARM.url) { f.src = 'about:blank'; setTimeout(function () { f.src = SKARM.url; }, 50); } }
 function skarmNyFlik() { if (SKARM.url) window.open(SKARM.url, '_blank'); }
 function skarmStang() { document.getElementById('skarmVy').classList.add('gom'); document.getElementById('skarmFrame').src = 'about:blank'; SKARM.url = ''; }
@@ -2159,6 +2176,7 @@ function oppnaSkript() {
 }
 function laddaSkript() {
   api('apiSkriptStatus', NYCKEL).then(function (s) {
+    document.getElementById('skriptKnapp').classList.toggle('nyaFiler', !!(s.importfiler || []).length);
     var h = 'Senaste export: ' + (s.exporterad || '–') + '<br>Väntar i Import: ' + (s.importfiler.length ? esc(s.importfiler.join(', ')) : 'inga filer') +
       '<br>Beta: ' + (s.beta.version ? 'version ' + s.beta.version + ' · <a href="' + esc(s.beta.url) + '?beta=1" target="_blank">öppna beta</a>' : 'inte publicerad') +
       '<br>Live: ' + (s.live.version ? 'version ' + s.live.version + ' · <a href="' + esc(s.live.url) + '" target="_blank">öppna live</a>' + (s.live.senast ? ' · senast ' + esc(s.live.senast) : '') : 'inte publicerad än – tryck "Skicka beta till live"');

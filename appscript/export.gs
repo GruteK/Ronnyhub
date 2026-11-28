@@ -323,6 +323,11 @@ function apiSkriptStatus(nyckel) {
     autoImport: { pa: autoImportInstalld_(), publicera: p.getProperty('AUTO_IMPORT_PUBL') === '1', senast: senast }
   };
 }
+/** Lätt koll för toppknappen: vilka skriptfiler väntar i Import på att synkas in. */
+function apiSkriptNya(nyckel) {
+  adminKrav_(nyckel);
+  return hamtaImportfiler_().map(function (f) { return f.namn + filandelse_(f.typ); });
+}
 function apiExportera(nyckel) { var a = adminKrav_(nyckel); var t = exporteraSkriptfiler_(true); logg_(a.namn, 'Export', t); return t; }
 function apiImportera(nyckel, publicera, id) {
   var a = adminKrav_(nyckel);
