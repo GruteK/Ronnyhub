@@ -1,0 +1,174 @@
+<!-- Vandatta.html – Ronnys sida: vändåtta mot datorn. Lägg ett kort i samma färg eller valör som högen, åttor går alltid och då väljer man färg.
+     Kan man inte lägga drar man (högst tre kort), sedan går turen vidare. Först av med alla kort vinner. Ingår i Ronny.html. -->
+<style>
+  #vandatta { justify-content: flex-start; padding-top: 74px; }
+  #vaBord { display: flex; flex-direction: column; align-items: center; gap: 8px; width: 100%; }
+  #vaMotst { display: flex; gap: 40px; justify-content: center; }
+  .vaMotst { text-align: center; color: #fff; font-size: 22px; font-weight: 800; }
+  .vaMotst.tur { color: var(--gul); }
+  .vaMotst .rygg { display: flex; justify-content: center; margin-top: 6px; }
+  .vaMotst .rygg .pkKort { --b: 46px; margin-left: -26px; } .vaMotst .rygg .pkKort:first-child { margin-left: 0; }
+  #vaMitt { display: flex; gap: 40px; align-items: center; justify-content: center; margin: 8px 0; }
+  #vaMitt .pkKort { --b: min(13vh, 120px); }
+  #vaHog { position: relative; }
+  #vaFarg { position: absolute; right: -54px; top: 50%; transform: translateY(-50%); font-size: 52px; background: #fffdf7; border-radius: 50%; width: 72px; height: 72px; display: flex; align-items: center; justify-content: center; box-shadow: var(--skugga); }
+  #vaFarg.rod { color: #c8202a; } #vaFarg:empty { display: none; }
+  #vaDra { display: flex; flex-direction: column; align-items: center; gap: 6px; color: #fff; font-size: 20px; font-weight: 700; }
+  #vaHand { display: flex; justify-content: center; flex-wrap: nowrap; padding: 26px 10px 10px; max-width: 100%; }
+  #vaHand .pkKort { margin-left: calc(var(--b) * var(--overlapp, -.3)); } #vaHand .pkKort:first-child { margin-left: 0; }
+  #vaHand .pkKort.gar { transform: translateY(-20px); box-shadow: 0 0 0 5px var(--gul), 0 8px 20px rgba(0,0,0,.5); }
+  #vaHand .pkKort.ejGar { filter: brightness(.7); }
+  #vaHand .pkKort.ny { animation: pkIn .45s ease-out; }
+  #vaFargVal { display: none; gap: 18px; justify-content: center; margin: 6px 0; }
+  #vaFargVal button { width: 110px; height: 110px; border-radius: 24px; background: #fffdf7; font-size: 70px; box-shadow: var(--skugga); }
+  #vaFargVal button.rod { color: #c8202a; }
+  #vaStalln { font-size: 21px; color: var(--mjuk); font-weight: 700; }
+</style>
+
+<div id="vandatta" class="lage spelLage">
+  <button class="hemknapp" onclick="visaSpelMeny()">‹ Spel</button>
+  <div class="spelRubrik" id="vaRubrik" style="margin-bottom:2px">Vändåtta</div>
+  <div id="vaBord">
+    <div id="vaMotst"></div>
+    <div id="vaMitt">
+      <div id="vaDra"><button class="pkKort baksida" id="vaDraKnapp" onclick="vaDra()" style="--b:min(13vh,120px)"></button><span id="vaDraText"></span></div>
+      <div id="vaHog"></div>
+    </div>
+    <div class="spelInfo" id="vaInfo" style="margin:0"></div>
+    <div id="vaFargVal"></div>
+    <div id="vaHand"></div>
+    <div class="spelKnappar" id="vaKnappar" style="display:none"><button class="stor gul" onclick="vaGiv()">Spela igen</button><button class="stor" onclick="vandattaMeny()">Byt nivå</button></div>
+    <div id="vaStalln"></div>
+  </div>
+</div>
+
+<script>
+/* ================= Vändåtta =================
+ * Kort = { v: 2..14, f: 0..3 }. Högens översta kort och vald färg (efter en åtta) styr vad som får läggas. */
+var VA_NIVAER = [
+  { namn: 'Lätt', stj: '★', info: 'En dator. Korten du kan lägga lyfts upp', datorer: 1, visa: true, smart: false },
+  { namn: 'Mellan', stj: '★★', info: 'En dator som spelar klokt. Korten du kan lägga lyfts upp', datorer: 1, visa: true, smart: true },
+  { namn: 'Svår', stj: '★★★', info: 'Två datorer som spelar klokt. Du ser själv vad som går', datorer: 2, visa: false, smart: true }
+];
+var VA_FARGNAMN = ['spader', 'hjärter', 'ruter', 'klöver'];
+var VA = { niva: 0, lek: [], hog: [], farg: null, spelare: [], tur: 0, drog: 0, last: false, slut: false, vann: 0, forlorade: 0, nyIndex: -1 };
+function vandattaMeny() { valjNiva('Vändåtta', VA_NIVAER, 'rh_vandattaNiva', function (i) { VA.niva = i; VA.vann = 0; VA.forlorade = 0; vaGiv(); }); }
+function vaGiv() {
+  var niva = VA_NIVAER[VA.niva];
+  VA.lek = spelLek(); VA.spelare = [{ namn: 'Du', hand: [] }];
+  for (var d = 0; d < niva.datorer; d++) VA.spelare.push({ namn: niva.datorer > 1 ? 'Datorn ' + (d + 1) : 'Datorn', hand: [], dator: true });
+  VA.spelare.forEach(function (s) { s.hand = VA.lek.splice(0, 7); });
+  // Första kortet i högen får inte vara en åtta
+  var i = VA.lek.findIndex(function (k) { return k.v !== 8; });
+  VA.hog = VA.lek.splice(i, 1); VA.farg = null;
+  VA.tur = 0; VA.drog = 0; VA.last = false; VA.slut = false; VA.nyIndex = -1; VA.senast = '';
+  vaSortera();
+  document.getElementById('vaRubrik').textContent = 'Vändåtta – ' + niva.namn;
+  document.getElementById('vaKnappar').style.display = 'none';
+  document.getElementById('vaFargVal').style.display = 'none';
+  visaLage('vandatta'); vaRita();
+  vaInfo('Din tur. Lägg samma färg eller valör. Åttor går alltid!');
+  prata('Vändåtta. Lägg ett kort i samma färg eller med samma valör. Åttor går alltid.');
+}
+function vaSortera() { VA.spelare[0].hand.sort(function (a, b) { return (a.v === 8) - (b.v === 8) || a.f - b.f || a.v - b.v; }); }
+function vaInfo(t) { document.getElementById('vaInfo').textContent = t; }
+function vaTopp() { return VA.hog[VA.hog.length - 1]; }
+function vaGar(k) { var t = vaTopp(), f = VA.farg !== null ? VA.farg : t.f; return k.v === 8 || k.f === f || (VA.farg === null && k.v === t.v); }
+function vaRita() {
+  var niva = VA_NIVAER[VA.niva], jag = VA.spelare[0], min = VA.tur === 0 && !VA.last && !VA.slut;
+  document.getElementById('vaMotst').innerHTML = VA.spelare.slice(1).map(function (s, i) {
+    var rygg = ''; for (var j = 0; j < Math.min(s.hand.length, 14); j++) rygg += '<span class="pkKort baksida"></span>';
+    return '<div class="vaMotst' + (VA.tur === i + 1 && !VA.slut ? ' tur' : '') + '">' + esc(s.namn) + ' – ' + s.hand.length + ' kort<div class="rygg">' + rygg + '</div></div>';
+  }).join('');
+  document.getElementById('vaHog').innerHTML = spelKortHtml(vaTopp(), '', '', 0) + '<div id="vaFarg"></div>';
+  var fe = document.getElementById('vaFarg');
+  if (VA.farg !== null) { fe.textContent = PK_FARG[VA.farg]; fe.className = VA.farg === 1 || VA.farg === 2 ? 'rod' : ''; }
+  var n = jag.hand.length, b = Math.max(70, Math.min(140, Math.floor((window.innerHeight - 420) * .7), Math.floor((window.innerWidth - 40) / Math.max(3, n * .72))));
+  var hand = document.getElementById('vaHand');
+  hand.style.setProperty('--overlapp', n * b * .72 > window.innerWidth - 40 ? -(1 - (window.innerWidth - 40 - b) / ((n - 1) * b)).toFixed(2) : '-.28');
+  hand.innerHTML = jag.hand.map(function (k, i) {
+    var gar = min && vaGar(k);
+    return spelKortHtml(k, (niva.visa && min ? (gar ? 'gar' : 'ejGar') : '') + (i === VA.nyIndex ? ' ny' : ''), min ? 'vaLagg(' + i + ')' : '', b);
+  }).join('');
+  VA.nyIndex = -1;
+  var draText = VA.lek.length ? VA.lek.length + ' kvar' : 'Slut';
+  document.getElementById('vaDraText').textContent = min ? (VA.drog < 3 ? 'Dra ett kort (' + draText + ')' : 'Stå över') : draText;
+  document.getElementById('vaStalln').textContent = VA.vann + VA.forlorade ? 'Du har vunnit ' + VA.vann + ' och datorn ' + VA.forlorade : '';
+}
+function vaLagg(i) {
+  if (VA.tur !== 0 || VA.last || VA.slut) return;
+  var k = VA.spelare[0].hand[i];
+  if (!vaGar(k)) { vaInfo('Det kortet går inte. Lägg ' + (VA.farg !== null ? VA_FARGNAMN[VA.farg] : VA_FARGNAMN[vaTopp().f] + ' eller en ' + vaValorNamn(vaTopp().v)) + ', eller en åtta.'); return; }
+  VA.spelare[0].hand.splice(i, 1); VA.hog.push(k); VA.farg = null;
+  if (k.v === 8 && VA.spelare[0].hand.length) { VA.last = true; vaRita(); return vaValjFarg(); }
+  vaEfterDrag(0);
+}
+function vaValorNamn(v) { return { 11: 'knekt', 12: 'dam', 13: 'kung', 14: 'ess' }[v] || String(v) + ':a'; }
+function vaValjFarg() {
+  var e = document.getElementById('vaFargVal');
+  e.innerHTML = PK_FARG.map(function (f, i) { return '<button class="' + (i === 1 || i === 2 ? 'rod' : '') + '" onclick="vaFargKlar(' + i + ')">' + f + '</button>'; }).join('');
+  e.style.display = 'flex'; vaInfo('Du lade en åtta! Vilken färg ska gälla?'); prata('Vilken färg ska gälla?');
+}
+function vaFargKlar(f) {
+  document.getElementById('vaFargVal').style.display = 'none';
+  VA.farg = f; VA.last = false; prata(VA_FARGNAMN[f]);
+  vaEfterDrag(0);
+}
+function vaDra() {
+  if (VA.tur !== 0 || VA.last || VA.slut) return;
+  if (VA.drog >= 3 || !VA.lek.length) { vaInfo('Du står över.'); return vaEfterDrag(0, true); }
+  var jag = VA.spelare[0];
+  if (VA_NIVAER[VA.niva].visa && jag.hand.some(vaGar)) { vaInfo('Du har ett kort som går – det är upplyft!'); return; }
+  var k = vaDraKort(); if (!k) return vaEfterDrag(0, true);
+  jag.hand.push(k); VA.drog++; vaSortera(); VA.nyIndex = jag.hand.indexOf(k);
+  vaRita();
+  if (vaGar(k)) vaInfo('Det kortet går att lägga!');
+  else if (VA.drog >= 3 || !VA.lek.length) vaInfo('Inget passar. Tryck på högen för att stå över.');
+  else vaInfo('Dra ett kort till.');
+}
+/* Tar slut leken blandas högen (utom översta kortet) till en ny lek */
+function vaDraKort() {
+  if (!VA.lek.length && VA.hog.length > 1) { var t = VA.hog.pop(); VA.lek = VA.hog; VA.hog = [t]; for (var i = VA.lek.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), x = VA.lek[i]; VA.lek[i] = VA.lek[j]; VA.lek[j] = x; } }
+  return VA.lek.pop();
+}
+function vaEfterDrag(vem, stodOver) {
+  var s = VA.spelare[vem];
+  if (!s.hand.length) return vaSlut(vem);
+  VA.tur = (vem + 1) % VA.spelare.length; VA.drog = 0;
+  vaRita();
+  if (VA.tur === 0) { vaInfo((VA.senast ? VA.senast + ' ' : '') + (VA.farg !== null ? 'Din tur – färgen är ' + VA_FARGNAMN[VA.farg] + ' ' + PK_FARG[VA.farg] + '.' : 'Din tur.')); VA.senast = ''; return; }
+  VA.last = true; setTimeout(vaDatorTur, 1100);
+}
+function vaDatorTur() {
+  var vem = VA.tur, s = VA.spelare[vem], smart = VA_NIVAER[VA.niva].smart, drog = 0;
+  var valj = function () {
+    var g = s.hand.filter(vaGar); if (!g.length) return null;
+    if (!smart) return g[Math.floor(Math.random() * g.length)];
+    var ej8 = g.filter(function (k) { return k.v !== 8; });
+    if (ej8.length) { var antal = [0, 0, 0, 0]; s.hand.forEach(function (k) { antal[k.f]++; }); ej8.sort(function (a, b) { return antal[b.f] - antal[a.f] || b.v - a.v; }); return ej8[0]; }
+    return g[0];
+  };
+  var k = valj();
+  while (!k && drog < 3) { var ny = vaDraKort(); if (!ny) break; s.hand.push(ny); drog++; k = valj(); }
+  VA.last = false;
+  if (!k) { VA.senast = (VA.senast ? VA.senast + ' ' : '') + s.namn + (drog ? ' drog ' + drog + ' kort och' : '') + ' står över.'; vaInfo(VA.senast); return vaEfterDrag(vem, true); }
+  s.hand.splice(s.hand.indexOf(k), 1); VA.hog.push(k); VA.farg = null;
+  var text = s.namn + (drog ? ' drog ' + drog + ' kort och' : '') + ' lade ' + VA_FARGNAMN[k.f] + ' ' + vaValorNamn(k.v).replace(':a', '');
+  if (k.v === 8 && s.hand.length) {
+    var antal = [0, 0, 0, 0]; s.hand.forEach(function (x) { if (x.v !== 8) antal[x.f]++; });
+    VA.farg = smart ? antal.indexOf(Math.max.apply(null, antal)) : Math.floor(Math.random() * 4);
+    text += ' och valde ' + VA_FARGNAMN[VA.farg] + ' ' + PK_FARG[VA.farg];
+  }
+  if (s.hand.length === 1) text += '. Sista kortet!';
+  VA.senast = (VA.senast ? VA.senast + ' ' : '') + text + '.';
+  vaInfo(VA.senast); vaEfterDrag(vem);
+}
+function vaSlut(vem) {
+  VA.slut = true; VA.last = false;
+  if (vem === 0) VA.vann++; else VA.forlorade++;
+  vaRita();
+  var text = vem === 0 ? 'Du blev av med alla kort – du vann! 🎉' : VA.spelare[vem].namn + ' blev av med korten först.';
+  vaInfo(text); prata(vem === 0 ? 'Grattis Ronny, du vann!' : text);
+  document.getElementById('vaKnappar').style.display = 'flex';
+}
+</script>

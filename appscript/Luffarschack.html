@@ -1,0 +1,159 @@
+<!-- Luffarschack.html – Ronnys sida: luffarschack (fem i rad) på rutat papper. Ronny är kryss, datorn (eller den andra spelaren) ring.
+     Tre nivåer: större bräde och klokare dator ju svårare. Ingår i Ronny.html efter Dart.html. -->
+<style>
+  #luffar { justify-content: flex-start; }
+  #lfBrade { --c: 56px; display: grid; gap: 0; background: #fbf8ef; border-radius: 16px; padding: 10px; box-shadow: var(--skugga); touch-action: manipulation; margin-top: 4px;
+    background-image: none; }
+  #lfBrade button { width: var(--c); height: var(--c); padding: 0; border-radius: 0; background: transparent; border-right: 2px solid #b9cde4; border-bottom: 2px solid #b9cde4;
+    font: 900 calc(var(--c) * .72) / 1 system-ui, sans-serif; display: flex; align-items: center; justify-content: center; box-shadow: none; }
+  #lfBrade button.v { border-left: 2px solid #b9cde4; } #lfBrade button.t { border-top: 2px solid #b9cde4; }
+  #lfBrade button.x { color: #d23a2e; font-size: calc(var(--c) * 1.05); } #lfBrade button.o { color: #2457b5; }
+  #lfBrade button.senast { background: #fff1b8; }
+  #lfBrade button.vinst { background: #b9efc4; animation: blinkaVinst 1s ease-in-out infinite; }
+  #lfBrade button.ny { animation: lfIn .3s ease-out; }
+  @keyframes lfIn { from { transform: scale(1.8); opacity: 0; } to { transform: none; opacity: 1; } }
+</style>
+
+<div id="luffar" class="lage spelLage">
+  <button class="hemknapp" onclick="visaSpelMeny()">‹ Spel</button>
+  <button class="hemknapp" id="lfLage" onclick="startaLuffar(!LF.tva)" style="left:auto;right:18px">👥 Spela mot varandra</button>
+  <div class="spelRubrik" id="lfRubrik">Luffarschack</div>
+  <div id="lfBrade"></div>
+  <div class="spelInfo" id="lfInfo"></div>
+  <div class="spelKnappar" id="lfKnappar" style="display:none"><button class="stor gul" onclick="startaLuffar()">Spela igen</button><button class="stor" id="lfByt" onclick="luffarMeny()">Byt nivå</button><button class="stor" onclick="hem()">🏠 Hem</button></div>
+</div>
+
+<script>
+/* ================= Luffarschack =================
+ * Fem i rad – vågrätt, lodrätt eller snett. Ronny (kryss) börjar alltid.
+ * Datorn värderar varje tom ruta nära pjäserna: hur bra den är för datorn själv (anfall) och för Ronny (försvar). */
+var LF_NIVAER = [
+  { namn: 'Lätt', stj: '★', info: 'Litet bräde, och datorn missar ofta att stoppa dig', n: 9, slarv: .45, anfall: .8 },
+  { namn: 'Mellan', stj: '★★', info: 'Datorn stoppar dig när du har fyra, och ibland tre', n: 11, slarv: .12, anfall: 1 },
+  { namn: 'Svår', stj: '★★★', info: 'Stort bräde, och datorn spelar klokt', n: 13, slarv: 0, anfall: 1.15 }
+];
+var LF = { niva: 0, tva: false, b: [], n: 9, tur: 'x', slut: false, last: false, drag: 0 };
+function luffarMeny() { valjNiva('Luffarschack', LF_NIVAER, 'rh_luffarNiva', function (i) { LF.niva = i; startaLuffar(false); }); }
+function startaLuffar(tva) {
+  if (typeof tva === 'boolean') LF.tva = tva;
+  var niva = LF_NIVAER[LF.niva];
+  LF.n = LF.tva ? 11 : niva.n; LF.b = []; LF.tur = 'x'; LF.slut = false; LF.last = false; LF.drag = 0;
+  for (var r = 0; r < LF.n; r++) { LF.b.push([]); for (var k = 0; k < LF.n; k++) LF.b[r].push(''); }
+  document.getElementById('lfLage').textContent = LF.tva ? '🤖 Spela mot datorn' : '👥 Spela mot varandra';
+  document.getElementById('lfRubrik').textContent = LF.tva ? 'Luffarschack för två' : 'Luffarschack – ' + niva.namn;
+  document.getElementById('lfByt').style.display = LF.tva ? 'none' : '';
+  var br = document.getElementById('lfBrade');
+  br.style.gridTemplateColumns = 'repeat(' + LF.n + ', var(--c))';
+  var h = '';
+  for (var r2 = 0; r2 < LF.n; r2++) for (var k2 = 0; k2 < LF.n; k2++)
+    h += '<button data-r="' + r2 + '" data-k="' + k2 + '" class="' + (k2 === 0 ? 'v ' : '') + (r2 === 0 ? 't' : '') + '" onclick="lfTryck(' + r2 + ',' + k2 + ')"></button>';
+  br.innerHTML = h;
+  lfStorlek();
+  document.getElementById('lfKnappar').style.display = 'none';
+  document.getElementById('lfInfo').textContent = LF.tva ? 'Kryss ❌ börjar, sedan ring ⭕. Fem i rad vinner!' : 'Du är kryss ❌. Få fem i rad!';
+  visaLage('luffar');
+  prata(LF.tva ? 'Luffarschack för två. Kryss börjar.' : 'Luffarschack. Du är kryss. Försök få fem i rad.');
+}
+/* Rutorna så stora som får plats */
+function lfStorlek() {
+  var c = Math.floor(Math.min((window.innerHeight - 250) / LF.n, (window.innerWidth - 60) / LF.n, 70));
+  document.getElementById('lfBrade').style.setProperty('--c', Math.max(24, c) + 'px');
+}
+window.addEventListener('resize', function () { if (document.getElementById('luffar').classList.contains('visa')) lfStorlek(); });
+function lfCell(r, k) { return document.querySelector('#lfBrade button[data-r="' + r + '"][data-k="' + k + '"]'); }
+function lfLagg(r, k, t) {
+  LF.b[r][k] = t; LF.drag++;
+  document.querySelectorAll('#lfBrade .senast').forEach(function (e) { e.classList.remove('senast'); });
+  var c = lfCell(r, k); c.textContent = t === 'x' ? '✕' : '◯'; c.className += ' ' + t + ' ny senast';
+}
+/* Fem i rad genom (r, k)? Returnerar rutorna eller null. */
+function lfFem(r, k, t) {
+  var dir = [[0, 1], [1, 0], [1, 1], [1, -1]];
+  for (var d = 0; d < 4; d++) {
+    var rad = [[r, k]];
+    for (var s = -1; s <= 1; s += 2) for (var i = 1; i < 5; i++) {
+      var rr = r + dir[d][0] * i * s, kk = k + dir[d][1] * i * s;
+      if (rr < 0 || kk < 0 || rr >= LF.n || kk >= LF.n || LF.b[rr][kk] !== t) break;
+      rad.push([rr, kk]);
+    }
+    if (rad.length >= 5) return rad;
+  }
+  return null;
+}
+function lfTryck(r, k) {
+  if (LF.slut || LF.last || LF.b[r][k]) return;
+  if (!LF.tva && LF.tur !== 'x') return;
+  var t = LF.tur;
+  lfLagg(r, k, t);
+  if (lfKlar(r, k, t)) return;
+  LF.tur = t === 'x' ? 'o' : 'x';
+  if (LF.tva) { document.getElementById('lfInfo').textContent = (LF.tur === 'x' ? 'Kryss ❌' : 'Ring ⭕') + 's tur'; return; }
+  LF.last = true;
+  document.getElementById('lfInfo').textContent = 'Datorn tänker …';
+  setTimeout(function () {
+    var m = lfDator();
+    lfLagg(m[0], m[1], 'o'); LF.last = false;
+    if (lfKlar(m[0], m[1], 'o')) return;
+    LF.tur = 'x';
+    document.getElementById('lfInfo').textContent = 'Din tur ❌';
+  }, 600);
+}
+function lfKlar(r, k, t) {
+  var rad = lfFem(r, k, t);
+  if (rad) {
+    rad.forEach(function (p) { lfCell(p[0], p[1]).classList.add('vinst'); });
+    var text = LF.tva ? (t === 'x' ? 'Kryss' : 'Ring') + ' vann! 🎉' : t === 'x' ? 'Du vann! Fem i rad! 🎉' : 'Datorn fick fem i rad. Försök igen!';
+    lfSlut(text, LF.tva ? text : t === 'x' ? 'Grattis Ronny, du vann!' : 'Datorn vann den här gången.');
+    return true;
+  }
+  if (LF.drag >= LF.n * LF.n) { lfSlut('Brädet är fullt – oavgjort!', 'Oavgjort!'); return true; }
+  return false;
+}
+function lfSlut(text, tal) { LF.slut = true; document.getElementById('lfInfo').textContent = text; document.getElementById('lfKnappar').style.display = 'flex'; prata(tal); }
+
+/* ---------- Datorn ----------
+ * Värdet av en rad genom rutan: hur många egna i följd (räknat med rutan) och hur många öppna ändar. */
+function lfLinje(r, k, t) {
+  var dir = [[0, 1], [1, 0], [1, 1], [1, -1]], summa = 0;
+  for (var d = 0; d < 4; d++) {
+    var antal = 1, oppna = 0;
+    for (var s = -1; s <= 1; s += 2) {
+      var i = 1;
+      for (; i < 5; i++) {
+        var rr = r + dir[d][0] * i * s, kk = k + dir[d][1] * i * s;
+        if (rr < 0 || kk < 0 || rr >= LF.n || kk >= LF.n) break;
+        if (LF.b[rr][kk] === t) antal++; else { if (!LF.b[rr][kk]) oppna++; break; }
+      }
+    }
+    if (antal >= 5) summa += 1e6;
+    else if (antal === 4) summa += oppna === 2 ? 1e5 : oppna === 1 ? 1e4 : 0;
+    else if (antal === 3) summa += oppna === 2 ? 5e3 : oppna === 1 ? 300 : 0;
+    else if (antal === 2) summa += oppna === 2 ? 200 : oppna === 1 ? 20 : 0;
+    else summa += oppna;
+  }
+  return summa;
+}
+function lfDator() {
+  var niva = LF_NIVAER[LF.niva], mitt = (LF.n - 1) / 2, kand = [];
+  for (var r = 0; r < LF.n; r++) for (var k = 0; k < LF.n; k++) {
+    if (LF.b[r][k]) continue;
+    var nara = false;
+    for (var dr = -2; dr <= 2 && !nara; dr++) for (var dk = -2; dk <= 2; dk++) {
+      var rr = r + dr, kk = k + dk;
+      if (rr >= 0 && kk >= 0 && rr < LF.n && kk < LF.n && LF.b[rr][kk]) { nara = true; break; }
+    }
+    if (!nara && LF.drag > 0) continue;
+    var anf = lfLinje(r, k, 'o'), forsv = lfLinje(r, k, 'x');
+    // Vinna går alltid före. Lätt: missar ibland att stoppa Ronnys fyra.
+    if (anf >= 1e6) return [r, k];
+    if (forsv >= 1e6 && niva.slarv && Math.random() < niva.slarv * .5) forsv = 50;
+    var p = anf * niva.anfall + forsv - (Math.abs(r - mitt) + Math.abs(k - mitt)) + Math.random() * 3;
+    kand.push({ r: r, k: k, p: p });
+  }
+  if (!kand.length) return [Math.round(mitt), Math.round(mitt)];
+  kand.sort(function (a, b) { return b.p - a.p; });
+  // Slarvig dator: väljer ibland något av de lite sämre dragen
+  if (niva.slarv && Math.random() < niva.slarv) { var j = Math.min(kand.length - 1, 1 + Math.floor(Math.random() * 5)); return [kand[j].r, kand[j].k]; }
+  return [kand[0].r, kand[0].k];
+}
+</script>

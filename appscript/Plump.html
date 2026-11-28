@@ -1,0 +1,209 @@
+<!-- Plump.html – Ronnys sida: plump mot två datorer. Varje giv gissar man hur många stick man tar; prickar man exakt får man 10 + antalet
+     (noll stick = 5 poäng), annars blir det plump (0). Man måste följa färg, högsta kortet i utspelad färg tar sticket, ingen trumf. Ingår i Ronny.html. -->
+<style>
+  #plump { justify-content: flex-start; padding-top: 72px; }
+  #plBord { display: grid; grid-template-columns: 1fr auto 1fr; grid-template-rows: auto 1fr; gap: 8px 18px; width: 100%; max-width: 1200px; align-items: center; }
+  .plMotst { color: #fff; text-align: center; font-size: 22px; font-weight: 800; }
+  .plMotst.tur { color: var(--gul); }
+  .plMotst small { display: block; font-size: 19px; color: var(--mjuk); font-weight: 700; }
+  .plMotst .rygg { display: flex; justify-content: center; margin-top: 6px; }
+  .plMotst .rygg .pkKort { --b: 40px; margin-left: -24px; } .plMotst .rygg .pkKort:first-child { margin-left: 0; }
+  #plStick { display: flex; gap: 14px; align-items: flex-end; justify-content: center; min-height: calc(min(13vh, 112px) * 1.4 + 30px); }
+  #plStick .plLagt { display: flex; flex-direction: column; align-items: center; gap: 4px; color: #fff; font-size: 18px; font-weight: 700; }
+  #plStick .pkKort { --b: min(13vh, 112px); }
+  #plStick .pkKort.vinner { box-shadow: 0 0 0 5px #18b04a, 0 8px 20px rgba(0,0,0,.5); }
+  #plMig { color: #fff; font-size: 24px; font-weight: 800; text-align: center; }
+  #plMig.tur { color: var(--gul); }
+  #plBud { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; margin: 6px 0; }
+  #plBud button { min-width: 84px; height: 84px; border-radius: 22px; background: var(--kort, #2b3140); color: #fff; font-size: 40px; font-weight: 900; box-shadow: var(--skugga); }
+  #plBud button.tips { box-shadow: 0 0 0 5px var(--gul), var(--skugga); }
+  #plBud button:disabled { opacity: .3; }
+  #plHand { display: flex; justify-content: center; padding: 26px 10px 6px; max-width: 100%; }
+  #plHand .pkKort { margin-left: calc(var(--b) * var(--overlapp, -.25)); } #plHand .pkKort:first-child { margin-left: 0; }
+  #plHand .pkKort.gar { transform: translateY(-18px); box-shadow: 0 0 0 5px var(--gul), 0 8px 20px rgba(0,0,0,.5); }
+  #plHand .pkKort.ejGar { filter: brightness(.65); }
+  #plPoang { border-collapse: collapse; background: #fffdf7; color: #2a2622; border-radius: 16px; overflow: hidden; box-shadow: var(--skugga); font-size: 22px; margin-top: 8px; }
+  #plPoang td, #plPoang th { padding: 6px 18px; border-bottom: 1px solid #e4dccf; text-align: center; }
+  #plPoang th { background: #2f6a4a; color: #fff; }
+  #plPoang td.plump { color: #c0392b; font-weight: 800; }
+  #plPoang tr.tot td { background: #f1ebe0; font-weight: 900; }
+</style>
+
+<div id="plump" class="lage spelLage">
+  <button class="hemknapp" onclick="visaSpelMeny()">‹ Spel</button>
+  <div class="spelRubrik" id="plRubrik" style="margin-bottom:2px">Plump</div>
+  <div id="plBord">
+    <div class="plMotst" id="plM1"></div>
+    <div id="plStick"></div>
+    <div class="plMotst" id="plM2"></div>
+  </div>
+  <div class="spelInfo" id="plInfo" style="margin:4px 0"></div>
+  <div id="plBud"></div>
+  <div id="plMig"></div>
+  <div id="plHand"></div>
+  <div class="spelKnappar" id="plKnappar" style="display:none"></div>
+  <table id="plPoang" style="display:none"></table>
+</div>
+
+<script>
+/* ================= Plump =================
+ * Tre spelare: Ronny (0) och två datorer (1, 2). Givarna turas om, och den efter givaren bjuder och spelar ut först.
+ * Givarna blir kortare och kortare: Lätt 5–1 kort, Mellan 7–1, Svår 10–1. På Svår får sista budet inte göra att alla bud tillsammans blir lika många som sticken. */
+var PL_NIVAER = [
+  { namn: 'Lätt', stj: '★', info: 'Fem givar (5 till 1 kort). Du får tips om budet, och korten som går lyfts upp', givar: [5, 4, 3, 2, 1], tips: true, visa: true, sparr: false },
+  { namn: 'Mellan', stj: '★★', info: 'Sju givar (7 till 1 kort). Korten som går lyfts upp', givar: [7, 6, 5, 4, 3, 2, 1], tips: false, visa: true, sparr: false },
+  { namn: 'Svår', stj: '★★★', info: 'Tio givar. Inga hjälpmedel, och sista budet får inte gå jämnt upp', givar: [10, 9, 8, 7, 6, 5, 4, 3, 2, 1], tips: false, visa: false, sparr: true }
+];
+var PL_NAMN = ['Du', 'Datorn Vänster', 'Datorn Höger'];
+var PL = { niva: 0, giv: 0, givare: 2, sp: [], fas: '', tur: 0, stick: [], utspel: 0, historik: [], last: false };
+function plumpMeny() { valjNiva('Plump', PL_NIVAER, 'rh_plumpNiva', function (i) { PL.niva = i; plStart(); }); }
+function plStart() {
+  PL.giv = 0; PL.givare = 2; PL.historik = [];
+  PL.sp = PL_NAMN.map(function (n, i) { return { namn: n, hand: [], bud: null, tog: 0, poang: 0, dator: i > 0 }; });
+  document.getElementById('plRubrik').textContent = 'Plump – ' + PL_NIVAER[PL.niva].namn;
+  visaLage('plump'); prata('Plump. Gissa hur många stick du tar. Prickar du exakt får du poäng.');
+  plNyGiv();
+}
+function plNyGiv() {
+  var n = PL_NIVAER[PL.niva].givar[PL.giv], lek = spelLek();
+  PL.givare = (PL.givare + 1) % 3;
+  PL.sp.forEach(function (s) { s.hand = lek.splice(0, n); s.bud = null; s.tog = 0; });
+  PL.sp[0].hand.sort(function (a, b) { return a.f - b.f || a.v - b.v; });
+  PL.stick = []; PL.fas = 'bud'; PL.tur = (PL.givare + 1) % 3; PL.utspel = PL.tur;
+  document.getElementById('plKnappar').style.display = 'none';
+  document.getElementById('plPoang').style.display = 'none';
+  plInfo('Giv ' + (PL.giv + 1) + ' av ' + PL_NIVAER[PL.niva].givar.length + ': ' + n + ' kort var. ' + PL.sp[PL.givare].namn.replace('Du', 'Du') + (PL.givare === 0 ? ' ger.' : ' ger.'));
+  plRita(); plBudNasta();
+}
+function plInfo(t) { document.getElementById('plInfo').textContent = t; }
+function plAntal() { return PL_NIVAER[PL.niva].givar[PL.giv]; }
+
+/* ---------- Bud ---------- */
+/* Ungefär hur många stick en hand tar: ess nästan alltid, kungar ofta, damer ibland, långa färger lite extra */
+function plUppskatta(hand) {
+  var per = [[], [], [], []], e = 0; hand.forEach(function (k) { per[k.f].push(k.v); });
+  per.forEach(function (f) {
+    f.sort(function (a, b) { return b - a; });
+    f.forEach(function (v, i) {
+      if (v === 14) e += .95; else if (v === 13) e += f.length >= 2 ? .7 : .35; else if (v === 12) e += f.length >= 3 ? .45 : .15; else if (v === 11 && f.length >= 4) e += .25;
+    });
+    if (f.length >= 5 && hand.length >= 7) e += (f.length - 4) * .4;
+  });
+  return Math.min(hand.length, Math.max(0, Math.round(e * (hand.length <= 2 ? .9 : 1))));
+}
+function plForbjudet(vem) {
+  if (!PL_NIVAER[PL.niva].sparr || vem !== PL.givare) return -1;
+  var summa = 0; PL.sp.forEach(function (s, i) { if (i !== vem) summa += s.bud || 0; });
+  var f = plAntal() - summa; return f >= 0 ? f : -1;
+}
+function plBudNasta() {
+  var s = PL.sp[PL.tur];
+  if (s.bud !== null) { PL.fas = 'spel'; PL.tur = PL.utspel; plRita(); return plSpelNasta(); }
+  plRita();
+  if (s.dator) {
+    PL.last = true;
+    setTimeout(function () {
+      var b = plUppskatta(s.hand), f = plForbjudet(PL.tur);
+      if (b === f) b = b > 0 && Math.random() < .5 ? b - 1 : b + 1 > plAntal() ? b - 1 : b + 1;
+      s.bud = b; PL.last = false; plInfo(s.namn + ' tror på ' + b + ' stick.');
+      PL.tur = (PL.tur + 1) % 3; plBudNasta();
+    }, 900);
+    return;
+  }
+  var tips = PL_NIVAER[PL.niva].tips ? plUppskatta(s.hand) : -1, f = plForbjudet(0);
+  document.getElementById('plBud').innerHTML = '<div style="width:100%;text-align:center;color:#fff;font-size:24px;font-weight:800">Hur många stick tror du att du tar?' + (tips >= 0 ? ' <span style="color:var(--gul)">(tips: ' + tips + ')</span>' : '') + '</div>' +
+    Array.from({ length: plAntal() + 1 }, function (x, i) { return '<button class="' + (i === tips ? 'tips' : '') + '"' + (i === f ? ' disabled title="Får inte gå jämnt upp"' : '') + ' onclick="plBjud(' + i + ')">' + i + '</button>'; }).join('');
+  prata('Hur många stick tror du att du tar?');
+}
+function plBjud(b) {
+  if (PL.fas !== 'bud' || PL.tur !== 0) return;
+  PL.sp[0].bud = b; document.getElementById('plBud').innerHTML = '';
+  PL.tur = 1; plBudNasta();
+}
+
+/* ---------- Spel ---------- */
+function plFoljer(hand, k) { if (!PL.stick.length) return true; var f = PL.stick[0].k.f; return k.f === f || !hand.some(function (x) { return x.f === f; }); }
+function plVinnare() { var f = PL.stick[0].k.f, b = PL.stick[0]; PL.stick.forEach(function (x) { if (x.k.f === f && x.k.v > b.k.v) b = x; }); return b; }
+function plSpelNasta() {
+  if (PL.stick.length === 3) return plStickKlart();
+  var s = PL.sp[PL.tur]; plRita();
+  if (!s.dator) { plInfo(PL.stick.length ? 'Din tur. Följ färg om du kan.' : 'Din tur att spela ut.'); return; }
+  PL.last = true;
+  setTimeout(function () { var k = plDatorKort(PL.tur); plLagg(PL.tur, k); PL.last = false; }, 950);
+}
+function plTryck(i) {
+  if (PL.fas !== 'spel' || PL.tur !== 0 || PL.last || PL.stick.length === 3) return;
+  var k = PL.sp[0].hand[i];
+  if (!plFoljer(PL.sp[0].hand, k)) { plInfo('Du måste följa färg: lägg ' + ['spader', 'hjärter', 'ruter', 'klöver'][PL.stick[0].k.f] + ' ' + PK_FARG[PL.stick[0].k.f]); return; }
+  plLagg(0, k);
+}
+function plLagg(vem, k) {
+  var h = PL.sp[vem].hand; h.splice(h.indexOf(k), 1);
+  PL.stick.push({ vem: vem, k: k });
+  PL.tur = (vem + 1) % 3; plSpelNasta();
+}
+function plStickKlart() {
+  var v = plVinnare(); PL.sp[v.vem].tog++; PL.last = true;
+  plRita(v.vem); plInfo(v.vem === 0 ? 'Du tog sticket!' : PL.sp[v.vem].namn + ' tog sticket.');
+  setTimeout(function () {
+    PL.stick = []; PL.last = false; PL.utspel = PL.tur = v.vem;
+    if (!PL.sp[0].hand.length) return plGivKlar();
+    plSpelNasta();
+  }, 1700);
+}
+/* Datorn: behöver den fler stick försöker den vinna (billigast möjligt), annars lägger den sig så lågt den kan */
+function plDatorKort(vem) {
+  var s = PL.sp[vem], gar = s.hand.filter(function (k) { return plFoljer(s.hand, k); }), behov = s.bud - s.tog;
+  gar.sort(function (a, b) { return a.v - b.v; });
+  if (!PL.stick.length) return behov > 0 ? gar[gar.length - 1] : gar[0];
+  var bast = plVinnare().k, f = PL.stick[0].k.f;
+  var vinner = gar.filter(function (k) { return k.f === f && k.v > bast.v; }), forlorar = gar.filter(function (k) { return !(k.f === f && k.v > bast.v); });
+  if (behov > 0 && vinner.length) return PL.stick.length === 2 ? vinner[0] : vinner[vinner.length - 1];
+  if (forlorar.length) return behov > 0 ? forlorar[0] : forlorar[forlorar.length - 1];
+  return gar[0];
+}
+function plGivKlar() {
+  var rad = PL.sp.map(function (s) { var p = s.bud === s.tog ? (s.bud === 0 ? 5 : 10 + s.bud) : 0; s.poang += p; return { bud: s.bud, tog: s.tog, p: p }; });
+  PL.historik.push(rad);
+  var r = rad[0], text = r.p ? 'Du prickade ' + r.bud + ' stick! +' + r.p + ' poäng 🎉' : 'Plump! Du trodde ' + r.bud + ' men tog ' + r.tog + '.';
+  plInfo(text); prata(r.p ? 'Bra! Du prickade och får ' + r.p + ' poäng.' : 'Plump! Du trodde ' + r.bud + ' men tog ' + r.tog + '.');
+  plRitaPoang();
+  var sista = PL.giv >= PL_NIVAER[PL.niva].givar.length - 1, kn = document.getElementById('plKnappar');
+  kn.innerHTML = sista ? '<button class="stor gul" onclick="plStart()">Spela igen</button><button class="stor" onclick="plumpMeny()">Byt nivå</button>' : '<button class="stor gul" onclick="PL.giv++; plNyGiv()">Nästa giv ▶</button>';
+  kn.style.display = 'flex';
+  document.getElementById('plHand').innerHTML = '';
+  if (sista) {
+    var max = Math.max.apply(null, PL.sp.map(function (s) { return s.poang; })), vinn = PL.sp.filter(function (s) { return s.poang === max; });
+    var slut = vinn[0] === PL.sp[0] ? 'Du vann med ' + max + ' poäng! 🏆' : vinn[0].namn + ' vann med ' + max + ' poäng. Du fick ' + PL.sp[0].poang + '.';
+    plInfo(text + ' ' + slut); setTimeout(function () { prata(slut); }, 2500);
+  }
+}
+function plRitaPoang() {
+  var t = document.getElementById('plPoang');
+  t.innerHTML = '<tr><th>Giv</th>' + PL.sp.map(function (s) { return '<th>' + esc(s.namn) + '</th>'; }).join('') + '</tr>' +
+    PL.historik.map(function (r, i) { return '<tr><td>' + PL_NIVAER[PL.niva].givar[i] + ' kort</td>' + r.map(function (x) { return '<td class="' + (x.p ? '' : 'plump') + '">' + (x.p ? x.p : 'plump') + ' <small style="color:#998">(' + x.bud + '/' + x.tog + ')</small></td>'; }).join('') + '</tr>'; }).join('') +
+    '<tr class="tot"><td>Totalt</td>' + PL.sp.map(function (s) { return '<td>' + s.poang + '</td>'; }).join('') + '</tr>';
+  t.style.display = '';
+}
+function plRita(stickVinnare) {
+  var niva = PL_NIVAER[PL.niva], mig = PL.sp[0], minTur = PL.fas === 'spel' && PL.tur === 0 && !PL.last && PL.stick.length < 3;
+  [1, 2].forEach(function (i) {
+    var s = PL.sp[i], rygg = ''; for (var j = 0; j < s.hand.length; j++) rygg += '<span class="pkKort baksida"></span>';
+    document.getElementById('plM' + i).className = 'plMotst' + (PL.tur === i && PL.fas !== 'klar' ? ' tur' : '');
+    document.getElementById('plM' + i).innerHTML = esc(s.namn) + (PL.givare === i ? ' 🃏' : '') + '<small>' + (s.bud === null ? 'Inget bud än' : 'Bud ' + s.bud + ' · tagit ' + s.tog) + ' · ' + s.poang + ' p</small><div class="rygg">' + rygg + '</div>';
+  });
+  document.getElementById('plStick').innerHTML = PL.stick.map(function (x) {
+    return '<div class="plLagt">' + spelKortHtml(x.k, stickVinnare === x.vem ? 'vinner' : '') + '<span>' + esc(PL.sp[x.vem].namn) + '</span></div>';
+  }).join('');
+  var me = document.getElementById('plMig');
+  me.className = PL.tur === 0 ? 'tur' : '';
+  me.textContent = (PL.givare === 0 ? '🃏 ' : '') + 'Du' + (mig.bud === null ? '' : ' – bud ' + mig.bud + ', tagit ' + mig.tog) + ' · ' + mig.poang + ' poäng';
+  var n = mig.hand.length, b = Math.max(72, Math.min(130, Math.floor((window.innerHeight - 480) * .72), Math.floor((window.innerWidth - 40) / Math.max(3, n * .78))));
+  var hand = document.getElementById('plHand');
+  hand.style.setProperty('--overlapp', n * b * .78 > window.innerWidth - 40 ? -(1 - (window.innerWidth - 40 - b) / ((n - 1) * b)).toFixed(2) : '-.22');
+  hand.innerHTML = mig.hand.map(function (k, i) {
+    var ok = minTur && plFoljer(mig.hand, k);
+    return spelKortHtml(k, niva.visa && minTur ? (ok ? 'gar' : 'ejGar') : '', 'plTryck(' + i + ')', b);
+  }).join('');
+}
+</script>

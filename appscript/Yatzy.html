@@ -1,0 +1,229 @@
+<!-- Yatzy.html – Ronnys sida: Yatzy med svenska regler. Ensam, mot datorn eller två spelare på samma platta.
+     Fem stora tärningar: tryck på en tärning för att spara den, kasta upp till tre gånger, tryck sedan på en rad i protokollet. Ingår i Ronny.html. -->
+<style>
+  #yatzy { flex-direction: row; gap: 26px; align-items: center; justify-content: center; padding: 80px 20px 16px; }
+  #ytVanster { display: flex; flex-direction: column; align-items: center; gap: 12px; min-width: 0; }
+  #ytTarningar { display: flex; gap: 16px; flex-wrap: wrap; justify-content: center; }
+  .ytT { --t: min(13vh, 12vw, 104px); width: var(--t); height: var(--t); border-radius: calc(var(--t) * .2); background: #fffdf7; box-shadow: 0 5px 14px rgba(0,0,0,.45);
+    display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(3, 1fr); padding: calc(var(--t) * .13); position: relative; transition: transform .2s, box-shadow .2s; }
+  .ytT i { width: calc(var(--t) * .19); height: calc(var(--t) * .19); border-radius: 50%; background: #222; align-self: center; justify-self: center; }
+  .ytT.spar { transform: translateY(-12px); box-shadow: 0 0 0 6px var(--gul), 0 8px 20px rgba(0,0,0,.5); }
+  .ytT .sparText { position: absolute; left: 0; right: 0; bottom: -32px; font: 800 19px system-ui, sans-serif; color: var(--gul); display: none; text-align: center; }
+  .ytT.spar .sparText { display: block; }
+  .ytT.rull { animation: ytRull .5s ease-out; }
+  .ytT.tom { background: rgba(255,255,255,.15); box-shadow: none; }
+  @keyframes ytRull { 0% { transform: rotate(-200deg) scale(.6); } 100% { transform: none; } }
+  #ytKast { min-width: 300px; }
+  #ytKastInfo { font-size: 22px; color: var(--mjuk); font-weight: 700; }
+  #ytProtokoll { border-collapse: collapse; background: #fffdf7; color: #2a2622; border-radius: 16px; overflow: hidden; box-shadow: var(--skugga); font-size: min(2.6vh, 22px); }
+  #ytProtokoll td, #ytProtokoll th { padding: min(.5vh, 5px) 14px; border-bottom: 1px solid #e4dccf; text-align: center; white-space: nowrap; }
+  #ytProtokoll th { background: #2f6a4a; color: #fff; font-size: min(2.6vh, 22px); }
+  #ytProtokoll th.tur { background: var(--gul); color: #2a2622; }
+  #ytProtokoll td:first-child { text-align: left; font-weight: 700; }
+  #ytProtokoll tr.summa td { background: #f1ebe0; font-weight: 800; }
+  #ytProtokoll td.kan { cursor: pointer; color: #9a9187; font-style: italic; }
+  #ytProtokoll td.kan.bast { background: #fff1b8; color: #2a2622; font-weight: 800; font-style: normal; }
+  #ytProtokoll td.kan:active { background: #ffe27a; }
+  #ytProtokoll td.ny { background: #b9efc4; }
+  @media (orientation: portrait) { #yatzy { flex-direction: column; padding-top: 74px; gap: 14px; } #ytProtokoll { font-size: min(1.9vh, 20px); } }
+</style>
+
+<div id="yatzy" class="lage spelLage">
+  <button class="hemknapp" onclick="visaSpelMeny()">‹ Spel</button>
+  <button class="hemknapp" id="ytLage" onclick="ytBytLage()" style="left:auto;right:18px"></button>
+  <div id="ytVanster">
+    <div class="spelRubrik" id="ytRubrik" style="margin-bottom:4px">Yatzy</div>
+    <div class="spelInfo" id="ytInfo" style="margin:0 0 18px"></div>
+    <div id="ytTarningar"></div>
+    <div id="ytKastInfo" style="margin-top:30px"></div>
+    <button class="stor gul" id="ytKast" onclick="ytKasta()">🎲 Kasta</button>
+    <div class="spelKnappar" id="ytKnappar" style="display:none"><button class="stor gul" onclick="ytStart()">Spela igen</button><button class="stor" onclick="yatzyMeny()">Byt nivå</button></div>
+  </div>
+  <table id="ytProtokoll"></table>
+</div>
+
+<script>
+/* ================= Yatzy =================
+ * Svenska regler: ettor–sexor (bonus 50 vid minst 63), ett par, två par, tretal, fyrtal, liten stege (1–5 = 15), stor stege (2–6 = 20),
+ * kåk (summan), chans och yatzy (50). Femton omgångar. */
+var YT_NIVAER = [
+  { namn: 'Lätt', stj: '★', info: 'Alla poäng visas och det bästa valet lyser gult. Datorn spelar slarvigt', visa: true, bast: true, smart: false },
+  { namn: 'Mellan', stj: '★★', info: 'Poängen visas i protokollet. Datorn spelar bra', visa: true, bast: false, smart: true },
+  { namn: 'Svår', stj: '★★★', info: 'Du räknar själv. Datorn spelar bra', visa: false, bast: false, smart: true }
+];
+var YT_RADER = [['ettor', 'Ettor'], ['tvaor', 'Tvåor'], ['treor', 'Treor'], ['fyror', 'Fyror'], ['femmor', 'Femmor'], ['sexor', 'Sexor'], ['summa', 'Summa'], ['bonus', 'Bonus'],
+  ['par', 'Ett par'], ['tvapar', 'Två par'], ['tretal', 'Tretal'], ['fyrtal', 'Fyrtal'], ['liten', 'Liten stege'], ['stor', 'Stor stege'], ['kak', 'Kåk'], ['chans', 'Chans'], ['yatzy', 'Yatzy'], ['totalt', 'Totalt']];
+var YT_LAGEN = [['dator', '🤖 Mot datorn'], ['tva', '👥 Två spelare'], ['ensam', '🙋 Ensam']];
+var YT_PRICKAR = { 1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] };
+var YT = { niva: 0, lage: 'dator', spelare: [], tur: 0, t: [1, 1, 1, 1, 1], spar: [], kast: 0, last: false, slut: false, nyRad: null };
+function yatzyMeny() { valjNiva('Yatzy', YT_NIVAER, 'rh_yatzyNiva', function (i) { YT.niva = i; YT.lage = lsLas('rh_yatzyLage', 'dator'); ytStart(); }); }
+function ytBytLage() {
+  var i = YT_LAGEN.findIndex(function (l) { return l[0] === YT.lage; });
+  YT.lage = YT_LAGEN[(i + 1) % YT_LAGEN.length][0]; lsSkriv('rh_yatzyLage', YT.lage); ytStart();
+}
+function ytStart() {
+  YT.spelare = [{ namn: 'Ronny', p: {} }];
+  if (YT.lage === 'dator') YT.spelare.push({ namn: 'Datorn', p: {}, dator: true });
+  if (YT.lage === 'tva') YT.spelare.push({ namn: 'Gäst', p: {} });
+  YT.tur = 0; YT.slut = false; YT.last = false;
+  var nasta = YT_LAGEN[(YT_LAGEN.findIndex(function (l) { return l[0] === YT.lage; }) + 1) % YT_LAGEN.length];
+  document.getElementById('ytLage').textContent = nasta[1];
+  document.getElementById('ytRubrik').textContent = 'Yatzy – ' + YT_NIVAER[YT.niva].namn;
+  document.getElementById('ytKnappar').style.display = 'none';
+  document.getElementById('ytKast').style.display = '';
+  ytNyTur();
+  visaLage('yatzy');
+  prata(YT.lage === 'dator' ? 'Yatzy mot datorn. Du börjar. Tryck på Kasta.' : YT.lage === 'tva' ? 'Yatzy för två. Ronny börjar.' : 'Yatzy. Tryck på Kasta.');
+}
+function ytNyTur() {
+  YT.kast = 0; YT.spar = [false, false, false, false, false];
+  var s = YT.spelare[YT.tur];
+  document.getElementById('ytInfo').textContent = s.dator ? 'Datorns tur' : YT.spelare.length > 1 ? s.namn + 's tur' : '';
+  ytRitaTarningar(true); ytRitaProtokoll(); ytKnapp();
+  if (s.dator) { YT.last = true; setTimeout(ytDatorTur, 900); }
+}
+function ytKnapp() {
+  var k = document.getElementById('ytKast'), s = YT.spelare[YT.tur];
+  k.disabled = YT.kast >= 3 || !!s.dator || YT.slut;
+  k.textContent = YT.kast === 0 ? '🎲 Kasta' : YT.kast < 3 ? '🎲 Kasta igen' : 'Välj en rad →';
+  document.getElementById('ytKastInfo').textContent = YT.kast === 0 ? '' : YT.kast < 3 ? 'Kast ' + YT.kast + ' av 3. Tryck på tärningarna du vill spara.' : 'Tryck på en rad i protokollet';
+}
+function ytRitaTarningar(tomma, rull) {
+  document.getElementById('ytTarningar').innerHTML = YT.t.map(function (v, i) {
+    if (tomma) return '<div class="ytT tom"></div>';
+    var p = YT_PRICKAR[v], h = '';
+    for (var j = 0; j < 9; j++) h += p.indexOf(j) >= 0 ? '<i></i>' : '<span></span>';
+    return '<button class="ytT' + (YT.spar[i] ? ' spar' : '') + (rull && !YT.spar[i] ? ' rull' : '') + '" onclick="ytSpara(' + i + ')">' + h + '<span class="sparText">SPARAD</span></button>';
+  }).join('');
+}
+function ytSpara(i) {
+  if (YT.kast === 0 || YT.kast >= 3 || YT.last || YT.slut || YT.spelare[YT.tur].dator) return;
+  YT.spar[i] = !YT.spar[i]; ytRitaTarningar();
+}
+function ytKasta(dator) {
+  if (YT.kast >= 3 || (YT.last && !dator) || YT.slut) return;
+  var ny = YT.t.slice();
+  for (var i = 0; i < 5; i++) if (!YT.spar[i] || YT.kast === 0) ny[i] = 1 + Math.floor(Math.random() * 6);
+  if (YT.kast === 0) YT.spar = [false, false, false, false, false];
+  YT.t = ny; YT.kast++;
+  ytRitaTarningar(false, true); ytRitaProtokoll(); ytKnapp();
+}
+
+/* ---------- Poäng ---------- */
+function ytPoang(rad, t) {
+  var n = [0, 0, 0, 0, 0, 0, 0], sum = 0;
+  t.forEach(function (v) { n[v]++; sum += v; });
+  var med = function (min) { for (var v = 6; v >= 1; v--) if (n[v] >= min) return v; return 0; };
+  var over = ['ettor', 'tvaor', 'treor', 'fyror', 'femmor', 'sexor'].indexOf(rad);
+  if (over >= 0) return n[over + 1] * (over + 1);
+  if (rad === 'par') return med(2) * 2;
+  if (rad === 'tvapar') { var a = med(2); if (!a) return 0; n[a] -= 2; var b = med(2); n[a] += 2; return b ? (a + b) * 2 : 0; }
+  if (rad === 'tretal') return med(3) * 3;
+  if (rad === 'fyrtal') return med(4) * 4;
+  if (rad === 'liten') return n[1] && n[2] && n[3] && n[4] && n[5] ? 15 : 0;
+  if (rad === 'stor') return n[2] && n[3] && n[4] && n[5] && n[6] ? 20 : 0;
+  if (rad === 'kak') { var tre = med(3); if (!tre) return 0; n[tre] -= 3; var tva = med(2); n[tre] += 3; return tva ? sum : 0; }
+  if (rad === 'chans') return sum;
+  if (rad === 'yatzy') return med(5) ? 50 : 0;
+  return 0;
+}
+var YT_VALBARA = ['ettor', 'tvaor', 'treor', 'fyror', 'femmor', 'sexor', 'par', 'tvapar', 'tretal', 'fyrtal', 'liten', 'stor', 'kak', 'chans', 'yatzy'];
+function ytSummor(p) {
+  var ovre = 0; ['ettor', 'tvaor', 'treor', 'fyror', 'femmor', 'sexor'].forEach(function (r) { ovre += p[r] || 0; });
+  var bonus = ovre >= 63 ? 50 : 0, tot = ovre + bonus;
+  YT_VALBARA.slice(6).forEach(function (r) { tot += p[r] || 0; });
+  return { summa: ovre, bonus: bonus, totalt: tot };
+}
+/* Hur bra ett val är (för datorn och för det gula tipset): poängen, minus vad man "slösar" på en rad som kunde gett mer. */
+function ytVarde(rad, t, p) {
+  var v = ytPoang(rad, t), over = ['ettor', 'tvaor', 'treor', 'fyror', 'femmor', 'sexor'].indexOf(rad);
+  if (over >= 0) return v - 3 * (over + 1) + (v >= 3 * (over + 1) ? 6 : 0);    // tre av samma håller bonusen
+  var std = { par: 8, tvapar: 14, tretal: 10, fyrtal: 8, liten: 8, stor: 9, kak: 14, chans: 20, yatzy: 12 }[rad] || 0;
+  if (rad === 'yatzy' && v) return 100;
+  if (rad === 'chans') return v - 22;
+  return v ? v - std * .6 + (rad === 'liten' || rad === 'stor' || rad === 'kak' ? 8 : 0) : -std;
+}
+function ytBastaRad(t, p) {
+  var bast = null, bv = -1e9;
+  YT_VALBARA.forEach(function (r) { if (p[r] === undefined) { var v = ytVarde(r, t, p); if (v > bv) { bv = v; bast = r; } } });
+  return bast;
+}
+function ytRitaProtokoll() {
+  var niva = YT_NIVAER[YT.niva], s = YT.spelare[YT.tur], kanValja = YT.kast > 0 && !s.dator && !YT.slut && !YT.last;
+  var bast = kanValja && niva.bast ? ytBastaRad(YT.t, s.p) : null;
+  var h = '<tr><th></th>' + YT.spelare.map(function (x, i) { return '<th class="' + (i === YT.tur && !YT.slut ? 'tur' : '') + '">' + esc(x.namn) + '</th>'; }).join('') + '</tr>';
+  YT_RADER.forEach(function (r) {
+    var summaRad = r[0] === 'summa' || r[0] === 'bonus' || r[0] === 'totalt';
+    h += '<tr class="' + (summaRad ? 'summa' : '') + '"><td>' + r[1] + '</td>' + YT.spelare.map(function (x, i) {
+      if (summaRad) { var su = ytSummor(x.p); return '<td>' + (r[0] === 'bonus' ? (su.bonus ? 50 : su.summa ? '<small>' + (63 - su.summa > 0 ? 'fattas ' + (63 - su.summa) : '') + '</small>' : '') : su[r[0]] || '') + '</td>'; }
+      var v = x.p[r[0]];
+      if (v !== undefined) return '<td class="' + (YT.nyRad && YT.nyRad[0] === i && YT.nyRad[1] === r[0] ? 'ny' : '') + '">' + (v === 0 ? '–' : v) + '</td>';
+      if (i === YT.tur && kanValja) return '<td class="kan' + (r[0] === bast ? ' bast' : '') + '" onclick="ytValj(\'' + r[0] + '\')">' + (niva.visa ? ytPoang(r[0], YT.t) : '') + '</td>';
+      return '<td></td>';
+    }).join('') + '</tr>';
+  });
+  document.getElementById('ytProtokoll').innerHTML = h;
+}
+function ytValj(rad) {
+  var s = YT.spelare[YT.tur];
+  if (YT.kast === 0 || s.p[rad] !== undefined || YT.slut) return;
+  var v = ytPoang(rad, YT.t);
+  s.p[rad] = v; YT.nyRad = [YT.tur, rad];
+  var namn = YT_RADER.filter(function (r) { return r[0] === rad; })[0][1];
+  if (!s.dator) prata(v ? namn + ', ' + v + ' poäng.' : 'Stryker ' + namn.toLowerCase() + '.');
+  ytNasta();
+}
+function ytNasta() {
+  var klara = YT.spelare.every(function (x) { return YT_VALBARA.every(function (r) { return x.p[r] !== undefined; }); });
+  if (klara) return ytSlut();
+  YT.tur = (YT.tur + 1) % YT.spelare.length;
+  setTimeout(ytNyTur, YT.spelare.length > 1 ? 900 : 300);
+  ytRitaProtokoll();
+}
+function ytSlut() {
+  YT.slut = true; ytRitaProtokoll();
+  document.getElementById('ytKast').style.display = 'none';
+  document.getElementById('ytKastInfo').textContent = '';
+  document.getElementById('ytKnappar').style.display = 'flex';
+  var tot = YT.spelare.map(function (x) { return ytSummor(x.p).totalt; }), text;
+  if (YT.spelare.length === 1) {
+    var rek = lsLas('rh_yatzyRekord', 0), ny = tot[0] > rek;
+    if (ny) lsSkriv('rh_yatzyRekord', tot[0]);
+    text = 'Du fick ' + tot[0] + ' poäng!' + (ny ? ' Nytt rekord! 🏆' : rek ? ' (rekord ' + rek + ')' : '');
+  } else if (tot[0] === tot[1]) text = 'Oavgjort, ' + tot[0] + ' poäng var!';
+  else { var v = tot[0] > tot[1] ? 0 : 1; text = (v === 0 ? 'Du vann' : YT.spelare[1].dator ? 'Datorn vann' : YT.spelare[1].namn + ' vann') + ' med ' + tot[v] + ' mot ' + tot[1 - v] + '! ' + (v === 0 ? '🎉' : ''); }
+  document.getElementById('ytInfo').textContent = text; prata(text);
+}
+
+/* ---------- Datorn ----------
+ * Sparar det den har flest av (helst höga), eller fyra i följd för en stege. Väljer sedan raden med bäst värde. */
+function ytDatorSpar(t, p) {
+  var n = [0, 0, 0, 0, 0, 0, 0]; t.forEach(function (v) { n[v]++; });
+  var olika = n.filter(function (x, i) { return i && x; }).length;
+  if (olika >= 4 && (p.liten === undefined || p.stor === undefined)) {
+    var stor = p.stor === undefined && n[2] && n[3] && n[4] && n[5], liten = p.liten === undefined && n[2] && n[3] && n[4] && (n[1] || n[5]);
+    if (stor || liten) { var sett = {}; return t.map(function (v) { var ok = !sett[v] && (stor ? v >= 2 : v <= 5); if (ok) sett[v] = 1; return ok; }); }
+  }
+  var bast = 6, bn = 0;
+  for (var v = 6; v >= 1; v--) if (n[v] > bn) { bn = n[v]; bast = v; }
+  if (bn === 1) bast = 6;
+  return t.map(function (v) { return v === bast; });
+}
+function ytDatorTur() {
+  var s = YT.spelare[YT.tur], smart = YT_NIVAER[YT.niva].smart;
+  YT.spar = [false, false, false, false, false]; ytKasta(true);
+  var steg = function () {
+    if (YT.kast < 3) {
+      var spar = smart ? ytDatorSpar(YT.t, s.p) : YT.t.map(function () { return Math.random() < .4; });
+      if (spar.every(Boolean) || (smart && ytPoang('yatzy', YT.t))) return valj();
+      YT.spar = spar; ytRitaTarningar();
+      setTimeout(function () { ytKasta(true); setTimeout(steg, 1100); }, 900);
+    } else valj();
+  };
+  var valj = function () {
+    var rad = smart ? ytBastaRad(YT.t, s.p) : (function () { var fria = YT_VALBARA.filter(function (r) { return s.p[r] === undefined; }); var b = ytBastaRad(YT.t, s.p); return Math.random() < .5 ? b : fria[Math.floor(Math.random() * fria.length)]; })();
+    YT.last = false; ytValj(rad);
+  };
+  setTimeout(steg, 1100);
+}
+</script>
