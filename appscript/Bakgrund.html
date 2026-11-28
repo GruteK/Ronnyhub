@@ -217,7 +217,7 @@
   /* Högtider – varje grupp syns bara på sina dagar */
   #bakgrund .hogtid { display: none; }
   #bakgrund.jul .bara-jul, #bakgrund.pask .bara-pask, #bakgrund.midsommar .bara-midsommar,
-  #bakgrund.nationaldag .bara-nationaldag, #bakgrund.valborg .bara-valborg, #bakgrund.fodelsedag .bara-fodelsedag { display: inline; }
+  #bakgrund.nationaldag .bara-nationaldag, #bakgrund.valborg .bara-valborg, #bakgrund.fodelsedag .bara-fodelsedag, #bakgrund.nyar .bara-nyar { display: inline; }
   /* Ronnys födelsedag: ballonger, paket, kalasfolk, tårta och fyrverkerier */
   @keyframes ballongGung { from { transform: translate(0, 0) rotate(-4deg); } to { transform: translate(3px, -10px) rotate(4deg); } }
   #bakgrund .ballongGung { transform-box: fill-box; transform-origin: 50% 100%; animation: ballongGung 2.6s ease-in-out infinite alternate; }
@@ -228,13 +228,24 @@
   #bakgrund .ballong.petad { animation: pang .35s ease-out forwards; }
   @keyframes lockUpp { 0%, 100% { transform: translate(0, 0) rotate(0); } 30%, 70% { transform: translate(-6px, -34px) rotate(-18deg); } }
   #bakgrund .paket .lock { transform-box: fill-box; transform-origin: 50% 100%; }
-  #bakgrund .paket.petad .lock { animation: lockUpp 1.3s ease-in-out; }
+  #bakgrund .paket.petad .lock, #bakgrund .snogubbe.petad .lock { animation: lockUpp 1.3s ease-in-out; }
+  #bakgrund .snogubbe .lock { transform-box: fill-box; transform-origin: 50% 100%; }
+  @keyframes kalkeAk { 0%, 100% { transform: translateX(0); } 45%, 55% { transform: translateX(70px); } }
+  #bakgrund .kalke.petad { animation: kalkeAk 1.6s ease-in-out; }
   @keyframes dansa { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-9px); } }
   @keyframes armVift { from { transform: rotate(-25deg); } to { transform: rotate(20deg); } }
   #bakgrund .dansa { animation: dansa .7s ease-in-out infinite; }
   #bakgrund .dansa .armV, #bakgrund .dansa .armH { transform-box: fill-box; animation: armVift .55s ease-in-out infinite alternate; }
   #bakgrund .dansa .armV { transform-origin: 100% 100%; }
   #bakgrund .dansa .armH { transform-origin: 0 100%; animation-direction: alternate-reverse; }
+  /* Nyår: folk som skålar i champagne */
+  @keyframes skala { 0%, 55%, 100% { transform: rotate(0); } 68%, 80% { transform: rotate(16deg); } }
+  #bakgrund .skal { transform-box: fill-box; transform-origin: 0 100%; animation: skala 3.4s ease-in-out infinite; }
+  @keyframes klirr { 0%, 66%, 86%, 100% { opacity: 0; transform: scale(.4); } 72% { opacity: 1; transform: scale(1.2); } }
+  #bakgrund .klirr { transform-box: fill-box; transform-origin: 50% 50%; animation: klirr 3.4s ease-out infinite; }
+  @keyframes kork { 0%, 100% { transform: translate(0, 0); opacity: 1; } 40% { transform: translate(30px, -90px) rotate(200deg); opacity: 1; } 41%, 90% { opacity: 0; } }
+  #bakgrund .flaska .korken { transform-box: fill-box; transform-origin: 50% 50%; }
+  #bakgrund .flaska.petad .korken { animation: kork 1.3s ease-out; }
   #bakgrund .kalasLjus { animation: blinka .9s ease-in-out infinite; }
   @keyframes konfetti { from { transform: translate(0, 0) rotate(0); opacity: 1; } to { transform: translate(var(--dx), 700px) rotate(720deg); opacity: .2; } }
   #bakgrund .konfetti { transform-box: fill-box; transform-origin: 50% 50%; animation: konfetti 6s linear forwards; }
@@ -574,6 +585,8 @@
     <circle cx="225" cy="805" r="7" fill="#e8c34a" style="animation-delay:.7s"/>
     <path d="M180,536 l5,11 12,1.6 -8.8,8.4 2.2,12 -10.4,-5.8 -10.4,5.8 2.2,-12 -8.8,-8.4 12,-1.6 z" fill="#ffd84a" stroke="#f0b400" stroke-width="1.5"/>
   </g></g>
+  <!-- Julklappar under granen (fylls av skriptet) -->
+  <g id="julPaket" class="hogtid bara-jul"></g>
   <g class="vaj"><path d="M1540,850 l55,-220 l55,220 z" fill="#2f5a2e"/></g>
 
   <!-- Får i hagen bakom gärdesgården (inne i ladugården på vintern) -->
@@ -647,6 +660,31 @@
 
   <!-- Ronnys födelsedag (7 januari): fylls av skriptet -->
   <g id="kalas" class="hogtid bara-fodelsedag"></g>
+
+  <!-- Nyårsfest med champagne (fylls av skriptet) -->
+  <g id="nyarFest" class="hogtid bara-nyar"></g>
+
+  <!-- Snögubbe och kälke (julafton–annandag) -->
+  <g class="hogtid bara-jul" transform="translate(1230,830) scale(1.25)"><g class="petbar vicka snogubbe" data-tecken="⛄,❄️,❤️">
+    <rect class="traff" x="-50" y="-150" width="100" height="152"/>
+    <ellipse cx="0" cy="-2" rx="40" ry="8" fill="#e6ebf0"/>
+    <circle cx="0" cy="-30" r="32" fill="#fbfdff" stroke="#d5dde5" stroke-width="2"/><circle cx="0" cy="-78" r="24" fill="#fbfdff" stroke="#d5dde5" stroke-width="2"/><circle cx="0" cy="-114" r="17" fill="#fbfdff" stroke="#d5dde5" stroke-width="2"/>
+    <g fill="#2b2b2b"><circle cx="0" cy="-86" r="3"/><circle cx="0" cy="-74" r="3"/><circle cx="0" cy="-40" r="3.4"/><circle cx="0" cy="-26" r="3.4"/><circle cx="-6" cy="-118" r="2.4"/><circle cx="6" cy="-118" r="2.4"/></g>
+    <path d="M0,-112 l20,4 l-20,3 z" fill="#f08a24"/>
+    <path d="M-8,-106 q8,6 16,0" stroke="#2b2b2b" stroke-width="1.8" fill="none" stroke-dasharray="2 3"/>
+    <path d="M-20,-98 q20,10 40,0 l0,8 q-20,10 -40,0 z" fill="#c8202b"/><path d="M10,-92 l6,26 l8,-2 l-6,-24 z" fill="#c8202b"/>
+    <path d="M-22,-82 l-34,-22 M-46,-98 l-6,-10 M-46,-98 l-12,-2" stroke="#6b4a33" stroke-width="3.5" stroke-linecap="round" fill="none"/>
+    <path d="M22,-82 l30,-26" stroke="#6b4a33" stroke-width="3.5" stroke-linecap="round"/>
+    <g class="lock"><rect x="-18" y="-130" width="36" height="5" fill="#2b2b2b"/><rect x="-12" y="-152" width="24" height="23" fill="#2b2b2b"/><rect x="-12" y="-136" width="24" height="4" fill="#c8202b"/></g>
+  </g></g>
+  <g class="hogtid bara-jul" transform="translate(660,840)"><g class="petbar kalke" data-tecken="🛷,❄️,🎁">
+    <rect class="traff" x="-70" y="-62" width="140" height="66"/>
+    <path d="M-62,0 L54,0 Q72,0 70,-16" stroke="#8a5a2b" stroke-width="5" fill="none" stroke-linecap="round"/>
+    <path d="M-48,0 v-14 M-12,0 v-14 M24,0 v-14" stroke="#8a5a2b" stroke-width="5"/>
+    <rect x="-60" y="-22" width="104" height="10" rx="3" fill="#c8202b"/>
+    <rect x="-40" y="-50" width="34" height="28" fill="#3f6fa0"/><rect x="-26" y="-50" width="6" height="28" fill="#ffd84a"/><rect x="-42" y="-55" width="38" height="6" fill="#3f6fa0"/>
+    <rect x="2" y="-42" width="30" height="20" fill="#4bb04b"/><rect x="14" y="-42" width="6" height="20" fill="#fff"/><rect x="0" y="-46" width="34" height="5" fill="#4bb04b"/>
+  </g></g>
 
   <!-- Tomten (julafton–annandag) -->
   <g class="hogtid bara-jul" transform="translate(505,745) scale(1.15)"><g class="petbar reakt tomte">
@@ -1136,6 +1174,48 @@
       h += '<g class="ballongFlyg" style="--tid:' + tid.toFixed(0) + 's;--drift:' + Math.round((Math.random() - .3) * 260) + 'px;animation-delay:-' + (Math.random() * tid).toFixed(1) + 's">' + ballong(Math.round(x), 1060, kf(n), .8 + Math.random() * .5, 40) + '</g>';
     }
     k.innerHTML = h;
+    // Julklappar under granen och vid stugan
+    var jp = '', JULF = [['#c8202b', '#ffd84a'], ['#2f7a3a', '#fff'], ['#3f6fa0', '#ffd84a'], ['#f4f1ea', '#c8202b'], ['#c8202b', '#fff'], ['#ffd84a', '#c8202b'], ['#7d4fa0', '#ffd84a']];
+    [[120, 858, 44, 34], [170, 862, 56, 40], [228, 858, 40, 30], [92, 866, 30, 24], [262, 866, 34, 26], [146, 870, 30, 20], [204, 872, 38, 22], [150, 828, 30, 22], [200, 830, 26, 20],
+     [470, 650, 30, 24], [505, 655, 26, 20]].forEach(function (p, j) {
+      var f = JULF[j % JULF.length]; jp += paket(p[0], p[1], p[2], p[3], f[0], f[1]);
+    });
+    document.getElementById('julPaket').innerHTML = jp;
+    byggNyar();
+  }
+  function festPerson(i, hoger) {
+    var kl = ['#1d1d2b', '#7a1f3a', '#2b3f6b', '#c9a646', '#3a3a3a', '#8a2be2'][i % 6], hud = ['#f1c9a5', '#e0ac85', '#c98e66'][i % 3], har = ['#5a3a22', '#d9b26a', '#2b2b2b', '#9a5a2a', '#ddd'][i % 5];
+    var hatt = i % 2 ? '#e8c34a' : '#1d1d1d';
+    var glas = '<g transform="translate(36,-100)"><path d="M-5,-20 L5,-20 L3,-4 L-3,-4 Z" fill="#f3d97a" stroke="#fff" stroke-width="1.2"/><circle cx="-1" cy="-13" r="1.2" fill="#fff"/><circle cx="1.5" cy="-9" r="1" fill="#fff"/><path d="M0,-4 v8 M-4,4 h8" stroke="#fff" stroke-width="1.6"/></g>';
+    return '<g class="petbar reakt" data-tecken="🥂,🎉,✨"' + (hoger ? ' transform="scale(-1,1)"' : '') + '><rect class="traff" x="-26" y="-130" width="70" height="132"/>' +
+      '<rect x="-12" y="-30" width="10" height="30" rx="3" fill="#2f3640"/><rect x="2" y="-30" width="10" height="30" rx="3" fill="#2f3640"/>' +
+      '<path d="M-20,-28 Q-22,-70 0,-74 Q22,-70 20,-28 Z" fill="' + kl + '"/>' +
+      '<path d="M-17,-64 q-10,14 -8,30" stroke="' + kl + '" stroke-width="9" stroke-linecap="round" fill="none"/><circle cx="-25" cy="-32" r="5" fill="' + hud + '"/>' +
+      '<g class="skal" style="animation-delay:-' + (i % 3) * .1 + 's"><path d="M17,-64 q14,-10 18,-30" stroke="' + kl + '" stroke-width="9" stroke-linecap="round" fill="none"/><circle cx="35" cy="-96" r="5" fill="' + hud + '"/>' + glas + '</g>' +
+      '<circle cx="0" cy="-86" r="13" fill="' + hud + '"/><path d="M-13,-88 q13,-16 26,0 q-4,-10 -13,-11 q-9,1 -13,11" fill="' + har + '"/>' +
+      '<circle cx="2" cy="-88" r="1.7" fill="#222"/><circle cx="9" cy="-88" r="1.7" fill="#222"/><path d="M0,-81 q5,5 10,0" stroke="#7a3a2a" stroke-width="1.8" fill="none"/>' +
+      '<path d="M-9,-97 L0,-122 L9,-97 Z" fill="' + hatt + '"/><path d="M-6,-104 h12" stroke="' + (i % 2 ? '#1d1d1d' : '#e8c34a') + '" stroke-width="2"/><circle cx="0" cy="-123" r="3.5" fill="#e8c34a"/></g>';
+  }
+  function byggNyar() {
+    var h = '';
+    // Ljusslinga mellan två stolpar och en skylt
+    h += '<rect x="596" y="560" width="6" height="180" fill="#e8e4dc"/><rect x="1004" y="560" width="6" height="180" fill="#e8e4dc"/><path d="M599,566 Q805,626 1007,566" stroke="#333" stroke-width="2" fill="none"/>';
+    for (var i = 0; i < 16; i++) { var t = (i + .5) / 16; h += '<circle class="kalasLjus" style="animation-delay:-' + (i % 4) * .25 + 's" cx="' + (599 + 408 * t).toFixed(0) + '" cy="' + (566 + 4 * 60 * t * (1 - t) + 6).toFixed(0) + '" r="5" fill="' + ['#ffd84a', '#fff', '#ffb0e0', '#9fd8ff'][i % 4] + '"/>'; }
+    h += '<g transform="translate(805,600)"><rect x="-150" y="-2" width="300" height="40" rx="8" fill="#1d2b55" stroke="#e8c34a" stroke-width="3"/>' +
+      '<text x="0" y="28" text-anchor="middle" font-size="27" font-weight="800" font-family="system-ui, sans-serif" fill="#ffe27a">GOTT NYTT ÅR! 🥂</text></g>';
+    // Bord med champagne i en ishink: tryck så smäller korken
+    h += '<g class="petbar flaska" data-tecken="🍾,🥂,✨" transform="translate(805,780)"><rect class="traff" x="-70" y="-120" width="140" height="122"/>' +
+      '<rect x="-65" y="-46" width="130" height="8" fill="#fff"/><rect x="-65" y="-40" width="130" height="14" fill="#1d2b55"/><rect x="-56" y="-28" width="7" height="28" fill="#5a3a22"/><rect x="49" y="-28" width="7" height="28" fill="#5a3a22"/>' +
+      '<path d="M-22,-46 L-18,-78 L18,-78 L22,-46 Z" fill="#b8c4cc"/><rect x="-6" y="-112" width="12" height="40" rx="4" fill="#1f4a2a"/><rect x="-4" y="-122" width="8" height="12" fill="#e8c34a"/>' +
+      '<rect class="korken" x="-4" y="-130" width="8" height="8" rx="2" fill="#c9a06a"/><path d="M-6,-96 h12 v10 h-12 z" fill="#f4f1ea"/>' +
+      '<g transform="translate(-44,-46)"><path d="M-5,-20 L5,-20 L3,-4 L-3,-4 Z" fill="#f3d97a" stroke="#fff"/><path d="M0,-4 v4" stroke="#fff" stroke-width="1.6"/></g>' +
+      '<g transform="translate(44,-46)"><path d="M-5,-20 L5,-20 L3,-4 L-3,-4 Z" fill="#f3d97a" stroke="#fff"/><path d="M0,-4 v4" stroke="#fff" stroke-width="1.6"/></g></g>';
+    // Par som skålar: två personer vända mot varandra, glasen möts i mitten
+    [[660, 770, .95], [960, 775, 1], [470, 720, .75], [1280, 760, .95], [1440, 790, 1.05], [300, 705, .65]].forEach(function (p, j) {
+      h += '<g transform="translate(' + p[0] + ',' + p[1] + ') scale(' + p[2] + ')"><g transform="translate(-44,0)">' + festPerson(j * 2, false) + '</g><g transform="translate(44,0)">' + festPerson(j * 2 + 1, true) + '</g>' +
+        '<g class="klirr" style="animation-delay:-' + 0 + 's"><path d="M-3,-122 l3,-10 l3,10 l10,3 l-10,3 l-3,10 l-3,-10 l-10,-3 z" fill="#fff6c2"/></g></g>';
+    });
+    document.getElementById('nyarFest').innerHTML = h;
   }
   byggKalas();
   function konfetti() {
