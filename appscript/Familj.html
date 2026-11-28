@@ -215,6 +215,28 @@
   .meddRad .mt { white-space: pre-line; }
   .meddRad .rad { margin-top: 6px; }
   table { width: 100%; border-collapse: collapse; } td { padding: 6px 4px; border-bottom: 1px solid var(--linje); vertical-align: middle; }
+  /* Förhandsgranskning: så här ser det ut på Ronnys platta */
+  #forhands { position: fixed; inset: 0; z-index: 60; background: rgba(10, 12, 16, .82); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 14px; }
+  #fhRubrik { color: #fff; font-weight: 800; font-size: 18px; }
+  #fhPlatta { width: min(96vw, 980px, calc((100vh - 150px) * 1.6)); aspect-ratio: 16 / 10; border-radius: 22px; border: 10px solid #111; box-shadow: 0 10px 40px rgba(0,0,0,.6);
+    background: linear-gradient(#7fb6e2 0 46%, #4f7f9e 46% 52%, #6f9a52 52%); position: relative; overflow: hidden; color: #fff; font-family: inherit; }
+  #fhPlatta .fhLager { position: absolute; inset: 0; background: rgba(12, 16, 22, .8); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2.2%; padding: 4%; text-align: center; }
+  #fhPlatta img { max-width: 80%; max-height: 46%; border-radius: 12px; object-fit: contain; background: #222; }
+  #fhPlatta .fhUtanBild { width: 50%; height: 34%; border-radius: 12px; background: #2a2f38; display: flex; align-items: center; justify-content: center; font-size: clamp(11px, 1.6vw, 16px); color: #b8c0c8; padding: 10px; }
+  #fhPlatta .fhFraga { font-size: clamp(15px, 2.8vw, 28px); font-weight: 800; text-shadow: 0 2px 6px rgba(0,0,0,.5); }
+  #fhPlatta .fhSvar { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; width: 80%; }
+  #fhPlatta .fhSvar button, #fhPlatta .fhKnapp { background: #2a2f38; color: #ffe08a; font-size: clamp(13px, 2.1vw, 22px); font-weight: 800; border-radius: 14px; padding: 10px; border: 0; }
+  #fhPlatta .fhSvar button.ratt { background: #3c8d4f; color: #fff; } #fhPlatta .fhSvar button.fel { opacity: .4; }
+  #fhPlatta .fhRuta { background: #2a2f38; border-radius: 16px; padding: 12px 20px; max-width: 86%; font-size: clamp(13px, 2vw, 20px); line-height: 1.4; }
+  #fhPlatta .fhRuta b { display: block; color: #ffe08a; font-size: 1.15em; }
+  #fhPlatta .fhText { position: absolute; left: 6%; right: 6%; bottom: 5%; background: rgba(0,0,0,.6); border-radius: 12px; padding: 8px 14px; font-size: clamp(13px, 2vw, 20px); }
+  #fhPlatta .fhHel { position: absolute; inset: 0; background: #000; display: flex; align-items: center; justify-content: center; }
+  #fhPlatta .fhHel img { max-width: 100%; max-height: 100%; border-radius: 0; }
+  #fhPlatta .fhBubbla { position: absolute; left: 6%; top: 30%; max-width: 62%; background: #fffdf8; color: #2a2622; border-radius: 22px; padding: 14px 20px; font-size: clamp(14px, 2.3vw, 24px); font-weight: 700; text-align: left; box-shadow: 0 6px 20px rgba(0,0,0,.35); }
+  #fhPlatta .fhBubbla small { display: block; font-size: .7em; color: #776d63; margin-top: 6px; }
+  #fhPlatta .fhRakna { position: absolute; top: 3%; right: 4%; font-size: clamp(11px, 1.6vw, 16px); color: #ccc; }
+  #fhNav { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
+  #fhNav button { font-size: 16px; }
 </style>
 </head>
 <body>
@@ -291,6 +313,7 @@
         <div class="rad" style="margin-top:10px">
           <button class="huvud" onclick="sparaMinne('live')">❤️ Visa för Ronny</button>
           <button onclick="sparaMinne('utkast')">Spara som utkast</button>
+          <button class="bla" onclick="forhandsMinne()">👀 Förhandsgranska</button>
           <button id="minneAvbryt" class="gom" onclick="nyttMinne()">Avbryt</button>
         </div>
       </div>
@@ -300,7 +323,7 @@
         <textarea id="meddText" maxlength="300" style="margin-top:8px;min-height:110px" placeholder="Hej pappa! Vi tänker på dig. Kram ❤️"></textarea>
         <label>Hur länge ska det synas?</label>
         <div class="meddDagar" id="meddDagar"><button data-d="1">1 dag</button><button data-d="3" class="vald">3 dagar</button><button data-d="7">En vecka</button><button data-d="14">Två veckor</button></div>
-        <div class="rad" style="margin-top:12px"><button class="huvud" onclick="skickaMedd()">💌 Skicka till Ronny</button></div>
+        <div class="rad" style="margin-top:12px"><button class="huvud" onclick="skickaMedd()">💌 Skicka till Ronny</button><button class="bla" onclick="forhandsMedd()">👀 Förhandsgranska</button></div>
         <div id="meddLista"></div>
       </div>
       <div class="kort" id="besokKort">
@@ -490,12 +513,18 @@
     <span class="mjuk" style="margin-right:auto;align-self:center" id="redInfo"></span>
     <button onclick="stangRed()">Avbryt</button>
     <button onclick="sparaRed('utkast')">💾 Spara utkast</button>
+    <button class="bla" onclick="forhandsRed()">👀 Förhandsgranska</button>
     <button class="huvud" onclick="sparaRed('live')">❤️ Spara och visa för Ronny</button>
   </div>
 </div>
 
 <input type="file" id="filVal" accept="image/*" class="gom">
 <input type="file" id="filValFlera" accept="image/*" multiple class="gom">
+<div id="forhands" class="gom">
+  <div id="fhRubrik">👀 Så här ser det ut på Ronnys platta</div>
+  <div id="fhPlatta"></div>
+  <div id="fhNav"></div>
+</div>
 <div id="meddelande" class="gom"></div>
 <div id="dialog" class="gom"><div class="dialogRuta"><div id="dialogText"></div>
   <div class="rad" style="justify-content:flex-end;margin-top:18px"><button id="dialogNej">Avbryt</button><button id="dialogJa" class="huvud">OK</button></div></div></div>
@@ -1173,6 +1202,62 @@ function sparaBesok() {
 function taBortBesok(id) {
   if (!confirm('Ta bort besöket?')) return;
   api('apiBesokTaBort', NYCKEL, id).then(function (r) { ritaBesok(r); if (besokRedigerar === id) nyttBesok(); medd('Borttaget.'); }).catch(fel);
+}
+/* ---------- Förhandsgranskning ----------
+ * Visar ungefär hur det blir på Ronnys platta innan det skickas. Bläddra med ‹ ›, "Ändra" stänger, den gröna knappen skickar. */
+var FH = null;
+function forhands(sidor, skickaText, skicka) {
+  FH = { sidor: sidor, i: 0, skickaText: skickaText, skicka: skicka };
+  document.getElementById('forhands').classList.remove('gom');
+  fhRita();
+}
+function fhStang() { document.getElementById('forhands').classList.add('gom'); FH = null; }
+function fhRita() {
+  var n = FH.sidor.length;
+  document.getElementById('fhPlatta').innerHTML = FH.sidor[FH.i] + (n > 1 ? '<div class="fhRakna">' + (FH.i + 1) + ' av ' + n + '</div>' : '');
+  document.getElementById('fhNav').innerHTML = (n > 1 ? '<button ' + (FH.i ? '' : 'disabled ') + 'onclick="FH.i--; fhRita()">‹ Förra</button><button ' + (FH.i < n - 1 ? '' : 'disabled ') + 'onclick="FH.i++; fhRita()">Nästa ›</button>' : '') +
+    '<button onclick="fhStang()">✏️ Ändra</button><button class="huvud" onclick="var f = FH.skicka; fhStang(); f()">' + FH.skickaText + '</button>';
+}
+document.getElementById('fhPlatta').addEventListener('click', function (e) {   // prova att svara, som Ronny gör
+  var b = e.target.closest('button'); if (!b) return;
+  if (b.hasAttribute('data-r')) { b.classList.add(b.getAttribute('data-r') === '1' ? 'ratt' : 'fel'); var v = this.querySelector('.fhVisaSvar'); if (v && b.getAttribute('data-r') === '1') v.classList.remove('gom'); }
+  if (b.classList.contains('fhVisa')) { b.classList.add('gom'); this.querySelector('.fhVisaSvar').classList.remove('gom'); }
+});
+function fhBild(b, text) { return b ? '<img src="' + esc(bildUrl(b, 1000)) + '" alt="">' : '<div class="fhUtanBild">' + esc(text || 'Ingen bild') + '</div>'; }
+function forhandsRed() {
+  RED.titel = document.getElementById('redTitel').value.trim();
+  var d = RED.data, sidor = [];
+  if (RED.typ === 'quiz') {
+    sidor = (d.fragor || []).map(function (q, i) {
+      var svar = q.svar.map(function (t, j) { return { t: t, r: j === q.ratt }; }).filter(function (x) { return String(x.t).trim(); });
+      return '<div class="fhLager">' + fhBild(q.bild, q.ingenBild ? 'Ingen bild' : '🌐 En bild hämtas automatiskt när du sparar') +
+        '<div class="fhFraga">' + esc(q.fraga || '(ingen fråga skriven än)') + '</div>' +
+        '<div class="fhSvar">' + svar.map(function (x) { return '<button data-r="' + (x.r ? 1 : 0) + '">' + esc(x.t) + '</button>'; }).join('') + '</div>' +
+        (q.berattelse ? '<div class="fhRuta fhVisaSvar gom">' + esc(q.berattelse) + '</div>' : '') + '</div>';
+    });
+  } else if (RED.typ === 'bildspel') {
+    sidor = (d.bilder || []).map(function (b) { return '<div class="fhHel">' + fhBild(b) + '</div>' + (b.text ? '<div class="fhText">' + esc(b.text) + '</div>' : ''); });
+  } else if (RED.typ === 'veckans') {
+    var fel = (d.fel || []).filter(function (x) { return x && String(x).trim(); }), alt = String(d.alt || '').trim();
+    var knappar = alt && fel.length ? '<div class="fhSvar">' + blanda([alt].concat(fel)).map(function (a) { return '<button data-r="' + (a === alt ? 1 : 0) + '">' + esc(a) + '</button>'; }).join('') + '</div>'
+      : '<button class="fhKnapp fhVisa">Visa svaret</button>';
+    sidor = ['<div class="fhLager">' + fhBild(d.bild, 'Välj en bild först') + '<div class="fhFraga">' + esc(d.fraga || 'Vem är det här?') + '</div>' + knappar +
+      '<div class="fhRuta fhVisaSvar gom"><b>' + esc(d.svar || '(inget svar skrivet än)') + '</b>' + esc(d.berattelse || '') + '</div></div>'];
+  }
+  if (!sidor.length) { medd('Det finns inget att visa än.', true); return; }
+  if (RED.typ !== 'veckans') sidor.unshift('<div class="fhLager"><div class="fhRuta" style="font-size:clamp(16px,3vw,30px)"><b>' + esc(RED.ikon || '') + ' ' + esc(RED.titel || '(inget namn än)') + '</b>' +
+    (RED.typ === 'quiz' ? d.fragor.length + ' frågor' : d.bilder.length + ' bilder') + ' · från ' + esc(JAG.namn) + '</div><div class="mjuk" style="color:#ccc">Så här ser kortet ut på hemskärmen</div></div>');
+  forhands(sidor, '❤️ Spara och visa för Ronny', function () { sparaRed('live'); });
+}
+function forhandsMinne() {
+  var t = document.getElementById('minneText').value.trim();
+  if (t.length < 5) { medd('Skriv minnet först.', true); return; }
+  forhands(['<div class="fhBubbla">' + esc(t) + '<small>– ' + esc(JAG.namn) + ' ❤️</small></div>'], '❤️ Visa för Ronny', function () { sparaMinne('live'); });
+}
+function forhandsMedd() {
+  var t = document.getElementById('meddText').value.trim();
+  if (t.length < 2) { medd('Skriv något till Ronny först.', true); return; }
+  forhands(['<div class="fhLager"><div class="fhRuta" style="font-size:clamp(16px,3vw,30px)"><b>💌 Från ' + esc(JAG.namn) + '</b>' + esc(t) + '</div><button class="fhKnapp">❤️ Tack!</button></div>'], '💌 Skicka till Ronny', skickaMedd);
 }
 function sparaMinne(status) {
   var t = document.getElementById('minneText').value.trim();
