@@ -659,6 +659,8 @@
     <g transform="translate(426,812) scale(1.15)"><circle class="sken" cx="12" cy="-68" r="38" fill="url(#fonsterSken)"/><ellipse cx="12" cy="0" rx="34" ry="8" fill="#ffd76a" opacity=".2"/>
       <path d="M7,-75 L17,-75 L15.5,-63 L8.5,-63 Z" fill="#ffe38a"/></g>
   </g>
+  <!-- Djur alldeles nära (älg, björn, rådjur) går framför stugans och lampornas ljus; mörkret läggs på med filter -->
+  <g id="naraLager"></g>
   <g id="raketer"></g>
   <rect id="dimma" y="380" width="1600" height="620" fill="url(#dimmaGrad)" style="pointer-events:none"/>
 </svg>
@@ -823,7 +825,9 @@
     var del = Math.max(0, Math.min(1, (h - st.upp) / (st.ner - st.upp)));
     var hojd = 120 + 180 * Math.max(0, Math.min(1, (st.ner - st.upp - 6) / 12));
     document.getElementById('solPos').setAttribute('transform', 'translate(' + Math.round(-1070 + del * 1250) + ',' + Math.round(260 - Math.sin(del * Math.PI) * hojd) + ')');
-    document.getElementById('morker').setAttribute('opacity', ((1 - ljus) * .55 + (typ.regn ? .1 : typ.mulet ? .05 : 0)).toFixed(2));
+    var morkt = (1 - ljus) * .55 + (typ.regn ? .1 : typ.mulet ? .05 : 0);
+    document.getElementById('morker').setAttribute('opacity', morkt.toFixed(2));
+    document.getElementById('naraLager').style.filter = morkt > .02 ? 'brightness(' + (1 - morkt * .85).toFixed(2) + ') saturate(' + (1 - morkt * .5).toFixed(2) + ')' : '';
     var lampor = ljus < .7 || Date.now() < LAMPOR_TILL;
     document.getElementById('fonsterLjus').setAttribute('opacity', lampor ? '1' : '0');
     var cls = { natt: natt, mulet: typ.mulet, regn: typ.regn, sno: typ.sno, aska: typ.aska, dimma: typ.dimma, blasigt: typ.blasigt, storm: typ.storm, snomark: typ.snomark };
@@ -1007,7 +1011,7 @@
       else { reakt.appendChild(el('rect', { 'class': 'traff', x: -45, y: -85, width: 95, height: 90 })); var sk = el('g', { 'class': 'skutt' }); sk.style.animationDelay = (-Math.random()) + 's'; sk.appendChild(el('use', { href: '#kaninKropp' })); reakt.appendChild(sk); }
       pos.appendChild(reakt); yttre.appendChild(pos);
     }
-    (d < .35 ? document.getElementById('algLangt') : hand).appendChild(yttre);   // långt bort hamnar bakom det betande rådjuret
+    (d < .35 ? document.getElementById('algLangt') : d > .75 ? document.getElementById('naraLager') : hand).appendChild(yttre);   // långt bort hamnar bakom det betande rådjuret
     setTimeout(function () { yttre.parentNode && yttre.parentNode.removeChild(yttre); }, tid * 1000 + 500);
     return yttre;
   }
@@ -1110,7 +1114,7 @@
     // Älgtjurar tappar hornen på vintern – januari till april syns en älg utan horn
     var m = idag().getMonth() + 1; if (m >= 1 && m <= 4) { var h = kropp.querySelector('.algHorn'); h.parentNode.removeChild(h); }
     reakt.appendChild(kropp); pos.appendChild(reakt); yttre.appendChild(pos);
-    var dit = nara ? hand : document.getElementById('algLangt');
+    var dit = nara ? document.getElementById('naraLager') : document.getElementById('algLangt');
     dit.appendChild(yttre);
     setTimeout(function () { yttre.parentNode && yttre.parentNode.removeChild(yttre); }, tid * 1000 + 500);
     try { localStorage.setItem('rh_alg', String(Date.now())); } catch (e) {}
@@ -1174,7 +1178,7 @@
     reakt.appendChild(el('rect', { 'class': 'traff', x: -125, y: -200, width: 310, height: 200 }));
     var kropp = el('g', {}); kropp.innerHTML = BJORN_SVG;
     reakt.appendChild(kropp); pos.appendChild(reakt); yttre.appendChild(pos);
-    (nara ? hand : document.getElementById('algLangt')).appendChild(yttre);
+    (nara ? document.getElementById('naraLager') : document.getElementById('algLangt')).appendChild(yttre);
     setTimeout(function () { yttre.parentNode && yttre.parentNode.removeChild(yttre); }, tid * 1000 + 500);
     try { localStorage.setItem('rh_alg', String(Date.now())); } catch (e) {}
   }
