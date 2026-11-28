@@ -75,7 +75,7 @@ function apiSparaInstallningar(nyckel, in_) {
     if (typeof std === 'boolean') ny[k] = !!v;
     else if (k === 'djur' || k === 'bubblor') ny[k] = INST_TAKTER.indexOf(v) >= 0 ? v : std;
     else if (k === 'lag') ny[k] = text_(v, 40) || std;
-    else if (k === 'tema') ny[k] = ['auto', 'jul', 'nyar', 'lucia', 'pask', 'valborg', 'nationaldag', 'midsommar', 'vinter', 'var', 'sommar', 'host'].indexOf(v) >= 0 ? v : std;
+    else if (k === 'tema') ny[k] = ['auto', 'fodelsedag', 'jul', 'nyar', 'lucia', 'pask', 'valborg', 'nationaldag', 'midsommar', 'vinter', 'var', 'sommar', 'host'].indexOf(v) >= 0 ? v : std;
     else if (k === 'dygn') ny[k] = ['auto', 'morgon', 'dag', 'kvall', 'natt'].indexOf(v) >= 0 ? v : std;
     else if (k === 'miljo') ny[k] = ['auto', 'norrtalje', 'hav', 'skog', 'bergigt', 'stockholm', 'norge'].indexOf(v) >= 0 ? v : std;
     else if (k === 'kallor') { ny.kallor = {}; Object.keys(INST_STD.kallor).forEach(function (x) { ny.kallor[x] = !!(v || {})[x]; }); }

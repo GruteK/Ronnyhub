@@ -63,7 +63,7 @@
   #slaktFodd { display: none; margin: 14px 26px 0; align-self: flex-start; background: var(--kort); border-radius: 22px; padding: 12px 24px;
     font-size: 27px; font-weight: 700; box-shadow: var(--skugga); line-height: 1.35; cursor: pointer; }
   #slaktFodd .idag { color: var(--rutaText); font-size: 30px; }
-  #hogtidRuta.jul { background: #c8202b; color: #fff; } #hogtidRuta.nyar { background: #1d2b55; color: #ffe27a; }
+  #hogtidRuta.jul { background: #c8202b; color: #fff; } #hogtidRuta.fodelsedag { background: #e86f9a; color: #fff; } #hogtidRuta.nyar { background: #1d2b55; color: #ffe27a; }
   #fodelsedag { display: none; margin: 14px 26px 0; align-self: flex-start; background: var(--ruta); color: var(--rutaText); border-radius: 22px; padding: 12px 24px;
     font-size: 30px; font-weight: 700; box-shadow: var(--skugga); }
 
@@ -447,6 +447,7 @@ function klocka() {
   // Hälsning på högtider (God Jul, Gott nytt år …) – bara på själva dagarna
   var hr = document.getElementById('hogtidRuta'), ht = window.ronnyHogtid ? window.ronnyHogtid() : {};
   var text = { jul: '🎄 God Jul, Ronny! 🎅', pask: '🐣 Glad påsk, Ronny! 🥚', midsommar: '🌼 Glad midsommar, Ronny! 🍓', nationaldag: '🇸🇪 Glad nationaldag, Ronny!',
+    fodelsedag: fd.style.display === 'block' ? '' : '🎂 Grattis på födelsedagen, Ronny! 🎉',
     lucia: '🕯️ Glad Lucia, Ronny! 🎶', valborg: '🔥 Trevlig valborg, Ronny! 🌸', nyar: '🎆 Gott nytt år ' + ht.ar + ', Ronny! 🥂' }[ht.namn];
   hr.textContent = text || ''; hr.className = ht.namn || ''; hr.style.display = text ? 'block' : 'none';
 }

@@ -217,7 +217,27 @@
   /* Högtider – varje grupp syns bara på sina dagar */
   #bakgrund .hogtid { display: none; }
   #bakgrund.jul .bara-jul, #bakgrund.pask .bara-pask, #bakgrund.midsommar .bara-midsommar,
-  #bakgrund.nationaldag .bara-nationaldag, #bakgrund.valborg .bara-valborg { display: inline; }
+  #bakgrund.nationaldag .bara-nationaldag, #bakgrund.valborg .bara-valborg, #bakgrund.fodelsedag .bara-fodelsedag { display: inline; }
+  /* Ronnys födelsedag: ballonger, paket, kalasfolk, tårta och fyrverkerier */
+  @keyframes ballongGung { from { transform: translate(0, 0) rotate(-4deg); } to { transform: translate(3px, -10px) rotate(4deg); } }
+  #bakgrund .ballongGung { transform-box: fill-box; transform-origin: 50% 100%; animation: ballongGung 2.6s ease-in-out infinite alternate; }
+  @keyframes ballongUpp { from { transform: translate(0, 0); } to { transform: translate(var(--drift), -1150px); } }
+  #bakgrund .ballongFlyg { animation: ballongUpp var(--tid) linear infinite; }
+  @keyframes pang { 0% { transform: scale(1); opacity: 1; } 40% { transform: scale(1.5); opacity: .8; } 100% { transform: scale(1.8); opacity: 0; } }
+  #bakgrund .ballong { transform-box: fill-box; transform-origin: 50% 40%; }
+  #bakgrund .ballong.petad { animation: pang .35s ease-out forwards; }
+  @keyframes lockUpp { 0%, 100% { transform: translate(0, 0) rotate(0); } 30%, 70% { transform: translate(-6px, -34px) rotate(-18deg); } }
+  #bakgrund .paket .lock { transform-box: fill-box; transform-origin: 50% 100%; }
+  #bakgrund .paket.petad .lock { animation: lockUpp 1.3s ease-in-out; }
+  @keyframes dansa { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-9px); } }
+  @keyframes armVift { from { transform: rotate(-25deg); } to { transform: rotate(20deg); } }
+  #bakgrund .dansa { animation: dansa .7s ease-in-out infinite; }
+  #bakgrund .dansa .armV, #bakgrund .dansa .armH { transform-box: fill-box; animation: armVift .55s ease-in-out infinite alternate; }
+  #bakgrund .dansa .armV { transform-origin: 100% 100%; }
+  #bakgrund .dansa .armH { transform-origin: 0 100%; animation-direction: alternate-reverse; }
+  #bakgrund .kalasLjus { animation: blinka .9s ease-in-out infinite; }
+  @keyframes konfetti { from { transform: translate(0, 0) rotate(0); opacity: 1; } to { transform: translate(var(--dx), 700px) rotate(720deg); opacity: .2; } }
+  #bakgrund .konfetti { transform-box: fill-box; transform-origin: 50% 50%; animation: konfetti 6s linear forwards; }
   @keyframes blinka { 0%, 100% { opacity: 1; } 50% { opacity: .25; } }
   .julljus circle { animation: blinka 1.6s ease-in-out infinite; }
   @keyframes vinka { 0%, 100% { transform: rotate(0); } 50% { transform: rotate(-28deg); } }
@@ -625,6 +645,9 @@
     <path d="M0,-230 l26,8 -26,8" fill="#006aa7"/>
   </g>
 
+  <!-- Ronnys födelsedag (7 januari): fylls av skriptet -->
+  <g id="kalas" class="hogtid bara-fodelsedag"></g>
+
   <!-- Tomten (julafton–annandag) -->
   <g class="hogtid bara-jul" transform="translate(505,745) scale(1.15)"><g class="petbar reakt tomte">
     <rect class="traff" x="-55" y="-142" width="115" height="146"/>
@@ -726,7 +749,7 @@
     else {
       // Tema och tid på dygnet går att välja i Admin → Inställningar (för att prova)
       var y = d.getFullYear(), tema = inst('tema', 'auto'), dygn = inst('dygn', 'auto'), p;
-      var TEMA = { jul: [12, 24], nyar: [12, 31, 22], lucia: [12, 13], valborg: [4, 30, 21], nationaldag: [6, 6], vinter: [1, 20], var: [4, 20], sommar: [7, 15], host: [10, 10] };
+      var TEMA = { fodelsedag: [1, 7], jul: [12, 24], nyar: [12, 31, 22], lucia: [12, 13], valborg: [4, 30, 21], nationaldag: [6, 6], vinter: [1, 20], var: [4, 20], sommar: [7, 15], host: [10, 10] };
       if (tema === 'pask') { p = paskdag(y); d = new Date(y, p.getMonth(), p.getDate(), d.getHours(), d.getMinutes()); }
       else if (tema === 'midsommar') { p = new Date(y, 5, 19); while (p.getDay() !== 5) p.setDate(p.getDate() + 1); d = new Date(y, 5, p.getDate(), d.getHours(), d.getMinutes()); }
       else if (TEMA[tema]) d = new Date(y, TEMA[tema][0] - 1, TEMA[tema][1], TEMA[tema][2] !== undefined && dygn === 'auto' ? TEMA[tema][2] : d.getHours(), d.getMinutes());
@@ -747,6 +770,7 @@
     if (m === 12 && dag >= 24 && dag <= 26) ut.namn = 'jul';
     else if ((m === 12 && dag === 31) || (m === 1 && dag === 1)) ut.namn = 'nyar';
     else if (m === 12 && dag === 13) ut.namn = 'lucia';
+    else if (m === 1 && dag === 7) ut.namn = 'fodelsedag';   // Ronnys födelsedag
     else if (m === 4 && dag === 30) ut.namn = 'valborg';
     else if (m === 6 && dag === 6) ut.namn = 'nationaldag';
     else {
@@ -904,7 +928,7 @@
     var lampor = ljus < .7 || Date.now() < LAMPOR_TILL;
     document.getElementById('fonsterLjus').setAttribute('opacity', lampor ? '1' : '0');
     var cls = { natt: natt, mulet: typ.mulet, regn: typ.regn, sno: typ.sno, aska: typ.aska, dimma: typ.dimma, blasigt: typ.blasigt, storm: typ.storm, snomark: typ.snomark };
-    ['jul', 'nyar', 'lucia', 'valborg', 'nationaldag', 'pask', 'midsommar'].forEach(function (n) { cls[n] = HOGTID.namn === n; });
+    ['jul', 'nyar', 'fodelsedag', 'lucia', 'valborg', 'nationaldag', 'pask', 'midsommar'].forEach(function (n) { cls[n] = HOGTID.namn === n; });
     renar(HOGTID.namn === 'jul');
     MORKT = ljus < .45;
     Object.keys(cls).forEach(function (k) { bg.classList.toggle(k, !!cls[k]); });
@@ -942,7 +966,7 @@
     if (p.classList.contains('kvarn')) snabba(p.querySelector('.kvarnVingar'), 14, 6000);
     if (p.classList.contains('petad')) return;
     p.classList.add('petad');
-    var tid = p.classList.contains('fagelreakt') ? 5100 : p.classList.contains('stuga') || p.classList.contains('kvarn') ? 3500 : 1300;
+    var tid = p.classList.contains('ballong') ? 4500 : p.classList.contains('fagelreakt') ? 5100 : p.classList.contains('stuga') || p.classList.contains('kvarn') ? 3500 : 1300;
     setTimeout(function () { p.classList.remove('petad'); }, tid);
     var tecken = ['❤️'];
     if (p.classList.contains('tomte')) tecken = ['🎅', '🎁', '❤️'];
@@ -1053,8 +1077,78 @@
     document.getElementById('raketer').appendChild(g);
     setTimeout(function () { g.parentNode && g.parentNode.removeChild(g); }, 3200);
   }
+  /* ---------- Ronnys födelsedag: kalas runt stugan ---------- */
+  var KALAS_FARGER = ['#ff4b4b', '#ffd84a', '#4bb0ff', '#7ad66b', '#ff7ae0', '#ffa13b', '#b57aff'];
+  function kf(i) { return KALAS_FARGER[i % KALAS_FARGER.length]; }
+  function ballong(x, y, f, s, snore) {
+    return '<g transform="translate(' + x + ',' + y + ') scale(' + (s || 1) + ')"><g class="ballongGung" style="animation-delay:-' + (Math.random() * 2.6).toFixed(1) + 's">' +
+      '<g class="petbar ballong" data-tecken="💥,🎈,🎉"><rect class="traff" x="-22" y="-62" width="44" height="66"/>' +
+      '<path d="M0,0 q-4,' + (snore || 60) / 2 + ' 2,' + (snore || 60) + '" stroke="#eee" stroke-width="1.4" fill="none"/>' +
+      '<ellipse cx="0" cy="-30" rx="19" ry="24" fill="' + f + '"/><path d="M-4,-5 l4,5 l4,-5 z" fill="' + f + '"/><ellipse cx="-7" cy="-40" rx="5" ry="8" fill="#fff" opacity=".45"/></g></g></g>';
+  }
+  function paket(x, y, w, h, f, band) {
+    return '<g class="petbar paket" data-tecken="🎁,✨,🧸" transform="translate(' + x + ',' + y + ')"><rect class="traff" x="' + (-w / 2 - 6) + '" y="' + (-h - 30) + '" width="' + (w + 12) + '" height="' + (h + 32) + '"/>' +
+      '<rect x="' + (-w / 2) + '" y="' + (-h) + '" width="' + w + '" height="' + h + '" fill="' + f + '"/><rect x="-4" y="' + (-h) + '" width="8" height="' + h + '" fill="' + band + '"/>' +
+      '<g class="lock"><rect x="' + (-w / 2 - 4) + '" y="' + (-h - 10) + '" width="' + (w + 8) + '" height="11" fill="' + f + '" stroke="rgba(0,0,0,.15)"/><rect x="-4" y="' + (-h - 10) + '" width="8" height="11" fill="' + band + '"/>' +
+      '<path d="M0,' + (-h - 10) + ' q-16,-16 -18,-4 q4,6 18,4 q16,-16 18,-4 q-4,6 -18,4" fill="' + band + '"/></g></g>';
+  }
+  function kalasPerson(x, y, s, i) {
+    var kl = kf(i * 3 + 1), hud = ['#f1c9a5', '#e0ac85', '#c98e66'][i % 3], hatt = kf(i + 4), har = ['#5a3a22', '#d9b26a', '#2b2b2b', '#9a5a2a', '#ddd'][i % 5];
+    return '<g transform="translate(' + x + ',' + y + ') scale(' + s + ')"><g class="petbar reakt" data-tecken="🥳,🎉,❤️"><rect class="traff" x="-26" y="-112" width="52" height="114"/>' +
+      '<g class="dansa" style="animation-delay:-' + (Math.random() * .7).toFixed(2) + 's">' +
+      '<rect x="-12" y="-30" width="10" height="30" rx="3" fill="#2f3640"/><rect x="2" y="-30" width="10" height="30" rx="3" fill="#2f3640"/>' +
+      '<path d="M-20,-28 Q-22,-70 0,-74 Q22,-70 20,-28 Z" fill="' + kl + '"/>' +
+      '<g class="armV"><path d="M-17,-64 q-14,-10 -18,-30" stroke="' + kl + '" stroke-width="9" stroke-linecap="round" fill="none"/><circle cx="-35" cy="-96" r="5" fill="' + hud + '"/></g>' +
+      '<g class="armH"><path d="M17,-64 q14,-10 18,-30" stroke="' + kl + '" stroke-width="9" stroke-linecap="round" fill="none"/><circle cx="35" cy="-96" r="5" fill="' + hud + '"/></g>' +
+      '<circle cx="0" cy="-86" r="13" fill="' + hud + '"/><path d="M-13,-88 q13,-16 26,0 q-4,-10 -13,-11 q-9,1 -13,11" fill="' + har + '"/>' +
+      '<circle cx="-4.5" cy="-88" r="1.7" fill="#222"/><circle cx="4.5" cy="-88" r="1.7" fill="#222"/><path d="M-5,-81 q5,5 10,0" stroke="#7a3a2a" stroke-width="1.8" fill="none"/>' +
+      '<path d="M-9,-97 L0,-124 L9,-97 Z" fill="' + hatt + '"/><circle cx="0" cy="-125" r="3.5" fill="#fff"/><path d="M-6,-104 h12" stroke="#fff" stroke-width="2"/>' +
+      '</g></g></g>';
+  }
+  function byggKalas() {
+    var k = document.getElementById('kalas'), h = '';
+    // Girlang med flaggor och en banderoll mellan två stänger
+    h += '<rect x="596" y="530" width="6" height="210" fill="#e8e4dc"/><rect x="1004" y="530" width="6" height="210" fill="#e8e4dc"/>';
+    h += '<path d="M599,538 Q805,600 1007,538" stroke="#fff" stroke-width="2" fill="none"/>';
+    for (var i = 0; i < 14; i++) { var t = (i + .5) / 14, gx = 599 + 408 * t, gy = 538 + 4 * 62 * t * (1 - t); h += '<path d="M' + (gx - 9).toFixed(0) + ',' + gy.toFixed(0) + ' l9,20 l9,-20 z" fill="' + kf(i) + '"/>'; }
+    h += '<g transform="translate(805,560)"><rect x="-140" y="-2" width="280" height="40" rx="8" fill="#fff8e6" stroke="#e0b84a" stroke-width="3"/>' +
+      '<text x="0" y="28" text-anchor="middle" font-size="27" font-weight="800" font-family="system-ui, sans-serif" fill="#c8202b">GRATTIS RONNY! 🎉</text></g>';
+    // Tårtbord
+    h += '<g class="petbar" data-tecken="🎂,🎉,❤️" transform="translate(805,770)"><rect class="traff" x="-80" y="-120" width="160" height="122"/>' +
+      '<rect x="-75" y="-50" width="150" height="10" fill="#fff"/><rect x="-75" y="-42" width="150" height="16" fill="#ff9ebf"/><rect x="-65" y="-30" width="8" height="30" fill="#8a5a3a"/><rect x="57" y="-30" width="8" height="30" fill="#8a5a3a"/>' +
+      '<rect x="-38" y="-86" width="76" height="36" rx="6" fill="#fbe3c0"/><rect x="-38" y="-72" width="76" height="6" fill="#e86f9a"/><rect x="-30" y="-104" width="60" height="20" rx="5" fill="#fff4f6"/>' +
+      [-20, -8, 4, 16].map(function (x, j) { return '<rect x="' + x + '" y="-118" width="4" height="14" fill="' + kf(j + 1) + '"/><ellipse class="kalasLjus" style="animation-delay:-' + j * .2 + 's" cx="' + (x + 2) + '" cy="-122" rx="3" ry="5" fill="#ffd84a"/>'; }).join('') +
+      '<circle cx="-58" cy="-56" r="7" fill="#ffd84a"/><circle cx="58" cy="-56" r="7" fill="#7ad66b"/></g>';
+    // Paket i högar
+    [[250, 650, 1], [700, 795, 1.1], [930, 800, 1], [1180, 790, 1.1], [470, 820, 1.2]].forEach(function (p, j) {
+      h += '<g transform="translate(' + p[0] + ',' + p[1] + ') scale(' + p[2] + ')">' +
+        paket(-30, 0, 44, 34, kf(j * 2), '#fff') + paket(20, 0, 52, 40, kf(j * 2 + 3), '#ffd84a') + paket(-4, -40, 34, 26, kf(j * 2 + 5), '#c8202b') + '</g>';
+    });
+    // Kalasfolk som dansar
+    [[640, 760, .95], [720, 790, 1.05], [900, 785, 1.05], [980, 760, .95], [560, 740, .85], [1080, 740, .85], [300, 700, .7], [400, 712, .7], [1270, 750, .9], [1360, 770, 1], [1450, 745, .85]]
+      .forEach(function (p, j) { h += kalasPerson(p[0], p[1], p[2], j); });
+    // Ballonger bundna vid stängerna, stugan och paketen
+    [[599, 530, 0], [584, 512, 1], [614, 506, 2], [1007, 530, 3], [992, 508, 4], [1022, 514, 5], [300, 600, 6], [330, 585, 0], [1180, 740, 1], [1200, 725, 2], [470, 770, 3], [250, 610, 4]]
+      .forEach(function (b, j) { h += ballong(b[0], b[1] - 60, kf(b[2]), 1, 60); });
+    // Ballonger som har släppt och flyger iväg mot himlen
+    for (var n = 0; n < 12; n++) {
+      var x = 120 + Math.random() * 1400, tid = 28 + Math.random() * 26;
+      h += '<g class="ballongFlyg" style="--tid:' + tid.toFixed(0) + 's;--drift:' + Math.round((Math.random() - .3) * 260) + 'px;animation-delay:-' + (Math.random() * tid).toFixed(1) + 's">' + ballong(Math.round(x), 1060, kf(n), .8 + Math.random() * .5, 40) + '</g>';
+    }
+    k.innerHTML = h;
+  }
+  byggKalas();
+  function konfetti() {
+    var r = document.getElementById('raketer');
+    for (var i = 0; i < 6; i++) {
+      var c = el('rect', { 'class': 'konfetti', x: Math.round(100 + Math.random() * 1400), y: Math.round(-20 - Math.random() * 200), width: 6, height: 10, fill: kf(Math.floor(Math.random() * 7)) });
+      c.style.setProperty('--dx', Math.round((Math.random() - .5) * 200) + 'px'); c.style.animationDelay = (Math.random() * 1.5).toFixed(1) + 's';
+      r.appendChild(c); (function (c) { setTimeout(function () { c.remove(); }, 8000); })(c);
+    }
+  }
   (function fyrverkeri() {
-    if (HOGTID.fyrverkeri && MORKT && !document.hidden) { raket(); if (Math.random() < .4) setTimeout(raket, 400); }
+    if (((HOGTID.fyrverkeri && MORKT) || HOGTID.namn === 'fodelsedag') && !document.hidden) { raket(); if (Math.random() < .4) setTimeout(raket, 400); }
+    if (HOGTID.namn === 'fodelsedag' && !document.hidden) konfetti();
     setTimeout(fyrverkeri, 1200 + Math.random() * 2200);
   })();
   function handelse() {
