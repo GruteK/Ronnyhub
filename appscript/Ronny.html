@@ -149,6 +149,7 @@
   .vecka .vDag.idag { color: var(--gul); }
   .vecka .vTom { color: var(--mjuk); opacity: .6; }
   .vecka .vBesok { font-weight: 800; color: #9fe3b5; }
+  .vecka .vMat { font-size: 23px; color: var(--mjuk); }
   .vaderDelar { display: flex; gap: 18px; flex-wrap: wrap; margin: 20px 0 18px; }
   .vaderDelar div { flex: 1; min-width: 150px; background: rgba(255,255,255,.07); border-radius: 20px; padding: 18px 14px; text-align: center; font-size: 23px; line-height: 1.5; }
   .vaderDelar b { display: block; font-size: 36px; margin: 6px 0; }
@@ -806,6 +807,9 @@ function veckaDagar(d) {
     var fbk = inst('dagLag') && DAGEN && DAGEN.fbk;
     if (fbk && fbk.datum === ymd) saker.push({ t: '🏒 ' + (fbk.lag || 'Färjestad') + ' mot ' + fbk.mot + ' klockan ' + fbk.tid });
     if (inst('skidskytte') && DAGEN && DAGEN.skidskytte) DAGEN.skidskytte.filter(function (l) { return l.datum === ymd; }).slice(0, 2).forEach(function (l) { saker.push({ t: '🎯 Skidskytte ' + l.tid + ': ' + l.namn }); });
+    // Maten från Liljegårdens kök (menugo.se), hämtas om var tredje timme så att nya veckor kommer med
+    var mv = inst('dagMat') && MENY && MENY.vecka && MENY.vecka[ymd];
+    if (mv) mv.forEach(function (r) { saker.push({ t: '🍽️ ' + String(r.namn).trim(), mat: true }); });
     dagar.push({ namn: namn, ymd: ymd, saker: saker });
   }
   return dagar;
@@ -1027,7 +1031,7 @@ function visaDagen(tyst) {
     var vd = veckaDagar(d);
     var kal = '<div class="dagDel"><h2>📅 Veckan</h2><div class="vecka">' + vd.map(function (x, i) {
       return '<div class="vDag' + (i === 0 ? ' idag' : '') + '">' + esc(x.namn) + '</div><div>' + (x.saker.length ? x.saker.map(function (s) {
-        return '<div class="' + (s.besok ? 'vBesok' : '') + '">' + esc(s.t) + '</div>'; }).join('') : '<span class="vTom">–</span>') + '</div>';
+        return '<div class="' + (s.besok ? 'vBesok' : s.mat ? 'vMat' : '') + '">' + esc(s.t) + '</div>'; }).join('') : '<span class="vTom">–</span>') + '</div>';
     }).join('') + '</div></div>';
     delar.splice(0, 0, kal);
     var besTal = [];
