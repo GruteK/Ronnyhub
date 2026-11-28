@@ -199,14 +199,17 @@
   .startInfo .rad2:first-of-type { border-top: 0; }
   .startInfo .rad2 .t { flex: 1; min-width: 0; }
   .startInfo .tom { color: var(--mjuk); font-size: 15px; padding: 6px 0; }
-  .menyDagF { padding: 8px 0; border-top: 1px solid var(--linje); } .menyDagF:first-child { border-top: 0; }
-  .menyDagF .nar { font-weight: 700; font-size: 14px; margin-bottom: 2px; }
-  .menyDagF .nar.idag { color: var(--dyn); }
+  #menyListaF { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 10px; margin-top: 10px; }
+  .menyDagF { border: 1px solid var(--linje); border-radius: 14px; padding: 10px 12px; background: color-mix(in srgb, var(--yta) 70%, transparent); }
+  .menyDagF.idag { border-color: color-mix(in srgb, var(--dyn) 60%, transparent); box-shadow: 0 0 0 1px color-mix(in srgb, var(--dyn) 35%, transparent); }
+  .menyDagF .nar { font-weight: 800; font-size: 15px; margin-bottom: 6px; padding-bottom: 6px; border-bottom: 1px solid var(--linje); display: flex; justify-content: space-between; gap: 8px; }
+  .menyDagF .nar small { font-weight: 500; color: var(--mjuk); font-size: 13px; }
+  .menyDagF.idag .nar { color: var(--dyn); }
   .menyRattF { display: flex; align-items: center; gap: 8px; padding: 3px 0; font-size: 15px; }
   .menyRattF span { flex: 1; min-width: 0; }
   .menyToppF { display: flex; align-items: center; gap: 10px; } .menyToppF b { flex: 1; min-width: 0; } .menyToppF button { flex: none; padding: 5px 10px; font-size: 13px; }
-  .menyRattF.fav span { font-weight: 700; } .menyRattF.fav { background: color-mix(in srgb, #f5b400 16%, transparent); border-radius: 10px; padding: 5px 8px; margin: 2px -8px; }
-  .menyRattF.nej { background: color-mix(in srgb, #e0524f 13%, transparent); border-radius: 10px; padding: 5px 8px; margin: 2px -8px; }
+  .menyRattF.fav span { font-weight: 700; } .menyRattF.fav { background: color-mix(in srgb, #f5b400 16%, transparent); border-radius: 9px; padding: 5px 7px; margin: 2px -7px; }
+  .menyRattF.nej { background: color-mix(in srgb, #e0524f 13%, transparent); border-radius: 9px; padding: 5px 7px; margin: 2px -7px; }
   .menyRattF em { display: block; font-style: normal; font-size: 12.5px; color: var(--mjuk); font-weight: 400; }
   /* Arket: ett kort (besök, meddelande, minne) öppnat i helskärm från Min sida */
   #ark { position: fixed; inset: 0; background: var(--bg); overflow-y: auto; z-index: 20; }
@@ -2323,7 +2326,10 @@ function ritaMenyF(lista) {
   MENY_F = lista || [];
   visa('menyKortF', MENY_F.length > 0);
   document.getElementById('menyListaF').innerHTML = MENY_F.map(function (d, i) {
-    return '<div class="menyDagF"><div class="nar' + (d.datum === besokIdag() ? ' idag' : '') + '">' + esc(menyNarF(d.datum)) + '</div>' + d.ratter.map(function (r, j) {
+    var dt = new Date(d.datum + 'T12:00:00'), vd = ['söndag', 'måndag', 'tisdag', 'onsdag', 'torsdag', 'fredag', 'lördag'][dt.getDay()];
+    var rub = menyNarF(d.datum), sm = /^(Idag|Imorgon)$/.test(rub) ? vd + ' ' + dt.getDate() + '/' + (dt.getMonth() + 1) : '';
+    if (!sm) rub = vd.charAt(0).toUpperCase() + vd.slice(1) + ' ' + dt.getDate() + '/' + (dt.getMonth() + 1);
+    return '<div class="menyDagF' + (d.datum === besokIdag() ? ' idag' : '') + '"><div class="nar"><span>' + esc(rub) + '</span>' + (sm ? '<small>' + esc(sm) + '</small>' : '') + '</div>' + d.ratter.map(function (r, j) {
       var fav = r.fav && r.fav.length, nej = !fav && r.ogillar && r.ogillar.length;
       return '<div class="menyRattF' + (fav ? ' fav' : nej ? ' nej' : '') + '"><span>' + (fav ? '❤️ ' : nej ? '👎 ' : '') + esc(r.namn) +
         (fav ? '<em>Favorit enligt ' + esc(r.fav.join(', ')) + '</em>' : nej ? '<em>Gillar han inte, enligt ' + esc(r.ogillar.join(', ')) + '</em>' : '') +
