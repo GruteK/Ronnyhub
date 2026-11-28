@@ -51,6 +51,7 @@
   .pill { display: inline-block; font-size: 12px; font-weight: 700; padding: 3px 9px; border-radius: 99px; background: var(--pill); }
   .pill.live { background: var(--pillLive); color: var(--pillLiveT); } .pill.utkast { background: var(--pillUtk); color: var(--pillUtkT); } .pill.dold { background: var(--rodYta); color: var(--rod); }
   .pill.fast { background: var(--pillFast); color: var(--bla); }
+  .pill.ai { background: #6b4fc8; color: #fff; }
   .flikar { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 16px; }
   .flikar button { background: transparent; border: 1.5px solid var(--linje); }
   .flikar button.vald { background: var(--text); color: var(--valdText); border-color: var(--text); }
@@ -557,7 +558,8 @@ function laddaLista() {
 function hitta(id) { return LISTA.filter(function (o) { return o.id === id; })[0]; }
 function postHtml(o, admin) {
   var pills = '<span class="pill ' + (o.status === 'live' ? 'live">Visas för Ronny' : 'utkast">Utkast') + '</span>' +
-    (o.dold ? ' <span class="pill dold">Dold av admin</span>' : '') + (o.fast ? ' <span class="pill fast">📌 Fäst</span>' : '');
+    (o.dold ? ' <span class="pill dold">Dold av admin</span>' : '') + (o.fast ? ' <span class="pill fast">📌 Fäst</span>' : '') +
+    (o.skapare === 'claude' ? ' <span class="pill ai" title="Gjort av AI (Claude), inte av familjen">🤖 AI-gjort</span>' : '');
   var minne = o.typ === 'minne';
   var antal = o.typ === 'quiz' ? (o.data.fragor || []).length + ' frågor' : minne ? 'pratbubbla' : (o.data.bilder || []).length + ' bilder';
   var k = '<button class="liten" data-g="red">✏️ Ändra</button>' +
@@ -570,7 +572,7 @@ function postHtml(o, admin) {
   }
   k += '<button class="liten rod" data-g="bort">Ta bort</button>';
   return '<div class="kort post" data-id="' + esc(o.id) + '"><div class="ikon">' + esc(o.ikon) + '</div><div class="info"><b>' + esc(minne ? o.data.text : o.titel) + '</b><br>' + pills +
-    '<div class="mjuk">' + (o.typ === 'quiz' ? 'Quiz' : minne ? 'Minne' : 'Bildspel') + ' · ' + antal + ' · av ' + esc(o.skaparNamn) + ' · ändrad ' + datum(o.andrad) +
+    '<div class="mjuk">' + (o.typ === 'quiz' ? 'Quiz' : minne ? 'Minne' : 'Bildspel') + ' · ' + antal + ' · av ' + esc(o.skapare === 'claude' ? 'AI (Claude)' : o.skaparNamn) + ' · ändrad ' + datum(o.andrad) +
     (minne ? '' : ' · Ronny har öppnat det ' + (o.spelad || 0) + ' ggr') + '</div></div><div class="knappar">' + k + '</div></div>';
 }
 function ritaListor() {
@@ -757,7 +759,7 @@ function oppnaRed(o) {
   document.getElementById('redRubrik').textContent = (o.id ? 'Ändra ' : 'Nytt ') + (o.typ === 'quiz' ? 'quiz' : 'bildspel');
   document.getElementById('redTitel').value = RED.titel || '';
   document.getElementById('ikonval').innerHTML = IKONER.map(function (i) { return '<button data-i="' + i + '" class="' + (i === RED.ikon ? 'vald' : '') + '">' + i + '</button>'; }).join('');
-  document.getElementById('redInfo').textContent = o.id && o.skaparNamn ? 'Gjord av ' + o.skaparNamn : '';
+  document.getElementById('redInfo').textContent = o.id && o.skaparNamn ? 'Gjord av ' + (o.skapare === 'claude' ? 'AI (Claude) 🤖' : o.skaparNamn) : '';
   ritaRed();
   visa('redigera', true); document.getElementById('redigera').scrollTop = 0; document.body.style.overflow = 'hidden';
 }
