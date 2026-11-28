@@ -100,7 +100,7 @@ function bildKoll_(url) {
 
 /** Kollar alla kameror och returnerar de som fungerar: [{namn, ikon, yt?: videoId, bild?: url}]. Sparas sex timmar. */
 function kameror_(tvinga) {
-  var c = CacheService.getScriptCache(), sparat = c.get('KAMEROR2');
+  var c = CacheService.getScriptCache(), sparat = c.get('KAMEROR3');
   if (sparat && !tvinga) return JSON.parse(sparat);
   var inst = typeof inst_ === 'function' ? inst_() : {}, diag = [], ut = [], status = {};
   var lista = KAMEROR_STD.filter(function (k, i) { return !(inst.kameraAv || {})[i]; })
@@ -137,7 +137,7 @@ function kameror_(tvinga) {
   ut.forEach(function (k) { delete k.fran; });
   // Hittades inget provas det igen om 20 minuter i stället för sex timmar
   var tid = ut.length ? 6 * 3600 : 1200;
-  c.put('KAMEROR2', JSON.stringify(ut), tid);
+  c.put('KAMEROR3', JSON.stringify(ut), tid);
   c.put('KAMERA_STATUS', JSON.stringify(status), tid);
   try {
     var text = new Date().toISOString() + '  (' + ut.length + ' kameror fungerar)\n' + diag.join('\n'), m = rhMapp_(), f = m.getFilesByName('kamera-diagnos.txt');
