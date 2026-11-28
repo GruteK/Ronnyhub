@@ -100,10 +100,33 @@
   #bakgrund .extraMoln { opacity: 0; transition: opacity 20s; }
   #bakgrund.mulet .extraMoln, #bakgrund.regn .extraMoln, #bakgrund.sno .extraMoln { opacity: 1; }
   #bakgrund.mulet #sol, #bakgrund.regn #sol, #bakgrund.sno #sol { opacity: .12; }
-  #bakgrund #snomark, #bakgrund #dimma { opacity: 0; transition: opacity 30s; }
-  #bakgrund.snomark #snomark { opacity: .9; }
+  #bakgrund #snomark, #bakgrund #snomarkKulle, #bakgrund #dimma { opacity: 0; transition: opacity 30s; }
+  #bakgrund.snomark #snomark, #bakgrund.snomark #snomarkKulle { opacity: .9; }
   #bakgrund.dimma #dimma { opacity: .55; }
-  #bakgrund.blasigt .vaj { animation-duration: 2.6s; }
+  /* Blåsigt: träden svajar mer och snabbare, och mest när det stormar */
+  @keyframes vajBlast { 0%, 100% { transform: rotate(-3deg) skewX(-1deg); } 35% { transform: rotate(2.2deg) skewX(1deg); } 60% { transform: rotate(-1deg); } 80% { transform: rotate(1.6deg); } }
+  @keyframes vajStorm { 0%, 100% { transform: rotate(-5.5deg) skewX(-2deg); } 30% { transform: rotate(2deg) skewX(1.5deg); } 55% { transform: rotate(-3.5deg); } 75% { transform: rotate(1deg); } }
+  #bakgrund.blasigt .vaj { animation-name: vajBlast; animation-duration: 2.4s; }
+  #bakgrund.storm .vaj { animation-name: vajStorm; animation-duration: 1.6s; }
+  #bakgrund.blasigt .moln { animation-duration: 70s !important; }
+  #bakgrund.blasigt .glitter { animation-duration: 1.6s; }
+  /* Båtar på sjön: en fiskebåt som guppar och Finlandsfärjan en gång om dagen */
+  @keyframes batGupp { 0%, 100% { transform: translateY(0) rotate(-1.5deg); } 50% { transform: translateY(2.5px) rotate(1.5deg); } }
+  #bakgrund .batGupp { transform-box: fill-box; transform-origin: 50% 100%; animation: batGupp 3.4s ease-in-out infinite; }
+  #bakgrund .fiskebat { transition: opacity 8s; }
+  @keyframes spo { 0%, 100% { transform: rotate(0); } 20% { transform: rotate(-14deg); } 45% { transform: rotate(4deg); } }
+  #bakgrund .spo { transform-box: fill-box; transform-origin: 0% 100%; }
+  #bakgrund .fiskebat.napp .spo, #bakgrund .fiskebat .petad .spo { animation: spo 1.6s ease-in-out; }
+  @keyframes fiskHopp { 0% { opacity: 0; transform: translate(0, 0) rotate(0); } 10% { opacity: 1; } 50% { transform: translate(14px, -26px) rotate(-40deg); } 90% { opacity: 1; } 100% { opacity: 0; transform: translate(28px, 0) rotate(-120deg); } }
+  #bakgrund .fisk { opacity: 0; transform-box: fill-box; transform-origin: 50% 50%; }
+  #bakgrund .fiskebat.napp .fisk, #bakgrund .fiskebat .petad .fisk { animation: fiskHopp 1.4s ease-out .4s; }
+  @keyframes farja { from { transform: translateX(var(--fran)); } to { transform: translateX(var(--till)); } }
+  #bakgrund .farja { animation: farja linear forwards; }
+  #bakgrund .farja .fonst { fill: #5d7391; transition: fill 4s; }
+  #bakgrund.natt .farja .fonst { fill: #ffd86b; }
+  @keyframes farjaRok { 0% { opacity: 0; transform: translate(0, 0) scale(.6); } 20% { opacity: .5; } 100% { opacity: 0; transform: translate(-60px, -50px) scale(2.2); } }
+  #bakgrund .farja .rokPuff { transform-box: fill-box; transform-origin: 50% 50%; animation: farjaRok 6s linear infinite; }
+  #bakgrund .farja .petad { animation: none; }
   #bakgrund.natt #faglar { opacity: .25; }
   #nederbord { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
   @keyframes regnFall { from { transform: translate(0, -60px) rotate(12deg); } to { transform: translate(-140px, 110vh) rotate(12deg); } }
@@ -284,6 +307,8 @@
     <rect class="glitter" x="900" y="585" width="70" height="3" rx="1.5" style="animation-delay:2.1s"/>
     <rect class="glitter" x="1320" y="615" width="50" height="3" rx="1.5" style="animation-delay:.7s"/>
   </g>
+  <!-- Fiskebåt och Finlandsfärja (skapas av skriptet) -->
+  <g id="sjoLiv"></g>
   <path d="M660,575 q40,-26 90,-6 q30,8 40,6 z" fill="#7d8b76"/>
   <path d="M1080,590 q30,-18 70,-4 z" fill="#7d8b76"/>
 
@@ -293,6 +318,9 @@
     <path d="M60,600 l22,-70 l22,70 z"/><path d="M95,600 l18,-56 l18,56 z"/><path d="M1460,585 l24,-78 l24,78 z"/>
     <path d="M1500,585 l18,-60 l18,60 z"/><path d="M1420,590 l16,-50 l16,50 z"/>
   </g>
+
+  <!-- Snö på de bortre kullarna (bakom stugan) -->
+  <g id="snomarkKulle"><path d="M0,602 C200,542 380,562 560,592 C760,622 900,562 1100,577 C1300,592 1450,552 1600,572 L1600,680 L0,680 Z" fill="#e6ebf0" opacity=".8"/></g>
 
   <!-- Valborgsbrasa på kullen -->
   <g class="hogtid bara-valborg eld" transform="translate(930,592)">
@@ -322,7 +350,7 @@
   <!-- Ängen -->
   <path d="M0,660 C300,630 600,650 900,640 C1200,630 1400,650 1600,640 L1600,1000 L0,1000 Z" fill="url(#ang)"/>
 
-  <g id="snomark"><path d="M0,602 C200,542 380,562 560,592 C760,622 900,562 1100,577 C1300,592 1450,552 1600,572 L1600,680 L0,680 Z" fill="#e6ebf0" opacity=".8"/>
+  <g id="snomark">
   <path d="M0,662 C300,632 600,652 900,642 C1200,632 1400,652 1600,642 L1600,1000 L0,1000 Z" fill="#f2f5f8"/></g>
 
   <!-- Björkar och granar i förgrunden -->
@@ -333,7 +361,7 @@
     <g id="bjorkLov"><ellipse class="lov1" cx="1402" cy="540" rx="95" ry="120" fill="#79b04e"/><ellipse class="lov2" cx="1360" cy="580" rx="60" ry="60" fill="#6aa043"/>
     <ellipse class="lov3" cx="1450" cy="590" rx="55" ry="55" fill="#88bd5a"/></g>
   </g>
-  <g fill="#2f5a2e">
+  <g class="vaj" style="animation-delay:-4.5s"><g fill="#2f5a2e">
     <path d="M110,820 l70,-260 l70,260 z"/><path d="M125,720 l55,-190 l55,190 z" fill="#3a6a36"/>
     <rect x="172" y="820" width="16" height="30" fill="#5b3a20"/>
   </g>
@@ -343,7 +371,7 @@
     <circle cx="178" cy="720" r="6" fill="#ffffff" style="animation-delay:1.2s"/><circle cx="140" cy="795" r="7" fill="#4bd36b" style="animation-delay:.3s"/>
     <circle cx="225" cy="805" r="7" fill="#e8c34a" style="animation-delay:.7s"/>
     <path d="M180,536 l5,11 12,1.6 -8.8,8.4 2.2,12 -10.4,-5.8 -10.4,5.8 2.2,-12 -8.8,-8.4 12,-1.6 z" fill="#ffd84a" stroke="#f0b400" stroke-width="1.5"/>
-  </g>
+  </g></g>
   <g class="vaj"><path d="M1540,850 l55,-220 l55,220 z" fill="#2f5a2e"/></g>
 
   <!-- Gärdesgård med liten fågel -->
@@ -581,7 +609,8 @@
     else if ((k >= 51 && k <= 67) || (k >= 80 && k <= 82)) t.regn = 1;
     if (k === 45 || k === 48) t.dimma = 1;
     if (k >= 3 || v.moln >= 75 || t.regn || t.sno) t.mulet = 1;
-    if (v.vind >= 8) t.blasigt = 1;
+    if (v.vind >= 6) t.blasigt = 1;
+    if (v.vind >= 12) t.storm = 1;
     if (v.snodjup >= .01 || (t.sno && v.temp <= 1)) t.snomark = 1;
     return t;
   }
@@ -638,7 +667,7 @@
     document.getElementById('morker').setAttribute('opacity', ((1 - ljus) * .55 + (typ.regn ? .1 : typ.mulet ? .05 : 0)).toFixed(2));
     var lampor = ljus < .7 || Date.now() < LAMPOR_TILL;
     document.getElementById('fonsterLjus').setAttribute('opacity', lampor ? '1' : '0');
-    var cls = { natt: natt, mulet: typ.mulet, regn: typ.regn, sno: typ.sno, aska: typ.aska, dimma: typ.dimma, blasigt: typ.blasigt, snomark: typ.snomark };
+    var cls = { natt: natt, mulet: typ.mulet, regn: typ.regn, sno: typ.sno, aska: typ.aska, dimma: typ.dimma, blasigt: typ.blasigt, storm: typ.storm, snomark: typ.snomark };
     ['jul', 'nyar', 'lucia', 'valborg', 'nationaldag', 'pask', 'midsommar'].forEach(function (n) { cls[n] = HOGTID.namn === n; });
     renar(HOGTID.namn === 'jul');
     MORKT = ljus < .45;
@@ -675,7 +704,10 @@
     else if (p.closest('.kanin')) tecken = HOGTID.namn === 'pask' ? ['🥚', '🐣'] : ['❤️', '🥕'];
     else if (p.classList.contains('stuga')) { tecken = ['🏠', '❤️']; LAMPOR_TILL = Date.now() + 20000; uppdatera(); setTimeout(uppdatera, 20500); }
     else if (p.classList.contains('fagelreakt')) tecken = ['🎵', '🎶'];
+    else if (p.closest('.bjorn')) tecken = ['🐻', '❤️', '🍯'];
     else if (p.closest('.alg')) tecken = ['🫎', '❤️', '🫎'];
+    else if (p.closest('.fiskebat')) tecken = ['🎣', '🐟', '❤️'];
+    else if (p.closest('.farja')) tecken = ['⛴️', '👋', '❤️'];
     else if (p.classList.contains('himlakropp')) tecken = bg.classList.contains('natt') ? ['⭐', '✨'] : ['☀️', '✨'];
     hjartan(e.clientX, e.clientY, tecken);
   });
@@ -935,7 +967,8 @@
     if (document.hidden) return algPlanera(5);
     var sen = Date.now() - algSenast();
     if (sen < t.vila * 60000) return algPlanera(Math.max(.5, (t.vila * 60000 - sen) / 60000));   // inte för ofta, även om sidan laddas om
-    alg(algTakt === 'test' ? algNr++ % 2 === 1 : Math.random() < .3);
+    var nara = algTakt === 'test' ? algNr++ % 2 === 1 : Math.random() < .3;
+    if (Math.random() < .1) bjorn(nara); else alg(nara);   // ungefär var tionde gång är det en björn
     algPlanera(t.min + Math.random() * (t.max - t.min));
   }
   window.bakgrundAlgTakt = function (v) {
@@ -945,6 +978,131 @@
   };
   algPlanera(algTakt === 'test' ? .2 : 4 + Math.random() * 10);
   setTimeout(function () { if (HOGTID.namn === 'jul') slade(); }, 6000);   // på julen kommer släden snart
+
+  /* ---------- Björnen: ungefär var tionde gång kommer en björn i stället för älgen ---------- */
+  var BJORN_BEN = function (x, k, f) {
+    return '<g class="ben ' + k + '"><path d="M' + x + ',-80 h28 v74 q0,6 -6,6 h-18 q-6,0 -6,-6 z" fill="' + f + '"/><path d="M' + (x - 2) + ',-6 h32 v6 h-32 z" fill="#241608"/></g>';
+  };
+  var BJORN_SVG =
+    BJORN_BEN(-86, 'b', '#3f2814') + BJORN_BEN(44, 'a', '#3f2814') +
+    '<path d="M-112,-112 C-118,-150 -86,-172 -40,-170 C-10,-169 10,-188 40,-190 C78,-192 100,-170 102,-138 C104,-108 86,-78 60,-74 C10,-68 -60,-68 -90,-76 C-108,-82 -110,-96 -112,-112 Z" fill="#5c3b1e"/>' +
+    '<path d="M-90,-76 C-60,-68 10,-68 60,-74 C30,-84 -50,-86 -90,-76 Z" fill="#4a2f17"/>' +
+    '<path d="M-20,-172 C10,-186 40,-196 62,-186 C40,-184 14,-178 -20,-172 Z" fill="#6e4826"/>' +
+    '<ellipse cx="-114" cy="-124" rx="9" ry="8" fill="#4a2f17"/>' +
+    BJORN_BEN(-64, 'a', '#4e3219') + BJORN_BEN(66, 'b', '#4e3219') +
+    '<g class="algHuvud">' +
+      '<circle cx="98" cy="-176" r="13" fill="#4a2f17"/><circle cx="98" cy="-176" r="6" fill="#8a6444"/>' +
+      '<circle cx="132" cy="-172" r="12" fill="#4a2f17"/><circle cx="132" cy="-172" r="5.5" fill="#8a6444"/>' +
+      '<path d="M84,-150 C84,-176 104,-188 124,-186 C146,-184 158,-166 156,-146 C154,-124 136,-112 114,-112 C94,-112 84,-128 84,-150 Z" fill="#5c3b1e"/>' +
+      '<path d="M138,-148 C150,-152 170,-148 176,-136 C180,-126 172,-118 160,-118 C148,-118 136,-124 134,-134 Z" fill="#9a7450"/>' +
+      '<ellipse cx="174" cy="-136" rx="7" ry="5.5" fill="#1a110a"/>' +
+      '<path d="M150,-122 q8,4 16,0" stroke="#3a2412" stroke-width="2" fill="none" stroke-linecap="round"/>' +
+      '<circle cx="128" cy="-156" r="4.2" fill="#120c08"/><circle cx="129.4" cy="-157.4" r="1.4" fill="#fff"/>' +
+    '</g>';
+  function bjorn(nara, hoger) {
+    if (hoger === undefined) hoger = Math.random() < .5;
+    var s = nara ? 2.1 : .42 + Math.random() * .1, y = nara ? 1020 : 640 + Math.round(Math.random() * 20);
+    var tid = nara ? 30 : 130 + Math.random() * 30, bredd = 300 * s;
+    var yttre = el('g', { 'class': 'alg bjorn' });
+    yttre.style.setProperty('--fran', (hoger ? -bredd : 1600 + bredd) + 'px');
+    yttre.style.setProperty('--till', (hoger ? 1600 + bredd : -bredd) + 'px');
+    yttre.style.setProperty('--steg', (nara ? 1.5 : 2.1) + 's');
+    yttre.style.animationDuration = tid + 's';
+    var pos = el('g', { transform: 'translate(0,' + y + ') scale(' + (hoger ? s : -s) + ',' + s + ')' });
+    var reakt = el('g', { 'class': 'petbar reakt' });
+    reakt.appendChild(el('rect', { 'class': 'traff', x: -125, y: -200, width: 310, height: 200 }));
+    var kropp = el('g', {}); kropp.innerHTML = BJORN_SVG;
+    reakt.appendChild(kropp); pos.appendChild(reakt); yttre.appendChild(pos);
+    (nara ? hand : document.getElementById('algLangt')).appendChild(yttre);
+    setTimeout(function () { yttre.parentNode && yttre.parentNode.removeChild(yttre); }, tid * 1000 + 500);
+    try { localStorage.setItem('rh_alg', String(Date.now())); } catch (e) {}
+  }
+  window.bakgrundBjorn = bjorn;   // för test
+
+  /* ---------- Sjön: en fiskebåt ibland, och Finlandsfärjan en gång om dagen ---------- */
+  var sjo = document.getElementById('sjoLiv');
+  function vattenOk() {
+    var c = bg.classList;
+    return !c.contains('regn') && !c.contains('sno') && !c.contains('storm') && !c.contains('snomark') && inst('batar', true);
+  }
+  var FISKEBAT_SVG =
+    '<path d="M-50,-14 L52,-14 Q46,2 30,4 L-38,4 Q-48,0 -50,-14 Z" fill="#b8452f"/><path d="M-50,-14 L52,-14 L50,-10 L-49,-10 Z" fill="#f2ead8"/>' +
+    '<rect x="-8" y="-40" width="18" height="26" rx="5" fill="#2f5d8a"/>' +
+    '<circle cx="1" cy="-48" r="9" fill="#f0c9a4"/><path d="M-9,-50 Q1,-64 11,-50 Z" fill="#e0b52c"/><rect x="-11" y="-51" width="24" height="3" rx="1.5" fill="#e0b52c"/>' +
+    '<g class="spo"><path d="M8,-32 L62,-74" stroke="#5a3d22" stroke-width="2.4" stroke-linecap="round"/>' +
+    '<path d="M62,-74 Q72,-40 70,-6" stroke="#eee" stroke-width="1" fill="none" opacity=".8"/><circle cx="70" cy="-6" r="2.4" fill="#e33"/></g>' +
+    '<g class="fisk" transform="translate(66,-8)"><path d="M0,0 q8,-6 16,0 q-8,6 -16,0 z M0,0 l-6,-4 l0,8 z" fill="#c8d4dc"/></g>';
+  var fiskeTimer = null;
+  function fiskebat(tvinga) {
+    if (sjo.querySelector('.fiskebat')) return;
+    if (!tvinga && (bg.classList.contains('natt') || !vattenOk() || document.hidden)) return;
+    var x = 860 + Math.round(Math.random() * 120), y = 577, s = .55;
+    var yttre = el('g', { 'class': 'fiskebat', transform: 'translate(' + x + ',' + y + ')' });
+    yttre.style.opacity = '0';
+    var drift = el('g', {}), gupp = el('g', { 'class': 'batGupp' });
+    var reakt = el('g', { 'class': 'petbar', transform: 'scale(' + (Math.random() < .5 ? s : -s) + ',' + s + ')' });
+    reakt.appendChild(el('rect', { 'class': 'traff', x: -70, y: -90, width: 160, height: 100 }));
+    var k = el('g', {}); k.innerHTML = FISKEBAT_SVG; reakt.appendChild(k);
+    gupp.appendChild(reakt); drift.appendChild(gupp); yttre.appendChild(drift); sjo.appendChild(yttre);
+    var tid = (12 + Math.random() * 18) * 60000;
+    if (drift.animate) drift.animate([{ transform: 'translateX(0)' }, { transform: 'translateX(' + (Math.random() < .5 ? -50 : 50) + 'px)' }], { duration: tid, fill: 'forwards' });
+    setTimeout(function () { yttre.style.opacity = '1'; }, 50);
+    // Då och då nappar det
+    (function napp() {
+      fiskeTimer = setTimeout(function () {
+        if (!yttre.parentNode) return;
+        yttre.classList.remove('napp'); void yttre.getBBox; yttre.classList.add('napp');
+        setTimeout(function () { yttre.classList.remove('napp'); }, 2000);
+        napp();
+      }, 30000 + Math.random() * 60000);
+    })();
+    setTimeout(function () { yttre.style.opacity = '0'; setTimeout(function () { clearTimeout(fiskeTimer); yttre.parentNode && yttre.parentNode.removeChild(yttre); }, 8500); }, tid);
+  }
+  window.bakgrundFiskebat = fiskebat;   // för test
+  (function fiskeKanske() {
+    var h = idag().getHours();
+    if (h >= 7 && h < 20 && Math.random() < .35) fiskebat();
+    setTimeout(fiskeKanske, (15 + Math.random() * 20) * 60000);
+  })();
+
+  var FARJA_SVG =
+    '<path d="M-6,-24 L178,-24 L196,-46 L172,-46 Z" fill="#e9edf1"/>' +
+    '<path d="M-10,-46 L200,-46 L188,-22 Q186,-14 176,-14 L6,-14 Q-2,-14 -4,-22 Z" fill="#f7f9fb"/>' +
+    '<rect x="-6" y="-31" width="200" height="6" fill="#c7302b"/><rect x="-2" y="-24" width="190" height="4" fill="#2c4f86"/>' +
+    '<path d="M-2,-20 L186,-20 Q184,-14 176,-14 L6,-14 Q0,-14 -2,-20 Z" fill="#33363d"/>' +
+    '<rect x="14" y="-70" width="150" height="24" rx="3" fill="#f7f9fb"/><rect x="34" y="-88" width="108" height="18" rx="3" fill="#f7f9fb"/>' +
+    '<rect x="120" y="-100" width="40" height="12" rx="2" fill="#f7f9fb"/>' +
+    '<g class="fonst">' + (function () { var h = ''; for (var i = 0; i < 13; i++) h += '<rect x="' + (20 + i * 11) + '" y="-63" width="7" height="6" rx="1"/>'; for (var j = 0; j < 9; j++) h += '<rect x="' + (40 + j * 11) + '" y="-83" width="7" height="6" rx="1"/>'; return h + '<rect x="124" y="-97" width="32" height="5" rx="1"/>'; })() + '</g>' +
+    '<rect x="66" y="-112" width="20" height="24" rx="2" fill="#c7302b"/><rect x="66" y="-116" width="20" height="6" rx="1" fill="#2b2b2f"/>' +
+    '<g fill="#dfe3e8"><circle class="rokPuff" cx="76" cy="-124" r="7"/><circle class="rokPuff" cx="76" cy="-124" r="7" style="animation-delay:-2s"/><circle class="rokPuff" cx="76" cy="-124" r="7" style="animation-delay:-4s"/></g>';
+  function farja(hoger) {
+    if (sjo.querySelector('.farja')) return;
+    if (hoger === undefined) hoger = Math.random() < .5;
+    var s = .42, bredd = 210 * s, tid = 300 + Math.random() * 120;   // ungefär fem–sju minuter över hela sjön
+    var yttre = el('g', { 'class': 'farja' });
+    yttre.style.setProperty('--fran', (hoger ? -bredd - 20 : 1620 + bredd) + 'px');
+    yttre.style.setProperty('--till', (hoger ? 1620 + bredd : -bredd - 20) + 'px');
+    yttre.style.animationDuration = tid + 's';
+    var pos = el('g', { transform: 'translate(0,568) scale(' + (hoger ? s : -s) + ',' + s + ')' });
+    var gupp = el('g', { 'class': 'batGupp' }); gupp.style.animationDuration = '6s';
+    var reakt = el('g', { 'class': 'petbar' });
+    reakt.appendChild(el('rect', { 'class': 'traff', x: -20, y: -130, width: 240, height: 125 }));
+    var k = el('g', {}); k.innerHTML = FARJA_SVG; reakt.appendChild(k);
+    gupp.appendChild(reakt); pos.appendChild(gupp); yttre.appendChild(pos); sjo.appendChild(yttre);
+    setTimeout(function () { yttre.parentNode && yttre.parentNode.removeChild(yttre); }, tid * 1000 + 500);
+  }
+  window.bakgrundFarja = farja;   // för test
+  // Färjan kommer en gång om dagen, vid en tid som är olika varje dag (mellan 9 och 18)
+  function farjaTid(d) { var n = d.getFullYear() * 400 + d.getMonth() * 31 + d.getDate(); return 9 * 60 + ((n * 7919) % 540); }
+  function farjaKoll() {
+    var d = idag(), dag = d.toDateString(), min = d.getHours() * 60 + d.getMinutes(), sedan = '';
+    try { sedan = localStorage.getItem('rh_farja') || ''; } catch (e) {}
+    if (sedan !== dag && min >= farjaTid(d) && min < 21 * 60 && !document.hidden && vattenOk()) {
+      try { localStorage.setItem('rh_farja', dag); } catch (e) {}
+      farja();
+    }
+  }
+  setInterval(farjaKoll, 60000); setTimeout(farjaKoll, 20000);
 
   uppdatera();
   setInterval(uppdatera, 60000);

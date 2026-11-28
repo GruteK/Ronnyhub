@@ -42,6 +42,7 @@
   #htBokstaver { margin-top: 26px; }
   #htBokstaver button { width: 104px; height: 116px; border-radius: 20px; background: #f4efe3; color: #2a2622; font-size: 70px; font-weight: 800; box-shadow: var(--skugga); }
   #htBokstaver button.anvand { visibility: hidden; }
+  #htBokstaver button.tips { background: #ffe27a; box-shadow: 0 0 0 6px rgba(255, 226, 122, .55), var(--skugga); }
   #htBokstaver button.skaka { animation: skaka .4s; background: #f0b0a8; }
   @keyframes skaka { 25% { transform: translateX(-10px); } 75% { transform: translateX(10px); } }
   @media (orientation: portrait) {
@@ -66,7 +67,7 @@
   <div id="dfTidigare"></div>
   <textarea id="dfSvar" maxlength="1000" placeholder="Skriv ditt svar här…"></textarea>
   <div id="dfTips">🎤 Tryck på mikrofonen på tangentbordet om du hellre vill prata in svaret.</div>
-  <div class="knappar"><button class="stor" id="dfSpara" onclick="sparaDagensSvar()">Spara svaret</button><button class="stor gul" onclick="lasDagensFraga()">🔊 Läs frågan</button></div>
+  <div class="knappar"><button class="stor" id="dfSpara" onclick="sparaDagensSvar()">Spara svaret</button><button class="stor gul barTal" onclick="lasDagensFraga()">🔊 Läs frågan</button></div>
 </div>
 
 <!-- Ordspråk -->
@@ -109,7 +110,7 @@ function visaKameror() {
   }).join('');
   visaLage('kameror');
   visaKamera(kamNu >= 0 && kamNu < KAMEROR.length ? kamNu : 0);
-  prata('Här kan du titta ut i världen. Tryck på knapparna längst ner för att byta.');
+  prata('Här kan du titta ut i världen.' + (KAMEROR.length > 1 ? ' Tryck på knapparna längst ner för att byta.' : ''));
 }
 function stoppaKamera() {
   clearInterval(kamTimer); kamTimer = null;
@@ -204,7 +205,7 @@ function visaDagensFraga() {
 function lasDagensFraga() { var d = dfAktuell(); if (d) prata('Dagens fråga. ' + d.fraga + (d.svar ? '' : ' Skriv ditt svar, eller tryck på mikrofonen och prata in det.')); }
 function sparaDagensSvar() {
   var ta = document.getElementById('dfSvar'), svar = ta.value.trim(), knapp = document.getElementById('dfSpara');
-  if (!svar) { prata('Skriv eller prata in ett svar först.'); ta.focus(); return; }
+  if (!svar) { dfMedd('✏️ Skriv ett svar i rutan först.'); prata('Skriv eller prata in ett svar först.'); ta.focus(); return; }
   knapp.disabled = true; knapp.textContent = 'Sparar …';
   api('apiSvaraDagensFraga', START.r, svar).then(function (d) {
     DF = { datum: d.datum, fraga: d.fraga, svar: d.svar }; lsSkriv('rh_df', DF);
@@ -213,17 +214,18 @@ function sparaDagensSvar() {
     var tid = document.getElementById('dfTidigare'); tid.style.display = 'block'; tid.textContent = '❤️ Tack, Ronny! Nu kan familjen läsa vad du svarade.';
     knapp.textContent = 'Spara ändringen';
     prata('Tack, Ronny! Nu kan familjen läsa vad du svarade.');
-  }).catch(function () { knapp.disabled = false; knapp.textContent = 'Försök igen'; prata('Det gick inte att spara just nu. Försök igen om en stund.'); });
+  }).catch(function () { knapp.disabled = false; knapp.textContent = 'Försök igen'; dfMedd('Det gick inte att spara just nu. Försök igen om en stund.'); prata('Det gick inte att spara just nu. Försök igen om en stund.'); });
 }
+function dfMedd(t) { var e = document.getElementById('dfTidigare'); e.style.display = 'block'; e.textContent = t; }
 
 /* ---------- Korten på hemskärmen (Ronny.html anropar lekKort() i visaKort) ---------- */
 function lekKort() {
-  var h = '';
-  if (inst('kameror') && KAMEROR.length) h += '<button class="kort kamera" data-i="kameror"><div class="ikon">📹</div><div class="titel">Kameror</div><div class="fran">Titta ut i världen</div></button>';
+  var ut = [], h = '';
+  if (inst('kameror') && KAMEROR.length) ut.push({ i: 'kameror', h: '<button class="kort kamera" data-i="kameror"><div class="ikon">📹</div><div class="titel">Kameror</div><div class="fran">Titta ut i världen</div></button>' });
   var d = inst('dagensFraga') && dfAktuell();
-  if (d) h += '<button class="kort fraga" data-i="dagfraga">' + (d.svar ? '<span class="gjort">✓ Svarat</span>' : '<span class="ny">Ny!</span>') +
-    '<div class="ikon">❓</div><div class="titel">Dagens fråga</div><div class="fran">' + (d.svar ? 'Du har svarat' : 'Vad svarar du?') + '</div></button>';
-  return h;
+  if (d) ut.push({ i: 'dagfraga', h: '<button class="kort fraga" data-i="dagfraga">' + (d.svar ? '<span class="gjort">✓ Svarat</span>' : '<span class="ny">Ny!</span>') +
+    '<div class="ikon">❓</div><div class="titel">Dagens fråga</div><div class="fran">' + (d.svar ? 'Du har svarat' : 'Vad svarar du?') + '</div></button>' });
+  return ut;
 }
 function lekKlick(id) {
   if (id === 'kameror') { visaKameror(); return true; }
@@ -279,7 +281,7 @@ function visaOrdsprak() {
 function svaraOrdsprak(b, ratt) {
   var o = OS.lista[OS.nr];
   if (OS.svarat) return;
-  if (!ratt) { b.classList.add('fel'); b.disabled = true; prata('Nej, prova ett annat.'); return; }
+  if (!ratt) { b.classList.add('fel'); b.disabled = true; document.getElementById('osInfo').textContent = 'Inte riktigt – prova ett annat!'; prata('Nej, prova ett annat.'); return; }
   OS.svarat = true;
   if (!document.querySelector('#osSvar .fel')) OS.ratt++;
   b.classList.add('ratt'); hjartan(b);
@@ -334,8 +336,11 @@ function tryckBokstav(k, c) {
   if (c !== HT.ord[HT.pos]) {
     k.classList.remove('skaka'); void k.offsetWidth; k.classList.add('skaka');
     setTimeout(function () { k.classList.remove('skaka'); }, 450);
-    // Efter ett fel visas nästa bokstav som hjälp
-    if (HT.pos === 0 || Math.random() < .5) prata('Nästa bokstav är ' + HT.ord[HT.pos]);
+    // Efter ett fel lyser nästa bokstav upp som hjälp
+    var ratt = Array.prototype.filter.call(document.querySelectorAll('#htBokstaver button'), function (b) { return b.textContent === HT.ord[HT.pos] && !b.classList.contains('anvand'); })[0];
+    if (ratt) { ratt.classList.add('tips'); setTimeout(function () { ratt.classList.remove('tips'); }, 1800); }
+    document.getElementById('htInfo').textContent = 'Nästa bokstav är ' + HT.ord[HT.pos];
+    prata('Nästa bokstav är ' + HT.ord[HT.pos]);
     return;
   }
   k.classList.add('anvand');

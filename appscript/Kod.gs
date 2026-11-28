@@ -624,11 +624,13 @@ function apiRonny(r, sigFore) {
     return { id: o.id, text: o.data.text, fran: namn[o.skapare] || '' };
   });
   var nyDagar = nyDagar_();
+  // AI-quiz räknas som nya bara om de kom till efter de första startquizen (inte de som fanns från början)
+  var forstaAi = synligt.filter(function (o) { return o.skapare === 'claude'; }).reduce(function (m, o) { return Math.min(m, o.skapad || nu); }, nu);
   var kort = synligt.filter(function (o) { return o.typ !== 'minne'; }).map(function (o) {
     var fran = o.skapare === 'claude' ? '' : (namn[o.skapare] || '');
     return {
       id: o.id, typ: o.typ, titel: o.titel, ikon: o.ikon, fran: fran,
-      ny: o.skapare !== 'claude' && nu - o.skapad < nyDagar * 864e5,
+      ny: nu - o.skapad < nyDagar * 864e5 && (o.skapare !== 'claude' || o.skapad - forstaAi > 3600e3),
       data: o.data
     };
   });

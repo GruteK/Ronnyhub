@@ -10,6 +10,7 @@ var INST_STD = {
   faglarMat: true,         // knackar man på samma ställe kommer fåglar och tror att de ska få mat
   vaderBakgrund: true,     // vädret syns i bakgrunden (regn, snö, moln)
   hogtider: true,          // jul, midsommar … i bakgrunden och hälsningar
+  batar: true,             // en fiskebåt ibland och Finlandsfärjan en gång om dagen
   // Klockrutan
   klockHalsning: true, klockDatum: true, klockVader: true, klockIdag: true,
   // Idag-rutan (öppnas från klockan)
@@ -20,6 +21,7 @@ var INST_STD = {
   antalSport: 5, antalOvrigt: 2, viktiga: true,
   lag: 'Färjestad',        // favoritlaget: nästa match visas i Idag-rutan
   // Övrigt på Ronnys sida
+  upplasning: false,       // plattan läser upp text (av: Ronny hör dåligt)
   bubblor: 'ibland',       // hur ofta pratbubblor med minnen kommer
   hemEfter: 10,            // minuter utan tryck innan sidan går tillbaka hem
   vilaDagar: 2,            // ett klart quiz vilar så här många dagar
@@ -111,7 +113,7 @@ function apiSparaInstallningar(nyckel, in_) {
 function apiAterstallInstallningar(nyckel) {
   var a = adminKrav_(nyckel);
   delProp_('INSTALLNINGAR'); delProp_('FBK_ID');
-  try { CacheService.getScriptCache().removeAll(['DAGEN', 'KAMEROR']); } catch (e) {}
+  try { CacheService.getScriptCache().removeAll(['DAGEN', 'KAMEROR2']); } catch (e) {}
   logg_(a.namn, 'Återställde inställningarna', '');
   return apiInstallningar(nyckel);
 }
