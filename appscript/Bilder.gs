@@ -42,8 +42,10 @@ function sokord_(text) {
   return ut.slice(0, 4).join(' ');
 }
 
+// Wikimedia nekar anrop utan en egen User-Agent (Api-User-Agent läses även om Google skriver över User-Agent)
+var BILD_HUVUD = { 'Accept': 'application/json', 'User-Agent': 'RonnysHub/1.0 (privat familjesida; Google Apps Script)', 'Api-User-Agent': 'RonnysHub/1.0 (privat familjesida; Google Apps Script)' };
 function hamtaJson_(url) {
-  var r = UrlFetchApp.fetch(url, { muteHttpExceptions: true, headers: { 'Accept': 'application/json' } });
+  var r = UrlFetchApp.fetch(url, { muteHttpExceptions: true, headers: BILD_HUVUD });
   if (r.getResponseCode() !== 200) throw new Error('Svar ' + r.getResponseCode());
   return JSON.parse(r.getContentText());
 }
@@ -52,7 +54,7 @@ function utanHtml_(s) { return String(s || '').replace(/<[^>]*>/g, '').replace(/
 function commons_(q, antal) {
   var url = 'https://commons.wikimedia.org/w/api.php?action=query&format=json&generator=search&gsrnamespace=6' +
     '&gsrlimit=' + (antal || 8) + '&gsrsearch=' + encodeURIComponent(q + ' filetype:bitmap') +
-    '&prop=imageinfo&iiprop=url|extmetadata|mime&iiurlwidth=1280';
+    '&prop=imageinfo&iiprop=url%7Cextmetadata%7Cmime&iiurlwidth=1280';
   var d = hamtaJson_(url), sidor = (d.query && d.query.pages) || {};
   return Object.keys(sidor).map(function (k) { return sidor[k]; })
     .sort(function (a, b) { return (a.index || 0) - (b.index || 0); })
@@ -85,6 +87,9 @@ function engelska_(q) {
 /** Bildförslag till en fråga. text = fritt sökord eller fråga + svar. */
 function apiBildForslag(nyckel, text, redanSokord) {
   anvKrav_(nyckel);
+  return bildForslag_(text, redanSokord);
+}
+function bildForslag_(text, redanSokord) {
   var q = redanSokord ? text_(text, 80) : sokord_(text);
   if (!q) throw new Error('Skriv några ord att söka på.');
   var en = engelska_(q), ut = [], sett = {};
@@ -101,7 +106,7 @@ function apiBildForslag(nyckel, text, redanSokord) {
 function sparaWebbild_(url, kalla, vem) {
   url = String(url || '');
   if (!/^https:\/\//.test(url)) throw new Error('Ogiltig bildadress.');
-  var r = UrlFetchApp.fetch(url, { muteHttpExceptions: true, followRedirects: true });
+  var r = UrlFetchApp.fetch(url, { muteHttpExceptions: true, followRedirects: true, headers: { 'User-Agent': BILD_HUVUD['User-Agent'], 'Api-User-Agent': BILD_HUVUD['Api-User-Agent'] } });
   if (r.getResponseCode() !== 200) throw new Error('Kunde inte hämta bilden (' + r.getResponseCode() + ').');
   var blob = r.getBlob(), mime = String(blob.getContentType() || '');
   if (!/^image\/(jpeg|png|webp|gif)/.test(mime)) throw new Error('Det var ingen bild.');
@@ -126,4 +131,129 @@ function apiAutoBild(nyckel, text) {
     try { return sparaWebbild_(f.bilder[i].full, f.bilder[i].kalla, a.namn); } catch (e) { console.error(e); }
   }
   return null;
+}
+
+/* ============================== Automatiska bilder ==============================
+ * Frågor som saknar bild får en bild från nätet (Wikimedia Commons / Openverse).
+ * En bild som någon har laddat upp eller valt själv rörs aldrig – bara tomma frågor fylls i.
+ * Körs av utlösaren autoBilder var 10:e minut så länge något saknar bild, sedan tar den bort sig själv.
+ */
+var AUTO_BILD_MAX_FORSOK = 3;
+
+function startaAutoBilder_() {
+  var finns = ScriptApp.getProjectTriggers().some(function (t) { return t.getHandlerFunction() === 'autoBilder'; });
+  if (!finns) ScriptApp.newTrigger('autoBilder').timeBased().everyMinutes(10).create();
+}
+function stoppaAutoBilder_() {
+  ScriptApp.getProjectTriggers().forEach(function (t) { if (t.getHandlerFunction() === 'autoBilder') ScriptApp.deleteTrigger(t); });
+}
+function autoBilder() {
+  var r = fyllSaknadeBilder_(240000);
+  if (!r.kvar) stoppaAutoBilder_();
+}
+
+/** Sökord till en fråga: startquizens egna sökord, annars frågan + rätt svar. */
+function autoSok_(o, f) {
+  if (o.skapare === 'claude' && typeof STARTQUIZ !== 'undefined') {
+    for (var i = 0; i < STARTQUIZ.length; i++) for (var j = 0; j < STARTQUIZ[i].fragor.length; j++)
+      if (STARTQUIZ[i].fragor[j][0] === f.fraga && STARTQUIZ[i].fragor[j][5]) return { q: STARTQUIZ[i].fragor[j][5], fast: true };
+  }
+  if (f.bildSok) return { q: f.bildSok, fast: true };
+  return { q: f.fraga + ' ' + ((f.svar || [])[f.ratt] || ''), fast: false };
+}
+
+function autoCommons_(text, redanSokord) {
+  var q = redanSokord ? text_(text, 80) : sokord_(text), en = q ? engelska_(q) : '', ut = [];
+  [en, q].filter(String).forEach(function (sok) { if (!ut.length) { try { ut = commons_(sok, 6); } catch (e) { console.error('commons: ' + e); } } });
+  return ut;
+}
+
+/** Går igenom alla quiz och hämtar bild till frågor som saknar. Returnerar { klara, misslyckade, kvar }. */
+function fyllSaknadeBilder_(maxMs) {
+  var start = Date.now(), klara = 0, misslyckade = 0, kvar = 0;
+  innAlla_().filter(function (o) { return o.typ === 'quiz'; }).forEach(function (o) {
+    var nya = {};
+    (o.data.fragor || []).forEach(function (f, i) {
+      if (f.bild || (f.bildForsok || 0) >= AUTO_BILD_MAX_FORSOK) return;
+      if (Date.now() - start > maxMs) { kvar++; return; }
+      var s = autoSok_(o, f), bild = null, lista = [];
+      try { lista = s.fast ? commons_(s.q, 6) : []; } catch (e) { console.error('commons: ' + e); }
+      // Automatiskt tas bara bilder från Wikimedia Commons (beskrivna och sorterade). Openverse söker på lösa taggar
+      // och gav fel saker (en hund till "slåtter"); den finns kvar när man väljer bild själv.
+      if (!lista.length) { try { lista = autoCommons_(s.q, s.fast); } catch (e) { console.error(e); } }
+      for (var k = 0; k < lista.length && k < 4 && !bild; k++) {
+        try { bild = sparaWebbild_(lista[k].full, lista[k].kalla, 'Claude'); } catch (e) { console.error(e); }
+      }
+      if (bild) { klara++; nya[i] = { fraga: f.fraga, bild: bild }; }
+      else { misslyckade++; nya[i] = { fraga: f.fraga, fel: true }; if ((f.bildForsok || 0) + 1 < AUTO_BILD_MAX_FORSOK) kvar++; }
+    });
+    if (!Object.keys(nya).length) return;
+    // Skriv bara in i frågor som fortfarande saknar bild – någon kan ha ändrat quizet under tiden.
+    las_(function () {
+      var n = innHamta_(o.id); if (!n || !n.data || !n.data.fragor) return;
+      Object.keys(nya).forEach(function (i) {
+        var f = n.data.fragor[i], u = nya[i];
+        if (!f || f.fraga !== u.fraga || f.bild) return;
+        if (u.bild) { f.bild = u.bild; f.bildAuto = true; delete f.bildForsok; }
+        else f.bildForsok = (f.bildForsok || 0) + 1;
+      });
+      innSkriv_(n);
+    });
+  });
+  if (klara) logg_('Claude', 'Hämtade bilder från nätet till frågor som saknade bild', klara + ' st');
+  return { klara: klara, misslyckade: misslyckade, kvar: kvar };
+}
+
+/* ---------- Byt ut tveksamma bilder i startquizen ----------
+ * De första automatiska bilderna kom från Openverse, som söker på lösa taggar och gav fel saker (en röd Massey Ferguson
+ * i stället för en grå Grålle, en hund till "slåtter"). Wikimedia Commons svarade inte då (saknad User-Agent).
+ * Nu byts alla sådana bilder i Claudes quiz mot bilder från Commons – några frågor får en handplockad fil.
+ * Bara automatiska bilder byts; en bild som familjen har valt rörs aldrig. Körs av den automatiska importen
+ * (högst ett par minuter åt gången) tills allt är klart, sedan aldrig igen. */
+var STARTBILD_V = '2';
+var STARTBILD_FASTA = {
+  'Vad kallades den lilla grå Fergusontraktorn?': 'Traktor, Grålle, Årsmodell 1947, Ferguson TE20, Molkom Grålledag 29 juli 2017.jpg',
+  'Vilket svenskt märke byggde traktorer ihop med Volvo?': 'OLD Volvo BM 350 (3).jpg'
+};
+function commonsFilUrl_(fil) { return 'https://commons.wikimedia.org/wiki/Special:FilePath/' + encodeURIComponent(fil.replace(/ /g, '_')) + '?width=1024'; }
+
+function rattaStartBilder_(maxMs) {
+  var p = PropertiesService.getScriptProperties();
+  if (p.getProperty('STARTBILD_V') === STARTBILD_V) return 0;
+  if (Date.now() - Number(p.getProperty('STARTBILD_T') || 0) < 8 * 60000) return 0;     // inte oftare än var 8:e minut
+  p.setProperty('STARTBILD_T', String(Date.now()));
+  // Svarar Commons alls? Annars: skriv en diagnosfil och försök igen senare.
+  try { if (!commons_('Ferguson TE20 tractor', 2).length) throw new Error('inga träffar'); }
+  catch (e) {
+    try { rhMapp_().createFile('bild-diagnos.txt', 'Commons svarar inte: ' + e.message + '\n' + new Date(), 'text/plain'); } catch (e2) {}
+    return 0;
+  }
+  var start = Date.now(), bytta = 0, kvar = 0;
+  maxMs = maxMs || 150000;
+  innAlla_().filter(function (o) { return o.typ === 'quiz' && o.skapare === 'claude'; }).forEach(function (o) {
+    (o.data.fragor || []).forEach(function (f, i) {
+      var fil = STARTBILD_FASTA[f.fraga];
+      var behover = fil ? f.bildFil !== fil : (f.bildAuto && f.bild && /^Openverse/.test(f.bild.kalla || '')) || (!f.bild && (f.bildForsok || 0) > 0);
+      if (!behover || (f.bild && !f.bildAuto)) return;
+      if (Date.now() - start > maxMs) { kvar++; return; }
+      var bild = null;
+      try {
+        if (fil) bild = sparaWebbild_(commonsFilUrl_(fil), 'Wikimedia Commons · ' + fil, 'Claude');
+        else {
+          var s = autoSok_(o, f), lista = autoCommons_(s.q, s.fast);
+          for (var k = 0; k < lista.length && k < 3 && !bild; k++) { try { bild = sparaWebbild_(lista[k].full, lista[k].kalla, 'Claude'); } catch (e) { console.error(e); } }
+        }
+      } catch (e) { console.error('startbild: ' + e); }
+      if (!bild) return;                 // ingen bättre bild hittades – den gamla får vara kvar
+      las_(function () {
+        var n = innHamta_(o.id), g = n && n.data && n.data.fragor && n.data.fragor[i];
+        if (!g || g.fraga !== f.fraga || (g.bild && !g.bildAuto)) return;
+        g.bild = bild; g.bildAuto = true; if (fil) g.bildFil = fil; delete g.bildForsok;
+        innSkriv_(n); bytta++;
+      });
+    });
+  });
+  if (!kvar) p.setProperty('STARTBILD_V', STARTBILD_V);
+  if (bytta) logg_('Claude', 'Bytte bilder i startquizen mot bilder från Wikimedia Commons', bytta + ' st');
+  return bytta;
 }

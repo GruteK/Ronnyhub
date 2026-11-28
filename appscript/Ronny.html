@@ -5,41 +5,134 @@
 <meta charset="utf-8">
 <style>
   :root {
-    --kort: rgba(255, 253, 248, .94); --text: #2a2622; --mjuk: #6b625a; --gron: #3c8d4f; --gul: #f2b62e; --bla: #2f6fb0;
-    --skugga: 0 10px 30px rgba(30, 40, 20, .25);
+    /* Mörka rutor och knappar (landskapet bakom är som vanligt) */
+    --kort: rgba(30, 33, 40, .93); --text: #f3efe8; --mjuk: #b9b1a7; --gron: #3f9a57; --gul: #f2b62e; --bla: #86b9f0;
+    --svar: #2b2f37; --svarRatt: #1f4b2b; --ruta: #3a3222; --rutaText: #ffe3a0;
+    --skugga: 0 10px 30px rgba(0, 0, 0, .4);
   }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body { margin: 0; height: 100%; overflow: hidden; background: #7cc0ef; color: var(--text);
     font-family: "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; user-select: none; -webkit-user-select: none; }
   button { font: inherit; color: inherit; border: 0; cursor: pointer; }
 
-  #lager { position: fixed; inset: 0; z-index: 1; display: flex; flex-direction: column; }
+  #lager { position: fixed; inset: 0; z-index: 1; display: flex; flex-direction: column; pointer-events: none; }
+  #lager > * { pointer-events: auto; }   /* tomma ytor släpper igenom tryck till djuren i bakgrunden */
+  #vader { font-size: 24px; color: var(--mjuk); margin-top: 4px; }
+  #vader:empty { display: none; }
+  body.utanHalsning #halsning, body.utanDatum #datum, body.utanVader #vader, body.utanMat #matKnapp { display: none !important; }
 
   /* Hälsning och klocka */
+  #toppRad { display: flex; align-items: stretch; gap: 18px; margin: 22px 26px 0; max-width: calc(100% - 52px); }
+  #toppRad #topp { margin: 0; max-width: none; }
+  #matKnapp { background: linear-gradient(160deg, rgba(150, 90, 30, .95), rgba(30, 33, 40, .95)); border-radius: 26px; box-shadow: var(--skugga);
+    display: flex; align-items: center; gap: 14px; padding: 12px 22px; text-align: left; max-width: 340px; min-width: 0; }
+  #matKnapp:active { transform: scale(.97); }
+  #matKnapp .ikon { font-size: 54px; line-height: 1; flex: none; }
+  #matKnapp b { display: block; font-size: 24px; }
+  #matKnapp #matKort { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; font-size: 17px; color: #f1e3cf; line-height: 1.25; margin-top: 2px; }
+  @media (max-width: 900px), (orientation: portrait) { #matKnapp { max-width: 240px; } #matKnapp .ikon { font-size: 40px; } #matKnapp b { font-size: 20px; } }
   #topp { margin: 22px 26px 0; align-self: flex-start; background: var(--kort); border-radius: 26px; padding: 16px 28px;
     box-shadow: var(--skugga); display: flex; gap: 26px; align-items: center; max-width: calc(100% - 52px); }
   #klocka { font-size: 64px; font-weight: 700; letter-spacing: 1px; line-height: 1; font-variant-numeric: tabular-nums; }
   #halsning { font-size: 32px; font-weight: 700; line-height: 1.15; }
   #datum { font-size: 26px; color: var(--mjuk); margin-top: 4px; }
-  #fodelsedag { display: none; margin: 14px 26px 0; align-self: flex-start; background: #fff3c4; border-radius: 22px; padding: 12px 24px;
+  #hogtidRuta { display: none; margin: 14px 26px 0; align-self: flex-start; background: var(--ruta); color: var(--rutaText); border-radius: 22px; padding: 12px 24px;
+    font-size: 30px; font-weight: 700; box-shadow: var(--skugga); }
+  #slaktFodd { display: none; margin: 14px 26px 0; align-self: flex-start; background: var(--kort); border-radius: 22px; padding: 12px 24px;
+    font-size: 27px; font-weight: 700; box-shadow: var(--skugga); line-height: 1.35; cursor: pointer; }
+  #slaktFodd .idag { color: var(--rutaText); font-size: 30px; }
+  #hogtidRuta.jul { background: #c8202b; color: #fff; } #hogtidRuta.nyar { background: #1d2b55; color: #ffe27a; }
+  #fodelsedag { display: none; margin: 14px 26px 0; align-self: flex-start; background: var(--ruta); color: var(--rutaText); border-radius: 22px; padding: 12px 24px;
     font-size: 30px; font-weight: 700; box-shadow: var(--skugga); }
 
   /* Kortlistan som rullar sakta */
-  #rad { margin-top: 2vh; margin-bottom: auto; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; padding: 12px 0 18px;
+  /* Nytt från familjen: den enda raden som rör sig */
+  #nyttRubrik { display: none; margin: 1.6vh 0 0 30px; font-size: 20px; font-weight: 800; color: #fff; text-shadow: 0 2px 6px rgba(0,0,0,.55); }
+  #nyttRubrik.visa { display: block; }
+  #rad.tom { display: none; }
+  .kort.vicka { animation: vicka 3.2s ease-in-out infinite; }
+  @keyframes vicka { 0%, 100% { transform: translateY(0) rotate(0); } 25% { transform: translateY(-6px) rotate(-1.2deg); } 75% { transform: translateY(-3px) rotate(1.2deg); } }
+  /* Fasta platser: Spel, Quiz-kortet och bildspelen står still */
+  #fast { display: grid; gap: 14px; padding: 12px 26px; flex: 1 1 0; min-height: 0; overflow: hidden; align-content: start; touch-action: none; -webkit-user-select: none; user-select: none; }
+  /* Flyttläget: korten gungar, tomma rutor syns och Klar-knappen dyker upp */
+  body.flyttar #fast .kort { animation: vicka 1.4s ease-in-out infinite; }
+  body.flyttar #fast .kort.dras { animation: none; z-index: 5; box-shadow: 0 14px 30px rgba(0,0,0,.45); transition: none; }
+  /* Tomma ytor mellan korten släpper igenom tryck till djuren och fåglarna i bakgrunden */
+  #fast, #rad { pointer-events: none; }
+  #fast .kort, #spar .kort, body.flyttar #fast, body.flyttar #fast .tomRuta { pointer-events: auto; }
+  #fast .tomRuta { border: 3px dashed rgba(255,255,255,.45); border-radius: 20px; background: rgba(255,255,255,.08); }
+  #flyttKlar { display: none; position: fixed; right: 26px; bottom: 26px; z-index: 6; font-size: 28px; }
+  body.flyttar #flyttKlar { display: block; }
+  #rad { margin-top: 0; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; padding: 12px 0 18px;
     -webkit-mask-image: linear-gradient(90deg, transparent, #000 40px, #000 calc(100% - 40px), transparent); }
   #rad::-webkit-scrollbar { display: none; }
-  #spar { display: flex; gap: 26px; padding: 0 30px; width: max-content; }
-  .kort { width: 260px; height: 280px; flex: none; background: var(--kort); border-radius: 30px; box-shadow: var(--skugga);
-    display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 18px; position: relative;
+  #spar { display: flex; gap: 14px; padding: 0 26px; width: max-content; }
+  .kort { width: 124px; height: 138px; flex: none; background: var(--kort); border-radius: 20px; box-shadow: var(--skugga);
+    display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 9px; position: relative;
     transition: transform .2s; }
   .kort:active { transform: scale(.96); }
-  .kort .ikon { font-size: 96px; line-height: 1.1; }
-  .kort .titel { font-size: 29px; font-weight: 700; margin-top: 10px; line-height: 1.15; }
-  .kort .fran { font-size: 22px; color: var(--mjuk); margin-top: 8px; }
-  .kort .typ { font-size: 19px; color: var(--bla); margin-top: 6px; font-weight: 600; }
-  .kort .ny { position: absolute; top: -10px; right: -6px; background: #e8463a; color: #fff; font-weight: 800; font-size: 22px;
-    padding: 6px 14px; border-radius: 18px; transform: rotate(6deg); box-shadow: 0 4px 10px rgba(0,0,0,.25); }
+  .kort .ikon { font-size: 40px; line-height: 1.1; }
+  .kort .titel { font-size: 16px; font-weight: 700; margin-top: 4px; line-height: 1.15; }
+  .kort .fran { font-size: 13px; color: var(--mjuk); margin-top: 3px; }
+  .kort .typ { font-size: 12px; color: var(--bla); margin-top: 4px; font-weight: 600; }
+  /* Svårighetsgrad på quizen: syns tydligt längst ner på kortet */
+  .kort .niva { position: absolute; left: 0; right: 0; bottom: 0; padding: 4px 0 5px; border-radius: 0 0 20px 20px; font-size: 14px; font-weight: 800; letter-spacing: .3px; }
+  .kort .niva.n1 { background: #2f8a4a; color: #fff; } .kort .niva.n2 { background: #e0a21b; color: #2a2000; } .kort .niva.n3 { background: #c8352b; color: #fff; }
+  .kort.harNiva { padding-bottom: 22px; }
+  .kort.spel { background: linear-gradient(160deg, rgba(120, 50, 140, .95), rgba(30, 33, 40, .95)); }
+  .kort.mat { background: linear-gradient(160deg, rgba(150, 90, 30, .95), rgba(30, 33, 40, .95)); }
+  /* Idag-rutan (tryck på klockan) */
+  #topp { cursor: pointer; } #topp:active { transform: scale(.98); }
+  #dag { align-items: center; justify-content: center; background: rgba(12, 16, 22, .6); }
+  #dagRuta { background: #1e2128; border-radius: 36px; box-shadow: var(--skugga); padding: 40px 52px 36px; width: min(1000px, 96vw); max-height: 92vh; overflow-y: auto; }
+  #dagRuta h1 { margin: 0; font-size: 44px; text-align: center; letter-spacing: .01em; }
+  #dagRuta .under { text-align: center; font-size: 23px; color: var(--mjuk); margin: 10px 0 32px; }
+  /* Varje del är ett eget lugnt kort med gott om luft */
+  .dagDel { background: rgba(255,255,255,.05); border-radius: 26px; padding: 28px 34px 30px; margin-bottom: 28px; }
+  .dagDel h2 { margin: 0 0 18px; font-size: 22px; color: var(--rutaText); text-transform: uppercase; letter-spacing: .06em; }
+  .dagDel .dagStor { font-size: 31px; font-weight: 700; line-height: 1.5; margin-bottom: 12px; }
+  .dagDel .rad2 { font-size: 27px; line-height: 1.65; margin-top: 14px; }
+  .dagDel .mjuk { color: var(--mjuk); }
+  .vaderDelar { display: flex; gap: 18px; flex-wrap: wrap; margin: 20px 0 18px; }
+  .vaderDelar div { flex: 1; min-width: 150px; background: rgba(255,255,255,.07); border-radius: 20px; padding: 18px 14px; text-align: center; font-size: 23px; line-height: 1.5; }
+  .vaderDelar b { display: block; font-size: 36px; margin: 6px 0; }
+  .nyhet { margin-top: 26px; padding-top: 22px; border-top: 1px solid rgba(255,255,255,.08); } .nyhet:first-of-type { margin-top: 0; padding-top: 0; border-top: 0; }
+  .nyhet b { display: block; font-size: 27px; line-height: 1.35; } .nyhet span { display: block; font-size: 22px; line-height: 1.6; color: var(--mjuk); margin-top: 8px; }
+  #dagRuta .stang { display: block; margin: 16px auto 0; }
+
+  /* Dagens matmeny */
+  #meny { align-items: center; justify-content: center; background: rgba(12, 16, 22, .6); }
+  #menyRuta { background: #1e2128; border-radius: 36px; box-shadow: var(--skugga); padding: 34px 48px 30px; max-width: min(820px, 92vw); max-height: 88vh; overflow-y: auto; text-align: center; }
+  #menyRuta .ikon { font-size: 84px; line-height: 1; }
+  #menyRuta h1 { margin: 8px 0 4px; font-size: 40px; }
+  #menyDatum { font-size: 24px; color: var(--mjuk); margin-bottom: 18px; }
+  #menyRatter .ratt { font-size: 34px; font-weight: 700; line-height: 1.25; padding: 12px 0; border-top: 1px solid rgba(255,255,255,.1); }
+  #menyRatter .ratt:first-child { border-top: 0; }
+  #menyRatter .mal { display: block; font-size: 20px; font-weight: 700; color: var(--rutaText); text-transform: uppercase; letter-spacing: .06em; margin-bottom: 2px; }
+  #menyRatter .grupp { display: block; font-size: 20px; font-weight: 600; color: var(--mjuk); margin-top: 2px; }
+  #menyMedd { font-size: 22px; color: var(--mjuk); margin-top: 14px; }
+  #menyRatter .ratt.fav { color: #ffd98a; }
+  #menyFav { margin: 10px auto 6px; padding: 14px 22px; border-radius: 22px; background: rgba(255, 196, 80, .16); border: 2px solid rgba(255, 196, 80, .45); font-size: 30px; font-weight: 800; }
+  #menyFav .vem { display: block; font-size: 20px; font-weight: 600; color: var(--mjuk); margin-top: 4px; }
+  .kort.bilder { background: linear-gradient(160deg, rgba(40, 120, 110, .95), rgba(30, 33, 40, .95)); }
+  .kort.fler { background: linear-gradient(160deg, rgba(47, 82, 140, .95), rgba(30, 33, 40, .95)); }
+  .kort .gjort { position: absolute; top: -10px; left: -6px; background: #2f8a4a; color: #fff; font-size: 14px; font-weight: 800; padding: 4px 10px; border-radius: 12px; box-shadow: 0 3px 8px rgba(0,0,0,.3); }
+  /* Alla quiz (även de som vilar) */
+  #alla { flex-direction: column; background: rgba(12, 16, 22, .78); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); padding: 92px 28px 24px; }
+  #allaRubrik { font-size: 34px; font-weight: 800; color: #fff; text-shadow: 0 2px 8px rgba(0,0,0,.5); margin: 0 0 16px 6px; }
+  #allaLista { display: grid; grid-template-columns: repeat(auto-fill, 124px); gap: 26px 18px; overflow-y: auto; padding: 20px 12px 30px; justify-content: center; }   /* luft upptill så att stämplarna (Ny!, Gjort idag) inte klipps */
+  .kort .ny { position: absolute; top: -10px; right: -6px; background: #e8463a; color: #fff; font-weight: 800; font-size: 16px;
+    padding: 4px 10px; border-radius: 14px; transform: rotate(6deg); box-shadow: 0 4px 10px rgba(0,0,0,.25); }
   #tomt { display: none; margin: 6vh auto 0; background: var(--kort); border-radius: 28px; padding: 26px 36px; font-size: 30px; text-align: center; box-shadow: var(--skugga); }
+
+  /* Pratbubblan med minnen från familjen */
+  #bubbla { position: fixed; left: 4vw; bottom: 7vh; z-index: 2; max-width: min(640px, 60vw); background: var(--kort); border-radius: 34px;
+    padding: 22px 30px 18px; box-shadow: 0 10px 30px rgba(0,0,0,.22); font-size: 31px; font-weight: 700; line-height: 1.25; color: var(--text, #2a2622);
+    opacity: 0; transform: translateY(30px) scale(.85); transform-origin: 12% 100%; pointer-events: none; transition: opacity .9s, transform .9s cubic-bezier(.2,1.4,.4,1); }
+  #bubbla.visa { opacity: 1; transform: none; pointer-events: auto; }
+  #bubbla::after { content: ''; position: absolute; left: 46px; bottom: -26px; border: 16px solid transparent; border-top: 22px solid rgba(30, 33, 40, .93); border-left-width: 6px; }
+  #bubbla .fran { display: block; font-size: 23px; font-weight: 600; color: var(--mjuk); margin-top: 10px; }
+  #bubbla .lyssna { font-size: 19px; font-weight: 600; color: var(--bla); margin-top: 6px; display: block; }
 
   /* Helskärmslägen */
   .lage { position: fixed; inset: 0; z-index: 5; display: none; }
@@ -50,20 +143,27 @@
     font-size: 28px; box-shadow: var(--skugga); }
 
   /* Quiz */
-  #quiz { background: rgba(255, 250, 240, .55); backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px); padding: 92px 28px 24px; gap: 26px; }
-  #qBildRuta { flex: 1 1 46%; background: var(--kort); border-radius: 30px; box-shadow: var(--skugga); display: flex; align-items: center;
+  #quiz { background: rgba(12, 16, 22, .45); backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px); padding: 92px 28px 24px; gap: 26px; }
+  #qBildRuta { flex: 1 1 46%; background: #1e2128; border-radius: 30px; box-shadow: var(--skugga); display: flex; align-items: center;
     justify-content: center; overflow: hidden; min-width: 0; }
   #qBild { width: 100%; height: 100%; object-fit: contain; display: none; }
   #qIkon { font-size: 180px; }
-  #qHoger { flex: 1 1 54%; display: flex; flex-direction: column; gap: 18px; min-width: 0; }
+  #qHoger { flex: 1 1 54%; display: flex; flex-direction: column; gap: 18px; min-width: 0; overflow-y: auto; scrollbar-width: none; padding-bottom: 6px; }
+  #qHoger::-webkit-scrollbar { display: none; }
   #qFraga { background: var(--kort); border-radius: 30px; box-shadow: var(--skugga); padding: 22px 26px; font-size: 36px; font-weight: 700; line-height: 1.2; }
   #qRakna { font-size: 22px; color: var(--mjuk); font-weight: 600; margin-bottom: 6px; }
   #qSvar { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
-  .svar { background: #fff; border-radius: 26px; box-shadow: var(--skugga); min-height: 104px; padding: 14px 18px; font-size: 31px; font-weight: 700;
+  .svar { background: var(--svar); border-radius: 26px; box-shadow: var(--skugga); min-height: 104px; padding: 14px 18px; font-size: 31px; font-weight: 700;
     line-height: 1.15; border: 5px solid transparent; transition: opacity .4s, background .3s, transform .15s; }
   .svar:active { transform: scale(.97); }
-  .svar.ratt { background: #d9f3d9; border-color: var(--gron); }
+  .svar.ratt { background: var(--svarRatt); border-color: var(--gron); }
   .svar.fel { opacity: .3; pointer-events: none; }
+  .svar.borta { display: none; }               /* efter rätt svar göms de andra så att knappen får plats */
+  .svar.ratt.ensam { grid-column: 1 / -1; min-height: 0; }
+  @media (max-height: 920px) {
+    #quiz { padding-top: 84px; } #qFraga { font-size: 30px; padding: 18px 22px; } .svar { min-height: 86px; font-size: 27px; }
+    #qSvarRuta { font-size: 25px; padding: 16px 22px; } #qSvarRuta b { font-size: 29px; } .stor { font-size: 28px; padding: 14px 28px; margin-top: 10px; }
+  }
   #qSvarRuta { background: var(--kort); border-radius: 30px; box-shadow: var(--skugga); padding: 20px 26px; font-size: 29px; line-height: 1.3; display: none; }
   #qSvarRuta.visa { display: block; }
   #qSvarRuta b { font-size: 34px; }
@@ -71,7 +171,7 @@
   .stor.gul { background: var(--gul); color: #2a2622; }
 
   /* Slut på quizet */
-  #slut { align-items: center; justify-content: center; background: rgba(255, 250, 240, .5); }
+  #slut { align-items: center; justify-content: center; background: rgba(12, 16, 22, .45); }
   #slutRuta { background: var(--kort); border-radius: 36px; box-shadow: var(--skugga); padding: 40px 56px; text-align: center; max-width: 760px; }
   #slutRuta .ikon { font-size: 120px; }
   #slutRuta h1 { font-size: 48px; margin: 10px 0; }
@@ -84,9 +184,29 @@
   @keyframes kenburns { from { transform: scale(1); } to { transform: scale(1.07); } }
   #bsText { position: absolute; left: 0; right: 0; bottom: 0; padding: 60px 120px 34px; font-size: 38px; font-weight: 700; color: #fff; text-align: center;
     background: linear-gradient(transparent, rgba(0,0,0,.75)); text-shadow: 0 2px 6px rgba(0,0,0,.6); }
-  .pil { position: absolute; top: 50%; transform: translateY(-50%); background: rgba(255,255,255,.85); border-radius: 50%; width: 92px; height: 92px;
+  .pil { position: absolute; top: 50%; transform: translateY(-50%); background: var(--kort); border-radius: 50%; width: 92px; height: 92px;
     font-size: 44px; font-weight: 800; box-shadow: var(--skugga); z-index: 3; }
   #bsVanster { left: 18px; } #bsHoger { right: 18px; }
+
+  /* Tumme upp: Ronny visar att han gillade något */
+  .gilla { background: #f2b62e; color: #2a2622; font-size: 28px; font-weight: 800; border-radius: 26px; padding: 14px 28px; box-shadow: var(--skugga); margin-top: 14px; }
+  .gilla.tack { background: #2f6a4a; color: #fff; }
+  #bsGilla { position: absolute; top: 18px; left: 50%; transform: translateX(-50%); margin: 0; font-size: 24px; padding: 12px 24px; }
+  #bubbGilla { display: block; font-size: 21px; padding: 8px 18px; margin-top: 12px; border-radius: 18px; }
+
+  /* Veckans bild */
+  #veckans { flex-direction: column; align-items: center; justify-content: safe center; background: rgba(12, 16, 22, .82); padding: 80px 30px 20px; gap: 14px; overflow-y: auto; }
+  #veckans.visat #veckBild { max-height: 36vh; } #veckans.visat #veckFraga { font-size: 30px; }
+  #veckans .gilla { margin-top: 0; }
+  #veckans.visa { display: flex; }
+  #veckBild { max-width: 92vw; max-height: 56vh; border-radius: 20px; box-shadow: var(--skugga); background: #222; }
+  #veckFraga { font-size: 40px; font-weight: 800; color: #fff; text-align: center; text-shadow: 0 2px 8px rgba(0,0,0,.5); }
+  #veckSvar { display: none; background: var(--kort); border-radius: 26px; padding: 18px 30px; max-width: 900px; text-align: center; box-shadow: var(--skugga); }
+  #veckSvar b { display: block; font-size: 32px; color: var(--rutaText); } #veckSvar span { display: block; font-size: 26px; line-height: 1.5; margin-top: 8px; }
+  #veckans.visat #veckSvar { display: block; } #veckans.visat #veckVisa { display: none; }
+  #veckans .knappar { display: flex; gap: 16px; flex-wrap: wrap; justify-content: center; }
+  .kort.veckans { background: linear-gradient(160deg, rgba(120, 80, 160, .95), rgba(30, 33, 40, .95)); }
+  .kort.veckans .bildIkon { width: 72%; height: 52px; border-radius: 10px; object-fit: cover; margin-bottom: 4px; }
 
   /* Hjärtan vid rätt svar */
   .hjarta { position: fixed; z-index: 9; font-size: 54px; pointer-events: none; animation: hjarta 2.2s ease-out forwards; }
@@ -94,8 +214,8 @@
 
   @media (max-width: 900px), (orientation: portrait) {
     #quiz { flex-direction: column; } #qBildRuta { flex: 0 0 32%; } #qSvar { grid-template-columns: 1fr; } .svar { min-height: 80px; font-size: 27px; }
-    #qFraga { font-size: 30px; } #klocka { font-size: 48px; } #halsning { font-size: 26px; } #datum { font-size: 21px; }
-    .kort { width: 220px; height: 250px; } .kort .ikon { font-size: 76px; } .kort .titel { font-size: 24px; }
+    #qFraga { font-size: 30px; } #klocka { font-size: 48px; } #halsning { font-size: 26px; } #datum { font-size: 21px; } #vader { font-size: 19px; }
+    .kort { width: 114px; height: 128px; } #allaLista { grid-template-columns: repeat(auto-fill, 114px); } .kort .ikon { font-size: 36px; } .kort .titel { font-size: 15px; }
   }
 </style>
 </head>
@@ -103,14 +223,23 @@
 <?!= include('Bakgrund') ?>
 
 <div id="lager">
-  <div id="topp">
-    <div id="klocka">--:--</div>
-    <div><div id="halsning">Hej Ronny!</div><div id="datum"></div></div>
+  <div id="toppRad">
+    <div id="topp" onclick="if (inst('klockIdag')) visaDagen()">
+      <div id="klocka">--:--</div>
+      <div><div id="halsning">Hej Ronny!</div><div id="datum"></div><div id="vader"></div></div>
+    </div>
+    <button id="matKnapp" onclick="visaMeny()"><span class="ikon">🍽️</span><span class="text"><b>Dagens mat</b><span id="matKort">Tryck så får du se</span></span></button>
   </div>
   <div id="fodelsedag">🎉 Grattis på födelsedagen, Ronny! 🎂</div>
+  <div id="slaktFodd"></div>
+  <div id="hogtidRuta"></div>
   <div id="tomt">Snart kommer det roliga saker här från familjen ❤️</div>
+  <div id="nyttRubrik">✨ Nytt från familjen</div>
   <div id="rad"><div id="spar"></div></div>
+  <div id="fast"></div>
 </div>
+<button id="flyttKlar" class="stor" onclick="slutaFlytt()">✓ Klar</button>
+<div id="bubbla"><span id="bubbText"></span><span class="fran" id="bubbFran"></span><span class="lyssna" id="bubbLyssna">🔊 Tryck så läser jag</span><button class="gilla" id="bubbGilla">👍 Fint minne</button></div>
 
 <!-- Quiz -->
 <div id="quiz" class="lage">
@@ -124,11 +253,38 @@
   </div>
 </div>
 
+<div id="alla" class="lage">
+  <button class="hemknapp" onclick="hem()">🏠 Hem</button>
+  <div id="allaRubrik">📚 Alla quiz och bilder</div>
+  <div id="allaLista"></div>
+</div>
+
+<div id="dag" class="lage" onclick="if (event.target === this) hem()">
+  <div id="dagRuta">
+    <h1 id="dagRubrik">Idag</h1>
+    <div class="under" id="dagUnder"></div>
+    <div id="dagInnehall"></div>
+    <button class="stor stang" onclick="hem()">Stäng</button>
+  </div>
+</div>
+
+<div id="meny" class="lage" onclick="if (event.target === this) hem()">
+  <div id="menyRuta">
+    <div class="ikon">🍽️</div>
+    <h1>Dagens mat</h1>
+    <div id="menyDatum"></div>
+    <div id="menyRatter"></div>
+    <div id="menyFav" class="gom"></div>
+    <button class="stor" onclick="hem()">Stäng</button>
+  </div>
+</div>
+
 <div id="slut" class="lage">
   <div id="slutRuta">
     <div class="ikon">🌟</div>
     <h1>Bra jobbat, Ronny!</h1>
     <p id="slutText"></p>
+    <button class="gilla" id="slutGilla" onclick="gilla(aktiv && aktiv.id, this)">👍 Det här gillade jag</button><br>
     <button class="stor gul" onclick="spelaIgen()">Spela igen</button>
     <button class="stor" onclick="hem()">🏠 Hem</button>
   </div>
@@ -142,14 +298,66 @@
   <button class="talknapp" onclick="vaxlaTal()">🔊</button>
   <button class="pil" id="bsVanster" onclick="bsSteg(-1)">‹</button>
   <button class="pil" id="bsHoger" onclick="bsSteg(1)">›</button>
+  <button class="gilla" id="bsGilla" onclick="gilla(aktiv && aktiv.id, this)">👍 Gillar</button>
+</div>
+
+<!-- Veckans bild -->
+<div id="veckans" class="lage">
+  <button class="hemknapp" onclick="hem()">🏠 Hem</button>
+  <button class="talknapp" onclick="vaxlaTal()">🔊</button>
+  <img id="veckBild" alt="">
+  <div id="veckFraga">Vem är det här?</div>
+  <div id="veckSvar"><b id="veckSvarText"></b><span id="veckBer"></span><span class="mjuk" id="veckFran" style="font-size:21px"></span></div>
+  <div class="knappar">
+    <button class="stor gul" id="veckVisa" onclick="visaVeckansSvar()">Visa svaret</button>
+    <button class="gilla" id="veckGilla" onclick="gilla(VECKANS && VECKANS.id, this)">👍 Den gillade jag</button>
+  </div>
 </div>
 
 <?!= include('Gemensam') ?>
 <script>
 var START = <?!= start ?>;
 var DATA = lsLas('rh_ronny', null);
+lsSkriv('rh_ronnylank', START.r);   // så att familjesidan på samma platta hittar tillbaka hit (dolt tryck på "Ronnys Hub")
 var tal = lsLas('rh_tal', true);
 var aktiv = null, qIndex = 0, qOrdning = [], bsIndex = 0, bsTimer = null;
+
+/* ---------- Inställningar från familjesidan (Admin → Inställningar). Kommer med varje hämtning. ---------- */
+var INST_STD = { djur: 'ibland', faglarMat: true, vaderBakgrund: true, hogtider: true, klockHalsning: true, klockDatum: true, klockVader: true, klockIdag: true,
+  dagLag: true, dagFodd: true, dagMinnen: true, dagVader: true, dagMat: true, dagNyheter: true, lag: 'Färjestad',
+  bubblor: 'ibland', hemEfter: 10, foddDagar: 6, matKort: true };
+function inst(k) { var i = (DATA && DATA.inst) || {}; return i[k] === undefined ? INST_STD[k] : i[k]; }
+function tillampaInst() {
+  window.RH_INST = (DATA && DATA.inst) || {};
+  var b = document.body.classList;
+  b.toggle('utanHalsning', !inst('klockHalsning')); b.toggle('utanDatum', !inst('klockDatum'));
+  b.toggle('utanVader', !inst('klockVader')); b.toggle('utanMat', !inst('matKort'));
+  document.getElementById('topp').style.cursor = inst('klockIdag') ? 'pointer' : 'default';
+}
+tillampaInst();
+
+/* ---------- Släktens födelsedagar: på dagen och upp till en vecka innan ---------- */
+function slaktFodd(d) {
+  var rader = foddRader(d);
+  var box = document.getElementById('slaktFodd');
+  box.innerHTML = rader.slice(0, 3).map(function (r) { return '<div class="' + (r.om === 0 ? 'idag' : '') + '">' + esc(r.text) + '</div>'; }).join('');
+  box.style.display = rader.length ? 'block' : 'none';
+}
+function foddRader(d) {
+  var rader = [], idag = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+  ((DATA && DATA.fodelsedagar) || []).forEach(function (p) {
+    var ar = Number(p.fodd.slice(0, 4)), man = Number(p.fodd.slice(5, 7)) - 1, dag = Number(p.fodd.slice(8, 10));
+    var nasta = new Date(idag.getFullYear(), man, dag);
+    if (nasta < idag) nasta = new Date(idag.getFullYear() + 1, man, dag);
+    var om = Math.round((nasta - idag) / 864e5), alder = nasta.getFullYear() - ar;
+    if (om > inst('foddDagar')) return;
+    var nar = om === 0 ? 'Idag' : om === 1 ? 'Imorgon' : 'På ' + DAGAR[nasta.getDay()];
+    rader.push({ om: om, text: (om === 0 ? '🎂 ' : '🎈 ') + nar + ' fyller ' + p.namn + ' ' + alder + ' år!' + (om === 0 ? ' Grattis! 🎉' : '') });
+  });
+  rader.sort(function (a, b) { return a.om - b.om; });
+  return rader;
+}
+document.getElementById('slaktFodd').addEventListener('click', function () { prata(this.textContent); });
 
 /* ---------- Klocka, hälsning och datum ---------- */
 var DAGAR = ['söndag', 'måndag', 'tisdag', 'onsdag', 'torsdag', 'fredag', 'lördag'];
@@ -167,8 +375,37 @@ function klocka() {
     fd.style.display = 'block';
     fd.textContent = '🎉 Grattis på födelsedagen, Ronny! Idag fyller du ' + (d.getFullYear() - Number(fodd.slice(0, 4))) + ' år! 🎂';
   } else fd.style.display = 'none';
+  slaktFodd(d);
+  // Hälsning på högtider (God Jul, Gott nytt år …) – bara på själva dagarna
+  var hr = document.getElementById('hogtidRuta'), ht = window.ronnyHogtid ? window.ronnyHogtid() : {};
+  var text = { jul: '🎄 God Jul, Ronny! 🎅', pask: '🐣 Glad påsk, Ronny! 🥚', midsommar: '🌼 Glad midsommar, Ronny! 🍓', nationaldag: '🇸🇪 Glad nationaldag, Ronny!',
+    lucia: '🕯️ Glad Lucia, Ronny! 🎶', valborg: '🔥 Trevlig valborg, Ronny! 🌸', nyar: '🎆 Gott nytt år ' + ht.ar + ', Ronny! 🥂' }[ht.namn];
+  hr.textContent = text || ''; hr.className = ht.namn || ''; hr.style.display = text ? 'block' : 'none';
 }
+if (START.testdag) { window.RH_TESTDAG = START.testdag; if (window.bakgrundUppdatera) window.bakgrundUppdatera(); }
 klocka(); setInterval(klocka, 15000);
+
+/* ---------- Vädret i Örsundsbro – styr bakgrunden och visas under datumet. Hämtas varje timme. ---------- */
+function vaderText(v) {
+  var k = v.kod, natt = document.getElementById('bakgrund').classList.contains('natt');
+  var t = k >= 95 ? '⛈️ Åska' : k === 85 || k === 86 ? '🌨️ Snöbyar' : k >= 71 && k <= 77 ? '🌨️ Snöfall' : k >= 80 ? '🌦️ Regnskurar' :
+    k >= 61 ? '🌧️ Regn' : k >= 51 ? '🌦️ Duggregn' : k === 45 || k === 48 ? '🌫️ Dimma' : k === 3 ? '☁️ Mulet' : k === 2 ? '⛅ Halvklart' :
+    k === 1 ? (natt ? '🌙 Mest klart' : '🌤️ Mest klart') : (natt ? '🌙 Klart' : '☀️ Sol');
+  var g = Math.round(v.temp);
+  return t + ', ' + (g < 0 ? 'minus ' + (-g) : g) + ' ' + (Math.abs(g) === 1 ? 'grad' : 'grader') + ' ute';
+}
+function visaVader(v) {
+  if (window.bakgrundVader) window.bakgrundVader(inst('vaderBakgrund') ? v : null);
+  document.getElementById('vader').textContent = v && isFinite(v.temp) ? vaderText(v) : '';
+}
+function hamtaVader() {
+  api('apiVader', START.r).then(function (v) { if (v) { lsSkriv('rh_vader', v); visaVader(v); } }).catch(function () {});
+}
+(function () {
+  var v = lsLas('rh_vader', null);
+  if (v && Date.now() - v.tid < 3 * 3600e3) visaVader(v);
+  hamtaVader(); setInterval(hamtaVader, 60 * 60000);
+})();
 
 /* ---------- Uppläsning ---------- */
 function prata(text) {
@@ -191,21 +428,265 @@ document.querySelectorAll('.talknapp').forEach(function (b) { b.textContent = ta
 
 /* ---------- Kortlistan ---------- */
 var rullar = true, pausTill = 0, rad = document.getElementById('rad'), pos = 0;
-function visaKort() {
-  var spar = document.getElementById('spar'), kort = (DATA && DATA.kort) || [];
-  document.getElementById('tomt').style.display = kort.length ? 'none' : 'block';
-  var html = kort.map(function (k, i) {
-    return '<button class="kort" data-i="' + i + '">' + (k.ny ? '<span class="ny">Ny!</span>' : '') +
-      '<div class="ikon">' + esc(k.ikon || '❓') + '</div><div class="titel">' + esc(k.titel) + '</div>' +
-      (k.fran ? '<div class="fran">från ' + esc(k.fran) + '</div>' : '') +
-      '<div class="typ">' + (k.typ === 'bildspel' ? '🖼️ Bilder' : '❓ Quiz') + '</div></button>';
-  }).join('');
-  // Dubbla listan så att den kan rulla runt utan slut (om korten inte får plats på skärmen)
-  spar.innerHTML = html;
-  rullar = spar.scrollWidth > rad.clientWidth + 10;
-  if (rullar) spar.innerHTML = html + html;
+/* Ett quiz som Ronny gjort klart vilar ett par dagar så att det inte är samma kort hela tiden. */
+function klarTid(k) { return (DATA && DATA.klar && DATA.klar[k.id]) || null; }
+function vilar(k) { var t = klarTid(k); return k.typ === 'quiz' && !!t && Date.now() - t < ((DATA && DATA.vila) || 2) * 864e5; }
+var NIVAER = { 1: '★ Lätt', 2: '★★ Mellan', 3: '★★★ Svår' };
+function kortHtml(k, i, medGjort) {
+  var t = medGjort ? klarTid(k) : null, dagar = null;
+  if (t) { var a = new Date(t), b = new Date(); a.setHours(0, 0, 0, 0); b.setHours(0, 0, 0, 0); dagar = Math.round((b - a) / 864e5); }
+  var gjort = !t ? '' : '<span class="gjort">✓ ' + (dagar === 0 ? 'Gjort idag' : dagar === 1 ? 'Gjort igår' : 'Gjort för ' + dagar + ' dagar sedan') + '</span>';
+  var niva = k.typ === 'quiz' && k.data && NIVAER[k.data.niva];
+  return '<button class="kort' + (niva ? ' harNiva' : '') + '" data-i="' + i + '">' + (k.ny ? '<span class="ny">Ny!</span>' : '') + gjort +
+    '<div class="ikon">' + esc(k.ikon || '❓') + '</div><div class="titel">' + esc(k.titel) + '</div>' +
+    (k.fran ? '<div class="fran">från ' + esc(k.fran) + '</div>' : '') +
+    (niva ? '<div class="niva n' + k.data.niva + '">' + niva + '</div>' :
+      '<div class="typ">' + (k.typ === 'bildspel' ? '🖼️ Bilder' : k.typ === 'veckans' ? '🔍 Veckans bild' : '❓ Quiz') + '</div>') + '</button>';
 }
-document.getElementById('spar').addEventListener('click', function (e) {
+function visaKort() {
+  var spar = document.getElementById('spar'), fast = document.getElementById('fast'), kort = (DATA && DATA.kort) || [];
+  document.getElementById('tomt').style.display = kort.length ? 'none' : 'block';
+  // Nytt från familjen rör sig – allt annat har fasta platser
+  var nya = [], ovriga = [];
+  // Quizen ligger samlade bakom Quiz-kortet; bara nya quiz syns på hemskärmen. Bildspel har egna fasta platser.
+  kort.forEach(function (k, i) { if (vilar(k) || k.typ === 'veckans') return; if (k.ny) nya.push(kortHtml(k, i, false)); });
+  // Quiz och bildspel ligger samlade bakom var sitt kort; bara nya syns direkt på hemskärmen
+  var antalQuiz = kort.filter(function (k) { return k.typ === 'quiz'; }).length, antalBilder = kort.filter(function (k) { return k.typ === 'bildspel'; }).length;
+  fast.innerHTML = '<button class="kort spel" data-i="spel"><div class="ikon">🎲</div><div class="titel">Spel</div><div class="fran">4 i rad, memory, pussel</div></button>' +
+    veckansKort() +
+    '<button class="kort fler" data-i="fler"><div class="ikon">📚</div><div class="titel">Quiz</div><div class="fran">' + antalQuiz + ' st att välja på</div></button>' +
+    (antalBilder ? '<button class="kort bilder" data-i="bilder"><div class="ikon">🖼️</div><div class="titel">Bilder</div><div class="fran">' + antalBilder + ' bildspel</div></button>' : '');
+  var html = nya.join('');
+  document.getElementById('nyttRubrik').classList.toggle('visa', !!nya.length);
+  rad.classList.toggle('tom', !nya.length);
+  spar.innerHTML = html;
+  // Får de nya korten inte plats rullar de sakta runt (dubbel lista); annars gungar de lite på stället
+  rullar = !!nya.length && spar.scrollWidth > rad.clientWidth + 10;
+  if (rullar) spar.innerHTML = html + html;
+  else { rad.scrollLeft = 0; Array.prototype.slice.call(spar.children).forEach(function (b, i) { b.classList.add('vicka'); b.style.animationDelay = (-i * .8) + 's'; }); }
+  placeraFasta();
+}
+
+/* ---------- Fasta kort i ett rutnät, som en hemskärm: håll kvar fingret på ett kort för att flytta det ----------
+ * Platserna sparas på plattan (rh_platser) som kolumn och rad räknat nerifrån, så att korten står kvar nere
+ * även om det kommer en födelsedagsrad eller nya kort ovanför. */
+var PLATSER = lsLas('rh_platser', {}), flyttLage = false;
+function kortNyckel(b) { var i = b.getAttribute('data-i'); return isNaN(Number(i)) ? i : ((DATA.kort[Number(i)] || {}).id || i); }
+function rutnat() {
+  var fast = document.getElementById('fast'), r = fast.getBoundingClientRect(), ett = fast.querySelector('.kort');
+  var cw = ett ? ett.offsetWidth : 124, ch = ett ? ett.offsetHeight : 138, gap = 14, pad = 26;
+  var kol = Math.max(1, Math.floor((r.width - 2 * pad + gap) / (cw + gap))), rader = Math.max(1, Math.floor((r.height - 24 + gap) / (ch + gap)));
+  return { kol: kol, rader: rader, cw: cw, ch: ch, gap: gap, pad: pad, r: r };
+}
+function placeraFasta() {
+  var fast = document.getElementById('fast');
+  fast.querySelectorAll('.tomRuta').forEach(function (x) { x.remove(); });
+  var g = rutnat(), upptagen = {}, kort = Array.prototype.slice.call(fast.querySelectorAll('.kort'));
+  fast.style.gridTemplateColumns = 'repeat(' + g.kol + ', ' + g.cw + 'px)';
+  fast.style.gridTemplateRows = 'repeat(' + g.rader + ', ' + g.ch + 'px)';
+  var satt = function (b, c, rn) { upptagen[c + ',' + rn] = b; b.style.gridColumn = String(c + 1); b.style.gridRow = String(g.rader - rn); b.style.display = ''; };
+  var utan = [];
+  kort.forEach(function (b) { var p = PLATSER[kortNyckel(b)]; if (p && p[0] < g.kol && p[1] < g.rader && !upptagen[p[0] + ',' + p[1]]) satt(b, p[0], p[1]); else utan.push(b); });
+  // Kort utan egen plats fyller på nerifrån, från vänster. Får de inte plats göms de (de finns under Quiz-kortet).
+  utan.forEach(function (b) {
+    for (var rn = 0; rn < g.rader; rn++) for (var c = 0; c < g.kol; c++) if (!upptagen[c + ',' + rn]) { satt(b, c, rn); return; }
+    b.style.display = 'none';
+  });
+  if (flyttLage) for (var rn = 0; rn < g.rader; rn++) for (var c = 0; c < g.kol; c++) if (!upptagen[c + ',' + rn]) {
+    var t = document.createElement('div'); t.className = 'tomRuta'; t.style.gridColumn = String(c + 1); t.style.gridRow = String(g.rader - rn); fast.appendChild(t);
+  }
+}
+function sparaPlatser() {
+  var g = rutnat();
+  document.querySelectorAll('#fast .kort').forEach(function (b) {
+    if (b.style.display === 'none') return;
+    PLATSER[kortNyckel(b)] = [Number(b.style.gridColumn) - 1, g.rader - Number(b.style.gridRow)];
+  });
+  lsSkriv('rh_platser', PLATSER);
+}
+function startaFlytt() {
+  if (flyttLage) return;
+  flyttLage = true; document.body.classList.add('flyttar'); placeraFasta();
+  prata('Nu kan du flytta korten. Dra dem dit du vill och tryck på Klar.');
+}
+function slutaFlytt() { flyttLage = false; document.body.classList.remove('flyttar'); sparaPlatser(); placeraFasta(); }
+(function () {
+  var fast = document.getElementById('fast'), hall = null, drag = null, start = null, klickBort = false;
+  fast.addEventListener('pointerdown', function (e) {
+    var b = e.target.closest('.kort'); if (!b) return;
+    start = { x: e.clientX, y: e.clientY, b: b };
+    if (flyttLage) {
+      e.preventDefault();
+      drag = b; b.setPointerCapture && b.setPointerCapture(e.pointerId); b.classList.add('dras');
+      return;
+    }
+    clearTimeout(hall);
+    hall = setTimeout(function () { klickBort = true; startaFlytt(); }, 900);     // håll kvar ungefär en sekund
+  });
+  fast.addEventListener('pointermove', function (e) {
+    if (!start) return;
+    var dx = e.clientX - start.x, dy = e.clientY - start.y;
+    if (!drag && Math.abs(dx) + Math.abs(dy) > 12) clearTimeout(hall);
+    if (drag) drag.style.transform = 'translate(' + dx + 'px,' + dy + 'px) scale(1.08)';
+  });
+  function slut(e) {
+    clearTimeout(hall);
+    if (drag) {
+      var g = rutnat(), b = drag; drag = null;
+      b.classList.remove('dras'); b.style.transform = '';
+      var c = Math.floor((e.clientX - g.r.left - g.pad + g.gap / 2) / (g.cw + g.gap)), rr = Math.floor((e.clientY - g.r.top - 12 + g.gap / 2) / (g.ch + g.gap));
+      c = Math.max(0, Math.min(g.kol - 1, c)); rr = Math.max(0, Math.min(g.rader - 1, rr));
+      var annan = null;
+      document.querySelectorAll('#fast .kort').forEach(function (x) { if (x !== b && Number(x.style.gridColumn) === c + 1 && Number(x.style.gridRow) === rr + 1) annan = x; });
+      if (annan) { annan.style.gridColumn = b.style.gridColumn; annan.style.gridRow = b.style.gridRow; }   // byter plats med kortet som stod där
+      b.style.gridColumn = String(c + 1); b.style.gridRow = String(rr + 1);
+      sparaPlatser(); placeraFasta();
+    }
+    start = null;
+  }
+  fast.addEventListener('pointerup', slut);
+  fast.addEventListener('pointercancel', function () { clearTimeout(hall); if (drag) { drag.classList.remove('dras'); drag.style.transform = ''; drag = null; } start = null; });
+  // Ett långt tryck ska inte också öppna kortet, och i flyttläget öppnas inget
+  fast.addEventListener('click', function (e) { if (klickBort || flyttLage) { e.stopImmediatePropagation(); e.preventDefault(); klickBort = false; } }, true);
+  fast.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+})();
+['spar', 'fast'].forEach(function (id) { document.getElementById(id).addEventListener('click', kortKlick); });
+function kortKlick(e) {
+  var b = e.target.closest('.kort'); if (!b) return;
+  if (b.getAttribute('data-i') === 'fler') { visaAlla('quiz'); return; }
+  if (b.getAttribute('data-i') === 'bilder') { visaAlla('bildspel'); return; }
+  if (b.getAttribute('data-i') === 'mat') { visaMeny(); return; }
+  if (b.getAttribute('data-i') === 'spel') { visaSpelMeny(); return; }
+  if (b.getAttribute('data-i') === 'veckans') { visaVeckans(); return; }
+  var k = DATA.kort[Number(b.getAttribute('data-i'))]; if (k) oppna(k);
+}
+/* ---------- Dagens matmeny (hämtas från Liljegårdens kök en gång om dagen) ---------- */
+var MENY = lsLas('rh_meny', null);
+function hamtaMeny() {
+  api('apiMeny', START.r).then(function (m) { MENY = m; lsSkriv('rh_meny', m); matForhand(); if (document.getElementById('meny').classList.contains('visa')) visaMeny(); }).catch(function () {});
+}
+function matForhand() {
+  var m = MENY && MENY.datum === idagYmd() ? MENY : null, r = (m && m.ratter) || [];
+  // Förhandstitt som följer dagen: lunchen fram till halv två, sedan middagen
+  var d = new Date(), efterLunch = d.getHours() * 60 + d.getMinutes() >= 13 * 60 + 30;
+  var hitta = function (re) { return r.filter(function (x) { return re.test(x.namn); })[0]; };
+  var lunch = hitta(/^\s*lunch\s*:/i), middag = hitta(/^\s*(middag|kvällsmat|kvallsmat)\s*:/i);
+  var val = (efterLunch ? middag || lunch : lunch || middag) || r[0];
+  var mal = val && (val === middag ? 'Middag' : val === lunch ? 'Lunch' : '');
+  var namn = val ? String(val.namn).replace(/^\s*[A-Za-zÅÄÖåäö]{3,12}\s*:\s*/, '') : '';
+  var fav = m && m.kommentar && val && (!m.kommentar.ratt || m.kommentar.ratt === val.namn);
+  document.getElementById('matKort').textContent = val ? (fav ? '😋 ' : '') + (mal ? mal + ': ' : '') + namn : 'Tryck så får du se';
+}
+matForhand(); hamtaMeny(); setInterval(hamtaMeny, 30 * 60000); setInterval(matForhand, 10 * 60000);
+function namnLista(a) { return a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' och ' + a[a.length - 1]; }
+function idagYmd() { var d = new Date(); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
+function visaMeny() {
+  gomBubbla();
+  var d = new Date(), m = MENY && MENY.datum === idagYmd() ? MENY : null;
+  document.getElementById('menyDatum').textContent = DAGAR[d.getDay()].replace(/^./, function (c) { return c.toUpperCase(); }) + ' ' + d.getDate() + ' ' + MAN[d.getMonth()] + ' · Liljegården';
+  var ratter = (m && m.ratter) || [];
+  // "Lunch: Kasslergratäng …" → liten rubrik "Lunch" och rätten stort
+  var delar = ratter.map(function (r) { var m2 = String(r.namn).match(/^\s*([A-Za-zÅÄÖåäö]{3,12})\s*:\s*(.+)$/); return m2 ? { mal: m2[1], namn: m2[2] } : { mal: '', namn: r.namn }; });
+  document.getElementById('menyRatter').innerHTML = ratter.length ? delar.map(function (r) {
+    var fav = m.kommentar && m.kommentar.ratt && ratter[delar.indexOf(r)].namn === m.kommentar.ratt;
+    return '<div class="ratt' + (fav ? ' fav' : '') + '">' + (r.mal ? '<span class="mal">' + esc(r.mal) + '</span>' : '') + esc(r.namn) + '</div>';
+  }).join('') : '<div class="ratt">Dagens meny har inte kommit än.<span class="grupp">Fråga gärna personalen vad det blir för mat 😊</span></div>';
+  // Familjen har berättat vad han gillar: säg till när det blir en favorit
+  var k = ratter.length && m.kommentar, fe = document.getElementById('menyFav');
+  fe.className = k ? '' : 'gom';
+  fe.innerHTML = k ? '😋 ' + esc(k.text) + (k.vem && k.vem.length ? '<span class="vem">Det har ' + esc(namnLista(k.vem)) + ' berättat</span>' : '') : '';
+  visaLage('meny');
+  prata(ratter.length ? delar.map(function (r) { return r.mal ? 'Till ' + r.mal.toLowerCase() + ' blir det ' + r.namn + '.' : r.namn + '.'; }).join(' ') + (k ? ' ' + k.text : '') : 'Dagens meny har inte kommit än.');
+}
+
+/* ---------- Idag: en liten sammanfattning när Ronny trycker på klockan ---------- */
+var DAGEN = lsLas('rh_dagen', null);
+function hamtaDagen() {
+  api('apiDagen', START.r).then(function (d) { if (d) { DAGEN = d; lsSkriv('rh_dagen', d); if (document.getElementById('dag').classList.contains('visa')) visaDagen(true); } }).catch(function () {});
+}
+setTimeout(hamtaDagen, 5000); setInterval(hamtaDagen, 60 * 60000);
+function vaderOrd(k) {
+  return k >= 95 ? ['⛈️', 'åska'] : k === 85 || k === 86 ? ['🌨️', 'snöbyar'] : k >= 71 && k <= 77 ? ['🌨️', 'snö'] : k >= 80 ? ['🌦️', 'regnskurar'] :
+    k >= 61 ? ['🌧️', 'regn'] : k >= 51 ? ['🌦️', 'duggregn'] : k === 45 || k === 48 ? ['🌫️', 'dimma'] : k === 3 ? ['☁️', 'mulet'] : k === 2 ? ['⛅', 'halvklart'] :
+    k === 1 ? ['🌤️', 'mest klart'] : ['☀️', 'sol'];
+}
+function grader(g) { return (g < 0 ? 'minus ' + (-g) : g) + (Math.abs(g) === 1 ? ' grad' : ' grader'); }
+function dagRadText(x) { var o = vaderOrd(x.kod); return o[1] + ' och ' + (x.min === x.max ? grader(x.max) : 'mellan ' + grader(x.min) + ' och ' + grader(x.max)); }
+function visaDagen(tyst) {
+  gomBubbla();
+  var d = new Date(), h = d.getHours(), delar = [], tal2 = [];
+  var dagNamn = DAGAR[d.getDay()].replace(/^./, function (c) { return c.toUpperCase(); });
+  document.getElementById('dagRubrik').textContent = dagNamn + ' ' + d.getDate() + ' ' + MAN[d.getMonth()];
+  document.getElementById('dagUnder').textContent = 'Klockan är ' + ('0' + h).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2) + ' · Liljegården, Örsundsbro';
+  tal2.push('Idag är det ' + DAGAR[d.getDay()] + ' den ' + d.getDate() + ' ' + MAN[d.getMonth()] + '.');
+  // Födelsedagar (Ronnys egen och släktens kommande vecka)
+  var fodd = (DATA && DATA.fodd) || '1946-01-07', egen = Number(fodd.slice(5, 7)) === d.getMonth() + 1 && Number(fodd.slice(8, 10)) === d.getDate();
+  var fr = foddRader(d);
+  if (!inst('dagFodd')) { egen = false; fr = []; }
+  if (egen || fr.length) {
+    var t = (egen ? '<div class="dagStor">🎉 Idag fyller du ' + (d.getFullYear() - Number(fodd.slice(0, 4))) + ' år, Ronny! Grattis!</div>' : '') +
+      fr.slice(0, 4).map(function (r) { return '<div class="' + (r.om === 0 ? 'dagStor' : 'rad2') + '">' + esc(r.text) + '</div>'; }).join('');
+    delar.push('<div class="dagDel"><h2>🎂 Födelsedagar</h2>' + t + '</div>');
+    if (egen) tal2.push('Grattis på födelsedagen, Ronny!');
+    fr.slice(0, 3).forEach(function (r) { tal2.push(r.text); });
+  }
+  // Minnen från familjen på den här dagen
+  var ars = inst('dagMinnen') ? arsdagarIdag(d) : [];
+  if (ars.length) {
+    delar.push('<div class="dagDel"><h2>💭 Den här dagen</h2>' + ars.map(function (m) { return '<div class="rad2">' + esc(m.text) + (m.fran ? ' <span class="mjuk">– ' + esc(m.fran) + '</span>' : '') + '</div>'; }).join('') + '</div>');
+    ars.forEach(function (m) { tal2.push(m.text + '.'); });
+  }
+  // Vädret
+  var p = inst('dagVader') && DAGEN && DAGEN.prognos, v = inst('dagVader') ? lsLas('rh_vader', null) : null;
+  if (p && p.idag && p.idag.datum === idagYmd()) {
+    var kvar = p.delar.filter(function (x) { return x.timme > h - 2; });
+    var vt = (v && isFinite(v.temp) ? '<div class="dagStor">Just nu: ' + esc(vaderText(v).replace(' ute', '')) + '</div>' : '') +
+      (kvar.length ? '<div class="vaderDelar">' + kvar.map(function (x) { var o = vaderOrd(x.kod); return '<div>' + x.namn + '<b>' + o[0] + ' ' + x.temp + '°</b>' + o[1] + (x.regnChans >= 50 && x.kod < 51 ? ', kanske regn' : '') + '</div>'; }).join('') + '</div>' : '') +
+      '<div class="rad2">Idag: ' + esc(dagRadText(p.idag)) + (p.idag.vind >= 8 ? ', det blåser en del' : '') + '.</div>' +
+      '<div class="rad2">Imorgon: ' + vaderOrd(p.imorgon.kod)[0] + ' ' + esc(dagRadText(p.imorgon)) + '.</div>' +
+      (p.idag.upp ? '<div class="rad2 mjuk">🌅 Solen går upp ' + p.idag.upp + ' och ner ' + p.idag.ned + '.</div>' : '');
+    delar.push('<div class="dagDel"><h2>🌤️ Vädret</h2>' + vt + '</div>');
+    if (v && isFinite(v.temp)) tal2.push('Ute är det ' + vaderText(v).replace(/^[^\s]+\s/, '').replace(' ute', '') + '.');
+    tal2.push('Idag blir det ' + dagRadText(p.idag) + '. Imorgon blir det ' + dagRadText(p.imorgon) + '.');
+  } else if (v && isFinite(v.temp)) {
+    delar.push('<div class="dagDel"><h2>🌤️ Vädret</h2><div class="dagStor">' + esc(vaderText(v)) + '</div></div>');
+  }
+  // Maten
+  var m = inst('dagMat') && MENY && MENY.datum === idagYmd() ? MENY : null;
+  if (m && m.ratter && m.ratter.length) {
+    var mt = m.ratter.map(function (r) { var x = String(r.namn).match(/^\s*([A-Za-zÅÄÖåäö]{3,12})\s*:\s*(.+)$/); return x ? { mal: x[1], namn: x[2] } : { mal: '', namn: r.namn }; });
+    delar.push('<div class="dagDel"><h2>🍽️ Maten</h2>' + mt.map(function (r) { return '<div class="rad2">' + (r.mal ? '<b>' + esc(r.mal) + ':</b> ' : '') + esc(r.namn) + '</div>'; }).join('') +
+      (m.kommentar ? '<div class="rad2">😋 ' + esc(m.kommentar.text) + '</div>' : '') + '</div>');
+    tal2.push(mt.map(function (r) { return r.mal ? 'Till ' + r.mal.toLowerCase() + ' blir det ' + r.namn + '.' : r.namn + '.'; }).join(' ') + (m.kommentar ? ' ' + m.kommentar.text : ''));
+  }
+  // Färjestad: spelar de idag eller imorgon?
+  var fbk = inst('dagLag') && DAGEN && DAGEN.fbk, lag = (fbk && fbk.lag) || 'Färjestad', imorgon = new Date(d.getTime() + 864e5);
+  var imorgonYmd = imorgon.getFullYear() + '-' + ('0' + (imorgon.getMonth() + 1)).slice(-2) + '-' + ('0' + imorgon.getDate()).slice(-2);
+  if (fbk && (fbk.datum === idagYmd() || fbk.datum === imorgonYmd)) {
+    var nar = fbk.datum === idagYmd() ? (Number(fbk.tid.slice(0, 2)) >= 17 ? 'Ikväll' : 'Idag') : 'Imorgon';
+    var mt2 = nar + ' klockan ' + fbk.tid + ' spelar ' + lag + ' ' + (fbk.hemma ? 'hemma ' : 'borta ') + 'mot ' + fbk.mot + '.';
+    var tv = fbk.tv ? 'Matchen visas på ' + fbk.tv + '.' : 'SHL-matcherna sänds av TV4 – fråga gärna personalen om ni kan se den på TV4 eller i TV4 Play.';
+    delar.splice(0, 0, '<div class="dagDel"><h2>🏒 ' + esc(lag) + '</h2><div class="dagStor">' + esc(mt2) + '</div><div class="rad2 mjuk">📺 ' + esc(tv) + '</div></div>');
+    tal2.splice(1, 0, mt2 + ' ' + tv);
+  }
+  // Nyheter: mest sport (bara rubrik och några rader, aldrig länkar)
+  var ny = inst('dagNyheter') ? (DAGEN && DAGEN.nyheter) || [] : [];
+  if (ny.length) delar.push('<div class="dagDel"><h2>📰 Sport och nyheter</h2>' + ny.map(function (n) { return '<div class="nyhet"><b>' + (n.viktig ? '📣 ' : '') + esc(n.titel) + '</b>' + (n.text ? '<span>' + esc(n.text) + '</span>' : '') + '</div>'; }).join('') + '</div>');
+  document.getElementById('dagInnehall').innerHTML = delar.join('');
+  document.getElementById('dagRuta').scrollTop = 0;
+  visaLage('dag');
+  if (!tyst) prata(tal2.join(' '));
+}
+
+function visaAlla(typ) {
+  gomBubbla(); typ = typ || 'quiz';
+  var kort = (DATA && DATA.kort) || [];
+  document.getElementById('allaRubrik').textContent = typ === 'quiz' ? '📚 Alla quiz' : '🖼️ Bilder från familjen';
+  document.getElementById('allaLista').innerHTML = kort.map(function (k, i) { return k.typ === typ ? kortHtml(k, i, true) : ''; }).join('');
+  document.getElementById('allaLista').scrollTop = 0;
+  visaLage('alla'); prata(typ === 'quiz' ? 'Här är alla quiz. Välj ett!' : 'Här är bilderna från familjen.');
+}
+document.getElementById('allaLista').addEventListener('click', function (e) {
   var b = e.target.closest('.kort'); if (!b) return;
   var k = DATA.kort[Number(b.getAttribute('data-i'))]; if (k) oppna(k);
 });
@@ -226,16 +707,73 @@ requestAnimationFrame(rulla);
 /* ---------- Öppna ett quiz eller bildspel ---------- */
 var senastRord = Date.now();
 ['touchstart', 'pointerdown', 'keydown'].forEach(function (h) { document.addEventListener(h, function () { senastRord = Date.now(); }, { passive: true }); });
-setInterval(function () { if (aktiv && Date.now() - senastRord > 10 * 60000) hem(); }, 30000);  // tillbaka hem efter 10 min utan tryck
+setInterval(function () { if ((aktiv || document.querySelector('.lage.visa')) && Date.now() - senastRord > inst('hemEfter') * 60000) hem(); }, 30000);  // tillbaka hem efter 10 min utan tryck
 
 function visaLage(id) { document.querySelectorAll('.lage').forEach(function (l) { l.classList.toggle('visa', l.id === id); }); }
 function oppna(k) {
-  aktiv = k;
+  aktiv = k; gomBubbla();
   api('apiRonnySpelat', START.r, k.id).catch(function () {});
   if (k.typ === 'bildspel') startaBildspel(); else startaQuiz();
 }
+/* ---------- Pratbubblan: "Kommer du ihåg när vi …" ---------- */
+var minneKo = [], bubbTimer = null, bubbMinne = null, bubbLast = false, arsVarv = 0;
+/* Minnen med datum från familjen: på årsdagen kommer de varannan gång, "Idag för 47 år sedan …" */
+function arsdagarIdag(d) {
+  d = d || new Date();
+  return ((DATA && DATA.arsdagar) || []).filter(function (m) {
+    return m.datum && Number(m.datum.slice(5, 7)) === d.getMonth() + 1 && Number(m.datum.slice(8, 10)) === d.getDate() && Number(m.datum.slice(0, 4)) < d.getFullYear();
+  }).map(function (m) {
+    var ar = Number(m.datum.slice(0, 4)), sedan = d.getFullYear() - ar;
+    var t = String(m.text).trim(); if (/^(Du|Vi|Jag|Ni|Det|Då|Den|Hela|En|Ett)\b/.test(t)) t = t.charAt(0).toLowerCase() + t.slice(1);
+    return { text: 'Idag för ' + sedan + ' år sedan, ' + d.getDate() + ' ' + MAN[d.getMonth()] + ' ' + ar + ': ' + t, fran: m.fran, ars: true };
+  });
+}
+function nastaMinne() {
+  var idag = arsdagarIdag();
+  if (idag.length && arsVarv++ % 2 === 0) return idag[Math.floor(arsVarv / 2) % idag.length];
+  var m = (DATA && DATA.minnen) || []; if (!m.length) return idag[0] || null;
+  if (!minneKo.length) minneKo = blanda(m);
+  return minneKo.shift();
+}
+function visaBubbla() {
+  if (aktiv || bubbMinne) return;
+  var m = nastaMinne(); if (!m) return;
+  bubbMinne = m; bubbLast = false;
+  document.getElementById('bubbText').textContent = m.text;
+  document.getElementById('bubbFran').textContent = m.fran ? '– ' + m.fran + ' ❤️' : '';
+  document.getElementById('bubbLyssna').style.display = tal ? '' : 'none';
+  gillaKnapp(document.getElementById('bubbGilla'), '👍 Fint minne'); document.getElementById('bubbGilla').style.display = m.id && /^m_/.test(m.id) ? '' : 'none';
+  document.getElementById('bubbla').classList.add('visa');
+  clearTimeout(bubbTimer); bubbTimer = setTimeout(gomBubbla, 40000);
+}
+function gomBubbla() {
+  clearTimeout(bubbTimer); bubbMinne = null;
+  document.getElementById('bubbla').classList.remove('visa');
+}
+document.getElementById('bubbGilla').addEventListener('click', function (e) {
+  e.stopPropagation(); if (!bubbMinne) return;
+  gilla(bubbMinne.id, this);
+  clearTimeout(bubbTimer); bubbTimer = setTimeout(gomBubbla, 4000);
+});
+document.getElementById('bubbla').addEventListener('click', function () {
+  if (!bubbMinne) return;
+  if (bubbLast || !tal) { gomBubbla(); if (window.speechSynthesis) speechSynthesis.cancel(); return; }
+  bubbLast = true;
+  prata(bubbMinne.text + (bubbMinne.fran ? '. Hälsningar från ' + bubbMinne.fran + '.' : ''));
+  document.getElementById('bubbLyssna').style.display = 'none';
+  clearTimeout(bubbTimer); bubbTimer = setTimeout(gomBubbla, 60000);
+});
+// Första bubblan en stund efter start (snabbare på en årsdag), sedan så ofta som inställningen säger (ibland = var fjärde minut)
+var bubbSenast = Date.now() - 4 * 60000 + (arsdagarIdag().length ? 15000 : 40000);
+setInterval(function () {
+  var min = { sallan: 12, ibland: 4, ofta: 2 }[inst('bubblor')];
+  if (min && Date.now() - bubbSenast >= min * 60000) { bubbSenast = Date.now(); visaBubbla(); }
+}, 5000);
+
 function hem() {
-  aktiv = null; clearTimeout(bsTimer); visaLage('');
+  if (flyttLage) slutaFlytt();
+  if (aktiv) setTimeout(hamta, 800);
+  aktiv = null; clearTimeout(bsTimer); visaLage(''); visaKort();
   if (window.speechSynthesis) speechSynthesis.cancel();
 }
 
@@ -267,12 +805,14 @@ function svara(knapp, ratt, f) {
   var r = document.getElementById('qSvarRuta');
   if (ratt) {
     knapp.classList.add('ratt');
-    document.querySelectorAll('#qSvar .svar').forEach(function (b) { if (b !== knapp) b.classList.add('fel'); });
+    document.querySelectorAll('#qSvar .svar').forEach(function (b) { if (b !== knapp) b.classList.add('fel', 'borta'); });
+    knapp.classList.add('ensam');
     var berom = BEROM[Math.floor(Math.random() * BEROM.length)];
     r.innerHTML = '<b>🎉 ' + esc(berom) + '</b>' + (f.berattelse ? '<div style="margin-top:8px">' + esc(f.berattelse) + '</div>' : '') +
       '<button class="stor" id="nasta">' + (qIndex + 1 < qOrdning.length ? 'Nästa fråga ➜' : 'Klar! ➜') + '</button>';
     r.className = 'visa';
     document.getElementById('nasta').onclick = nasta;
+    setTimeout(function () { document.getElementById('nasta').scrollIntoView({ behavior: 'smooth', block: 'nearest' }); }, 60);
     hjartan(knapp);
     prata(berom + ' ' + (f.berattelse || ''));
   } else {
@@ -285,6 +825,10 @@ function svara(knapp, ratt, f) {
 function nasta() {
   qIndex++;
   if (qIndex < qOrdning.length) { visaFraga(); return; }
+  // Klart! Quizet vilar ett par dagar på startsidan
+  if (DATA) { DATA.klar = DATA.klar || {}; DATA.klar[aktiv.id] = Date.now(); }
+  api('apiRonnyKlar', START.r, aktiv.id).then(function (k) { if (DATA && k) DATA.klar = k; }).catch(function () {});
+  gillaKnapp(document.getElementById('slutGilla'), '👍 Det här gillade jag');
   document.getElementById('slutText').textContent = aktiv.fran ? 'Det här quizet gjorde ' + aktiv.fran + ' åt dig. ❤️' : 'Du klarade alla frågorna! ❤️';
   visaLage('slut');
   prata('Bra jobbat, Ronny! ' + (aktiv.fran ? 'Det här quizet gjorde ' + aktiv.fran + ' åt dig.' : ''));
@@ -302,7 +846,53 @@ function hjartan(el) {
 }
 
 /* ---------- Bildspel ---------- */
-function startaBildspel() { bsIndex = 0; visaLage('bildspel'); visaBild(); }
+function startaBildspel() { bsIndex = 0; gillaKnapp(document.getElementById('bsGilla'), '👍 Gillar'); visaLage('bildspel'); visaBild(); }
+
+/* ---------- Tumme upp: familjen ser i sin lista vad Ronny gillade ---------- */
+function gillaKnapp(b, text) { b.classList.remove('tack'); b.disabled = false; b.textContent = text; }
+function gilla(id, knapp) {
+  if (!id || knapp.classList.contains('tack')) return;
+  knapp.classList.add('tack'); knapp.disabled = true; knapp.textContent = '❤️ Tack! Familjen får veta';
+  hjartan(knapp);
+  prata('Vad roligt att du gillade det! Jag säger till familjen.');
+  api('apiRonnyGilla', START.r, id).catch(function () {});
+}
+
+/* ---------- Veckans bild: ett foto från familjen, "Vem är det här?" ----------
+ * En ny bild som familjen lagt in visas första veckan; annars byts bilden varje måndag. */
+var VECKANS = null;
+function veckoNr(d) { var t = new Date(d.getFullYear(), d.getMonth(), d.getDate()); t.setDate(t.getDate() + 3 - (t.getDay() + 6) % 7); var v1 = new Date(t.getFullYear(), 0, 4); return 1 + Math.round(((t - v1) / 864e5 - 3 + (v1.getDay() + 6) % 7) / 7); }
+function veckansVal() {
+  var v = ((DATA && DATA.kort) || []).filter(function (k) { return k.typ === 'veckans' && k.data && k.data.bild; });
+  if (!v.length) return null;
+  var nya = v.filter(function (k) { return k.ny; });
+  if (nya.length) return nya[0];
+  return v[veckoNr(new Date()) % v.length];
+}
+function veckansKort() {
+  VECKANS = veckansVal(); if (!VECKANS) return '';
+  return '<button class="kort veckans" data-i="veckans">' + (VECKANS.ny ? '<span class="ny">Ny!</span>' : '') +
+    '<img class="bildIkon" src="' + esc(bildUrl(VECKANS.data.bild, 300)) + '" alt="" onerror="this.outerHTML=\'<div class=ikon>🔍</div>\'"><div class="titel">Veckans bild</div><div class="fran">Vem är det här?</div></button>';
+}
+function visaVeckans() {
+  var v = VECKANS = veckansVal(); if (!v) return;
+  aktiv = v; gomBubbla();
+  api('apiRonnySpelat', START.r, v.id).catch(function () {});
+  var el = document.getElementById('veckans'); el.classList.remove('visat');
+  document.getElementById('veckBild').src = bildUrl(v.data.bild, 1600);
+  document.getElementById('veckFraga').textContent = v.data.fraga || 'Vem är det här?';
+  document.getElementById('veckSvarText').textContent = v.data.svar;
+  document.getElementById('veckBer').textContent = v.data.berattelse || '';
+  document.getElementById('veckFran').textContent = v.fran ? 'Bilden kommer från ' + v.fran + ' ❤️' : '';
+  gillaKnapp(document.getElementById('veckGilla'), '👍 Den gillade jag');
+  visaLage('veckans');
+  prata('Veckans bild. ' + (v.data.fraga || 'Vem är det här?') + ' Titta noga, och tryck på visa svaret när du vill.');
+}
+function visaVeckansSvar() {
+  var v = VECKANS; if (!v) return;
+  document.getElementById('veckans').classList.add('visat');
+  prata(v.data.svar + '. ' + (v.data.berattelse || ''));
+}
 function visaBild() {
   clearTimeout(bsTimer);
   var b = (aktiv.data.bilder || [])[bsIndex]; if (!b) { hem(); return; }
@@ -325,13 +915,20 @@ function bsSteg(n) {
 
 /* ---------- Hämta innehåll (och spara på plattan om nätet försvinner) ---------- */
 function hamta() {
-  api('apiRonny', START.r).then(function (d) {
+  api('apiRonny', START.r, DATA && DATA.sig || '').then(function (d) {
+    if (d.alg && window.bakgrundAlgTakt) bakgrundAlgTakt(d.alg);
+    if (d.inst && DATA && JSON.stringify(d.inst) !== JSON.stringify(DATA.inst)) {
+      DATA.inst = d.inst; lsSkriv('rh_ronny', DATA); tillampaInst(); visaVader(lsLas('rh_vader', null));
+      if (window.bakgrundUppdatera) bakgrundUppdatera(); klocka(); if (!aktiv) visaKort();
+    }
+    if (d.klar && DATA) { var bytt = JSON.stringify(d.klar) !== JSON.stringify(DATA.klar); DATA.klar = d.klar; DATA.vila = d.vila; if (bytt && !aktiv) visaKort(); }
+    if (d.samma) return;   // inget nytt sedan förra gången
     var fore = JSON.stringify(DATA && DATA.kort);
-    DATA = d; lsSkriv('rh_ronny', d);
+    DATA = d; lsSkriv('rh_ronny', d); tillampaInst(); klocka();
     if (!aktiv && fore !== JSON.stringify(d.kort)) visaKort();
     // Ladda bilderna i förväg så att de finns i plattans minne
     d.kort.slice(0, 12).forEach(function (k) {
-      ((k.data && k.data.fragor) || (k.data && k.data.bilder) || []).slice(0, 10).forEach(function (f) {
+      ((k.data && k.data.fragor) || (k.data && k.data.bilder) || (k.data && k.data.bild ? [{ bild: k.data.bild }] : [])).slice(0, 10).forEach(function (f) {
         var b = f.bild || (f.id ? f : null); if (b) { var i = new Image(); i.src = bildUrl(b, b === f ? 1920 : 1400); }
       });
     });
@@ -339,8 +936,11 @@ function hamta() {
 }
 if (DATA) visaKort();
 hamta();
-setInterval(function () { if (!aktiv) hamta(); }, 10 * 60000);
+// Kolla efter nytt från familjen en gång i minuten (och direkt när plattan vaknar eller Ronny går tillbaka hem)
+setInterval(function () { if (!aktiv) hamta(); }, 60000);
+document.addEventListener('visibilitychange', function () { if (!document.hidden && !aktiv) hamta(); });
 window.addEventListener('resize', visaKort);
 </script>
+<?!= include('Spel') ?>
 </body>
 </html>

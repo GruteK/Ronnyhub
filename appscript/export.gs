@@ -129,12 +129,29 @@ function importKontroll_(nya) {
   return fel;
 }
 
+/* ---------- Framsteg för importen (visas som en mätare på Skriptfiler-sidan) ---------- */
+var STEG_ = { id: '', av: 6 };
+function steg_(n, text) {
+  try { CacheService.getScriptCache().put('IMPORT_STEG', JSON.stringify({ id: STEG_.id, n: n, av: STEG_.av, text: text, t: Date.now() }), 900); } catch (e) {}
+}
+function stegKlar_(ok, text) {
+  try { CacheService.getScriptCache().put('IMPORT_STEG', JSON.stringify({ id: STEG_.id, n: STEG_.av, av: STEG_.av, text: text, klar: true, ok: ok, t: Date.now() }), 900); } catch (e) {}
+}
+function apiImportStatus(nyckel) {
+  adminKrav_(nyckel);
+  var v = CacheService.getScriptCache().get('IMPORT_STEG');
+  return v ? JSON.parse(v) : null;
+}
+
 function importeraSkriptfiler_(nya) {
   var las = LockService.getScriptLock();
+  steg_(1, 'Väntar på att få börja …');
   if (!las.tryLock(30000)) throw new Error('En export eller import pågår redan – försök igen om en stund.');
   try {
+    steg_(1, 'Kontrollerar koden i ' + nya.length + ' fil' + (nya.length === 1 ? '' : 'er') + ' …');
     var fel = importKontroll_(nya);
     if (fel.length) throw new Error('Inget importerades – fel i filerna: ' + fel.join(' · '));
+    steg_(2, 'Hämtar skriptets nuvarande filer …');
     var filer = skriptApi_(skriptBas_() + '/content').files || [];
     nya.forEach(function (n) {
       n.kalla = n.fil.getBlob().getDataAsString('UTF-8');
@@ -143,6 +160,7 @@ function importeraSkriptfiler_(nya) {
       });
     });
     var ersatts = filer.filter(function (f) { return nya.some(function (n) { return n.namn === f.name && n.typ === f.type; }); });
+    steg_(3, 'Sparar säkerhetskopia i Backup …');
     var backup = sparaBackup_(ersatts);
     var andrade = [], tillagda = [];
     nya.forEach(function (n) {
@@ -150,8 +168,11 @@ function importeraSkriptfiler_(nya) {
       if (finns) { finns.source = n.kalla; andrade.push(n.namn + filandelse_(n.typ)); }
       else { filer.push({ name: n.namn, type: n.typ, source: n.kalla }); tillagda.push(n.namn + filandelse_(n.typ)); }
     });
+    steg_(4, 'Skriver in de nya filerna …');
     skriptApi_(skriptBas_() + '/content', 'put', { files: filer.map(function (f) { return { name: f.name, type: f.type, source: f.source }; }) });
+    steg_(5, 'Städar Import-mappen …');
     nya.forEach(function (n) { [n.fil].concat(n.aldre).forEach(markeraImporterad_); });
+    steg_(6, 'Exporterar till Drive …');
     try { exporteraSkriptfiler_(true, true); } catch (e) { console.error('Export efter import: ' + e); }
     try { CacheService.getScriptCache().remove('RH_OK'); } catch (e) {}
     return (andrade.length ? 'Ersatta: ' + andrade.join(', ') + '\n' : '') + (tillagda.length ? 'Nya: ' + tillagda.join(', ') + '\n' : '') +
@@ -180,18 +201,28 @@ function sparaBackup_(filer) {
 
 function autoImport() {
   var props = PropertiesService.getScriptProperties(), nya;
+  // Inställningen sparas som en egenskap. Är den avslagen tar utlösaren bort sig själv (även en som sidan inte kunde se).
+  var pa = props.getProperty('AUTO_IMPORT_PA');
+  if (pa === null) props.setProperty('AUTO_IMPORT_PA', '1');
+  else if (pa !== '1') { stoppaAutoImport_(); return; }
+  try { if (typeof menyKoll_ === 'function') menyKoll_(); } catch (e) { console.error('meny: ' + e); }
+  try { if (typeof rattaStartBilder_ === 'function') rattaStartBilder_(); } catch (e) { console.error('startbild: ' + e); }
   try { nya = hamtaImportfiler_(); } catch (e) { return; }
   if (!nya.length) return;
   if (Date.now() - Math.max.apply(null, nya.map(function (n) { return n.andrad.getTime(); })) < AUTO_IMPORT_VILA_MS_) return;
   var nyckel = nya.map(function (n) { return n.fil.getId() + ':' + n.andrad.getTime(); }).join(',');
   if (props.getProperty('AUTO_IMPORT_FEL') === nyckel) return;
+  var publ = props.getProperty('AUTO_IMPORT_PUBL') === '1';
+  STEG_ = { id: 'auto', av: publ ? 7 : 6 };
   try {
     var t = importeraSkriptfiler_(nya);
-    if (props.getProperty('AUTO_IMPORT_PUBL') === '1') t += '\n' + publiceraBeta_('Automatisk import ' + tidText_());
+    if (publ) { steg_(7, 'Publicerar beta …'); t += '\n' + publiceraBeta_('Automatisk import ' + tidText_()); }
+    stegKlar_(true, 'Automatisk import klar.');
     props.deleteProperty('AUTO_IMPORT_FEL');
     props.setProperty('AUTO_IMPORT_SENAST', JSON.stringify({ t: tidText_(), ok: true, text: t.slice(0, 800) }));
   } catch (e) {
     if (/pågår redan/.test(e.message)) return;
+    stegKlar_(false, e.message);
     props.setProperty('AUTO_IMPORT_FEL', nyckel);
     props.setProperty('AUTO_IMPORT_SENAST', JSON.stringify({ t: tidText_(), ok: false, text: e.message.slice(0, 800) }));
   }
@@ -270,25 +301,35 @@ function apiSkriptStatus(nyckel) {
     importfiler: hamtaImportfiler_().map(function (f) { return f.namn + filandelse_(f.typ); }),
     beta: { version: bid ? deployVersion_(bid) : '', url: p.getProperty('BETA_URL') || '' },
     live: { version: lid ? deployVersion_(lid) : '', url: p.getProperty('LIVE_URL') || '', senast: p.getProperty('LIVE_SENAST') || '' },
-    autoImport: { pa: autoImportPa_(), publicera: p.getProperty('AUTO_IMPORT_PUBL') === '1', senast: senast }
+    autoImport: { pa: autoImportInstalld_(), publicera: p.getProperty('AUTO_IMPORT_PUBL') === '1', senast: senast }
   };
 }
 function apiExportera(nyckel) { var a = adminKrav_(nyckel); var t = exporteraSkriptfiler_(true); logg_(a.namn, 'Export', t); return t; }
-function apiImportera(nyckel, publicera) {
+function apiImportera(nyckel, publicera, id) {
   var a = adminKrav_(nyckel);
+  STEG_ = { id: String(id || ''), av: publicera ? 7 : 6 };
   var nya = hamtaImportfiler_();
-  if (!nya.length) return 'Det finns inga filer att importera i Ronnyhub/Import.';
-  var t = importeraSkriptfiler_(nya);
-  if (publicera) { try { t += '\n' + publiceraBeta_('Import ' + tidText_()); } catch (e) { t += '\nPubliceringen till beta misslyckades: ' + e.message; } }
+  if (!nya.length) { stegKlar_(true, 'Inga filer att importera.'); return 'Det finns inga filer att importera i Ronnyhub/Import.'; }
+  var t;
+  try { t = importeraSkriptfiler_(nya); } catch (e) { stegKlar_(false, e.message); throw e; }
+  if (publicera) { steg_(7, 'Publicerar beta …'); try { t += '\n' + publiceraBeta_('Import ' + tidText_()); } catch (e) { t += '\nPubliceringen till beta misslyckades: ' + e.message; } }
+  stegKlar_(true, 'Klart!');
   logg_(a.namn, 'Import', t);
   return t;
 }
 function apiPubliceraBeta(nyckel) { var a = adminKrav_(nyckel); var t = publiceraBeta_('Publicerad ' + tidText_()); logg_(a.namn, 'Publicerade beta', t); return t; }
 function apiSkickaLive(nyckel) { var a = adminKrav_(nyckel); var t = publiceraLive_('Från beta ' + tidText_()); logg_(a.namn, 'Skickade beta till live', t); return t; }
+/** Är automatisk import på? Egenskapen gäller; finns den inte (äldre installation) avgör utlösaren. */
+function autoImportInstalld_() {
+  var p = PropertiesService.getScriptProperties(), v = p.getProperty('AUTO_IMPORT_PA');
+  if (v === null) { v = autoImportPa_() ? '1' : '0'; p.setProperty('AUTO_IMPORT_PA', v); }
+  return v === '1';
+}
 function apiAutoImport(nyckel, pa, publicera) {
   var a = adminKrav_(nyckel), p = PropertiesService.getScriptProperties();
-  if (publicera) p.setProperty('AUTO_IMPORT_PUBL', '1'); else p.deleteProperty('AUTO_IMPORT_PUBL');
-  if (pa) startaAutoImport_(); else stoppaAutoImport_();
+  p.setProperty('AUTO_IMPORT_PUBL', publicera ? '1' : '0');
+  p.setProperty('AUTO_IMPORT_PA', pa ? '1' : '0');
+  if (pa) { if (!autoImportPa_()) startaAutoImport_(); } else stoppaAutoImport_();
   logg_(a.namn, 'Automatisk import', pa ? 'på' + (publicera ? ' (publicerar beta)' : '') : 'av');
   return apiSkriptStatus(nyckel);
 }

@@ -3,20 +3,43 @@
 <head>
 <base target="_top">
 <meta charset="utf-8">
+<script>
+  // Tema: 'ljus', 'mork' eller 'auto' (följer enheten). Sparas på enheten. Sätts direkt så att sidan inte blinkar ljust.
+  try { document.documentElement.setAttribute('data-tema', JSON.parse(localStorage.getItem('rh_tema')) || 'auto'); }
+  catch (e) { document.documentElement.setAttribute('data-tema', 'auto'); }
+</script>
 <style>
-  :root { --bg: #f4efe6; --yta: #fffdf8; --text: #2a2622; --mjuk: #776d63; --linje: #e4dccf; --gron: #3c8d4f; --rod: #c0392b; --bla: #2f6fb0; --gul: #f2b62e; }
+  :root { --bg: #f4efe6; --yta: #fffdf8; --text: #2a2622; --mjuk: #776d63; --linje: #e4dccf; --gron: #3c8d4f; --rod: #c0392b; --bla: #2f6fb0; --gul: #f2b62e;
+    --knapp: #e9e1d4; --falt: #fff; --rodYta: #f6dcd8; --fokus: #9cc6ec; --pill: #eee; --pillLive: #d9f0dc; --pillLiveT: #22652f;
+    --pillUtk: #f3ead2; --pillUtkT: #7a5a12; --pillFast: #dbe8f7; --valdText: #fff; --inloggBg: linear-gradient(#cfe7f7, #e8f2dc);
+    --ronnyBg: #fff6e0; --ronnyKant: #e8c873; --tradLinje: #c9b896; --parBg: rgba(255,255,255,.55); --bildRuta: #fffaf2; --tom: #eee;
+    --ikonVald: #e5f4e7; --fot: rgba(244, 239, 230, .96); --bild: #ddd; --medd: #2a2622; --meddT: #fff; --upptagen: rgba(255,255,255,.6);
+    --logg: #f1ebe0; --kortGron: #eef6ea; --kortGul: #fdf6e6; color-scheme: light; }
+  /* Mörkt tema – valt i Mitt konto, eller följer enheten */
+  :root[data-tema="mork"] { --bg: #15171b; --yta: #1f2228; --text: #e8e6e3; --mjuk: #a39d95; --linje: #353a42; --gron: #46a85d; --rod: #e0675a; --bla: #4f8fd6; --gul: #e0b03a;
+    --knapp: #2c3038; --falt: #262a31; --rodYta: #3d2522; --fokus: #3f6f9e; --pill: #30343b; --pillLive: #1f3d26; --pillLiveT: #8fd39c;
+    --pillUtk: #3d3420; --pillUtkT: #e0c27a; --pillFast: #1f2f45; --valdText: #15171b; --inloggBg: linear-gradient(#131a24, #15201a);
+    --ronnyBg: #3a3220; --ronnyKant: #8a7436; --tradLinje: #5a5347; --parBg: rgba(255,255,255,.04); --bildRuta: #23262c; --tom: #2c3038;
+    --ikonVald: #1f3d26; --fot: rgba(21, 23, 27, .96); --bild: #333; --medd: #e8e6e3; --meddT: #15171b; --upptagen: rgba(0,0,0,.55);
+    --logg: #15171b; --kortGron: #1b2a1f; --kortGul: #2a2619; color-scheme: dark; }
+  @media (prefers-color-scheme: dark) { :root[data-tema="auto"] { --bg: #15171b; --yta: #1f2228; --text: #e8e6e3; --mjuk: #a39d95; --linje: #353a42; --gron: #46a85d; --rod: #e0675a; --bla: #4f8fd6; --gul: #e0b03a;
+    --knapp: #2c3038; --falt: #262a31; --rodYta: #3d2522; --fokus: #3f6f9e; --pill: #30343b; --pillLive: #1f3d26; --pillLiveT: #8fd39c;
+    --pillUtk: #3d3420; --pillUtkT: #e0c27a; --pillFast: #1f2f45; --valdText: #15171b; --inloggBg: linear-gradient(#131a24, #15201a);
+    --ronnyBg: #3a3220; --ronnyKant: #8a7436; --tradLinje: #5a5347; --parBg: rgba(255,255,255,.04); --bildRuta: #23262c; --tom: #2c3038;
+    --ikonVald: #1f3d26; --fot: rgba(21, 23, 27, .96); --bild: #333; --medd: #e8e6e3; --meddT: #15171b; --upptagen: rgba(0,0,0,.55);
+    --logg: #15171b; --kortGron: #1b2a1f; --kortGul: #2a2619; color-scheme: dark; } }
   * { box-sizing: border-box; }
   html, body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.45 "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; }
   button, input, textarea, select { font: inherit; color: inherit; }
-  button { cursor: pointer; border: 0; border-radius: 12px; padding: 10px 16px; background: #e9e1d4; font-weight: 600; }
+  button { cursor: pointer; border: 0; border-radius: 12px; padding: 10px 16px; background: var(--knapp); font-weight: 600; }
   button:disabled { opacity: .5; cursor: default; }
   button.huvud { background: var(--gron); color: #fff; }
   button.bla { background: var(--bla); color: #fff; }
-  button.rod { background: #f6dcd8; color: var(--rod); }
+  button.rod { background: var(--rodYta); color: var(--rod); }
   button.liten { padding: 6px 11px; font-size: 14px; border-radius: 10px; }
-  input[type=text], input[type=password], input[type=tel], textarea, select { width: 100%; padding: 10px 12px; border: 1.5px solid var(--linje); border-radius: 12px; background: #fff; }
+  input[type=text], input[type=password], input[type=tel], input[type=date], textarea, select { width: 100%; padding: 10px 12px; border: 1.5px solid var(--linje); border-radius: 12px; background: var(--falt); }
   textarea { resize: vertical; min-height: 64px; }
-  input:focus, textarea:focus, select:focus { outline: 2px solid #9cc6ec; border-color: #9cc6ec; }
+  input:focus, textarea:focus, select:focus { outline: 2px solid var(--fokus); border-color: var(--fokus); }
   label { font-weight: 600; font-size: 14px; color: var(--mjuk); display: block; margin: 10px 0 4px; }
   .sida { max-width: 900px; margin: 0 auto; padding: 18px 16px 120px; }
   .rubrik { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; }
@@ -25,19 +48,63 @@
   .rad { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
   .mjuk { color: var(--mjuk); font-size: 14px; }
   .gom { display: none !important; }
-  .pill { display: inline-block; font-size: 12px; font-weight: 700; padding: 3px 9px; border-radius: 99px; background: #eee; }
-  .pill.live { background: #d9f0dc; color: #22652f; } .pill.utkast { background: #f3ead2; color: #7a5a12; } .pill.dold { background: #f6dcd8; color: var(--rod); }
-  .pill.fast { background: #dbe8f7; color: var(--bla); }
+  .pill { display: inline-block; font-size: 12px; font-weight: 700; padding: 3px 9px; border-radius: 99px; background: var(--pill); }
+  .pill.live { background: var(--pillLive); color: var(--pillLiveT); } .pill.utkast { background: var(--pillUtk); color: var(--pillUtkT); } .pill.dold { background: var(--rodYta); color: var(--rod); }
+  .pill.fast { background: var(--pillFast); color: var(--bla); }
+  .pill.ai { background: #6b4fc8; color: #fff; }
+  .instDel label:not(.kryss):not(.instTal) { margin-top: 12px; }
+  .instTal { display: flex; align-items: center; gap: 12px; margin-top: 12px; font-weight: 600; }
+  .instTal span { flex: 1; } .instTal input { width: 80px; flex: none; text-align: center; }
+  .egenKalla { display: grid; grid-template-columns: 1fr 2fr auto; gap: 8px; align-items: center; margin-top: 8px; }
+  @media (max-width: 560px) { .egenKalla { grid-template-columns: 1fr auto; } .egenKalla .eUrl { grid-column: 1 / -1; grid-row: 2; } }
+  .pill.gillat { background: #f2b62e; color: #3a2a00; }
+  .veckTumme { display: block; max-width: 160px; max-height: 110px; border-radius: 10px; margin: 6px 0; object-fit: cover; }
   .flikar { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 16px; }
   .flikar button { background: transparent; border: 1.5px solid var(--linje); }
-  .flikar button.vald { background: var(--text); color: #fff; border-color: var(--text); }
+  .flikar button.vald { background: var(--text); color: var(--valdText); border-color: var(--text); }
 
   /* Inloggning */
-  #inlogg { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 20px; background: linear-gradient(#cfe7f7, #e8f2dc); }
-  #inlogg .kort { width: 100%; max-width: 520px; }
-  #namnLista { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 10px; margin-top: 12px; }
-  #namnLista button { background: #fff; border: 1.5px solid var(--linje); padding: 14px 8px; font-size: 17px; }
-  #namnLista button small { display: block; font-weight: 400; color: var(--mjuk); font-size: 12px; }
+  #inlogg { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 20px; background: var(--inloggBg); }
+  #inlogg .kort { width: 100%; max-width: 760px; }
+  /* Släktträdet */
+  .trad { margin-top: 14px; overflow-x: auto; padding-bottom: 6px; text-align: center; }
+  .trad .ronnyRuta { display: inline-block; background: var(--ronnyBg); border: 2px solid var(--ronnyKant); border-radius: 16px; padding: 10px 22px; font-weight: 700; font-size: 19px; }
+  .trad .ronnyRuta small { display: block; font-weight: 400; color: var(--mjuk); font-size: 12px; }
+  .trad ul { display: flex; justify-content: center; list-style: none; margin: 0; padding: 18px 0 0; position: relative; }
+  .trad li { display: flex; flex-direction: column; align-items: center; position: relative; padding: 18px 4px 0; }
+  .trad ul::before { content: ''; position: absolute; top: 0; left: 50%; height: 18px; border-left: 2px solid var(--tradLinje); }
+  .trad li::before, .trad li::after { content: ''; position: absolute; top: 0; right: 50%; width: 50%; height: 18px; border-top: 2px solid var(--tradLinje); }
+  .trad li::after { right: auto; left: 50%; border-left: 2px solid var(--tradLinje); }
+  .trad li:only-child::before { display: none; }
+  .trad li:only-child::after { border-top: 0; }
+  .trad li:first-child::before, .trad li:last-child::after { border: 0 none; }
+  .trad li:last-child::before { border-right: 2px solid var(--tradLinje); border-radius: 0 10px 0 0; }
+  .trad li:first-child::after { border-radius: 10px 0 0 0; }
+  .trad li:only-child::after { border-radius: 0; }
+  .trad .par { display: flex; align-items: center; gap: 4px; background: var(--parBg); border-radius: 16px; padding: 4px; }
+  .trad .hjarta { color: #d9667a; font-size: 14px; }
+  .trad button.p { background: var(--falt); border: 1.5px solid var(--linje); padding: 9px 10px; min-width: 84px; max-width: 120px; font-size: 16px; line-height: 1.2; }
+  .trad button.p small { display: block; font-weight: 400; color: var(--mjuk); font-size: 11.5px; margin-top: 2px; }
+  .trad .ovrigaRubrik { margin-top: 22px; }
+  .trad ul.rot { flex-wrap: wrap; gap: 8px; padding-top: 6px; }
+  .trad ul.rot::before, .trad ul.rot > li::before, .trad ul.rot > li::after { display: none; }
+  .trad ul.rot > li { padding-top: 0; }
+  @media (max-width: 620px) {
+    .trad .par { flex-direction: column; gap: 2px; }
+    .trad .hjarta { font-size: 11px; line-height: 1; }
+    .trad button.p { min-width: 74px; padding: 8px 6px; font-size: 15px; }
+    .trad li { padding-left: 2px; padding-right: 2px; }
+  }
+  .temaVal button.vald { outline: 2px solid var(--gron); background: var(--ikonVald); }
+  .anvRad { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--linje); }
+  .anvRad > input { flex: 1 1 140px; min-width: 0; }
+  .anvRad select { flex: 1 1 120px; width: auto; min-width: 0; padding: 7px 8px; font-size: 14px; }
+  .anvRad .aBRuta { flex: 1 1 150px; display: flex; align-items: center; gap: 4px; margin: 0; font-size: 14px; }
+  .anvRad .aB { flex: 1; min-width: 0; padding: 6px 8px; font-size: 14px; }
+  .anvRad .anvFot { flex: 1 1 100%; display: flex; gap: 6px; align-items: center; }
+  .anvRad .anvFot .mjuk { flex: 1; }
+  .anvKopp { display: flex; gap: 6px; margin-top: 8px; }
+  .anvKopp select { flex: 1; padding: 7px 8px; font-size: 14px; }
   #pinRuta input { font-size: 26px; letter-spacing: 8px; text-align: center; }
 
   /* Innehållslistan */
@@ -55,27 +122,41 @@
   .svarRad { display: flex; gap: 8px; align-items: center; margin-bottom: 6px; }
   .svarRad input[type=radio] { width: 24px; height: 24px; flex: none; accent-color: var(--gron); }
   .svarRad .rattText { font-size: 12px; color: var(--gron); font-weight: 700; width: 34px; }
-  .bildRuta { margin-top: 10px; padding: 12px; border: 1.5px dashed var(--linje); border-radius: 14px; background: #fffaf2; }
+  .bildRuta { margin-top: 10px; padding: 12px; border: 1.5px dashed var(--linje); border-radius: 14px; background: var(--bildRuta); }
   .bildRuta img.vald { max-width: 100%; max-height: 220px; border-radius: 10px; display: block; margin-bottom: 8px; }
   .forslag { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 8px; margin-top: 10px; }
-  .forslag button { padding: 0; background: #eee; border: 3px solid transparent; overflow: hidden; height: 100px; border-radius: 12px; }
+  .forslag button { padding: 0; background: var(--tom); border: 3px solid transparent; overflow: hidden; height: 100px; border-radius: 12px; }
   .forslag button img { width: 100%; height: 100%; object-fit: cover; display: block; }
   .forslag button.vald { border-color: var(--gron); }
   .ikonval { display: flex; flex-wrap: wrap; gap: 6px; }
-  .ikonval button { font-size: 26px; padding: 4px 8px; background: #fff; border: 2px solid var(--linje); }
-  .ikonval button.vald { border-color: var(--gron); background: #e5f4e7; }
-  .fot { position: sticky; bottom: 0; background: rgba(244, 239, 230, .96); border-top: 1px solid var(--linje); padding: 12px 16px; display: flex; gap: 10px; flex-wrap: wrap; justify-content: flex-end; }
+  .ikonval button { font-size: 26px; padding: 4px 8px; background: var(--falt); border: 2px solid var(--linje); }
+  .ikonval button.vald { border-color: var(--gron); background: var(--ikonVald); }
+  .fot { position: sticky; bottom: 0; background: var(--fot); border-top: 1px solid var(--linje); padding: 12px 16px; display: flex; gap: 10px; flex-wrap: wrap; justify-content: flex-end; }
   .bsBild { display: flex; gap: 12px; align-items: flex-start; }
-  .bsBild img { width: 120px; height: 90px; object-fit: cover; border-radius: 10px; flex: none; background: #ddd; }
+  .bsBild img { width: 120px; height: 90px; object-fit: cover; border-radius: 10px; flex: none; background: var(--bild); }
   .bsBild .mitt { flex: 1; }
   .kryss { display: flex; align-items: center; gap: 8px; font-weight: 600; margin-top: 10px; cursor: pointer; }
-  .kryss input { width: 22px; height: 22px; accent-color: var(--gron); }
+  .kryss input { width: 22px; height: 22px; accent-color: var(--gron); flex: none; }
 
-  #meddelande { position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%); background: #2a2622; color: #fff; padding: 12px 20px; border-radius: 14px;
+  #meddelande { position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%); background: var(--medd); color: var(--meddT); padding: 12px 20px; border-radius: 14px;
     z-index: 50; max-width: calc(100% - 32px); box-shadow: 0 8px 24px rgba(0,0,0,.25); white-space: pre-line; }
   #meddelande.fel { background: var(--rod); }
-  #upptagen { position: fixed; inset: 0; background: rgba(255,255,255,.6); z-index: 60; display: flex; align-items: center; justify-content: center; font-size: 20px; font-weight: 700; }
-  pre.logg { white-space: pre-wrap; background: #f1ebe0; padding: 10px; border-radius: 10px; font-size: 13px; max-height: 260px; overflow: auto; }
+  #importMatare { margin: 12px 0 4px; }
+  .matare { height: 16px; border-radius: 99px; background: var(--knapp); overflow: hidden; }
+  #matareFyll { height: 100%; width: 0; border-radius: 99px; background: linear-gradient(90deg, #3c8d4f, #6cbf7c); transition: width .5s; }
+  #matareFyll.fel { background: var(--rod); }
+  #omDialog .dialogRuta { max-width: 560px; max-height: 88vh; overflow-y: auto; }
+  #omDialog textarea, #omSvar textarea { width: 100%; min-height: 54px; }
+  .omFraga { margin-top: 14px; } .omFraga label { margin-top: 0; font-weight: 700; }
+  .omMinne { border: 1px solid var(--linje); border-radius: 12px; padding: 10px; margin-top: 8px; }
+  .omMinne input[type=date] { width: 100%; margin-bottom: 6px; }
+  .omSvarFraga { margin-top: 12px; font-weight: 700; } .omSvarRad { margin: 3px 0 0 10px; } .omSvarRad b { color: var(--mjuk); font-weight: 600; }
+  #dialog, #foddDialog, #omDialog { position: fixed; inset: 0; z-index: 70; background: rgba(0,0,0,.45); display: flex; align-items: center; justify-content: center; padding: 20px; }
+  #dialog .dialogRuta, #foddDialog .dialogRuta, #omDialog .dialogRuta { background: var(--yta); color: var(--text); border: 1px solid var(--linje); border-radius: 18px; padding: 20px; max-width: 420px; width: 100%;
+    box-shadow: 0 16px 40px rgba(0,0,0,.35); font-size: 17px; line-height: 1.4; }
+  #dialogJa.farlig { background: var(--rod); color: #fff; }
+  #upptagen { position: fixed; inset: 0; background: var(--upptagen); z-index: 60; display: flex; align-items: center; justify-content: center; font-size: 20px; font-weight: 700; }
+  pre.logg { white-space: pre-wrap; background: var(--logg); padding: 10px; border-radius: 10px; font-size: 13px; max-height: 260px; overflow: auto; }
   table { width: 100%; border-collapse: collapse; } td { padding: 6px 4px; border-bottom: 1px solid var(--linje); vertical-align: middle; }
 </style>
 </head>
@@ -84,13 +165,15 @@
 <!-- ============ Inloggning ============ -->
 <div id="inlogg" class="gom">
   <div class="kort">
-    <h1 style="margin:0 0 4px">🦌 Ronnys Hub</h1>
+    <h1 style="margin:0 0 4px" onclick="tillRonny()">🦌 Ronnys Hub</h1>
     <div class="mjuk" id="inloggText">Vem är du? Tryck på ditt namn.</div>
-    <div id="namnLista"></div>
+    <div id="namnLista" class="trad"></div>
     <div id="pinRuta" class="gom">
       <label id="pinEtikett">Din kod</label>
       <input type="password" inputmode="numeric" id="pin" autocomplete="current-password" maxlength="8">
-      <div id="pin2Ruta" class="gom"><label>Skriv samma kod en gång till</label><input type="password" inputmode="numeric" id="pin2" maxlength="8"></div>
+      <div id="pin2Ruta" class="gom"><label>Skriv samma kod en gång till</label><input type="password" inputmode="numeric" id="pin2" maxlength="8">
+        <label>Din födelsedag</label><input type="date" id="foddNy" min="1900-01-01">
+        <div class="mjuk">Så kan Ronnys sida påminna honom när du fyller år 🎂</div></div>
       <div class="rad" style="margin-top:14px"><button onclick="tillbakaNamn()">‹ Tillbaka</button><button class="huvud" style="flex:1" onclick="loggaIn()">Logga in</button></div>
     </div>
   </div>
@@ -101,6 +184,7 @@
   <div class="sida">
     <div class="rubrik">
       <h1 id="hej">Hej!</h1>
+      <button class="liten" id="temaKnapp" onclick="vaxlaTema()" title="Ljust eller mörkt">🌙</button>
       <button class="liten" onclick="visaFlik('konto')">⚙️ Mitt konto</button>
       <button class="liten" onclick="loggaUt()">Logga ut</button>
     </div>
@@ -108,10 +192,21 @@
 
     <!-- Mina quiz / bildspel -->
     <div id="flik-mitt">
-      <div class="kort" style="background:#eef6ea">
+      <div class="kort" style="background:var(--kortGron)">
         <b>Gör något fint till Ronny ❤️</b>
         <div class="mjuk">Det du väljer att visa dyker upp på Ronnys surfplatta. Nytt från familjen visas först.</div>
-        <div class="rad" style="margin-top:10px"><button class="huvud" onclick="nytt('quiz')">＋ Nytt quiz</button><button class="bla" onclick="nytt('bildspel')">＋ Nytt bildspel</button></div>
+        <div class="rad" style="margin-top:10px"><button class="huvud" onclick="nytt('quiz')">＋ Nytt quiz</button><button class="bla" onclick="nytt('bildspel')">＋ Nytt bildspel</button><button onclick="nytt('veckans')">🔍 Veckans bild</button></div>
+        <div class="mjuk" style="margin-top:8px">Veckans bild: ett gammalt foto där Ronny får gissa "Vem är det här?" och sedan se svaret. En ny bild visas varje vecka.</div>
+      </div>
+      <div class="kort" id="minneKort" style="background:var(--kortGul)">
+        <b id="minneRubrik">💬 Kommer du ihåg …?</b>
+        <div class="mjuk">Skriv ett minne ni har tillsammans. Det dyker upp i en pratbubbla på Ronnys sida då och då, med ditt namn under.</div>
+        <textarea id="minneText" maxlength="300" style="margin-top:8px;min-height:80px">Kommer du ihåg när vi </textarea>
+        <div class="rad" style="margin-top:10px">
+          <button class="huvud" onclick="sparaMinne('live')">❤️ Visa för Ronny</button>
+          <button onclick="sparaMinne('utkast')">Spara som utkast</button>
+          <button id="minneAvbryt" class="gom" onclick="nyttMinne()">Avbryt</button>
+        </div>
       </div>
       <div id="minLista"></div>
     </div>
@@ -121,7 +216,10 @@
       <div class="kort">
         <b>Så här ser Ronnys sida ut just nu</b>
         <div class="mjuk">Ordning: fästa först, sedan familjens (nyast först) och sist startquizen. Pilarna flyttar inom samma grupp.</div>
-        <div class="rad" style="margin-top:10px"><button onclick="startBilder()">🖼️ Hämta bilder till startquizen</button></div>
+        <div class="rad" style="margin-top:10px"><button onclick="startBilder()">🖼️ Hämta bilder nu</button></div>
+        <div class="mjuk" style="margin-top:6px">Frågor utan bild får automatiskt en bild från nätet inom 10 minuter. Egna bilder rörs aldrig.</div>
+        <div class="rad" style="margin-top:10px"><button onclick="nollaSpelad()">🔄 Nollställ antal visningar</button></div>
+        <div class="mjuk" style="margin-top:6px">Sätter "Ronny har öppnat det" och 👍 till 0 på alla quiz och bildspel, och visar quiz som vilar efter att ha gjorts. Bra när du har testat klart själv.</div>
       </div>
       <div id="alltLista"></div>
     </div>
@@ -141,15 +239,41 @@
         <div class="rad"><input type="text" id="ramUrl" placeholder="https://grutek.github.io/..." style="flex:1"><button onclick="sparaRam()">Spara</button></div>
       </div>
       <div class="kort">
+        <b>💬 Familjens svar om Ronny</b>
+        <div id="omSvar" class="mjuk">Hämtar …</div>
+      </div>
+      <div class="kort">
         <b>Familjen</b>
-        <table id="anvTabell"></table>
+        <div id="anvTabell"></div>
         <div class="rad" style="margin-top:12px">
           <input type="text" id="nyNamn" placeholder="Namn" style="flex:1;min-width:120px">
           <input type="text" id="nyRel" placeholder="Relation till Ronny" style="flex:1;min-width:140px">
           <button class="huvud" onclick="laggTillAnv()">Lägg till</button>
         </div>
-        <div class="mjuk" style="margin-top:6px">Nya användare väljer sin egen kod första gången de loggar in.</div>
+        <div id="nyKopp"></div>
+        <div class="mjuk" style="margin-top:6px">Nya användare väljer sin egen kod första gången de loggar in. "Barn till" och "Partner till" bestämmer var personen hamnar i släktträdet på inloggningen.</div>
       </div>
+    </div>
+
+    <!-- Admin: inställningar för Ronnys sida -->
+    <div id="flik-inst" class="gom">
+      <div class="kort" style="background:var(--kortGron)">
+        <b>⚙️ Inställningar för Ronnys sida</b>
+        <div class="mjuk">Allt sparas direkt när du ändrar något, och plattan får det inom en minut. Nyheterna hämtas om nästa gång Ronny öppnar Idag-rutan.</div>
+      </div>
+      <div id="instInnehall" class="mjuk">Laddar …</div>
+      <div class="kort" id="algKort">
+        <b>🫎 Älgen på Ronnys sida</b>
+        <div class="mjuk">Hur ofta älgen kommer förbi. Ibland går den långt bort, ibland jättenära. Ändringen når plattan inom en minut.</div>
+        <select id="algTakt" onchange="sparaAlg()" style="margin-top:8px;width:100%">
+          <option value="aldrig">Aldrig</option>
+          <option value="sallan">Sällan (var 3–6:e timme)</option>
+          <option value="ibland">Ibland (var 1–2,5 timme)</option>
+          <option value="ofta">Ofta (var 15–30:e minut)</option>
+          <option value="test">Test (varannan minut, växlar nära och långt bort)</option>
+        </select>
+      </div>
+      <div class="rad" style="margin:6px 0 30px"><button onclick="aterstallInst()">↺ Återställ allt till standard</button></div>
     </div>
 
     <!-- Admin: skriptfiler -->
@@ -159,21 +283,42 @@
         <div id="skriptStatus" class="mjuk" style="margin:8px 0">Laddar …</div>
         <div class="rad">
           <button onclick="skript('apiExportera')">⬆️ Exportera till Drive</button>
-          <button class="bla" onclick="skript('apiImportera', document.getElementById('importPubl').checked)">⬇️ Importera från Drive</button>
+          <button class="bla" onclick="importera()">⬇️ Importera från Drive</button>
           <label class="kryss" style="margin:0"><input type="checkbox" id="importPubl" checked> publicera beta också</label>
         </div>
         <div class="rad" style="margin-top:10px">
           <button onclick="skript('apiPubliceraBeta')">🧪 Publicera beta</button>
-          <button class="huvud" onclick="if (confirm('Skicka beta till live? Ronny och familjen får den nya versionen när sidan laddas om.')) skript('apiSkickaLive')">🚀 Skicka beta till live</button>
+          <button class="huvud" onclick="fraga('Skicka beta till live? Ronny och familjen får den nya versionen när sidan laddas om.', '🚀 Skicka till live').then(function (ja) { if (ja) skript('apiSkickaLive'); })">🚀 Skicka beta till live</button>
         </div>
-        <label class="kryss"><input type="checkbox" id="autoImp" onchange="autoImport()"> Automatisk import var 5:e minut</label>
-        <label class="kryss"><input type="checkbox" id="autoPubl" onchange="autoImport()"> … och publicera beta efter importen</label>
+        <div id="importMatare" class="gom">
+          <div class="matare"><div id="matareFyll"></div></div>
+          <div class="mjuk" id="matareText"></div>
+        </div>
+        <label class="kryss"><input type="checkbox" id="autoImp" onchange="autoImport()" disabled> Automatisk import var 5:e minut</label>
+        <label class="kryss"><input type="checkbox" id="autoPubl" onchange="autoImport()" disabled> … och publicera beta efter importen</label>
         <pre class="logg" id="skriptLogg" style="margin-top:12px">Här visas resultatet.</pre>
       </div>
     </div>
 
     <!-- Mitt konto -->
     <div id="flik-konto" class="gom">
+      <div class="kort" style="max-width:420px">
+        <b>Utseende</b>
+        <div class="mjuk">Gäller den här telefonen eller datorn.</div>
+        <div class="rad temaVal" style="margin-top:10px">
+          <button data-tema="ljus">☀️ Ljust</button><button data-tema="mork">🌙 Mörkt</button><button data-tema="auto">📱 Som enheten</button>
+        </div>
+      </div>
+      <div class="kort" style="max-width:420px">
+        <b>Din födelsedag</b>
+        <div class="mjuk">Ronnys sida säger till honom några dagar innan och på dagen.</div>
+        <div class="rad" style="margin-top:8px"><input type="date" id="minFodd" min="1900-01-01" style="flex:1"><button onclick="sparaMinFodd()">Spara</button></div>
+      </div>
+      <div class="kort" style="max-width:420px">
+        <b>💬 Frågor om Ronny</b>
+        <div class="mjuk">Det du berättar om Ronny används på hans sida, t.ex. en kommentar när det blir hans favoritmat, och minnen som han får höra på årsdagen.</div>
+        <div class="rad" style="margin-top:8px"><button onclick="oppnaOm(false)">Svara eller ändra dina svar</button></div>
+      </div>
       <div class="kort" style="max-width:420px">
         <b>Byt kod</b>
         <label>Nuvarande kod</label><input type="password" inputmode="numeric" id="kGammal" maxlength="8">
@@ -191,8 +336,10 @@
     <div class="kort">
       <label>Namn (visas på Ronnys kort)</label>
       <input type="text" id="redTitel" maxlength="60" placeholder="t.ex. Sommaren på Väddö">
-      <label>Bild på kortet</label>
-      <div class="ikonval" id="ikonval"></div>
+      <div id="nivaRuta"><label>Svårighetsgrad (syns på Ronnys kort)</label>
+        <select id="redNiva"><option value="0">Ingen</option><option value="1">★ Lätt</option><option value="2">★★ Mellan</option><option value="3">★★★ Svår</option></select></div>
+      <div id="ikonRuta"><label>Bild på kortet</label>
+      <div class="ikonval" id="ikonval"></div></div>
     </div>
     <div id="redInnehall"></div>
     <div id="redLaggTill"></div>
@@ -208,6 +355,22 @@
 <input type="file" id="filVal" accept="image/*" class="gom">
 <input type="file" id="filValFlera" accept="image/*" multiple class="gom">
 <div id="meddelande" class="gom"></div>
+<div id="dialog" class="gom"><div class="dialogRuta"><div id="dialogText"></div>
+  <div class="rad" style="justify-content:flex-end;margin-top:18px"><button id="dialogNej">Avbryt</button><button id="dialogJa" class="huvud">OK</button></div></div></div>
+<div id="foddDialog" class="gom"><div class="dialogRuta">
+  <b style="font-size:20px">🎂 När fyller du år?</b>
+  <div class="mjuk" style="margin-top:6px">Fyll i din födelsedag så att Ronnys sida kan säga till honom när det är dags att gratulera.</div>
+  <input type="date" id="foddIn" min="1900-01-01" style="margin-top:12px;width:100%">
+  <div class="rad" style="justify-content:flex-end;margin-top:18px"><button class="huvud" onclick="sparaFoddDialog()">Spara</button></div></div></div>
+<div id="omDialog" class="gom"><div class="dialogRuta">
+  <b style="font-size:20px">💬 Berätta lite om Ronny</b>
+  <div class="mjuk" style="margin-top:6px">Svaren används på Ronnys sida. Om det blir hans favoritmat på Liljegården säger sidan till exempel "Oj, det är ju en av dina favoriter!". Svara på det du vill, allt är frivilligt.</div>
+  <div class="omFraga"><label>📅 Ett minne med Ronny och när det var</label>
+    <div class="mjuk">Skriv det som du skulle säga till Ronny, t.ex. "Du och jag gick på bio i Stockholm och såg Ronja Rövardotter". Med ett datum får han höra minnet på årsdagen: "Idag för 47 år sedan …". Vet du inte datumet? Lämna det tomt, så kommer minnet som en vanlig pratbubbla.</div>
+    <div id="omMinnen"></div>
+    <button class="liten" style="margin-top:6px" onclick="omNyttMinne()">＋ Ett minne till</button></div>
+  <div id="omFragor"></div>
+  <div class="rad" style="justify-content:flex-end;margin-top:18px"><button id="omHoppa" onclick="sparaOm(true)">Hoppa över</button><button class="huvud" onclick="sparaOm(false)">Spara</button></div></div></div>
 <div id="upptagen" class="gom"><span id="upptagenText">Sparar …</span></div>
 
 <?!= include('Gemensam') ?>
@@ -219,35 +382,111 @@ var IKONER = ['❓', '🦌', '🐇', '🐦', '🚜', '🔨', '🌊', '🏡', '�
 
 /* ---------- Småhjälp ---------- */
 var mTimer;
+/* ---------- Tema ---------- */
+function temaNu() { return document.documentElement.getAttribute('data-tema') || 'auto'; }
+function arMorkt() { var t = temaNu(); return t === 'mork' || (t === 'auto' && window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches); }
+function sattTema(t) {
+  document.documentElement.setAttribute('data-tema', t); lsSkriv('rh_tema', t);
+  document.querySelectorAll('.temaVal button').forEach(function (b) { b.classList.toggle('vald', b.getAttribute('data-tema') === t); });
+  var k = document.getElementById('temaKnapp'); if (k) k.textContent = arMorkt() ? '☀️' : '🌙';
+}
+function vaxlaTema() { sattTema(arMorkt() ? 'ljus' : 'mork'); }
+document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('.temaVal button'); if (b) sattTema(b.getAttribute('data-tema')); });
+sattTema(temaNu());
+try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', function () { sattTema(temaNu()); }); } catch (e) {}
+
+/* Egen fråga i stället för webbläsarens confirm() (som visar Googles långa adress överst). Ger ett löfte: true = ja. */
+function fraga(text, ja, farlig) {
+  return new Promise(function (svar) {
+    var d = document.getElementById('dialog'), jaK = document.getElementById('dialogJa'), nejK = document.getElementById('dialogNej');
+    document.getElementById('dialogText').textContent = text;
+    jaK.textContent = ja || 'OK'; jaK.className = farlig ? 'farlig' : 'huvud';
+    var klar = function (v) { d.className = 'gom'; jaK.onclick = nejK.onclick = d.onclick = null; document.removeEventListener('keydown', tang); svar(v); };
+    var tang = function (e) { if (e.key === 'Escape') klar(false); if (e.key === 'Enter') { e.preventDefault(); klar(true); } };
+    jaK.onclick = function () { klar(true); }; nejK.onclick = function () { klar(false); };
+    d.onclick = function (e) { if (e.target === d) klar(false); };
+    document.addEventListener('keydown', tang);
+    d.className = ''; jaK.focus();
+  });
+}
+
 function medd(t, fel) {
   var m = document.getElementById('meddelande');
   m.textContent = t; m.className = fel ? 'fel' : ''; clearTimeout(mTimer);
   mTimer = setTimeout(function () { m.className = 'gom'; }, fel ? 7000 : 3500);
 }
 function upptagen(t) { var u = document.getElementById('upptagen'); if (t) { document.getElementById('upptagenText').textContent = t; u.className = ''; } else u.className = 'gom'; }
-function fel(e) { upptagen(false); medd(e && e.message || String(e), true); if (/utloggad/.test(e && e.message)) { lsTaBort('rh_nyckel'); visaInlogg(); } }
+function fel(e) { upptagen(false); medd(e && e.message || String(e), true); if (/utloggad/.test(e && e.message)) { glomNyckel(); visaInlogg(); } }
+/* Inloggningen sparas både här och i GitHub-ramen. Ramens minne är det som håller i telefonen även om
+   webbläsaren rensar Googles del. */
+function ramSkicka(m) { if (!START.ram || window.top === window) return; try { window.top.postMessage(m, START.ram); } catch (e) {} }
+function sparaNyckel(n) { NYCKEL = n; lsSkriv('rh_nyckel', n); ramSkicka({ typ: 'rh-spara', nyckel: n }); }
+function glomNyckel() { NYCKEL = ''; lsTaBort('rh_nyckel'); ramSkicka({ typ: 'rh-spara', nyckel: '' }); }
 function visa(id, ja) { document.getElementById(id).classList.toggle('gom', !ja); }
 function datum(ms) { if (!ms) return ''; var d = new Date(ms); return d.getDate() + '/' + (d.getMonth() + 1) + ' ' + ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2); }
 function kopiera(id) { var el = document.getElementById(id); el.select(); try { navigator.clipboard.writeText(el.value); } catch (e) { document.execCommand('copy'); } medd('Kopierat!'); }
 
 /* ---------- Inloggning ---------- */
+/* Dolt: hamnar Ronnys platta på familjens inloggning tar ett tryck på rubriken "Ronnys Hub" honom tillbaka till sin sida.
+ * Ronnys sida sparar sin länk på plattan; ramen (GitHub-sidan) minns den också. */
+function tillRonny() {
+  var r = lsLas('rh_ronnylank', '');
+  ramSkicka({ typ: 'rh-ronny' });
+  if (!r) return;
+  var url = String(START.ramSida || '').replace(/[?#].*$/, '') + '?r=' + encodeURIComponent(r);
+  setTimeout(function () { try { window.top.location.href = url; } catch (e) { window.open(url, '_top'); } }, 150);
+}
 function visaInlogg() {
   visa('huvud', false); visa('redigera', false); visa('inlogg', true);
   if (START.felLank) document.getElementById('inloggText').textContent = 'Länken till Ronnys sida gäller inte längre. Be Niklas om en ny. Eller logga in här:';
   api('apiAnvandarLista').then(function (l) {
-    document.getElementById('namnLista').innerHTML = l.map(function (a) {
-      return '<button data-id="' + esc(a.id) + '" data-kod="' + (a.harKod ? 1 : 0) + '">' + esc(a.namn) + '<small>' + esc(a.relation) + '</small></button>';
-    }).join('');
+    document.getElementById('namnLista').innerHTML = tradHtml(l);
   }).catch(fel);
 }
+/* Släktträdet: Ronny överst, hans barn bredvid varandra (i ordning från listan), varje person med sin partner bredvid
+   och deras barn under. Den som inte har någon plats hamnar under "Fler i familjen". */
+function tradHtml(l) {
+  var per = {}, klar = {};
+  l.forEach(function (a) { per[a.id] = a; });
+  var ronny = l.filter(function (a) { return a.roll === 'ronny'; })[0];
+  function knapp(a) { return '<button class="p" data-id="' + esc(a.id) + '" data-kod="' + (a.harKod ? 1 : 0) + '">' + esc(a.namn) + '<small>' + esc(a.relation || '') + '</small></button>'; }
+  function gren(a) {
+    klar[a.id] = 1;
+    var par = [a];
+    // Partner åt båda hållen: "Nicke är partner till Cissi" eller "Cissi är partner till Nicke"
+    l.forEach(function (x) { if (!klar[x.id] && x.roll !== 'ronny' && (x.partner === a.id || a.partner === x.id)) { klar[x.id] = 1; par.push(x); } });
+    var ids = par.map(function (x) { return x.id; });
+    var barn = l.filter(function (x) { return !klar[x.id] && x.roll !== 'ronny' && ids.indexOf(x.foralder) >= 0; });
+    barn.forEach(function (x) { klar[x.id] = 1; });
+    return '<li><div class="par">' + par.map(knapp).join('<span class="hjarta">♥</span>') + '</div>' +
+      (barn.length ? '<ul>' + barn.map(gren).join('') + '</ul>' : '') + '</li>';
+  }
+  var h = '';
+  if (ronny) {
+    klar[ronny.id] = 1;
+    var barn = l.filter(function (x) { return x.roll !== 'ronny' && x.foralder === ronny.id; });
+    barn.forEach(function (x) { klar[x.id] = 1; });
+    h += '<div class="ronnyRuta">❤️ ' + esc(ronny.namn) + '<small>' + esc(ronny.relation || '') + '</small></div>' +
+      (barn.length ? '<ul>' + barn.map(gren).join('') + '</ul>' : '');
+  }
+  var rest = '', varv;
+  for (varv = 0; varv < 2; varv++) l.forEach(function (x) {
+    if (klar[x.id]) return;
+    if (varv === 0 && ((x.partner && per[x.partner] && !klar[x.partner]) || (x.foralder && per[x.foralder] && !klar[x.foralder]))) return;
+    rest += gren(x);
+  });
+  if (rest) h += '<div class="mjuk ovrigaRubrik">Fler i familjen</div><ul class="rot">' + rest + '</ul>';
+  return h;
+}
 document.getElementById('namnLista').addEventListener('click', function (e) {
-  var b = e.target.closest('button'); if (!b) return;
+  var b = e.target.closest('button.p'); if (!b) return;
   valdAnv = { id: b.getAttribute('data-id'), harKod: b.getAttribute('data-kod') === '1', namn: b.firstChild.textContent };
   visa('namnLista', false); visa('pinRuta', true);
   document.getElementById('inloggText').textContent = 'Hej ' + valdAnv.namn + '!';
   document.getElementById('pinEtikett').textContent = valdAnv.harKod ? 'Din kod' : 'Första gången: välj en kod med 4–8 siffror som du kommer ihåg';
   visa('pin2Ruta', !valdAnv.harKod);
-  document.getElementById('pin').value = ''; document.getElementById('pin2').value = '';
+  document.getElementById('pin').value = ''; document.getElementById('pin2').value = ''; document.getElementById('foddNy').value = '';
+  document.getElementById('foddNy').max = new Date().toISOString().slice(0, 10);
   document.getElementById('pin').focus();
 });
 function tillbakaNamn() { visa('namnLista', true); visa('pinRuta', false); document.getElementById('inloggText').textContent = 'Vem är du? Tryck på ditt namn.'; }
@@ -255,41 +494,200 @@ document.getElementById('pin').addEventListener('keydown', function (e) { if (e.
 document.getElementById('pin2').addEventListener('keydown', function (e) { if (e.key === 'Enter') loggaIn(); });
 function loggaIn() {
   upptagen('Loggar in …');
-  api('apiLoggaIn', valdAnv.id, document.getElementById('pin').value, document.getElementById('pin2').value).then(function (r) {
+  api('apiLoggaIn', valdAnv.id, document.getElementById('pin').value, document.getElementById('pin2').value, document.getElementById('foddNy').value).then(function (r) {
     upptagen(false);
-    NYCKEL = r.nyckel; lsSkriv('rh_nyckel', NYCKEL); JAG = r.anv;
+    sparaNyckel(r.nyckel); JAG = r.anv;
     if (r.nyKod) medd('Din kod är sparad. Kom ihåg den!');
     startaHuvud();
   }).catch(fel);
 }
-function loggaUt() { api('apiLoggaUt', NYCKEL).catch(function () {}); lsTaBort('rh_nyckel'); NYCKEL = ''; JAG = null; tillbakaNamn(); visaInlogg(); }
+function loggaUt() { api('apiLoggaUt', NYCKEL).catch(function () {}); glomNyckel(); JAG = null; tillbakaNamn(); visaInlogg(); }
 
 /* ---------- Huvudsidan ---------- */
 function startaHuvud() {
   visa('inlogg', false); visa('huvud', true);
   document.getElementById('hej').textContent = 'Hej ' + JAG.namn + '! 👋';
   var f = [['mitt', JAG.admin ? 'Mitt och allas' : 'Mina quiz och bildspel']];
-  if (JAG.admin) f.push(['allt', '📋 Ronnys sida'], ['anv', '👥 Användare'], ['skript', '🛠️ Skriptfiler']);
+  if (JAG.admin) f.push(['allt', '📋 Ronnys sida'], ['anv', '👥 Användare'], ['inst', '⚙️ Inställningar'], ['skript', '🛠️ Skriptfiler']);
   document.getElementById('flikar').innerHTML = f.map(function (x) { return '<button data-f="' + x[0] + '">' + x[1] + '</button>'; }).join('');
   visaFlik('mitt');
+  document.getElementById('minFodd').value = JAG.fodd || '';
+  document.getElementById('minFodd').max = new Date().toISOString().slice(0, 10);
+  if (!JAG.fodd) fragaFodd(); else kollaOm();
+}
+/* ---------- Frågor om Ronny: visas en gång efter första inloggningen, går att ändra under Mitt konto ---------- */
+var OM = null;
+function kollaOm() { api('apiOmRonny', NYCKEL).then(function (r) { OM = r; if (!r.klar) visaOm(true); }).catch(function () {}); }
+function oppnaOm() { api('apiOmRonny', NYCKEL).then(function (r) { OM = r; visaOm(false); }).catch(fel); }
+function visaOm(forsta) {
+  var sv = OM.svar || {};
+  document.getElementById('omFragor').innerHTML = OM.fragor.map(function (f) {
+    return '<div class="omFraga"><label for="om_' + f.id + '">' + esc(f.text) + '</label><textarea id="om_' + f.id + '" data-f="' + f.id + '" maxlength="400" placeholder="' + esc(f.tips || '') + '">' + esc(sv[f.id] || '') + '</textarea></div>';
+  }).join('');
+  document.getElementById('omMinnen').innerHTML = '';
+  var m = sv.minnen && sv.minnen.length ? sv.minnen : [{}];
+  m.forEach(omNyttMinne);
+  document.getElementById('omHoppa').textContent = forsta ? 'Hoppa över (går att svara senare under Mitt konto)' : 'Avbryt';
+  document.getElementById('omHoppa').onclick = forsta ? function () { sparaOm(true); } : function () { document.getElementById('omDialog').className = 'gom'; };
+  document.getElementById('omDialog').className = '';
+  document.querySelector('#omDialog .dialogRuta').scrollTop = 0;
+}
+function omNyttMinne(m) {
+  m = m && m.text !== undefined ? m : {};
+  var box = document.getElementById('omMinnen');
+  if (box.children.length >= 10) { medd('Högst 10 minnen.'); return; }
+  var d = document.createElement('div'); d.className = 'omMinne';
+  d.innerHTML = '<input type="date" min="1900-01-01" max="' + new Date().toISOString().slice(0, 10) + '" value="' + esc(m.datum || '') + '">' +
+    '<textarea maxlength="400" placeholder="Du och jag …">' + esc(m.text || '') + '</textarea>';
+  box.appendChild(d);
+}
+function sparaOm(hoppa) {
+  var svar = { minnen: [] };
+  document.querySelectorAll('#omFragor textarea').forEach(function (t) { svar[t.getAttribute('data-f')] = t.value; });
+  document.querySelectorAll('#omMinnen .omMinne').forEach(function (d) { svar.minnen.push({ datum: d.querySelector('input').value, text: d.querySelector('textarea').value }); });
+  api('apiSparaOmRonny', NYCKEL, svar).then(function (r) {
+    OM = r; document.getElementById('omDialog').className = 'gom';
+    var n = Object.keys(r.svar).length;
+    medd(n ? 'Tack! Ronnys sida använder det du berättat ❤️' : 'Okej! Du kan svara senare under Mitt konto.');
+    if (JAG.admin && !document.getElementById('flik-anv').classList.contains('gom')) laddaOmSvar();
+  }).catch(fel);
+}
+function laddaOmSvar() {
+  api('apiOmRonnyAlla', NYCKEL).then(function (r) {
+    var html = r.fragor.filter(function (f) { return f.svar.length; }).map(function (f) {
+      return '<div class="omSvarFraga">' + esc(f.fraga) + '</div>' + f.svar.map(function (x) { return '<div class="omSvarRad"><b>' + esc(x.namn) + ':</b> ' + esc(x.text) + '</div>'; }).join('');
+    }).join('');
+    document.getElementById('omSvar').innerHTML = (r.svarat.length ? 'Har svarat: ' + esc(r.svarat.join(', ')) : 'Ingen har svarat än.') + html;
+  }).catch(function (e) { document.getElementById('omSvar').textContent = 'Kunde inte hämta svaren: ' + e.message; });
+}
+/* Födelsedag krävs: den som skapade konto innan frågan fanns får fylla i den nu. */
+function fragaFodd() {
+  var d = document.getElementById('foddDialog'), i = document.getElementById('foddIn');
+  i.max = new Date().toISOString().slice(0, 10); i.value = ''; d.className = ''; i.focus();
+}
+function sparaFoddDialog() {
+  api('apiSparaFodd', NYCKEL, document.getElementById('foddIn').value).then(function (a) {
+    JAG = a; document.getElementById('foddDialog').className = 'gom'; document.getElementById('minFodd').value = a.fodd; medd('Tack! Nu vet Ronnys sida när du fyller år 🎂');
+    kollaOm();
+  }).catch(fel);
+}
+function sparaMinFodd() {
+  api('apiSparaFodd', NYCKEL, document.getElementById('minFodd').value).then(function (a) { JAG = a; medd('Sparat.'); }).catch(fel);
 }
 document.getElementById('flikar').addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) visaFlik(b.getAttribute('data-f')); });
 function visaFlik(f) {
-  ['mitt', 'allt', 'anv', 'skript', 'konto'].forEach(function (x) { visa('flik-' + x, x === f); });
+  ['mitt', 'allt', 'anv', 'inst', 'skript', 'konto'].forEach(function (x) { visa('flik-' + x, x === f); });
   document.querySelectorAll('#flikar button').forEach(function (b) { b.classList.toggle('vald', b.getAttribute('data-f') === f); });
   if (f === 'mitt' || f === 'allt') laddaLista();
   if (f === 'anv') laddaAnv();
   if (f === 'skript') laddaSkript();
+  if (f === 'inst') laddaInst();
 }
 
+/* ---------- Inställningar (superadmin) ---------- */
+var INST = null, INST_KALLOR = [];
+var TAKT_VAL = [['aldrig', 'Aldrig'], ['sallan', 'Sällan'], ['ibland', 'Ibland'], ['ofta', 'Ofta']];
+var INST_UI = [
+  ['🌳 Bakgrunden', [
+    ['val', 'djur', 'Rådjur och harar som vandrar förbi', [['aldrig', 'Aldrig'], ['sallan', 'Sällan (var 3–10:e minut)'], ['ibland', 'Ibland (var 1–3:e minut)'], ['ofta', 'Ofta (nästan hela tiden)']]],
+    ['kryss', 'faglarMat', 'Fåglar kommer och tror att de ska få mat när Ronny knackar tre gånger på samma ställe'],
+    ['kryss', 'vaderBakgrund', 'Vädret syns i bakgrunden (regn, snö, moln och dimma)'],
+    ['kryss', 'hogtider', 'Högtider i bakgrunden och en hälsning (jul, nyår, påsk, valborg, nationaldagen, midsommar, lucia)']]],
+  ['🕐 Klockrutan högst upp', [
+    ['kryss', 'klockHalsning', 'Hälsningen, t.ex. "God morgon, Ronny!"'],
+    ['kryss', 'klockDatum', 'Datumet, "Idag är det lördag den 28 november"'],
+    ['kryss', 'klockVader', 'Vädret just nu'],
+    ['kryss', 'klockIdag', 'Tryck på klockan öppnar Idag-rutan'],
+    ['kryss', 'matKort', 'Dagens mat-rutan bredvid klockan']]],
+  ['📅 Idag-rutan (när Ronny trycker på klockan)', [
+    ['kryss', 'dagLag', 'Favoritlagets match idag eller imorgon'],
+    ['text', 'lag', 'Favoritlag i ishockey', 't.ex. Färjestad'],
+    ['kryss', 'dagFodd', 'Födelsedagar'],
+    ['kryss', 'dagMinnen', 'Minnen från familjen på årsdagen'],
+    ['kryss', 'dagVader', 'Väderprognos'],
+    ['kryss', 'dagMat', 'Maten på Liljegården'],
+    ['kryss', 'dagNyheter', 'Sport och nyheter']]],
+  ['📰 Nyheter', [
+    ['kallor'],
+    ['tal', 'antalSport', 'Antal sportnyheter', 0, 10],
+    ['tal', 'antalOvrigt', 'Antal andra nyheter', 0, 6],
+    ['kryss', 'viktiga', 'Viktiga nyheter kommer alltid med: stora händelser i Sverige och allt som rör Örsundsbro och Väddö'],
+    ['egna']]],
+  ['🧓 Övrigt på Ronnys sida', [
+    ['val', 'bubblor', 'Pratbubblor med minnen', [['aldrig', 'Aldrig'], ['sallan', 'Sällan (var 12:e minut)'], ['ibland', 'Ibland (var 4:e minut)'], ['ofta', 'Ofta (varannan minut)']]],
+    ['tal', 'hemEfter', 'Tillbaka till startsidan efter så här många minuter utan tryck', 2, 60],
+    ['tal', 'vilaDagar', 'Ett quiz som Ronny gjort klart vilar så här många dagar (0 = aldrig)', 0, 14],
+    ['tal', 'nyDagar', 'Nytt från familjen räknas som "Ny!" så här många dagar', 1, 30],
+    ['tal', 'foddDagar', 'Födelsedagar syns så här många dagar innan', 0, 14]]]
+];
+function laddaInst() {
+  api('apiInstallningar', NYCKEL).then(ritaInst).catch(fel);
+  api('apiAdminOversikt', NYCKEL).then(function (r) { document.getElementById('algTakt').value = r.alg || 'ibland'; }).catch(function () {});
+}
+function ritaInst(r) {
+  INST = r.inst; INST_KALLOR = r.kallor;
+  var i = INST;
+  document.getElementById('instInnehall').className = '';
+  document.getElementById('instInnehall').innerHTML = INST_UI.map(function (del) {
+    return '<div class="kort instDel"><b>' + del[0] + '</b>' + del[1].map(function (x) {
+      var t = x[0], k = x[1];
+      if (t === 'kryss') return '<label class="kryss"><input type="checkbox" data-k="' + k + '"' + (i[k] ? ' checked' : '') + '> ' + esc(x[2]) + '</label>';
+      if (t === 'val') return '<label>' + esc(x[2]) + '</label><select data-k="' + k + '">' + x[3].map(function (o) { return '<option value="' + o[0] + '"' + (i[k] === o[0] ? ' selected' : '') + '>' + esc(o[1]) + '</option>'; }).join('') + '</select>';
+      if (t === 'text') return '<label>' + esc(x[2]) + '</label><input type="text" data-k="' + k + '" maxlength="40" value="' + esc(i[k]) + '" placeholder="' + esc(x[3]) + '">';
+      if (t === 'tal') return '<label class="instTal"><span>' + esc(x[2]) + '</span><input type="number" data-k="' + k + '" min="' + x[3] + '" max="' + x[4] + '" value="' + i[k] + '"></label>';
+      if (t === 'kallor') return '<label>Källor</label>' + INST_KALLOR.map(function (q) { return '<label class="kryss"><input type="checkbox" data-kalla="' + q.id + '"' + (i.kallor[q.id] ? ' checked' : '') + '> ' + esc(q.namn) + '</label>'; }).join('');
+      if (t === 'egna') {
+        var e = (i.egnaKallor || []).slice(); while (e.length < 3) e.push({ namn: '', url: '', sport: false });
+        return '<label>Egna källor (RSS-adress, t.ex. från en lokaltidning eller ett lag)</label>' + e.map(function (q, n) {
+          return '<div class="egenKalla" data-n="' + n + '"><input type="text" class="eNamn" maxlength="30" placeholder="Namn" value="' + esc(q.namn) + '">' +
+            '<input type="text" class="eUrl" placeholder="https://…/rss" value="' + esc(q.url) + '"><label class="kryss" style="margin:0"><input type="checkbox" class="eSport"' + (q.sport ? ' checked' : '') + '> Sport</label></div>';
+        }).join('') + '<div class="mjuk" style="margin-top:4px">Lugna nyheter gäller även här: rubriker om olyckor, brott och krig hoppas över.</div>';
+      }
+      return '';
+    }).join('') + '</div>';
+  }).join('');
+}
+function lasInst() {
+  var ut = { kallor: {}, egnaKallor: [] };
+  document.querySelectorAll('#instInnehall [data-k]').forEach(function (el) {
+    var k = el.getAttribute('data-k');
+    ut[k] = el.type === 'checkbox' ? el.checked : el.type === 'number' ? Number(el.value) : el.value;
+  });
+  document.querySelectorAll('#instInnehall [data-kalla]').forEach(function (el) { ut.kallor[el.getAttribute('data-kalla')] = el.checked; });
+  document.querySelectorAll('#instInnehall .egenKalla').forEach(function (d) {
+    ut.egnaKallor.push({ namn: d.querySelector('.eNamn').value, url: d.querySelector('.eUrl').value.trim(), sport: d.querySelector('.eSport').checked });
+  });
+  return ut;
+}
+var instTimer = null;
+document.getElementById('instInnehall').addEventListener('change', function () {
+  clearTimeout(instTimer);
+  instTimer = setTimeout(function () {
+    api('apiSparaInstallningar', NYCKEL, lasInst()).then(function (r) { INST = r.inst; medd('Sparat. Plattan får det inom en minut.'); }).catch(fel);
+  }, 300);
+});
+function aterstallInst() {
+  fraga('Återställa alla inställningar för Ronnys sida till standard?', 'Återställ').then(function (ja) {
+    if (ja) api('apiAterstallInstallningar', NYCKEL).then(function (r) { ritaInst(r); medd('Återställt.'); }).catch(fel);
+  });
+}
+
+function nollaSpelad() {
+  fraga('Nollställa hur många gånger alla quiz och bildspel har öppnats? Quiz som vilar visas också igen.', 'Nollställ').then(function (ja) {
+    if (ja) api('apiNollaSpelad', NYCKEL).then(function (t) { medd(t); laddaLista(); }).catch(fel);
+  });
+}
 function laddaLista() {
   api('apiMittInnehall', NYCKEL).then(function (r) { LISTA = r.lista; ORDNING = r.ordning; ritaListor(); }).catch(fel);
 }
 function hitta(id) { return LISTA.filter(function (o) { return o.id === id; })[0]; }
 function postHtml(o, admin) {
   var pills = '<span class="pill ' + (o.status === 'live' ? 'live">Visas för Ronny' : 'utkast">Utkast') + '</span>' +
-    (o.dold ? ' <span class="pill dold">Dold av admin</span>' : '') + (o.fast ? ' <span class="pill fast">📌 Fäst</span>' : '');
-  var antal = o.typ === 'quiz' ? (o.data.fragor || []).length + ' frågor' : (o.data.bilder || []).length + ' bilder';
+    (o.dold ? ' <span class="pill dold">Dold av admin</span>' : '') + (o.fast ? ' <span class="pill fast">📌 Fäst</span>' : '') +
+    (o.skapare === 'claude' ? ' <span class="pill ai" title="Gjort av AI (Claude), inte av familjen">🤖 AI-gjort</span>' : '') +
+    (o.gillat ? ' <span class="pill gillat">👍 Ronny gillade det' + (o.gillat > 1 ? ' ' + o.gillat + ' ggr' : '') + '</span>' : '');
+  var minne = o.typ === 'minne', veckans = o.typ === 'veckans';
+  var antal = o.typ === 'quiz' ? (o.data.fragor || []).length + ' frågor' + (o.data.niva ? ' · ' + ['', '★ Lätt', '★★ Mellan', '★★★ Svår'][o.data.niva] : '') : minne ? 'pratbubbla' : veckans ? esc(o.data.svar) : (o.data.bilder || []).length + ' bilder';
   var k = '<button class="liten" data-g="red">✏️ Ändra</button>' +
     (o.status === 'live' ? '<button class="liten" data-g="utkast">Göm</button>' : '<button class="liten huvud" data-g="live">❤️ Visa för Ronny</button>');
   if (admin) {
@@ -299,9 +697,10 @@ function postHtml(o, admin) {
       '<button class="liten" data-g="dolj">' + (o.dold ? 'Visa igen' : 'Dölj') + '</button>';
   }
   k += '<button class="liten rod" data-g="bort">Ta bort</button>';
-  return '<div class="kort post" data-id="' + esc(o.id) + '"><div class="ikon">' + esc(o.ikon) + '</div><div class="info"><b>' + esc(o.titel) + '</b><br>' + pills +
-    '<div class="mjuk">' + (o.typ === 'quiz' ? 'Quiz' : 'Bildspel') + ' · ' + antal + ' · av ' + esc(o.skaparNamn) + ' · ändrad ' + datum(o.andrad) +
-    ' · Ronny har öppnat det ' + (o.spelad || 0) + ' ggr</div></div><div class="knappar">' + k + '</div></div>';
+  return '<div class="kort post" data-id="' + esc(o.id) + '"><div class="ikon">' + esc(o.ikon) + '</div><div class="info"><b>' + esc(minne ? o.data.text : o.titel) + '</b><br>' + pills +
+    (veckans && o.data.bild ? '<img class="veckTumme" src="' + esc(bildUrl(o.data.bild, 300)) + '">' : '') +
+    '<div class="mjuk">' + (o.typ === 'quiz' ? 'Quiz' : minne ? 'Minne' : veckans ? 'Veckans bild' : 'Bildspel') + ' · ' + antal + ' · av ' + esc(o.skapare === 'claude' ? 'AI (Claude)' : o.skaparNamn) + ' · ändrad ' + datum(o.andrad) +
+    (minne ? '' : ' · Ronny har öppnat det ' + (o.spelad || 0) + ' ggr') + '</div></div><div class="knappar">' + k + '</div></div>';
 }
 function ritaListor() {
   var mina = JAG.admin ? LISTA : LISTA.filter(function (o) { return o.skapare === JAG.id; });
@@ -319,12 +718,17 @@ function postKlick(e) {
   var b = e.target.closest('button[data-g]'); if (!b) return;
   var id = b.closest('.post').getAttribute('data-id'), o = hitta(id), g = b.getAttribute('data-g');
   var p;
-  if (g === 'red') { oppnaRed(o); return; }
+  if (g === 'red') { if (o.typ === 'minne') andraMinne(o); else oppnaRed(o); return; }
   if (g === 'live' || g === 'utkast') p = api('apiStatus', NYCKEL, id, g === 'live');
   if (g === 'upp' || g === 'ner') p = api('apiFlytta', NYCKEL, id, g === 'upp' ? -1 : 1);
   if (g === 'fast') p = api('apiFast', NYCKEL, id, !o.fast);
   if (g === 'dolj') p = api('apiDolj', NYCKEL, id, !o.dold);
-  if (g === 'bort') { if (!confirm('Ta bort "' + o.titel + '"? Det går inte att ångra.')) return; p = api('apiTaBort', NYCKEL, id); }
+  if (g === 'bort') {
+    fraga('Ta bort "' + (o.typ === 'minne' ? o.data.text : o.titel) + '"? Det går inte att ångra.', 'Ta bort', true).then(function (ja) {
+      if (ja) api('apiTaBort', NYCKEL, id).then(laddaLista).catch(fel);
+    });
+    return;
+  }
   if (p) p.then(function () { if (g === 'live') medd('Nu syns det på Ronnys sida ❤️'); laddaLista(); }).catch(fel);
 }
 document.getElementById('minLista').addEventListener('click', postKlick);
@@ -336,36 +740,50 @@ function startBilder() {
 }
 
 /* ---------- Användare (admin) ---------- */
-function laddaAnv() { api('apiAdminOversikt', NYCKEL).then(ritaAnv).catch(fel); }
+function laddaAnv() { api('apiAdminOversikt', NYCKEL).then(ritaAnv).catch(fel); laddaOmSvar(); }
 function ritaAnv(r) {
   document.getElementById('ronnyLank').value = r.ronnyLank || '(publicera först – se Skriptfiler)';
   document.getElementById('familjLank').value = r.familjLank || '(publicera först – se Skriptfiler)';
   document.getElementById('ramUrl').value = r.ramUrl || '';
+  document.getElementById('algTakt').value = r.alg || 'ibland';
   document.getElementById('oppnaRonny').onclick = function () { var u = START.beta && r.ronnyLankBeta ? r.ronnyLankBeta : r.ronnyLank; if (u) window.open(u, '_blank'); };
   ritaAnvTabell(r.anv);
 }
+function koppVal(lista, cls, vald, utom, tom) {
+  return '<select class="' + cls + '" title="' + tom + '"><option value="">' + tom + '</option>' + lista.filter(function (x) { return x.id !== utom; }).map(function (x) {
+    return '<option value="' + esc(x.id) + '"' + (x.id === vald ? ' selected' : '') + '>' + tom.replace(' …', '') + ' ' + esc(x.namn) + '</option>';
+  }).join('') + '</select>';
+}
+function koppHtml(lista, a) { return koppVal(lista, 'aF', a.foralder, a.id, 'Barn till …') + koppVal(lista, 'aP', a.partner, a.id, 'Partner till …'); }
 function ritaAnvTabell(lista) {
+  document.getElementById('nyKopp').innerHTML = '<div class="anvKopp">' + koppHtml(lista, {}) + '</div>';
   document.getElementById('anvTabell').innerHTML = lista.map(function (a) {
     var ronny = a.roll === 'ronny';
-    return '<tr data-id="' + esc(a.id) + '"><td><input type="text" class="aN" value="' + esc(a.namn) + '"></td><td><input type="text" class="aR" value="' + esc(a.relation) + '"></td>' +
-      '<td>' + (ronny ? '<span class="mjuk">Ronny</span>' : '<select class="aRoll"><option value="familj"' + (a.roll === 'familj' ? ' selected' : '') + '>Familj</option><option value="admin"' + (a.admin ? ' selected' : '') + '>Superadmin</option></select>') + '</td>' +
-      '<td class="mjuk">' + (ronny ? '' : a.harKod ? 'Har kod' : 'Ingen kod än') + '</td>' +
-      '<td><div class="rad" style="gap:4px;flex-wrap:nowrap"><button class="liten" data-g="spara">Spara</button>' + (ronny ? '' : '<button class="liten" data-g="noll">Ny kod</button><button class="liten rod" data-g="bort">✕</button>') + '</div></td></tr>';
+    return '<div class="anvRad" data-id="' + esc(a.id) + '"><input type="text" class="aN" value="' + esc(a.namn) + '" placeholder="Namn"><input type="text" class="aR" value="' + esc(a.relation) + '" placeholder="Relation">' +
+      (ronny ? '' : '<label class="aBRuta" title="Födelsedag">🎂 <input type="date" class="aB" min="1900-01-01" value="' + esc(a.fodd || '') + '"></label>') +
+      (ronny ? '' : koppHtml(lista, a) + '<select class="aRoll"><option value="familj"' + (a.roll === 'familj' ? ' selected' : '') + '>Familj</option><option value="admin"' + (a.admin ? ' selected' : '') + '>Superadmin</option></select>') +
+      '<div class="anvFot"><span class="mjuk">' + (ronny ? 'Ronny – högst upp i trädet' : a.harKod ? 'Har kod' : 'Ingen kod än') + '</span><button class="liten" data-g="spara">Spara</button>' +
+      (ronny ? '' : '<button class="liten" data-g="noll">Ny kod</button><button class="liten rod" data-g="bort">✕</button>') + '</div></div>';
   }).join('');
 }
 document.getElementById('anvTabell').addEventListener('click', function (e) {
   var b = e.target.closest('button[data-g]'); if (!b) return;
-  var tr = b.closest('tr'), id = tr.getAttribute('data-id'), g = b.getAttribute('data-g');
-  if (g === 'spara') api('apiAnvSpara', NYCKEL, { id: id, namn: tr.querySelector('.aN').value, relation: tr.querySelector('.aR').value, roll: tr.querySelector('.aRoll') ? tr.querySelector('.aRoll').value : 'ronny' })
+  var tr = b.closest('.anvRad'), id = tr.getAttribute('data-id'), g = b.getAttribute('data-g');
+  if (g === 'spara') api('apiAnvSpara', NYCKEL, { id: id, namn: tr.querySelector('.aN').value, relation: tr.querySelector('.aR').value, roll: tr.querySelector('.aRoll') ? tr.querySelector('.aRoll').value : 'ronny',
+      foralder: tr.querySelector('.aF') ? tr.querySelector('.aF').value : '', partner: tr.querySelector('.aP') ? tr.querySelector('.aP').value : '',
+      fodd: tr.querySelector('.aB') ? tr.querySelector('.aB').value : '' })
     .then(function (l) { ritaAnvTabell(l); medd('Sparat.'); }).catch(fel);
-  if (g === 'noll' && confirm('Nollställa koden? Personen får välja en ny kod nästa gång.')) api('apiAnvNollstall', NYCKEL, id).then(function (t) { medd(t); laddaAnv(); }).catch(fel);
-  if (g === 'bort' && confirm('Ta bort användaren? Det hen har gjort finns kvar.')) api('apiAnvTaBort', NYCKEL, id).then(ritaAnvTabell).catch(fel);
+  if (g === 'noll') fraga('Nollställa koden? Personen får välja en ny kod nästa gång.', 'Nollställ').then(function (ja) { if (ja) api('apiAnvNollstall', NYCKEL, id).then(function (t) { medd(t); laddaAnv(); }).catch(fel); });
+  if (g === 'bort') fraga('Ta bort användaren? Det hen har gjort finns kvar.', 'Ta bort', true).then(function (ja) { if (ja) api('apiAnvTaBort', NYCKEL, id).then(ritaAnvTabell).catch(fel); });
 });
 function laggTillAnv() {
-  api('apiAnvSpara', NYCKEL, { namn: document.getElementById('nyNamn').value, relation: document.getElementById('nyRel').value, roll: 'familj' })
+  var k = document.getElementById('nyKopp');
+  api('apiAnvSpara', NYCKEL, { namn: document.getElementById('nyNamn').value, relation: document.getElementById('nyRel').value, roll: 'familj',
+    foralder: k.querySelector('.aF').value, partner: k.querySelector('.aP').value })
     .then(function (l) { ritaAnvTabell(l); document.getElementById('nyNamn').value = ''; document.getElementById('nyRel').value = ''; medd('Tillagd.'); }).catch(fel);
 }
-function nyRonnyLank() { if (confirm('Skapa en ny länk? Den gamla på Ronnys platta slutar fungera.')) api('apiNyRonnyLank', NYCKEL).then(function (r) { ritaAnv(r); medd('Ny länk skapad – öppna den på Ronnys platta.'); }).catch(fel); }
+function nyRonnyLank() { fraga('Skapa en ny länk? Den gamla på Ronnys platta slutar fungera.', 'Skapa ny länk', true).then(function (ja) { if (ja) api('apiNyRonnyLank', NYCKEL).then(function (r) { ritaAnv(r); medd('Ny länk skapad – öppna den på Ronnys platta.'); }).catch(fel); }); }
+function sparaAlg() { api('apiSparaAlgTakt', NYCKEL, document.getElementById('algTakt').value).then(function (r) { ritaAnv(r); medd('Sparat. Plattan får det inom en minut.'); }).catch(fel); }
 function sparaRam() { api('apiSparaRamUrl', NYCKEL, document.getElementById('ramUrl').value).then(function (r) { ritaAnv(r); medd('Sparat.'); }).catch(fel); }
 
 /* ---------- Skriptfiler (superadmin) ---------- */
@@ -378,7 +796,46 @@ function laddaSkript() {
     document.getElementById('skriptStatus').innerHTML = h;
     document.getElementById('autoImp').checked = s.autoImport.pa;
     document.getElementById('autoPubl').checked = s.autoImport.publicera;
-  }).catch(fel);
+    // Rutorna går att ändra först när det sparade läget har laddats
+    document.getElementById('autoImp').disabled = document.getElementById('autoPubl').disabled = false;
+  }).catch(function (e) { document.getElementById('skriptStatus').textContent = 'Kunde inte läsa läget: ' + (e && e.message || e); fel(e); });
+}
+/* ---------- Mätare för importen ---------- */
+var matareId = '', matareTimer = null;
+function visaMatare(s) {
+  if (!s) return;
+  visa('importMatare', true);
+  var fyll = document.getElementById('matareFyll');
+  fyll.style.width = Math.round(100 * Math.min(s.n, s.av) / s.av) + '%';
+  fyll.classList.toggle('fel', s.klar && !s.ok);
+  document.getElementById('matareText').textContent = (s.klar ? '' : 'Steg ' + s.n + ' av ' + s.av + ': ') + s.text;
+}
+function foljImport(id) {
+  clearInterval(matareTimer);
+  matareTimer = setInterval(function () {
+    api('apiImportStatus', NYCKEL).then(function (s) { if (s && s.id === id && !s.klar) visaMatare(s); }).catch(function () {});
+  }, 900);
+}
+// Pågår en automatisk import när Skriptfiler-sidan är öppen visas den också
+setInterval(function () {
+  if (!NYCKEL || !JAG || !JAG.admin || document.getElementById('flik-skript').classList.contains('gom') || matareId) return;
+  api('apiImportStatus', NYCKEL).then(function (s) {
+    if (s && s.id === 'auto' && Date.now() - s.t < 5 * 60000) { visaMatare(s); if (s.klar) laddaSkript(); }
+  }).catch(function () {});
+}, 5000);
+function importera() {
+  matareId = 'm' + Date.now() + Math.random().toString(36).slice(2, 6);
+  var publ = document.getElementById('importPubl').checked;
+  visaMatare({ n: 0, av: publ ? 7 : 6, text: 'Startar …' });
+  document.querySelectorAll('#flik-skript button').forEach(function (b) { b.disabled = true; });
+  foljImport(matareId);
+  var klar = function (ok, t) {
+    clearInterval(matareTimer); var id = matareId; matareId = '';
+    visaMatare({ n: 1, av: 1, klar: true, ok: ok, text: ok ? 'Klart! ✓' : 'Det gick inte – se nedan.' });
+    document.querySelectorAll('#flik-skript button').forEach(function (b) { b.disabled = false; });
+    document.getElementById('skriptLogg').textContent = t; laddaSkript();
+  };
+  api('apiImportera', NYCKEL, publ, matareId).then(function (t) { klar(true, t); }).catch(function (e) { klar(false, 'Fel: ' + (e && e.message || e)); });
 }
 function skript(fn, arg) {
   upptagen('Arbetar …');
@@ -386,6 +843,8 @@ function skript(fn, arg) {
     upptagen(false); document.getElementById('skriptLogg').textContent = 'Fel: ' + e.message; });
 }
 function autoImport() {
+  var i = document.getElementById('autoImp'), p = document.getElementById('autoPubl');
+  if (p.checked && !i.checked) i.checked = true;   // publicera efter import kräver att importen är på
   api('apiAutoImport', NYCKEL, document.getElementById('autoImp').checked, document.getElementById('autoPubl').checked).then(function () { medd('Sparat.'); laddaSkript(); }).catch(fel);
 }
 
@@ -395,17 +854,42 @@ function bytKod() {
 }
 
 /* ================= Redigeraren ================= */
+/* ---------- Minnen (pratbubblan) ---------- */
+var MINNE_ID = '';
+function nyttMinne() {
+  MINNE_ID = ''; document.getElementById('minneText').value = 'Kommer du ihåg när vi ';
+  document.getElementById('minneRubrik').textContent = '💬 Kommer du ihåg …?'; visa('minneAvbryt', false);
+}
+function andraMinne(o) {
+  MINNE_ID = o.id; document.getElementById('minneText').value = o.data.text;
+  document.getElementById('minneRubrik').textContent = '💬 Ändra minnet'; visa('minneAvbryt', true);
+  if (document.getElementById('flik-mitt').classList.contains('gom')) visaFlik('mitt');
+  document.getElementById('minneKort').scrollIntoView({ behavior: 'smooth', block: 'center' });
+  document.getElementById('minneText').focus();
+}
+function sparaMinne(status) {
+  var t = document.getElementById('minneText').value.trim();
+  upptagen('Sparar …');
+  api('apiSpara', NYCKEL, { id: MINNE_ID || undefined, typ: 'minne', data: { text: t }, status: status }).then(function () {
+    upptagen(false); nyttMinne(); laddaLista();
+    medd(status === 'live' ? 'Nu kan Ronny få se minnet i en pratbubbla ❤️' : 'Sparat som utkast.');
+  }).catch(fel);
+}
+
 function nytt(typ) {
+  if (typ === 'veckans') { oppnaRed({ typ: typ, titel: 'Veckans bild', ikon: '🔍', data: { bild: null, fraga: 'Vem är det här?', svar: '', berattelse: '' } }); return; }
   oppnaRed({ typ: typ, titel: '', ikon: typ === 'quiz' ? '❓' : '🖼️', data: typ === 'quiz' ? { fragor: [tomFraga()] } : { bilder: [] } });
 }
 function tomFraga() { return { fraga: '', svar: ['', '', '', ''], ratt: 0, ledtrad: '', berattelse: '', bild: null, ingenBild: false }; }
 function oppnaRed(o) {
   RED = JSON.parse(JSON.stringify(o));
   if (RED.typ === 'quiz') RED.data.fragor.forEach(function (f) { while (f.svar.length < 4) f.svar.push(''); });
-  document.getElementById('redRubrik').textContent = (o.id ? 'Ändra ' : 'Nytt ') + (o.typ === 'quiz' ? 'quiz' : 'bildspel');
+  document.getElementById('redRubrik').textContent = o.typ === 'veckans' ? (o.id ? 'Ändra veckans bild' : 'Veckans bild') : (o.id ? 'Ändra ' : 'Nytt ') + (o.typ === 'quiz' ? 'quiz' : 'bildspel');
+  visa('ikonRuta', o.typ !== 'veckans'); visa('nivaRuta', o.typ === 'quiz');
+  document.getElementById('redNiva').value = String((o.data && o.data.niva) || 0);
   document.getElementById('redTitel').value = RED.titel || '';
   document.getElementById('ikonval').innerHTML = IKONER.map(function (i) { return '<button data-i="' + i + '" class="' + (i === RED.ikon ? 'vald' : '') + '">' + i + '</button>'; }).join('');
-  document.getElementById('redInfo').textContent = o.id && o.skaparNamn ? 'Gjord av ' + o.skaparNamn : '';
+  document.getElementById('redInfo').textContent = o.id && o.skaparNamn ? 'Gjord av ' + (o.skapare === 'claude' ? 'AI (Claude) 🤖' : o.skaparNamn) : '';
   ritaRed();
   visa('redigera', true); document.getElementById('redigera').scrollTop = 0; document.body.style.overflow = 'hidden';
 }
@@ -414,13 +898,22 @@ document.getElementById('ikonval').addEventListener('click', function (e) {
   RED.ikon = b.getAttribute('data-i');
   document.querySelectorAll('#ikonval button').forEach(function (x) { x.classList.toggle('vald', x === b); });
 });
-function stangRed() { if (confirm('Stänga utan att spara?')) { visa('redigera', false); RED = null; document.body.style.overflow = ''; } }
+function stangRed() { fraga('Stänga utan att spara?', 'Stäng').then(function (ja) { if (ja) { visa('redigera', false); RED = null; document.body.style.overflow = ''; } }); }
 
 function ritaRed() {
   var box = document.getElementById('redInnehall'), lagg = document.getElementById('redLaggTill');
   if (RED.typ === 'quiz') {
     box.innerHTML = RED.data.fragor.map(fragaHtml).join('');
     lagg.innerHTML = '<button class="huvud" style="width:100%;padding:16px" onclick="laggTillFraga()">＋ Lägg till fråga</button>';
+  } else if (RED.typ === 'veckans') {
+    var v = RED.data;
+    box.innerHTML = '<div class="kort" data-i="0">' +
+      (v.bild ? '<img class="vald" src="' + esc(bildUrl(v.bild, 600)) + '"><div class="rad"><button class="liten bla" data-g="ladda">📷 Byt bild</button></div>'
+        : '<div class="mjuk">Ett gammalt foto passar bäst, gärna med Ronny eller någon han känner igen.</div><div class="rad" style="margin-top:8px"><button class="bla" data-g="ladda">📷 Välj bild</button></div>') +
+      '<label>Frågan</label><input type="text" data-f="fraga" maxlength="120" value="' + esc(v.fraga) + '" placeholder="Vem är det här?">' +
+      '<label>Svaret (visas när Ronny trycker)</label><input type="text" data-f="svar" maxlength="200" value="' + esc(v.svar) + '" placeholder="t.ex. Det är du och Cissi på Väddö 1978">' +
+      '<label>Berätta mer (valfritt)</label><textarea data-f="berattelse" maxlength="500" placeholder="t.ex. Ni hade precis varit ute och fiskat abborre.">' + esc(v.berattelse) + '</textarea></div>';
+    lagg.innerHTML = '';
   } else {
     box.innerHTML = RED.data.bilder.map(bsHtml).join('') || '<div class="kort mjuk" style="text-align:center">Inga bilder än.</div>';
     lagg.innerHTML = '<button class="huvud" style="width:100%;padding:16px" onclick="document.getElementById(\'filValFlera\').click()">📷 Lägg till bilder</button>';
@@ -433,7 +926,8 @@ function fragaHtml(f, i) {
       '<input type="text" data-f="svar" data-j="' + j + '" maxlength="90" value="' + esc(s) + '" placeholder="' + (j === f.ratt ? 'Rätt svar' : 'Annat svar' + (j > 1 ? ' (valfritt)' : '')) + '"></div>';
   }).join('');
   var bild = '';
-  if (f.bild) bild = '<img class="vald" src="' + esc(bildUrl(f.bild, 600)) + '"><div class="rad"><button class="liten rod" data-g="taBortBild">Ta bort bilden</button><span class="mjuk">' + esc(f.bild.kalla || '') + '</span></div>';
+  if (f.bild) bild = '<img class="vald" src="' + esc(bildUrl(f.bild, 600)) + '">' + (f.bildAuto ? '<div class="mjuk">🌐 Hämtad automatiskt från nätet. Har du en egen bild kan du byta.</div>' : '') +
+    '<div class="rad">' + (f.bildAuto ? '<button class="liten bla" data-g="ladda">📷 Byt mot egen bild</button>' : '') + '<button class="liten rod" data-g="taBortBild">Ta bort bilden</button><span class="mjuk">' + esc(f.bild.kalla || '') + '</span></div>';
   else if (f.valdForslag) bild = '<img class="vald" src="' + esc(f.valdForslag.tumme) + '"><div class="mjuk">Bilden sparas när du sparar quizet.</div>';
   return '<div class="kort fraga" data-i="' + i + '">' +
     '<div class="rad"><span class="nr" style="flex:1">Fråga ' + (i + 1) + '</span>' +
@@ -444,7 +938,8 @@ function fragaHtml(f, i) {
     '<label>Berätta mer när han svarar rätt (valfri)</label><textarea data-f="berattelse" maxlength="500" placeholder="t.ex. Kommer du ihåg när han sprang efter traktorn?">' + esc(f.berattelse) + '</textarea>' +
     '<div class="bildRuta">' + bild +
     (f.bild || f.valdForslag ? '' : '<div class="rad"><button class="bla" data-g="ladda">📷 Ladda upp bild</button></div>') +
-    (f.bild ? '' : '<label class="kryss"><input type="checkbox" data-f="ingenBild"' + (f.ingenBild ? ' checked' : '') + '> Jag har ingen bild – hitta en som passar</label>') +
+    (f.bild ? '' : '<label class="kryss"><input type="checkbox" data-f="ingenBild"' + (f.ingenBild ? ' checked' : '') + '> Välj själv bland bilder från nätet</label>' +
+      (f.ingenBild ? '' : '<div class="mjuk">Utan bild letar vi upp en på nätet automatiskt när quizet är sparat.</div>')) +
     (f.ingenBild && !f.bild ? '<div class="rad" style="margin-top:8px"><input type="text" data-f="sok" placeholder="Sökord (lämna tomt så väljer vi utifrån frågan)" value="' + esc(f.sok || '') + '" style="flex:1"><button class="liten" data-g="sok">🔎 Sök bilder</button></div>' +
       '<div class="forslag">' + (f.forslag || []).map(function (b, k) { return '<button data-g="valj" data-k="' + k + '" class="' + (f.valdForslag && f.valdForslag.full === b.full ? 'vald' : '') + '" title="' + esc(b.kalla) + '"><img loading="lazy" src="' + esc(b.tumme) + '"></button>'; }).join('') + '</div>' +
       (f.forslag ? '' : '<div class="mjuk" style="margin-top:6px">Tryck på Sök bilder för att se förslag. Väljer du inget tar vi den första som passar när du sparar.</div>') : '') +
@@ -468,7 +963,8 @@ document.getElementById('redInnehall').addEventListener('input', function (e) {
     var q = RED.data.fragor[i];
     if (f === 'fraga' || f === 'ledtrad' || f === 'berattelse' || f === 'sok') q[f] = el.value;
     if (f === 'svar') q.svar[Number(el.getAttribute('data-j'))] = el.value;
-  } else if (f === 'text') RED.data.bilder[i].text = el.value;
+  } else if (RED.typ === 'veckans') { if (f === 'fraga' || f === 'svar' || f === 'berattelse') RED.data[f] = el.value; }
+  else if (f === 'text') RED.data.bilder[i].text = el.value;
 });
 document.getElementById('redInnehall').addEventListener('change', function (e) {
   var el = e.target, kort = el.closest('[data-i]'); if (!kort) return;
@@ -482,14 +978,15 @@ var laddaFor = null;
 document.getElementById('redInnehall').addEventListener('click', function (e) {
   var b = e.target.closest('button[data-g]'); if (!b) return;
   var kort = b.closest('[data-i]'), i = Number(kort.getAttribute('data-i')), g = b.getAttribute('data-g');
+  if (RED.typ === 'veckans') { if (g === 'ladda') { laddaFor = 'veckans'; document.getElementById('filVal').value = ''; document.getElementById('filVal').click(); } return; }
   var lista = RED.typ === 'quiz' ? RED.data.fragor : RED.data.bilder;
   if (g === 'upp' && i > 0) { lista.splice(i - 1, 0, lista.splice(i, 1)[0]); ritaRed(); }
   if (g === 'ner' && i < lista.length - 1) { lista.splice(i + 1, 0, lista.splice(i, 1)[0]); ritaRed(); }
-  if (g === 'bort' && confirm(RED.typ === 'quiz' ? 'Ta bort frågan?' : 'Ta bort bilden?')) { lista.splice(i, 1); ritaRed(); }
+  if (g === 'bort') fraga(RED.typ === 'quiz' ? 'Ta bort frågan?' : 'Ta bort bilden?', 'Ta bort', true).then(function (ja) { if (ja) { lista.splice(i, 1); ritaRed(); } });
   if (RED.typ !== 'quiz') return;
   var q = lista[i];
   if (g === 'ladda') { laddaFor = i; document.getElementById('filVal').value = ''; document.getElementById('filVal').click(); }
-  if (g === 'taBortBild') { q.bild = null; q.valdForslag = null; ritaRed(); }
+  if (g === 'taBortBild') { q.bild = null; q.bildAuto = false; q.valdForslag = null; ritaRed(); }
   if (g === 'sok') sokBilder(i);
   if (g === 'valj') { q.valdForslag = q.forslag[Number(b.getAttribute('data-k'))]; ritaRed(); }
 });
@@ -532,7 +1029,7 @@ function laddaUpp(fil) {
 document.getElementById('filVal').addEventListener('change', function () {
   var fil = this.files[0]; if (!fil || laddaFor === null) return;
   var i = laddaFor; upptagen('Laddar upp bilden …');
-  laddaUpp(fil).then(function (b) { upptagen(false); var q = RED.data.fragor[i]; q.bild = b; q.ingenBild = false; q.forslag = null; q.valdForslag = null; ritaRed(); }).catch(fel);
+  laddaUpp(fil).then(function (b) { upptagen(false); if (i === 'veckans') { RED.data.bild = b; ritaRed(); return; } var q = RED.data.fragor[i]; q.bild = b; q.bildAuto = false; q.ingenBild = false; q.forslag = null; q.valdForslag = null; ritaRed(); }).catch(fel);
 });
 document.getElementById('filValFlera').addEventListener('change', function () {
   var filer = Array.prototype.slice.call(this.files); this.value = '';
@@ -549,6 +1046,11 @@ document.getElementById('filValFlera').addEventListener('change', function () {
 /* Spara: hämtar först valda/automatiska webbilder, sedan sparas allt */
 function sparaRed(status) {
   RED.titel = document.getElementById('redTitel').value.trim();
+  if (RED.typ === 'veckans') {
+    if (!RED.data.bild) { medd('Välj en bild först.', true); return; }
+    if (!String(RED.data.svar).trim()) { medd('Skriv svaret, t.ex. vem som är på bilden.', true); return; }
+    RED.titel = RED.titel || 'Veckans bild';
+  }
   if (!RED.titel) { medd('Ge det ett namn först.', true); document.getElementById('redTitel').focus(); return; }
   var steg = Promise.resolve();
   if (RED.typ === 'quiz') {
@@ -556,7 +1058,7 @@ function sparaRed(status) {
       if (q.bild || !q.ingenBild) return;
       steg = steg.then(function () {
         upptagen('Hämtar bild till fråga ' + (i + 1) + ' …');
-        if (q.valdForslag) return api('apiSparaWebbild', NYCKEL, q.valdForslag.full, q.valdForslag.kalla).then(function (b) { q.bild = b; });
+        if (q.valdForslag) return api('apiSparaWebbild', NYCKEL, q.valdForslag.full, q.valdForslag.kalla).then(function (b) { q.bild = b; q.bildAuto = false; });
         if (!q.fraga.trim()) return;
         return api('apiAutoBild', NYCKEL, (q.sok || '').trim() || sokText(q)).then(function (b) { if (b) q.bild = b; });
       }).catch(function (e) { console.log(e); });
@@ -565,11 +1067,13 @@ function sparaRed(status) {
   steg.then(function () {
     upptagen('Sparar …');
     var ut = { id: RED.id, typ: RED.typ, titel: RED.titel, ikon: RED.ikon, status: status, data: {} };
+    if (RED.typ === 'quiz') ut.data.niva = Number(document.getElementById('redNiva').value) || 0;
     if (RED.typ === 'quiz') ut.data.fragor = RED.data.fragor.map(function (q) {
       var svar = [], ratt = 0;
       q.svar.forEach(function (s, j) { if (String(s).trim()) { if (j === q.ratt) ratt = svar.length; svar.push(s); } });
       return { fraga: q.fraga, svar: svar, ratt: ratt, ledtrad: q.ledtrad, berattelse: q.berattelse, bild: q.bild, bildSok: q.bildSok || '' };
     });
+    else if (RED.typ === 'veckans') ut.data = { bild: RED.data.bild, fraga: RED.data.fraga, svar: RED.data.svar, berattelse: RED.data.berattelse };
     else ut.data.bilder = RED.data.bilder;
     if (RED.typ === 'quiz') {
       var fel1 = RED.data.fragor.findIndex(function (q) { return !String(q.svar[q.ratt] || '').trim(); });
@@ -584,8 +1088,23 @@ function sparaRed(status) {
 }
 
 /* ---------- Start ---------- */
-if (NYCKEL) api('apiJag', NYCKEL).then(function (a) { JAG = a; startaHuvud(); }).catch(function () { lsTaBort('rh_nyckel'); visaInlogg(); });
-else visaInlogg();
+function startaSidan() {
+  if (NYCKEL) api('apiJag', NYCKEL).then(function (a) { JAG = a; ramSkicka({ typ: 'rh-spara', nyckel: NYCKEL }); startaHuvud(); }).catch(function () { glomNyckel(); visaInlogg(); });
+  else visaInlogg();
+}
+if (!NYCKEL && START.ram && window.top !== window) {
+  // Fråga ramen om den minns inloggningen. Svarar den inte inom en knapp sekund visas inloggningen.
+  var ramKlar = false;
+  window.addEventListener('message', function (e) {
+    var d = e.data || {};
+    if (ramKlar || e.origin !== START.ram || d.typ !== 'rh-nyckel') return;
+    ramKlar = true;
+    if (d.nyckel) { NYCKEL = String(d.nyckel); lsSkriv('rh_nyckel', NYCKEL); }
+    startaSidan();
+  });
+  ramSkicka({ typ: 'rh-hamta' });
+  setTimeout(function () { if (!ramKlar) { ramKlar = true; startaSidan(); } }, 900);
+} else startaSidan();
 </script>
 </body>
 </html>

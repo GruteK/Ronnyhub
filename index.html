@@ -37,10 +37,23 @@
     // Appen på hemskärmen startar utan ?r=… – därför sparas den senaste länken på plattan och används igen.
     var sok = location.search;
     try {
+      // (?familj öppnar familjens sida en gång utan att plattan glömmer Ronnys länk)
       if (/[?&]r=/.test(sok)) localStorage.setItem('ronnyhub_sok', sok);
-      else if (/[?&]familj/.test(sok)) localStorage.removeItem('ronnyhub_sok');
       else if (!sok) sok = localStorage.getItem('ronnyhub_sok') || '';
     } catch (e) {}
+    // Familjens inloggning sparas här i ramen, så att man slipper logga in igen (sidan inuti ber om den vid start).
+    window.addEventListener('message', function (e) {
+      if (!/^https:\/\/[\w-]+\.script\.googleusercontent\.com$/.test(e.origin)) return;
+      var d = e.data || {};
+      try {
+        if (d.typ === 'rh-ronny') { var r = localStorage.getItem('ronnyhub_sok'); if (r) f.src = bas + r; }   // dolt tryck på "Ronnys Hub"
+        else if (d.typ === 'rh-hamta') e.source.postMessage({ typ: 'rh-nyckel', nyckel: localStorage.getItem('ronnyhub_inlogg') || '' }, e.origin);
+        else if (d.typ === 'rh-spara') {
+          if (d.nyckel) localStorage.setItem('ronnyhub_inlogg', String(d.nyckel).slice(0, 80));
+          else localStorage.removeItem('ronnyhub_inlogg');
+        }
+      } catch (x) {}
+    });
     var f = document.createElement('iframe');
     f.src = bas + sok;
     f.allow = 'autoplay; fullscreen; camera';

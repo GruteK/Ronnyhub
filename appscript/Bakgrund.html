@@ -70,6 +70,102 @@
   #bakgrund.natt .dag-only { opacity: 0; }
   #bakgrund:not(.natt) .natt-only { opacity: 0; }
 
+  /* Petbara djur och saker */
+  #bakgrund .petbar { pointer-events: auto; cursor: pointer; }
+  #bakgrund .traff { fill: transparent; pointer-events: all; }
+  #bakgrund.natt .dag-only, #bakgrund:not(.natt) .natt-only, #bakgrund.mulet #sol { pointer-events: none !important; }
+  @keyframes djurHopp { 0% { transform: translateY(0); } 30% { transform: translateY(-48px); } 58% { transform: translateY(0); } 74% { transform: translateY(-14px); } 100% { transform: translateY(0); } }
+  @keyframes kaninHopp { 0% { transform: translateY(0) rotate(0); } 35% { transform: translateY(-95px) rotate(-12deg); } 62% { transform: translateY(0) rotate(0); }
+    78% { transform: translateY(-30px); } 100% { transform: translateY(0); } }
+  @keyframes flygIvag { 0% { transform: translate(0, 0); opacity: 1; } 35% { transform: translate(180px, -300px); opacity: 1; } 36%, 64% { opacity: 0; transform: translate(-220px, -300px); }
+    65% { opacity: 1; transform: translate(-220px, -300px); } 100% { transform: translate(0, 0); opacity: 1; } }
+  @keyframes puls { 0%, 100% { transform: scale(1); } 40% { transform: scale(1.35); } }
+  @keyframes rok { 0% { opacity: 0; transform: translate(0, 0) scale(.5); } 15% { opacity: .75; } 100% { opacity: 0; transform: translate(40px, -120px) scale(2.4); } }
+  #bakgrund .reakt.petad { animation: djurHopp .9s ease-out; }
+  #bakgrund .kanin .reakt.petad { animation: kaninHopp 1.1s ease-out; transform-box: fill-box; transform-origin: 50% 100%; }
+  #bakgrund .fagelreakt.petad { animation: flygIvag 5s ease-in-out; }
+  #bakgrund .himlakropp { transform-box: fill-box; transform-origin: 50% 50%; }
+  #bakgrund .himlakropp.petad { animation: puls 1.4s ease-in-out; }
+  #bakgrund .rok circle { opacity: 0; transform-box: fill-box; transform-origin: 50% 50%; }
+  #bakgrund .stuga.petad .rok circle { animation: rok 3.2s ease-out forwards; }
+  #bgHjartan { position: fixed; inset: 0; z-index: 1; pointer-events: none; overflow: hidden; }
+  @keyframes hjartaUpp { 0% { opacity: 0; transform: translate(0, 0) scale(.6); } 15% { opacity: 1; } 100% { opacity: 0; transform: translate(var(--dx), -170px) scale(1.3); } }
+  #bgHjartan span { position: absolute; font-size: 46px; animation: hjartaUpp 2.2s ease-out forwards; }
+
+  /* Väder */
+  #bakgrund .moln g, #bakgrund .extraMoln g { transition: fill 20s; }
+  #bakgrund.mulet .moln g, #bakgrund.mulet .extraMoln g { fill: #e3e7ec; }
+  #bakgrund.regn .moln g, #bakgrund.regn .extraMoln g, #bakgrund.aska .moln g { fill: #b7bfc8; }
+  #bakgrund.natt .moln g, #bakgrund.natt .extraMoln g { fill: #56617d; }
+  #bakgrund .extraMoln { opacity: 0; transition: opacity 20s; }
+  #bakgrund.mulet .extraMoln, #bakgrund.regn .extraMoln, #bakgrund.sno .extraMoln { opacity: 1; }
+  #bakgrund.mulet #sol, #bakgrund.regn #sol, #bakgrund.sno #sol { opacity: .12; }
+  #bakgrund #snomark, #bakgrund #dimma { opacity: 0; transition: opacity 30s; }
+  #bakgrund.snomark #snomark { opacity: .9; }
+  #bakgrund.dimma #dimma { opacity: .55; }
+  #bakgrund.blasigt .vaj { animation-duration: 2.6s; }
+  #bakgrund.natt #faglar { opacity: .25; }
+  #nederbord { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+  @keyframes regnFall { from { transform: translate(0, -60px) rotate(12deg); } to { transform: translate(-140px, 110vh) rotate(12deg); } }
+  @keyframes snoFall { 0% { transform: translate(0, -30px); } 50% { transform: translate(40px, 55vh); } 100% { transform: translate(-10px, 110vh); } }
+  #nederbord .droppe { position: absolute; top: 0; width: 2.5px; height: 26px; border-radius: 2px; background: rgba(214, 228, 245, .75); animation: regnFall linear infinite; }
+  #nederbord .flinga { position: absolute; top: 0; border-radius: 50%; background: #fff; opacity: .9; animation: snoFall linear infinite; }
+  @keyframes blixt { 0%, 100% { opacity: 0; } 3% { opacity: .75; } 6% { opacity: .1; } 9% { opacity: .6; } 14% { opacity: 0; } }
+  #blixt { position: absolute; inset: 0; background: #fff; opacity: 0; pointer-events: none; }
+  #blixt.visa { animation: blixt 1.6s ease-out; }
+
+  /* Små händelser som dyker upp då och då */
+  @keyframes harRus { from { transform: translateX(-140px); } to { transform: translateX(1800px); } }
+  .har-rus { animation: harRus 9s linear forwards; }
+  /* Älgen – dyker upp någon gång ibland, långt bort eller jättenära */
+  @keyframes algGa { from { transform: translateX(var(--fran)); } to { transform: translateX(var(--till)); } }
+  @keyframes algTitta { 0%, 100% { transform: rotate(0); } 30%, 70% { transform: rotate(-9deg); } }
+  .alg { animation: algGa 120s linear forwards; }
+  .alg .ben { transform-box: fill-box; transform-origin: 50% 0; }
+  .alg .ben.a { animation: benA var(--steg, 2s) ease-in-out infinite; }
+  .alg .ben.b { animation: benB var(--steg, 2s) ease-in-out infinite; }
+  .alg .algHuvud { transform-box: fill-box; transform-origin: 0 100%; animation: nicka var(--steg, 2s) ease-in-out infinite; }
+  #bakgrund .alg .reakt.petad { animation: none; }
+  #bakgrund .alg .petad .algHuvud { animation: algTitta 1.6s ease-in-out; }
+  .har-rus .skutt { animation: skutt .45s ease-in-out infinite; }
+  @keyframes fjarilFlyg { 0% { transform: translate(-60px, 760px); } 20% { transform: translate(300px, 690px); } 40% { transform: translate(620px, 800px); }
+    60% { transform: translate(950px, 700px); } 80% { transform: translate(1280px, 790px); } 100% { transform: translate(1680px, 720px); } }
+  @keyframes vingslag { 0%, 100% { transform: scaleX(1); } 50% { transform: scaleX(.2); } }
+  .fjaril { animation: fjarilFlyg 34s ease-in-out forwards; }
+  .fjaril .vingar { transform-box: fill-box; transform-origin: 50% 50%; animation: vingslag .28s ease-in-out infinite; }
+  @keyframes plogFlyg { from { transform: translate(1750px, 0); } to { transform: translate(-500px, -60px); } }
+  .plog { animation: plogFlyg 48s linear forwards; }
+  .plog .vinge { transform-box: fill-box; transform-origin: 50% 100%; animation: flaxa .8s ease-in-out infinite; }
+
+  /* Djur som går förbi på olika avstånd: långt bort små och långsamma, nära stora */
+  #bakgrund .vandrare { animation-name: algGa; animation-timing-function: linear; animation-iteration-count: 1; animation-fill-mode: forwards; animation-delay: 0s; }
+  #bakgrund .vandrare.kanin .skutt { animation: skutt .8s ease-in-out infinite; }
+  /* Fåglar som kommer och äter när man knackar på samma ställe */
+  #bakgrund .matfagel .kropp { transform-box: fill-box; transform-origin: 30% 90%; animation: pick 1.8s ease-in-out infinite; }
+  #bakgrund .fro { transition: opacity 3s; }
+
+  /* Högtider – varje grupp syns bara på sina dagar */
+  #bakgrund .hogtid { display: none; }
+  #bakgrund.jul .bara-jul, #bakgrund.pask .bara-pask, #bakgrund.midsommar .bara-midsommar,
+  #bakgrund.nationaldag .bara-nationaldag, #bakgrund.valborg .bara-valborg { display: inline; }
+  @keyframes blinka { 0%, 100% { opacity: 1; } 50% { opacity: .25; } }
+  .julljus circle { animation: blinka 1.6s ease-in-out infinite; }
+  @keyframes vinka { 0%, 100% { transform: rotate(0); } 50% { transform: rotate(-28deg); } }
+  .tomte .vinka { transform-box: fill-box; transform-origin: 0% 100%; animation: vinka 1.2s ease-in-out infinite; }
+  @keyframes sladFlyg { from { transform: translate(-420px, 0); } to { transform: translate(1950px, -40px); } }
+  .slade { animation: sladFlyg 38s linear forwards; }
+  .slade .gupp { animation: guppa 2.4s ease-in-out infinite; }
+  .slade .ben { transform-box: fill-box; transform-origin: 50% 0; animation: benA .5s ease-in-out infinite; }
+  @keyframes fladdra { 0%, 100% { transform: skewY(0) scaleX(1); } 50% { transform: skewY(3deg) scaleX(.96); } }
+  .flagga { transform-box: fill-box; transform-origin: 0 50%; animation: fladdra 2.2s ease-in-out infinite; }
+  @keyframes flamma { 0%, 100% { transform: scaleY(1) scaleX(1); } 33% { transform: scaleY(1.18) scaleX(.92); } 66% { transform: scaleY(.9) scaleX(1.06); } }
+  .eld path { transform-box: fill-box; transform-origin: 50% 100%; animation: flamma .7s ease-in-out infinite; }
+  /* Fyrverkerier */
+  @keyframes stig { from { transform: translateY(var(--h)); opacity: 1; } to { transform: translateY(0); opacity: 1; } }
+  @keyframes gnista { 0% { transform: translate(0, 0); opacity: 1; } 70% { opacity: 1; } 100% { transform: translate(var(--x), var(--y)); opacity: 0; } }
+  .raket { animation: stig 1.1s ease-out forwards; }
+  .gnista { opacity: 0; animation: gnista 1.8s ease-out forwards; animation-delay: 1.1s; }
+
   @media (prefers-reduced-motion: reduce) { #bakgrund * { animation-duration: 0s !important; } }
 </style>
 
@@ -86,6 +182,15 @@
     <linearGradient id="ang" x1="0" y1="0" x2="0" y2="1">
       <stop offset="0" stop-color="#8fc46a"/><stop offset="1" stop-color="#5f9e44"/>
     </linearGradient>
+    <linearGradient id="morkerGrad" gradientUnits="userSpaceOnUse" x1="0" y1="500" x2="0" y2="590">
+      <stop offset="0" stop-color="#0a1430" stop-opacity="0"/><stop offset="1" stop-color="#0a1430" stop-opacity="1"/>
+    </linearGradient>
+    <linearGradient id="dimmaGrad" gradientUnits="userSpaceOnUse" x1="0" y1="380" x2="0" y2="640">
+      <stop offset="0" stop-color="#e9edf0" stop-opacity="0"/><stop offset="1" stop-color="#e9edf0" stop-opacity="1"/>
+    </linearGradient>
+    <radialGradient id="fonsterSken" cx=".5" cy=".5" r=".5">
+      <stop offset="0" stop-color="#ffd76a" stop-opacity=".8"/><stop offset="1" stop-color="#ffd76a" stop-opacity="0"/>
+    </radialGradient>
     <radialGradient id="solsken" cx=".5" cy=".5" r=".5">
       <stop offset="0" stop-color="#fff6c2" stop-opacity=".9"/><stop offset="1" stop-color="#fff6c2" stop-opacity="0"/>
     </radialGradient>
@@ -138,12 +243,15 @@
     <circle class="stjarna" cx="140" cy="90" r="2.2" fill="#fff"/><circle class="stjarna" cx="420" cy="160" r="1.8" fill="#fff" style="animation-delay:1s"/>
     <circle class="stjarna" cx="760" cy="70" r="2.4" fill="#fff" style="animation-delay:2s"/><circle class="stjarna" cx="1040" cy="190" r="1.6" fill="#fff"/>
     <circle class="stjarna" cx="1300" cy="110" r="2.2" fill="#fff" style="animation-delay:1.5s"/><circle class="stjarna" cx="1520" cy="230" r="1.8" fill="#fff" style="animation-delay:.5s"/>
-    <circle cx="1280" cy="150" r="44" fill="#f4f1dc"/><circle cx="1300" cy="138" r="40" fill="url(#himmel)"/>
+    <g class="petbar himlakropp"><circle class="traff" cx="1280" cy="150" r="80"/><circle cx="1280" cy="150" r="44" fill="#f4f1dc"/><circle cx="1300" cy="138" r="40" fill="url(#himmel)"/></g>
   </g>
-  <g id="sol" class="dag-only" style="transition:opacity 30s">
-    <circle cx="1270" cy="170" r="160" fill="url(#solsken)"/>
-    <circle cx="1270" cy="170" r="62" fill="#ffe98a"/>
-  </g>
+  <g id="sol" class="dag-only" style="transition:opacity 30s"><g id="solPos">
+    <g class="petbar himlakropp">
+      <circle cx="1270" cy="170" r="160" fill="url(#solsken)"/>
+      <circle class="traff" cx="1270" cy="170" r="95"/>
+      <circle cx="1270" cy="170" r="62" fill="#ffe98a"/>
+    </g>
+  </g></g>
 
   <!-- Moln -->
   <g class="moln" style="animation-duration:210s;animation-delay:-60s"><g transform="translate(0,120)" fill="#fff" opacity=".9">
@@ -152,6 +260,18 @@
     <ellipse cx="0" cy="0" rx="90" ry="34"/><ellipse cx="60" cy="-20" rx="70" ry="40"/><ellipse cx="120" cy="2" rx="80" ry="30"/></g></g>
   <g class="moln" style="animation-duration:180s;animation-delay:-20s"><g transform="translate(0,70) scale(.55)" fill="#fff" opacity=".75">
     <ellipse cx="0" cy="0" rx="90" ry="34"/><ellipse cx="70" cy="-16" rx="70" ry="40"/></g></g>
+
+  <!-- Fler moln när det är mulet -->
+  <g class="extraMoln">
+    <g class="moln" style="animation-duration:240s;animation-delay:-100s"><g transform="translate(0,160) scale(1.2)" fill="#fff" opacity=".92">
+      <ellipse cx="0" cy="0" rx="90" ry="34"/><ellipse cx="60" cy="-20" rx="70" ry="40"/><ellipse cx="120" cy="2" rx="80" ry="30"/></g></g>
+    <g class="moln" style="animation-duration:200s;animation-delay:-150s"><g transform="translate(0,300)" fill="#fff" opacity=".9">
+      <ellipse cx="0" cy="0" rx="110" ry="38"/><ellipse cx="80" cy="-22" rx="80" ry="44"/><ellipse cx="160" cy="0" rx="90" ry="32"/></g></g>
+    <g class="moln" style="animation-duration:280s;animation-delay:-30s"><g transform="translate(0,90) scale(1.4)" fill="#fff" opacity=".88">
+      <ellipse cx="0" cy="0" rx="90" ry="34"/><ellipse cx="60" cy="-20" rx="70" ry="40"/><ellipse cx="120" cy="2" rx="80" ry="30"/></g></g>
+    <g class="moln" style="animation-duration:230s;animation-delay:-200s"><g transform="translate(0,380) scale(.9)" fill="#fff" opacity=".85">
+      <ellipse cx="0" cy="0" rx="90" ry="34"/><ellipse cx="60" cy="-20" rx="70" ry="40"/><ellipse cx="120" cy="2" rx="80" ry="30"/></g></g>
+  </g>
 
   <!-- Fåglar skapas här av skriptet -->
   <g id="faglar"></g>
@@ -174,8 +294,17 @@
     <path d="M1500,585 l18,-60 l18,60 z"/><path d="M1420,590 l16,-50 l16,50 z"/>
   </g>
 
+  <!-- Valborgsbrasa på kullen -->
+  <g class="hogtid bara-valborg eld" transform="translate(930,592)">
+    <circle cx="0" cy="-14" r="34" fill="url(#fonsterSken)"/>
+    <path d="M-14,0 Q-16,-22 -4,-40 Q-2,-24 6,-30 Q4,-14 14,0 Z" fill="#f27a2e"/>
+    <path d="M-7,0 Q-8,-14 0,-26 Q2,-12 7,0 Z" fill="#ffd84a" style="animation-delay:.2s"/>
+    <path d="M-18,2 h36" stroke="#5b3a20" stroke-width="5" stroke-linecap="round"/>
+  </g>
+
   <!-- Röd stuga med vita knutar och svart plåttak -->
-  <g transform="translate(330,560)">
+  <g transform="translate(330,560)"><g class="petbar stuga" data-djur="stuga">
+    <rect class="traff" x="-14" y="-50" width="150" height="116"/>
     <rect x="0" y="0" width="120" height="62" fill="#a8322a"/>
     <path d="M-10,2 L60,-42 L130,2 Z" fill="#2b2f33"/>
     <path d="M-10,2 L60,-42 L130,2" stroke="#3d4349" stroke-width="2" fill="none"/>
@@ -185,21 +314,35 @@
     <rect x="80" y="18" width="22" height="20" fill="#fff"/><rect x="83" y="21" width="16" height="14" fill="#d8eefb"/>
     <rect x="50" y="28" width="18" height="34" fill="#fff"/><rect x="53" y="31" width="12" height="31" fill="#6b3a1f"/>
     <rect x="90" y="-34" width="10" height="20" fill="#7a2a22"/>
-  </g>
+    <g class="hogtid bara-jul julljus"><circle cx="-10.0" cy="3.0" r="3.6" fill="#ff4b4b" style="animation-delay:0.0s"/><circle cx="1.7" cy="-4.3" r="3.6" fill="#ffd84a" style="animation-delay:0.4s"/><circle cx="13.3" cy="-11.7" r="3.6" fill="#4bd36b" style="animation-delay:0.8s"/><circle cx="25.0" cy="-19.0" r="3.6" fill="#4b9bff" style="animation-delay:1.2s"/><circle cx="36.7" cy="-26.3" r="3.6" fill="#ff4b4b" style="animation-delay:0.0s"/><circle cx="48.3" cy="-33.7" r="3.6" fill="#ffd84a" style="animation-delay:0.4s"/><circle cx="60.0" cy="-41.0" r="3.6" fill="#4bd36b" style="animation-delay:0.8s"/><circle cx="71.7" cy="-33.7" r="3.6" fill="#4b9bff" style="animation-delay:1.2s"/><circle cx="83.3" cy="-26.3" r="3.6" fill="#ff4b4b" style="animation-delay:0.0s"/><circle cx="95.0" cy="-19.0" r="3.6" fill="#ffd84a" style="animation-delay:0.4s"/><circle cx="106.7" cy="-11.7" r="3.6" fill="#4bd36b" style="animation-delay:0.8s"/><circle cx="118.3" cy="-4.3" r="3.6" fill="#4b9bff" style="animation-delay:1.2s"/><circle cx="130.0" cy="3.0" r="3.6" fill="#ff4b4b" style="animation-delay:0.0s"/></g>
+    <g class="hogtid bara-jul"><path d="M29,21 l2.2,4.6 5,.7 -3.6,3.5 .9,5 -4.5,-2.4 -4.5,2.4 .9,-5 -3.6,-3.5 5,-.7 z" fill="#ffd84a"/></g>
+    <g class="rok" fill="#eceff1"><circle cx="95" cy="-40" r="9"/><circle cx="95" cy="-40" r="8" style="animation-delay:.7s"/><circle cx="95" cy="-40" r="10" style="animation-delay:1.4s"/></g>
+  </g></g>
 
   <!-- Ängen -->
   <path d="M0,660 C300,630 600,650 900,640 C1200,630 1400,650 1600,640 L1600,1000 L0,1000 Z" fill="url(#ang)"/>
+
+  <g id="snomark"><path d="M0,602 C200,542 380,562 560,592 C760,622 900,562 1100,577 C1300,592 1450,552 1600,572 L1600,680 L0,680 Z" fill="#e6ebf0" opacity=".8"/>
+  <path d="M0,662 C300,632 600,652 900,642 C1200,632 1400,652 1600,642 L1600,1000 L0,1000 Z" fill="#f2f5f8"/></g>
 
   <!-- Björkar och granar i förgrunden -->
   <g class="vaj" style="animation-delay:-2s">
     <rect x="1395" y="560" width="14" height="230" fill="#f4f1ea"/>
     <g fill="#33363a"><rect x="1395" y="600" width="8" height="3"/><rect x="1401" y="650" width="8" height="3"/><rect x="1395" y="700" width="6" height="3"/><rect x="1400" y="745" width="9" height="3"/></g>
-    <ellipse cx="1402" cy="540" rx="95" ry="120" fill="#79b04e"/><ellipse cx="1360" cy="580" rx="60" ry="60" fill="#6aa043"/>
-    <ellipse cx="1450" cy="590" rx="55" ry="55" fill="#88bd5a"/>
+    <g stroke="#5b4a3a" stroke-width="4" stroke-linecap="round" fill="none"><path d="M1402,600 l-50,-60 M1402,580 l45,-70 M1402,540 l-20,-80 M1375,560 l-30,-20 M1430,540 l35,-15"/></g>
+    <g id="bjorkLov"><ellipse class="lov1" cx="1402" cy="540" rx="95" ry="120" fill="#79b04e"/><ellipse class="lov2" cx="1360" cy="580" rx="60" ry="60" fill="#6aa043"/>
+    <ellipse class="lov3" cx="1450" cy="590" rx="55" ry="55" fill="#88bd5a"/></g>
   </g>
   <g fill="#2f5a2e">
     <path d="M110,820 l70,-260 l70,260 z"/><path d="M125,720 l55,-190 l55,190 z" fill="#3a6a36"/>
     <rect x="172" y="820" width="16" height="30" fill="#5b3a20"/>
+  </g>
+  <g class="hogtid bara-jul julljus">
+    <circle cx="180" cy="615" r="6" fill="#e8c34a"/><circle cx="163" cy="655" r="7" fill="#d8262f"/><circle cx="200" cy="690" r="7" fill="#4b9bff"/>
+    <circle cx="152" cy="735" r="8" fill="#e8c34a" style="animation-delay:.5s"/><circle cx="214" cy="760" r="8" fill="#d8262f" style="animation-delay:.9s"/>
+    <circle cx="178" cy="720" r="6" fill="#ffffff" style="animation-delay:1.2s"/><circle cx="140" cy="795" r="7" fill="#4bd36b" style="animation-delay:.3s"/>
+    <circle cx="225" cy="805" r="7" fill="#e8c34a" style="animation-delay:.7s"/>
+    <path d="M180,536 l5,11 12,1.6 -8.8,8.4 2.2,12 -10.4,-5.8 -10.4,5.8 2.2,-12 -8.8,-8.4 12,-1.6 z" fill="#ffd84a" stroke="#f0b400" stroke-width="1.5"/>
   </g>
   <g class="vaj"><path d="M1540,850 l55,-220 l55,220 z" fill="#2f5a2e"/></g>
 
@@ -209,7 +352,8 @@
       <line x1="0" y1="0" x2="300" y2="0"/><line x1="0" y1="34" x2="300" y2="34"/>
       <line x1="20" y1="-28" x2="20" y2="80"/><line x1="150" y1="-28" x2="150" y2="80"/><line x1="280" y1="-28" x2="280" y2="80"/>
     </g>
-    <g class="smafagel" transform="translate(70,-4)">
+    <g class="smafagel" transform="translate(70,-4)"><g class="petbar fagelreakt">
+      <rect class="traff" x="-34" y="-48" width="70" height="60"/>
       <g class="kropp">
         <ellipse cx="0" cy="-12" rx="13" ry="10" fill="#f2cf3a"/>
         <circle cx="10" cy="-22" r="7.5" fill="#3f7fc4"/>
@@ -219,20 +363,74 @@
         <path d="M-6,-16 q-12,-2 -18,4 q10,2 18,0 z" fill="#3f7fc4"/>
         <line x1="-2" y1="-3" x2="-2" y2="4" stroke="#444" stroke-width="1.6"/><line x1="3" y1="-3" x2="3" y2="4" stroke="#444" stroke-width="1.6"/>
       </g>
-    </g>
+    </g></g>
   </g>
 
+  <!-- Påskris vid stugan -->
+  <g class="hogtid bara-pask" transform="translate(495,660)">
+    <path d="M-14,0 L14,0 L10,-30 L-10,-30 Z" fill="#c9773a"/>
+    <g stroke="#6b4a2f" stroke-width="2.4" fill="none" stroke-linecap="round"><path d="M-4,-30 q-14,-40 -24,-70"/><path d="M0,-30 q2,-46 6,-82"/><path d="M4,-30 q16,-36 28,-62"/><path d="M-2,-30 q-30,-24 -40,-40"/></g>
+    <ellipse cx="-22" cy="-88" rx="5" ry="9" fill="#f2b62e" transform="rotate(-25 -22 -88)"/><ellipse cx="5" cy="-100" rx="5" ry="9" fill="#e8467a"/>
+    <ellipse cx="27" cy="-80" rx="5" ry="9" fill="#46b1e8" transform="rotate(25 27 -80)"/><ellipse cx="-34" cy="-60" rx="5" ry="9" fill="#7ac943" transform="rotate(-50 -34 -60)"/>
+    <ellipse cx="-12" cy="-58" rx="4.5" ry="8" fill="#a36be8"/><ellipse cx="16" cy="-56" rx="4.5" ry="8" fill="#f27a2e"/>
+  </g>
+  <g class="hogtid bara-pask">
+    <g transform="translate(395,965)"><ellipse rx="11" ry="14" fill="#f2b62e"/><path d="M-11,0 h22" stroke="#e8467a" stroke-width="3"/></g>
+    <g transform="translate(720,975)"><ellipse rx="11" ry="14" fill="#46b1e8"/><path d="M-10,-4 h20 M-10,4 h20" stroke="#fff" stroke-width="2.5"/></g>
+    <g transform="translate(1185,958)"><ellipse rx="11" ry="14" fill="#e8467a"/><circle cy="-3" r="3" fill="#fff"/><circle cx="4" cy="5" r="2.5" fill="#fff"/></g>
+    <g transform="translate(1430,985)"><ellipse rx="11" ry="14" fill="#7ac943"/><path d="M-11,0 h22" stroke="#f2b62e" stroke-width="3"/></g>
+  </g>
+
+  <!-- Svenska flaggan på nationaldagen -->
+  <g class="hogtid bara-nationaldag" transform="translate(490,640)">
+    <rect x="-2.5" y="-190" width="5" height="190" fill="#f4f1ea"/><circle cx="0" cy="-192" r="5" fill="#e8c34a"/>
+    <g class="flagga"><rect x="2" y="-186" width="78" height="48" fill="#006aa7"/><rect x="24" y="-186" width="11" height="48" fill="#fecc02"/><rect x="2" y="-167" width="78" height="10" fill="#fecc02"/></g>
+  </g>
+
+  <!-- Midsommarstång -->
+  <g class="hogtid bara-midsommar" transform="translate(1235,705)">
+    <rect x="-5" y="-230" width="10" height="230" fill="#4f8a3c"/>
+    <rect x="-52" y="-178" width="104" height="9" rx="4" fill="#4f8a3c"/>
+    <g fill="none" stroke="#4f8a3c" stroke-width="8"><circle cx="-42" cy="-140" r="22"/><circle cx="42" cy="-140" r="22"/></g>
+    <g><circle cx="-42" cy="-162" r="4" fill="#fff"/><circle cx="-62" cy="-140" r="4" fill="#f2cf3a"/><circle cx="-22" cy="-140" r="4" fill="#7a9ee8"/><circle cx="-42" cy="-118" r="4" fill="#e9a6c8"/>
+      <circle cx="42" cy="-162" r="4" fill="#e9a6c8"/><circle cx="22" cy="-140" r="4" fill="#fff"/><circle cx="62" cy="-140" r="4" fill="#7a9ee8"/><circle cx="42" cy="-118" r="4" fill="#f2cf3a"/>
+      <circle cx="0" cy="-200" r="4" fill="#fff"/><circle cx="0" cy="-120" r="4" fill="#f2cf3a"/><circle cx="0" cy="-60" r="4" fill="#e9a6c8"/></g>
+    <path d="M0,-230 l26,8 -26,8" fill="#006aa7"/>
+  </g>
+
+  <!-- Tomten (julafton–annandag) -->
+  <g class="hogtid bara-jul" transform="translate(505,745) scale(1.15)"><g class="petbar reakt tomte">
+    <rect class="traff" x="-55" y="-142" width="115" height="146"/>
+    <path d="M-50,-4 q-16,-36 6,-48 q22,10 8,48 z" fill="#8a5a2b"/><path d="M-46,-50 q8,-6 14,0" stroke="#6b4420" stroke-width="3" fill="none"/>
+    <rect x="-16" y="-24" width="12" height="24" fill="#2b2b2b"/><rect x="4" y="-24" width="12" height="24" fill="#2b2b2b"/>
+    <path d="M-30,-20 Q-32,-82 0,-88 Q32,-82 30,-20 Z" fill="#c8202b"/>
+    <rect x="-31" y="-26" width="62" height="8" rx="3" fill="#f4f1ea"/>
+    <rect x="-30" y="-54" width="60" height="8" fill="#222"/><rect x="-6" y="-55" width="12" height="10" fill="#e8c34a"/>
+    <path d="M-24,-76 q-12,16 -10,34" stroke="#c8202b" stroke-width="11" stroke-linecap="round" fill="none"/>
+    <g class="vinka"><path d="M24,-76 q18,-10 22,-36" stroke="#c8202b" stroke-width="11" stroke-linecap="round" fill="none"/><circle cx="46" cy="-114" r="7" fill="#f4f1ea"/></g>
+    <circle cx="0" cy="-102" r="15" fill="#f2c9a5"/>
+    <path d="M-16,-102 Q-17,-72 0,-66 Q17,-72 16,-102 Q8,-93 0,-94 Q-8,-93 -16,-102 Z" fill="#fff"/>
+    <circle cx="-5" cy="-106" r="1.8" fill="#222"/><circle cx="5" cy="-106" r="1.8" fill="#222"/><circle cx="0" cy="-100" r="2.8" fill="#e58b7a"/>
+    <path d="M-16,-112 Q0,-144 24,-130 L17,-114 Z" fill="#c8202b"/><circle cx="25" cy="-130" r="5.5" fill="#fff"/>
+    <rect x="-18" y="-117" width="36" height="8" rx="4" fill="#fff"/>
+  </g></g>
+
+  <!-- Älg långt bort (läggs in härifrån, bakom rådjuren) -->
+  <g id="algLangt"></g>
+
   <!-- Rådjur som betar -->
-  <g class="radjur-beta" transform="translate(600,800) scale(1.15)">
+  <g class="radjur-beta" transform="translate(600,800) scale(1.15)"><g class="petbar reakt">
+    <rect class="traff" x="-75" y="-165" width="165" height="168"/>
     <rect x="-40" y="-64" width="8" height="64" rx="3.5" fill="#8c5631"/><rect x="-26" y="-64" width="8" height="64" rx="3.5" fill="#9a5f36"/>
     <rect x="24" y="-64" width="8" height="64" rx="3.5" fill="#8c5631"/><rect x="38" y="-64" width="8" height="64" rx="3.5" fill="#9a5f36"/>
     <use href="#radjurKropp"/>
     <g class="svans"><ellipse cx="-56" cy="-92" rx="5" ry="8" fill="#f4ecdc"/></g>
     <g transform="translate(30,-92)"><g class="huvud"><use href="#radjurHuvud"/></g></g>
-  </g>
+  </g></g>
 
   <!-- Rådjursmamma med kid som går över ängen -->
-  <g class="radjur-ga" style="animation-delay:-30s">
+  <g class="radjur-ga" style="animation-delay:-30s"><g class="petbar reakt">
+    <rect class="traff" x="-235" y="745" width="330" height="140"/>
     <g transform="translate(0,880) scale(1.25)">
       <rect class="ben a" x="-40" y="-64" width="8" height="64" rx="3.5" fill="#8c5631"/><rect class="ben b" x="-26" y="-64" width="8" height="64" rx="3.5" fill="#9a5f36"/>
       <rect class="ben b" x="24" y="-64" width="8" height="64" rx="3.5" fill="#8c5631"/><rect class="ben a" x="38" y="-64" width="8" height="64" rx="3.5" fill="#9a5f36"/>
@@ -246,65 +444,508 @@
       <g fill="#f6efe2"><circle cx="-20" cy="-92" r="4"/><circle cx="0" cy="-96" r="4"/><circle cx="20" cy="-92" r="4"/><circle cx="-8" cy="-84" r="3.5"/><circle cx="12" cy="-84" r="3.5"/></g>
       <g transform="translate(30,-92)"><g class="huvud"><use href="#radjurHuvud"/></g></g>
     </g>
-  </g>
+  </g></g>
 
   <!-- Kaniner -->
-  <g class="kanin kanin-sitt" transform="translate(300,930)"><g class="skutt"><use href="#kaninKropp"/></g></g>
-  <g class="kanin kanin-ga" style="animation-duration:48s;animation-delay:-10s"><g transform="translate(0,965)"><g class="skutt"><use href="#kaninKropp"/></g></g></g>
-  <g class="kanin kanin-ga bak" style="animation-duration:70s;animation-delay:-40s"><g transform="translate(0,905) scale(-.85,.85)"><g class="skutt" style="animation-duration:.9s"><use href="#kaninKropp"/></g></g></g>
-  <g class="kanin kanin-sitt" transform="translate(1250,950) scale(-.9,.9)"><g class="skutt" style="animation-delay:-8s"><use href="#kaninKropp"/></g></g>
+  <g class="kanin kanin-sitt" transform="translate(300,930)"><g class="petbar reakt"><rect class="traff" x="-45" y="-85" width="95" height="90"/><g class="skutt"><use href="#kaninKropp"/></g></g></g>
+  <g class="kanin kanin-ga" style="animation-duration:48s;animation-delay:-10s"><g transform="translate(0,965)"><g class="petbar reakt"><rect class="traff" x="-45" y="-85" width="95" height="90"/><g class="skutt"><use href="#kaninKropp"/></g></g></g></g>
+  <g class="kanin kanin-ga bak" style="animation-duration:70s;animation-delay:-40s"><g transform="translate(0,905) scale(-.85,.85)"><g class="petbar reakt"><rect class="traff" x="-45" y="-85" width="95" height="90"/><g class="skutt" style="animation-duration:.9s"><use href="#kaninKropp"/></g></g></g></g>
+  <g class="kanin kanin-sitt" transform="translate(1250,950) scale(-.9,.9)"><g class="petbar reakt"><rect class="traff" x="-45" y="-85" width="95" height="90"/><g class="skutt" style="animation-delay:-8s"><use href="#kaninKropp"/></g></g></g>
 
   <!-- Gräs i förgrunden -->
   <g stroke="#4f8a37" stroke-width="3" stroke-linecap="round" fill="none">
     <path d="M40,1000 q4,-30 -6,-50 M52,1000 q2,-24 10,-40 M480,1000 q-2,-28 -10,-44 M492,1000 q4,-26 12,-38 M1020,1000 q0,-30 -8,-46 M1032,1000 q4,-22 12,-34 M1560,1000 q-4,-28 -12,-40"/>
   </g>
-  <g>
+  <g id="blommor">
     <circle cx="210" cy="975" r="6" fill="#fff"/><circle cx="210" cy="975" r="2.5" fill="#f2cf3a"/>
     <circle cx="760" cy="985" r="6" fill="#fff"/><circle cx="760" cy="985" r="2.5" fill="#f2cf3a"/>
     <circle cx="1120" cy="970" r="6" fill="#e9a6c8"/><circle cx="1480" cy="990" r="6" fill="#fff"/><circle cx="1480" cy="990" r="2.5" fill="#f2cf3a"/>
     <circle cx="560" cy="990" r="5" fill="#7a9ee8"/><circle cx="1320" cy="975" r="5" fill="#7a9ee8"/>
   </g>
+
+  <!-- Saker som dyker upp ibland (hare, fjäril, fågelsträck) -->
+  <g id="handelser"></g>
+
+  <!-- Mörker över landskapet när solen gått ner, och ljus i stugans fönster -->
+  <rect id="morker" width="1600" height="1000" fill="url(#morkerGrad)" opacity="0" style="pointer-events:none"/>
+  <g id="fonsterLjus" transform="translate(330,560)" opacity="0" style="pointer-events:none;transition:opacity 4s">
+    <circle cx="29" cy="28" r="34" fill="url(#fonsterSken)"/><circle cx="91" cy="28" r="34" fill="url(#fonsterSken)"/>
+    <rect x="21" y="21" width="16" height="14" fill="#ffd76a"/><rect x="83" y="21" width="16" height="14" fill="#ffd76a"/>
+  </g>
+  <g id="raketer"></g>
+  <rect id="dimma" y="380" width="1600" height="620" fill="url(#dimmaGrad)" style="pointer-events:none"/>
 </svg>
+<div id="nederbord"></div>
+<div id="blixt"></div>
 </div>
+<div id="bgHjartan"></div>
 
 <script>
 (function () {
-  // Fåglar: några flyger åt höger, några åt vänster, i olika höjd och fart
-  var g = document.getElementById('faglar'), NS = 'http://www.w3.org/2000/svg';
-  var faglar = [
-    { y: 220, s: .9, d: 42, f: -5, v: false }, { y: 250, s: .7, d: 42, f: -7, v: false }, { y: 200, s: .6, d: 42, f: -8.5, v: false },
-    { y: 330, s: .8, d: 55, f: -30, v: true }, { y: 140, s: .5, d: 70, f: -12, v: false }, { y: 400, s: .65, d: 60, f: -48, v: true }
-  ];
-  faglar.forEach(function (b, i) {
-    var yttre = document.createElementNS(NS, 'g');
-    yttre.setAttribute('class', 'fagel' + (b.v ? ' vanster' : ''));
-    yttre.style.animationDuration = b.d + 's'; yttre.style.animationDelay = b.f + 's';
-    var pos = document.createElementNS(NS, 'g');
-    pos.setAttribute('transform', 'translate(0,' + b.y + ') scale(' + (b.v ? -b.s : b.s) + ',' + b.s + ')');
-    var gupp = document.createElementNS(NS, 'g'); gupp.setAttribute('class', 'gupp'); gupp.style.animationDelay = (-i * .7) + 's';
-    var use = document.createElementNS(NS, 'use'); use.setAttribute('href', '#fagelForm');
-    use.style.animationDelay = (-i * .2) + 's';
-    gupp.appendChild(use); pos.appendChild(gupp); yttre.appendChild(pos); g.appendChild(yttre);
-  });
+  var bg = document.getElementById('bakgrund'), VADER = null, LAMPOR_TILL = 0, HOGTID = {};
 
-  // Himlens färg efter tiden på dygnet
-  var HIMMEL = [
-    [0, '#0e1a3a', '#24345e'], [5, '#2a3d6e', '#e9a98a'], [7, '#8fc3ec', '#fbe2c2'], [10, '#6cb6ec', '#d4ecfb'],
-    [16, '#6cb6ec', '#d4ecfb'], [18.5, '#5f86c4', '#f7c08a'], [20.5, '#2c3c70', '#c07a6a'], [22, '#0e1a3a', '#24345e'], [24, '#0e1a3a', '#24345e']
-  ];
+  /* ---------- Dagens datum (går att låtsas en annan dag för att prova: ?testdag=12-24 eller 12-31-23) ---------- */
+  function idag() {
+    var d = new Date(), t = String(window.RH_TESTDAG || '').match(/^(\d{2})-(\d{2})(?:-(\d{2}))?$/);
+    if (t) d = new Date(d.getFullYear(), Number(t[1]) - 1, Number(t[2]), t[3] ? Number(t[3]) : d.getHours(), d.getMinutes());
+    return d;
+  }
+  function paskdag(y) {
+    var a = y % 19, b = Math.floor(y / 100), c = y % 100, d = Math.floor(b / 4), e = b % 4, f = Math.floor((b + 8) / 25), g = Math.floor((b - f + 1) / 3);
+    var h = (19 * a + b - d - g + 15) % 30, i = Math.floor(c / 4), k = c % 4, l = (32 + 2 * e + 2 * i - h - k) % 7, m = Math.floor((a + 11 * h + 22 * l) / 451);
+    var x = h + l - 7 * m + 114;
+    return new Date(y, Math.floor(x / 31) - 1, (x % 31) + 1);
+  }
+  /** Vilken högtid är det? Gäller bara själva dagarna – sedan blir allt som vanligt igen. */
+  function hogtid(d) {
+    var m = d.getMonth() + 1, dag = d.getDate(), y = d.getFullYear(), h = d.getHours(), ut = { namn: '' };
+    if (m === 12 && dag >= 24 && dag <= 26) ut.namn = 'jul';
+    else if ((m === 12 && dag === 31) || (m === 1 && dag === 1)) ut.namn = 'nyar';
+    else if (m === 12 && dag === 13) ut.namn = 'lucia';
+    else if (m === 4 && dag === 30) ut.namn = 'valborg';
+    else if (m === 6 && dag === 6) ut.namn = 'nationaldag';
+    else {
+      var diff = Math.round((new Date(y, m - 1, dag) - paskdag(y)) / 864e5);
+      if (diff >= -2 && diff <= 1) ut.namn = 'pask';
+      else if (m === 6 && ((d.getDay() === 5 && dag >= 19 && dag <= 25) || (d.getDay() === 6 && dag >= 20 && dag <= 26))) ut.namn = 'midsommar';
+    }
+    ut.fyrverkeri = (m === 12 && dag === 31 && h >= 15) || (m === 1 && dag === 1 && h < 3);
+    ut.ar = m === 1 ? y : y + 1;
+    return ut;
+  }
+  /* Inställningar från familjesidan (Admin → Inställningar); Ronnys sida sätter window.RH_INST */
+  function inst(k, std) { var i = window.RH_INST || {}; return i[k] === undefined ? std : i[k]; }
+  function hogtidNu(d) { return inst('hogtider', true) ? hogtid(d) : {}; }
+  window.ronnyHogtid = function () { return hogtidNu(idag()); };
+
+  /* ---------- Rådjuren blir renar på julen ---------- */
+  var renLage = null;
+  function renar(pa) {
+    if (renLage === pa) return; renLage = pa;
+    var kropp = document.querySelectorAll('#radjurKropp ellipse'), huvud = document.getElementById('radjurHuvud');
+    kropp[0].setAttribute('fill', pa ? '#7d6a58' : '#a56a3b'); kropp[1].setAttribute('fill', pa ? '#d9cdb8' : '#b97d4b');
+    huvud.querySelector('path').setAttribute('fill', pa ? '#7d6a58' : '#a56a3b');
+    huvud.querySelector('g > ellipse').setAttribute('fill', pa ? '#7d6a58' : '#a56a3b');
+    var horn = document.getElementById('renHorn');
+    if (pa && !horn) {
+      horn = document.createElementNS('http://www.w3.org/2000/svg', 'path'); horn.id = 'renHorn';
+      horn.setAttribute('d', 'M-6,-12 c-6,-18 -2,-34 -14,-50 M-11,-32 l-13,-6 M-14,-44 l-5,-13 M-1,-13 c5,-18 15,-30 11,-48 M5,-30 l13,-4 M9,-44 l11,-10');
+      horn.setAttribute('stroke', '#e2d3b5'); horn.setAttribute('stroke-width', '4'); horn.setAttribute('stroke-linecap', 'round'); horn.setAttribute('fill', 'none');
+      horn.setAttribute('transform', 'translate(36,-50)');
+      huvud.appendChild(horn);
+    }
+    if (horn) horn.style.display = pa ? '' : 'none';
+    // Halsband av vit päls
+    var mank = document.getElementById('renMank');
+    if (pa && !mank) {
+      mank = document.createElementNS('http://www.w3.org/2000/svg', 'ellipse'); mank.id = 'renMank';
+      mank.setAttribute('cx', '40'); mank.setAttribute('cy', '-84'); mank.setAttribute('rx', '14'); mank.setAttribute('ry', '11'); mank.setAttribute('fill', '#efe6d6');
+      document.getElementById('radjurKropp').appendChild(mank);
+    }
+    if (mank) mank.style.display = pa ? '' : 'none';
+  }
+
+  /* ---------- Solens upp- och nedgång i Örsundsbro (räknas fram, inget nät behövs) ---------- */
+  function solTider(d) {
+    var lat = 59.73 * Math.PI / 180, lon = 17.30;
+    var start = new Date(d.getFullYear(), 0, 0), n = Math.floor((d - start) / 864e5);
+    var dekl = 23.44 * Math.PI / 180 * Math.sin(2 * Math.PI * (284 + n) / 365);
+    var cosH = (Math.sin(-0.833 * Math.PI / 180) - Math.sin(lat) * Math.sin(dekl)) / (Math.cos(lat) * Math.cos(dekl));
+    var H = Math.acos(Math.max(-1, Math.min(1, cosH))) * 180 / Math.PI / 15;
+    var B = 2 * Math.PI * (n - 81) / 364, eot = 9.87 * Math.sin(2 * B) - 7.53 * Math.cos(B) - 1.5 * Math.sin(B);
+    var middag = 12 - lon / 15 - eot / 60 - d.getTimezoneOffset() / 60;
+    return { upp: middag - H, ner: middag + H };
+  }
+
+  /* ---------- Färger ---------- */
   function blandaFarg(a, b, t) {
     var pa = parseInt(a.slice(1), 16), pb = parseInt(b.slice(1), 16), ut = '#';
     [16, 8, 0].forEach(function (s) { var x = Math.round(((pa >> s) & 255) * (1 - t) + ((pb >> s) & 255) * t); ut += ('0' + x.toString(16)).slice(-2); });
     return ut;
   }
-  function uppdatera() {
-    var d = new Date(), h = d.getHours() + d.getMinutes() / 60, i = 0;
-    while (i < HIMMEL.length - 2 && HIMMEL[i + 1][0] <= h) i++;
-    var a = HIMMEL[i], b = HIMMEL[i + 1], t = (h - a[0]) / (b[0] - a[0]);
-    document.getElementById('sky1').setAttribute('stop-color', blandaFarg(a[1], b[1], t));
-    document.getElementById('sky2').setAttribute('stop-color', blandaFarg(a[2], b[2], t));
-    document.getElementById('bakgrund').classList.toggle('natt', h >= 21.5 || h < 5.5);
+  function himmel(h, st) {
+    var u = st.upp, n = st.ner, N = ['#0e1a3a', '#24345e'];
+    var K = [[0, N], [u - 1.6, N], [u - .6, ['#2a3d6e', '#e9a98a']], [u + .5, ['#8fc3ec', '#fbe2c2']], [u + 2, ['#6cb6ec', '#d4ecfb']],
+      [n - 1.4, ['#6cb6ec', '#d4ecfb']], [n - .2, ['#5f86c4', '#f7c08a']], [n + .7, ['#2c3c70', '#c07a6a']], [n + 1.7, N], [24, N]];
+    var i = 0; while (i < K.length - 2 && K[i + 1][0] <= h) i++;
+    var a = K[i], b = K[i + 1], t = Math.max(0, Math.min(1, (h - a[0]) / ((b[0] - a[0]) || 1)));
+    return [blandaFarg(a[1][0], b[1][0], t), blandaFarg(a[1][1], b[1][1], t)];
   }
+
+  /* ---------- Väderkoder (WMO) ---------- */
+  function vaderTyp(v) {
+    if (!v) return {};
+    var k = v.kod, t = {};
+    if (k >= 95) { t.regn = t.aska = 1; }
+    else if ((k >= 71 && k <= 77) || k === 85 || k === 86) t.sno = 1;
+    else if ((k >= 51 && k <= 67) || (k >= 80 && k <= 82)) t.regn = 1;
+    if (k === 45 || k === 48) t.dimma = 1;
+    if (k >= 3 || v.moln >= 75 || t.regn || t.sno) t.mulet = 1;
+    if (v.vind >= 8) t.blasigt = 1;
+    if (v.snodjup >= .01 || (t.sno && v.temp <= 1)) t.snomark = 1;
+    return t;
+  }
+
+  /* ---------- Regn och snö ---------- */
+  var nedTyp = '';
+  function nederbord(typ, mangd) {
+    var box = document.getElementById('nederbord'), nyckel = typ + Math.round(mangd);
+    if (nyckel === nedTyp) return; nedTyp = nyckel; box.innerHTML = '';
+    if (!typ) return;
+    var antal = Math.max(35, Math.min(130, Math.round(40 + mangd * 35)));
+    for (var i = 0; i < antal; i++) {
+      var e = document.createElement('div'); e.className = typ === 'sno' ? 'flinga' : 'droppe';
+      e.style.left = (Math.random() * 115) + '%';
+      if (typ === 'sno') { var st = 5 + Math.random() * 8; e.style.width = e.style.height = st + 'px'; e.style.animationDuration = (9 + Math.random() * 9) + 's'; }
+      else e.style.animationDuration = (.7 + Math.random() * .5) + 's';
+      e.style.animationDelay = (-Math.random() * 18) + 's';
+      box.appendChild(e);
+    }
+  }
+  function blixt() {
+    if (!bg.classList.contains('aska')) return;
+    var b = document.getElementById('blixt'); b.classList.remove('visa'); void b.offsetWidth; b.classList.add('visa');
+  }
+  setInterval(function () { if (Math.random() < .35) blixt(); }, 20000);
+
+  /* ---------- Årstid: björkens löv och blommorna ---------- */
+  function arstid(d) {
+    var m = d.getMonth() + 1, lov = document.getElementById('bjorkLov');
+    var f = m >= 9 && m <= 10 ? ['#d9a93a', '#c98a2e', '#e2bf52'] : m === 11 ? ['#c9963a', '#b5762c', '#d6ad4f'] : m === 5 ? ['#9ccf5f', '#8bc252', '#b2db74'] : ['#79b04e', '#6aa043', '#88bd5a'];
+    var kal = m === 12 || m <= 3 || (m === 11 && d.getDate() > 20);
+    ['lov1', 'lov2', 'lov3'].forEach(function (c, i) { var e = lov.querySelector('.' + c); e.setAttribute('fill', f[i]); });
+    lov.style.opacity = kal ? '0' : '1';
+    document.getElementById('blommor').style.opacity = (m >= 4 && m <= 9) ? '1' : '0';
+  }
+
+  /* ---------- Allt som beror på tid och väder ---------- */
+  function uppdatera() {
+    var d = idag(), h = d.getHours() + d.getMinutes() / 60, st = solTider(d), typ = vaderTyp(VADER);
+    HOGTID = hogtidNu(d);
+    if (HOGTID.namn === 'jul' && !typ.regn) { typ.snomark = 1; typ.julsno = !typ.sno; }   // vit jul
+    var f = himmel(h, st);
+    var gra = typ.regn || typ.sno ? .6 : typ.mulet ? .45 : typ.dimma ? .5 : 0;
+    if (gra) { f[0] = blandaFarg(f[0], '#9aa6b2', gra); f[1] = blandaFarg(f[1], '#cdd3d9', gra); }
+    document.getElementById('sky1').setAttribute('stop-color', f[0]);
+    document.getElementById('sky2').setAttribute('stop-color', f[1]);
+    // Ljus: 1 = full dag, 0 = natt
+    var ljus = Math.max(0, Math.min(1, Math.min((h - (st.upp - .8)) / 1.4, ((st.ner + .8) - h) / 1.4)));
+    var natt = ljus < .25;
+    // Solen går i en båge över himlen – lägre på vintern när dagarna är korta
+    var del = Math.max(0, Math.min(1, (h - st.upp) / (st.ner - st.upp)));
+    var hojd = 120 + 180 * Math.max(0, Math.min(1, (st.ner - st.upp - 6) / 12));
+    document.getElementById('solPos').setAttribute('transform', 'translate(' + Math.round(-1070 + del * 1250) + ',' + Math.round(260 - Math.sin(del * Math.PI) * hojd) + ')');
+    document.getElementById('morker').setAttribute('opacity', ((1 - ljus) * .55 + (typ.regn ? .1 : typ.mulet ? .05 : 0)).toFixed(2));
+    var lampor = ljus < .7 || Date.now() < LAMPOR_TILL;
+    document.getElementById('fonsterLjus').setAttribute('opacity', lampor ? '1' : '0');
+    var cls = { natt: natt, mulet: typ.mulet, regn: typ.regn, sno: typ.sno, aska: typ.aska, dimma: typ.dimma, blasigt: typ.blasigt, snomark: typ.snomark };
+    ['jul', 'nyar', 'lucia', 'valborg', 'nationaldag', 'pask', 'midsommar'].forEach(function (n) { cls[n] = HOGTID.namn === n; });
+    renar(HOGTID.namn === 'jul');
+    MORKT = ljus < .45;
+    Object.keys(cls).forEach(function (k) { bg.classList.toggle(k, !!cls[k]); });
+    nederbord(typ.sno || typ.julsno ? 'sno' : typ.regn ? 'regn' : '', typ.julsno ? .2 : VADER ? VADER.nederbord || 0 : 0);
+    arstid(d);
+    if (HOGTID.namn === 'valborg' || HOGTID.namn === 'midsommar' || HOGTID.namn === 'pask') document.getElementById('blommor').style.opacity = '1';
+  }
+  var MORKT = false;
+  window.bakgrundUppdatera = function () { uppdatera(); };
+
+  /* Ronnys sida skickar in vädret (hämtas varje timme). */
+  window.bakgrundVader = function (v) { VADER = v || null; uppdatera(); };
+
+  /* ---------- Peta på djuren ---------- */
+  var hjartBox = document.getElementById('bgHjartan');
+  function hjartan(x, y, tecken) {
+    for (var i = 0; i < 3; i++) {
+      var s = document.createElement('span'); s.textContent = tecken[i % tecken.length];
+      s.style.left = (x - 23 + (i - 1) * 30) + 'px'; s.style.top = (y - 40) + 'px';
+      s.style.setProperty('--dx', ((i - 1) * 40) + 'px'); s.style.animationDelay = (i * .18) + 's';
+      hjartBox.appendChild(s);
+      setTimeout(function (e) { e.parentNode && e.parentNode.removeChild(e); }.bind(null, s), 2800);
+    }
+  }
+  bg.addEventListener('pointerdown', function (e) {
+    var p = e.target.closest && e.target.closest('.petbar'); if (!p) return;
+    if (p.classList.contains('petad')) return;
+    p.classList.add('petad');
+    var tid = p.classList.contains('fagelreakt') ? 5100 : p.classList.contains('stuga') ? 3500 : 1300;
+    setTimeout(function () { p.classList.remove('petad'); }, tid);
+    var tecken = ['❤️'];
+    if (p.classList.contains('tomte')) tecken = ['🎅', '🎁', '❤️'];
+    else if (p.closest('.kanin')) tecken = HOGTID.namn === 'pask' ? ['🥚', '🐣'] : ['❤️', '🥕'];
+    else if (p.classList.contains('stuga')) { tecken = ['🏠', '❤️']; LAMPOR_TILL = Date.now() + 20000; uppdatera(); setTimeout(uppdatera, 20500); }
+    else if (p.classList.contains('fagelreakt')) tecken = ['🎵', '🎶'];
+    else if (p.closest('.alg')) tecken = ['🫎', '❤️', '🫎'];
+    else if (p.classList.contains('himlakropp')) tecken = bg.classList.contains('natt') ? ['⭐', '✨'] : ['☀️', '✨'];
+    hjartan(e.clientX, e.clientY, tecken);
+  });
+
+  /* ---------- Fåglar: några flyger åt höger, några åt vänster ---------- */
+  var g = document.getElementById('faglar'), NS = 'http://www.w3.org/2000/svg';
+  var faglar = [
+    { y: 220, s: .9, d: 42, f: -5, v: false }, { y: 250, s: .7, d: 42, f: -7, v: false }, { y: 200, s: .6, d: 42, f: -8.5, v: false },
+    { y: 330, s: .8, d: 55, f: -30, v: true }, { y: 140, s: .5, d: 70, f: -12, v: false }, { y: 400, s: .65, d: 60, f: -48, v: true }
+  ];
+  function el(namn, attr) { var e = document.createElementNS(NS, namn); for (var k in attr) e.setAttribute(k, attr[k]); return e; }
+  faglar.forEach(function (b, i) {
+    var yttre = el('g', { 'class': 'fagel' + (b.v ? ' vanster' : '') });
+    yttre.style.animationDuration = b.d + 's'; yttre.style.animationDelay = b.f + 's';
+    var pos = el('g', { transform: 'translate(0,' + b.y + ') scale(' + (b.v ? -b.s : b.s) + ',' + b.s + ')' });
+    var gupp = el('g', { 'class': 'gupp' }); gupp.style.animationDelay = (-i * .7) + 's';
+    var use = el('use', { href: '#fagelForm' }); use.style.animationDelay = (-i * .2) + 's';
+    gupp.appendChild(use); pos.appendChild(gupp); yttre.appendChild(pos); g.appendChild(yttre);
+  });
+
+  /* ---------- Variation: djuren börjar på olika ställen varje gång ---------- */
+  document.querySelectorAll('#bakgrund .radjur-ga, #bakgrund .kanin-ga').forEach(function (x) {
+    var dur = parseFloat(getComputedStyle(x).animationDuration) || 60;
+    x.style.animationDelay = (-Math.random() * dur) + 's';
+  });
+
+  /* ---------- Små händelser då och då: hare, fjäril, fågelsträck ---------- */
+  var hand = document.getElementById('handelser');
+  function lagg(e, ms) { hand.appendChild(e); setTimeout(function () { e.parentNode && e.parentNode.removeChild(e); }, ms); }
+  function hare() {
+    var y = 880 + Math.round(Math.random() * 90);
+    var yttre = el('g', { 'class': 'kanin har-rus' }), pos = el('g', { transform: 'translate(0,' + y + ') scale(1.05)' });
+    var reakt = el('g', { 'class': 'petbar reakt' }); reakt.appendChild(el('rect', { 'class': 'traff', x: -45, y: -85, width: 95, height: 90 }));
+    var sk = el('g', { 'class': 'skutt' }); sk.appendChild(el('use', { href: '#kaninKropp' }));
+    reakt.appendChild(sk); pos.appendChild(reakt); yttre.appendChild(pos); lagg(yttre, 9500);
+  }
+  function fjaril() {
+    var f = el('g', { 'class': 'fjaril' }), farg = ['#f2a93b', '#e86f9a', '#6fa8e8', '#f5e05a'][Math.floor(Math.random() * 4)];
+    var v = el('g', { 'class': 'vingar' });
+    v.appendChild(el('ellipse', { cx: -9, cy: -6, rx: 10, ry: 13, fill: farg })); v.appendChild(el('ellipse', { cx: 9, cy: -6, rx: 10, ry: 13, fill: farg }));
+    v.appendChild(el('ellipse', { cx: -7, cy: 8, rx: 7, ry: 8, fill: farg, opacity: '.85' })); v.appendChild(el('ellipse', { cx: 7, cy: 8, rx: 7, ry: 8, fill: farg, opacity: '.85' }));
+    f.appendChild(v); f.appendChild(el('ellipse', { cx: 0, cy: 0, rx: 2.5, ry: 12, fill: '#3a2a1a' }));
+    lagg(f, 34500);
+  }
+  function plog() {
+    var yttre = el('g', { 'class': 'plog' }), y = 150 + Math.round(Math.random() * 120);
+    [[0, 0], [-40, -26], [-40, 26], [-80, -52], [-80, 52], [-120, -78], [-120, 78]].forEach(function (p, i) {
+      var pos = el('g', { transform: 'translate(' + (-p[0]) + ',' + (y + p[1]) + ') scale(-.55,.55)' });
+      var u = el('use', { href: '#fagelForm' }); u.style.animationDelay = (-i * .15) + 's';
+      pos.appendChild(u); yttre.appendChild(pos);
+    });
+    lagg(yttre, 48500);
+  }
+  function slade() {
+    var yttre = el('g', { 'class': 'slade' }), pos = el('g', { transform: 'translate(0,' + (150 + Math.round(Math.random() * 90)) + ') scale(.8)' }), gupp = el('g', { 'class': 'gupp' });
+    // Fyra renar framför släden
+    for (var i = 0; i < 4; i++) {
+      var r = el('g', { transform: 'translate(' + (170 + i * 62) + ',' + (i % 2 ? -6 : 0) + ')' });
+      r.appendChild(el('ellipse', { cx: 0, cy: 0, rx: 20, ry: 8, fill: '#6b4a33' }));
+      r.appendChild(el('path', { d: 'M14,-4 l10,-14 l6,2', stroke: '#6b4a33', 'stroke-width': 6, fill: 'none', 'stroke-linecap': 'round' }));
+      r.appendChild(el('path', { d: 'M24,-18 l-4,-12 m2,6 l-6,-2 m8,4 l6,-8', stroke: '#d8c7a8', 'stroke-width': 2.5, fill: 'none', 'stroke-linecap': 'round' }));
+      if (i === 3) r.appendChild(el('circle', { cx: 31, cy: -15, r: 3.5, fill: '#ff3b3b' }));
+      ['-12', '-4', '8', '14'].forEach(function (x, j) { var b = el('rect', { 'class': 'ben', x: x, y: 4, width: 3.5, height: 14, rx: 1.5, fill: '#5a3d2a' }); b.style.animationDelay = (j % 2 ? -.25 : 0) + 's'; r.appendChild(b); });
+      gupp.appendChild(r);
+    }
+    gupp.appendChild(el('path', { d: 'M40,0 L150,-6', stroke: '#c9a646', 'stroke-width': 2, fill: 'none' }));
+    // Släden med tomten
+    gupp.appendChild(el('path', { d: 'M-40,-6 L40,-6 Q46,14 30,18 L-34,18 Q-48,10 -40,-6 Z', fill: '#c8202b' }));
+    gupp.appendChild(el('path', { d: 'M-46,24 L36,24 Q48,24 50,14', stroke: '#c9a646', 'stroke-width': 3.5, fill: 'none', 'stroke-linecap': 'round' }));
+    gupp.appendChild(el('ellipse', { cx: -24, cy: -14, rx: 14, ry: 14, fill: '#8a5a2b' }));
+    gupp.appendChild(el('ellipse', { cx: 6, cy: -18, rx: 13, ry: 16, fill: '#c8202b' }));
+    gupp.appendChild(el('circle', { cx: 8, cy: -38, r: 8, fill: '#f2c9a5' }));
+    gupp.appendChild(el('path', { d: 'M0,-36 Q8,-22 16,-36 Z', fill: '#fff' }));
+    gupp.appendChild(el('path', { d: 'M0,-42 Q8,-60 20,-50 L16,-42 Z', fill: '#c8202b' }));
+    pos.appendChild(gupp); yttre.appendChild(pos); lagg(yttre, 38500);
+  }
+  var FARGER = ['#ff4b4b', '#ffd84a', '#4bd3ff', '#7dff6b', '#ff7ae0', '#ffffff', '#ffa13b'];
+  function raket() {
+    // Raketerna smäller dels högt upp till höger (där himlen syns bredvid klockan), dels lågt över vattnet under korten
+    var hogt = Math.random() < .6, f = FARGER[Math.floor(Math.random() * FARGER.length)];
+    var x = hogt ? 1060 + Math.random() * 440 : 150 + Math.random() * 1300, y = hogt ? 90 + Math.random() * 190 : 560 + Math.random() * 40;
+    var g = el('g', { transform: 'translate(' + Math.round(x) + ',' + Math.round(y) + ')' });
+    var spar = el('circle', { 'class': 'raket', r: 3, fill: '#fff6c2' }); spar.style.setProperty('--h', Math.max(40, 600 - y) + 'px'); g.appendChild(spar);
+    var n = 18, stor = hogt ? 70 + Math.random() * 60 : 40 + Math.random() * 30;
+    var f2 = FARGER[Math.floor(Math.random() * FARGER.length)];
+    [[1, 22, f, 4], [.55, 14, f2, 3.2]].forEach(function (ring) {   // yttre och inre ring
+      for (var i = 0; i < ring[1]; i++) {
+        var v = (i + ring[0]) / ring[1] * Math.PI * 2, c = el('circle', { 'class': 'gnista', r: ring[3], fill: i % 4 ? ring[2] : '#fff' });
+        c.style.setProperty('--x', Math.round(Math.cos(v) * stor * ring[0]) + 'px'); c.style.setProperty('--y', Math.round(Math.sin(v) * stor * ring[0] + 30) + 'px');
+        g.appendChild(c);
+      }
+    });
+    document.getElementById('raketer').appendChild(g);
+    setTimeout(function () { g.parentNode && g.parentNode.removeChild(g); }, 3200);
+  }
+  (function fyrverkeri() {
+    if (HOGTID.fyrverkeri && MORKT && !document.hidden) { raket(); if (Math.random() < .4) setTimeout(raket, 400); }
+    setTimeout(fyrverkeri, 1200 + Math.random() * 2200);
+  })();
+  function handelse() {
+    var natt = bg.classList.contains('natt'), blott = bg.classList.contains('regn') || bg.classList.contains('sno');
+    var m = idag().getMonth() + 1, val = [hare, hare];
+    if (!natt) val.push(plog);
+    if (!natt && !blott && m >= 5 && m <= 9 && (!VADER || VADER.temp >= 10)) val.push(fjaril, fjaril);
+    if (HOGTID.namn === 'jul') val = [slade, slade, hare];
+    val[Math.floor(Math.random() * val.length)]();
+    setTimeout(handelse, (2 + Math.random() * 3) * 60000);
+  }
+  setTimeout(handelse, 25000);
+
+  /* ---------- Djur som går förbi på olika avstånd: ibland långt bort, ibland nära, ensamma eller flera ---------- */
+  function radjurSvg(kid) {
+    var f = kid ? ['#9a5f36', '#a86a3e', '#b47746'] : ['#8c5631', '#9a5f36', '#a56a3b'];
+    return '<rect class="ben b" x="-40" y="-64" width="8" height="64" rx="3.5" fill="' + f[0] + '"/><rect class="ben a" x="-26" y="-64" width="8" height="64" rx="3.5" fill="' + f[1] + '"/>' +
+      '<rect class="ben a" x="24" y="-64" width="8" height="64" rx="3.5" fill="' + f[0] + '"/><rect class="ben b" x="38" y="-64" width="8" height="64" rx="3.5" fill="' + f[1] + '"/>' +
+      (kid ? '<ellipse cx="0" cy="-80" rx="54" ry="25" fill="' + f[2] + '"/><g fill="#f6efe2"><circle cx="-20" cy="-92" r="4"/><circle cx="0" cy="-96" r="4"/><circle cx="20" cy="-92" r="4"/><circle cx="-8" cy="-84" r="3.5"/><circle cx="12" cy="-84" r="3.5"/></g>'
+        : '<use href="#radjurKropp"/>') +
+      '<g transform="translate(30,-92)"><g class="huvud"><use href="#radjurHuvud"/></g></g>';
+  }
+  function vandrare(typ, nara) {
+    typ = typ || (Math.random() < .55 ? 'radjur' : 'kanin');
+    var d = nara === undefined ? Math.random() : nara;            // 0 = långt bort vid skogsbrynet, 1 = alldeles nära
+    var hoger = Math.random() < .5, s = typ === 'radjur' ? .3 + d * 1.5 : .45 + d * 1.25, y = 650 + d * 350;
+    var antal = typ === 'radjur' ? 1 + Math.floor(Math.random() * 3) : 1 + Math.floor(Math.random() * 4);
+    var bredd = (typ === 'radjur' ? 160 : 60) * s * antal + 120 * s, tid = (1600 + 2 * bredd) / ((typ === 'radjur' ? 20 : 34) * s);
+    var yttre = el('g', { 'class': 'vandrare ' + (typ === 'radjur' ? 'radjur-ga' : 'kanin') });
+    yttre.style.setProperty('--fran', (hoger ? -bredd : 1600 + bredd) + 'px');
+    yttre.style.setProperty('--till', (hoger ? 1600 + bredd : -bredd) + 'px');
+    yttre.style.animationDuration = tid + 's';
+    for (var i = 0; i < antal; i++) {
+      var kid = typ === 'radjur' && i > 0 && Math.random() < .6, ss = kid ? s * .7 : s * (typ === 'kanin' ? .85 + Math.random() * .3 : 1);
+      var dx = -i * (typ === 'radjur' ? 150 : 70) * s * (hoger ? 1 : -1), dy = (Math.random() - .5) * 30 * s;
+      var pos = el('g', { transform: 'translate(' + Math.round(dx) + ',' + Math.round(y + dy) + ') scale(' + (hoger ? ss : -ss) + ',' + ss + ')' });
+      var reakt = el('g', { 'class': 'petbar reakt' });
+      if (typ === 'radjur') { reakt.appendChild(el('rect', { 'class': 'traff', x: -75, y: -165, width: 165, height: 168 })); var k = el('g', {}); k.innerHTML = radjurSvg(kid); reakt.appendChild(k); }
+      else { reakt.appendChild(el('rect', { 'class': 'traff', x: -45, y: -85, width: 95, height: 90 })); var sk = el('g', { 'class': 'skutt' }); sk.style.animationDelay = (-Math.random()) + 's'; sk.appendChild(el('use', { href: '#kaninKropp' })); reakt.appendChild(sk); }
+      pos.appendChild(reakt); yttre.appendChild(pos);
+    }
+    (d < .35 ? document.getElementById('algLangt') : hand).appendChild(yttre);   // långt bort hamnar bakom det betande rådjuret
+    setTimeout(function () { yttre.parentNode && yttre.parentNode.removeChild(yttre); }, tid * 1000 + 500);
+    return yttre;
+  }
+  window.bakgrundVandrare = vandrare;   // för test
+  (function vandra() {
+    var takt = inst('djur', 'ibland'), gang = { sallan: 3, ibland: 1, ofta: .35 }[takt];
+    if (gang && !document.hidden && HOGTID.namn !== 'jul') vandrare();
+    setTimeout(vandra, (1 + Math.random() * 2.5) * 60000 * (gang || 1));
+  })();
+
+  /* ---------- Knackar man flera gånger på samma ställe tror fåglarna att de ska få mat ---------- */
+  var FAGEL_FARGER = [['#f2cf3a', '#3f7fc4'], ['#d98d6a', '#6d7f93'], ['#a78462', '#7a5a3e'], ['#f0e6d2', '#2c2c2c'], ['#e86a4a', '#5a4a3a']];
+  function smaFagel(f) {
+    return '<g class="kropp"><ellipse cx="0" cy="-12" rx="13" ry="10" fill="' + f[0] + '"/><circle cx="10" cy="-22" r="7.5" fill="' + f[1] + '"/>' +
+      '<circle cx="12" cy="-22" r="1.6" fill="#111"/><path d="M17,-21 l6,1.5 l-6,1.5 z" fill="#333"/><path d="M-6,-16 q-12,-2 -18,4 q10,2 18,0 z" fill="' + f[1] + '"/></g>' +
+      '<line x1="-2" y1="-3" x2="-2" y2="4" stroke="#444" stroke-width="1.6"/><line x1="3" y1="-3" x2="3" y2="4" stroke="#444" stroke-width="1.6"/>';
+  }
+  var knackar = [], senastMatad = 0;
+  function mata(x, y) {
+    if (Date.now() - senastMatad < 15000) return;
+    senastMatad = Date.now();
+    y = Math.max(700, Math.min(985, y)); x = Math.max(60, Math.min(1540, x));
+    var grupp = el('g', {});
+    for (var i = 0; i < 12; i++) grupp.appendChild(el('circle', { 'class': 'fro', cx: Math.round(x + (Math.random() - .5) * 110), cy: Math.round(y + (Math.random() - .5) * 26), r: 2.6, fill: '#c9a25a' }));
+    var n = 4 + Math.floor(Math.random() * 5);
+    for (var j = 0; j < n; j++) {
+      var bx = Math.round(x + (Math.random() - .5) * 150), by = Math.round(y + (Math.random() - .5) * 30), sc = 1.1 + Math.random() * .5, vand = Math.random() < .5;
+      var pos = el('g', { transform: 'translate(' + bx + ',' + by + ')' });
+      var flyg = el('g', {}), b = el('g', { transform: 'scale(' + (vand ? -sc : sc) + ',' + sc + ')' });
+      b.innerHTML = smaFagel(FAGEL_FARGER[Math.floor(Math.random() * FAGEL_FARGER.length)]);
+      b.firstChild.style.animationDelay = (-Math.random() * 2) + 's';
+      var petbar = el('g', { 'class': 'petbar fagelreakt' }); petbar.appendChild(el('rect', { 'class': 'traff', x: -34, y: -48, width: 70, height: 60 })); petbar.appendChild(b);
+      flyg.appendChild(petbar); pos.appendChild(flyg); grupp.appendChild(pos);
+      var fx = (Math.random() < .5 ? -1 : 1) * (500 + Math.random() * 500), fy = -(600 + Math.random() * 300), sen = j * 350 + Math.random() * 400;
+      if (flyg.animate) {
+        flyg.animate([{ transform: 'translate(' + fx + 'px,' + fy + 'px)' }, { transform: 'translate(0,-30px)', offset: .85 }, { transform: 'translate(0,0)' }],
+          { duration: 2200, delay: sen, easing: 'ease-out', fill: 'backwards' });
+        // De hoppar lite medan de äter och flyger sedan iväg
+        flyg.animate([{ transform: 'translate(0,0)' }, { transform: 'translate(10px,-12px)' }, { transform: 'translate(20px,0)' }],
+          { duration: 600, delay: sen + 6000 + Math.random() * 3000, easing: 'ease-in-out', fill: 'forwards' });
+        flyg.animate([{ transform: 'translate(20px,0)' }, { transform: 'translate(' + (-fx) + 'px,' + fy + 'px)' }],
+          { duration: 2500, delay: 16000 + Math.random() * 3000, easing: 'ease-in', fill: 'forwards' });
+      }
+    }
+    hand.appendChild(grupp);
+    setTimeout(function () { grupp.querySelectorAll('.fro').forEach(function (c) { c.style.opacity = '0'; }); }, 15000);
+    setTimeout(function () { grupp.parentNode && grupp.parentNode.removeChild(grupp); }, 22000);
+  }
+  window.bakgrundMata = mata;   // för test
+  document.addEventListener('pointerdown', function (e) {
+    var t = e.target;
+    if (t !== document.body && t !== document.documentElement && !(t.id === 'lager')) return;   // bara tryck på tomma ytan
+    if (!inst('faglarMat', true)) return;
+    var svg = bg.querySelector('svg'), m = svg.getScreenCTM && svg.getScreenCTM();
+    if (!m) return;
+    var pt = svg.createSVGPoint(); pt.x = e.clientX; pt.y = e.clientY; pt = pt.matrixTransform(m.inverse());
+    var nu = Date.now();
+    knackar = knackar.filter(function (k) { return nu - k.t < 3000 && Math.abs(k.x - pt.x) < 140 && Math.abs(k.y - pt.y) < 140; });
+    knackar.push({ x: pt.x, y: pt.y, t: nu });
+    if (knackar.length >= 3) { knackar = []; mata(pt.x, pt.y); }
+  });
+
+  /* ---------- Älgen: kommer förbi någon gång ibland, ibland långt bort och ibland jättenära ---------- */
+  var ALG_BEN = function (x, k) {
+    return '<g class="ben ' + k + '"><rect x="' + x + '" y="-128" width="15" height="70" rx="6" fill="#3d2a1c"/>' +
+      '<rect x="' + (x + 1.5) + '" y="-62" width="12" height="56" rx="5" fill="#a8977f"/><rect x="' + x + '" y="-8" width="15" height="8" rx="2" fill="#2a1d14"/></g>';
+  };
+  var ALG_SVG =
+    ALG_BEN(-82, 'b') + ALG_BEN(48, 'a') +   // benen på bortre sidan
+    '<path d="M-100,-140 C-104,-160 -80,-172 -40,-170 C0,-168 20,-180 40,-198 C60,-214 88,-208 98,-182 C106,-160 98,-128 80,-112 C40,-100 -60,-100 -86,-110 C-100,-116 -102,-128 -100,-140 Z" fill="#4a3222"/>' +
+    '<path d="M-86,-110 C-60,-100 40,-100 80,-112 C50,-120 -50,-122 -86,-110 Z" fill="#3a2719"/>' +
+    '<path d="M30,-190 C50,-206 80,-206 92,-186 C70,-196 50,-194 30,-190 Z" fill="#5a3f2b"/>' +
+    '<ellipse cx="-104" cy="-146" rx="5" ry="9" fill="#3a2719"/>' +
+    ALG_BEN(-66, 'a') + ALG_BEN(66, 'b') +   // benen på närmre sidan
+    '<g class="algHuvud">' +
+      '<path d="M70,-202 L110,-178 L116,-140 L82,-120 Z" fill="#4a3222"/>' +
+      '<path d="M118,-128 Q116,-98 108,-94 Q102,-112 106,-132 Z" fill="#3a2719"/>' +
+      '<g class="algHorn" fill="#cdb48a"><g transform="translate(14,4)" opacity=".75">' +
+        '<path d="M108,-188 C98,-206 84,-214 66,-212 L72,-222 L66,-233 L80,-228 L82,-241 L92,-231 L100,-243 L106,-229 L116,-237 L116,-220 C118,-205 114,-196 112,-188 Z"/></g>' +
+        '<path d="M108,-188 C98,-206 84,-214 66,-212 L72,-222 L66,-233 L80,-228 L82,-241 L92,-231 L100,-243 L106,-229 L116,-237 L116,-220 C118,-205 114,-196 112,-188 Z"/></g>' +
+      '<ellipse cx="102" cy="-190" rx="6" ry="15" fill="#3a2719" transform="rotate(-35 102 -190)"/>' +
+      '<path d="M100,-180 C120,-190 150,-174 170,-152 C180,-140 178,-122 164,-120 C152,-118 142,-128 128,-132 C114,-136 100,-142 98,-158 Z" fill="#4a3222"/>' +
+      '<path d="M150,-160 C166,-150 178,-140 176,-126 C174,-118 162,-118 156,-124 Z" fill="#3a2719"/>' +
+      '<circle cx="170" cy="-136" r="3" fill="#1a120b"/>' +
+      '<circle cx="122" cy="-166" r="4" fill="#120c08"/><circle cx="123.2" cy="-167.3" r="1.3" fill="#fff"/>' +
+    '</g>';
+  function alg(nara, hoger) {
+    if (hoger === undefined) hoger = Math.random() < .5;
+    var s = nara ? 2.6 : .42 + Math.random() * .1, y = nara ? 1060 : 640 + Math.round(Math.random() * 20);
+    var tid = nara ? 26 : 110 + Math.random() * 30, bredd = 300 * s;
+    var yttre = el('g', { 'class': 'alg' });
+    yttre.style.setProperty('--fran', (hoger ? -bredd : 1600 + bredd) + 'px');
+    yttre.style.setProperty('--till', (hoger ? 1600 + bredd : -bredd) + 'px');
+    yttre.style.setProperty('--steg', (nara ? 1.7 : 2.4) + 's');
+    yttre.style.animationDuration = tid + 's';
+    var pos = el('g', { transform: 'translate(0,' + y + ') scale(' + (hoger ? s : -s) + ',' + s + ')' });
+    var reakt = el('g', { 'class': 'petbar reakt' });
+    reakt.appendChild(el('rect', { 'class': 'traff', x: -110, y: -250, width: 295, height: 250 }));
+    var kropp = el('g', {}); kropp.innerHTML = ALG_SVG;
+    // Älgtjurar tappar hornen på vintern – januari till april syns en älg utan horn
+    var m = idag().getMonth() + 1; if (m >= 1 && m <= 4) { var h = kropp.querySelector('.algHorn'); h.parentNode.removeChild(h); }
+    reakt.appendChild(kropp); pos.appendChild(reakt); yttre.appendChild(pos);
+    var dit = nara ? hand : document.getElementById('algLangt');
+    dit.appendChild(yttre);
+    setTimeout(function () { yttre.parentNode && yttre.parentNode.removeChild(yttre); }, tid * 1000 + 500);
+    try { localStorage.setItem('rh_alg', String(Date.now())); } catch (e) {}
+  }
+  window.bakgrundAlg = alg;   // för test
+  function algSenast() { try { return Number(localStorage.getItem('rh_alg')) || 0; } catch (e) { return 0; } }
+  // Takten ställs in av superadmin (Admin → Användare). min/max = minuter mellan besöken, vila = minsta paus även om sidan laddas om.
+  var ALG_TAKTER = { aldrig: null, sallan: { min: 180, max: 360, vila: 120 }, ibland: { min: 60, max: 150, vila: 40 },
+    ofta: { min: 15, max: 30, vila: 10 }, test: { min: 1.5, max: 2.5, vila: 0 } };
+  var algTakt = 'ibland', algTimer = null, algNr = 0;
+  try { algTakt = localStorage.getItem('rh_alg_takt') || 'ibland'; } catch (e) {}
+  function algPlanera(min) { clearTimeout(algTimer); if (ALG_TAKTER[algTakt]) algTimer = setTimeout(algKanske, min * 60000); }
+  function algKanske() {
+    var t = ALG_TAKTER[algTakt]; if (!t) return;
+    if (document.hidden) return algPlanera(5);
+    var sen = Date.now() - algSenast();
+    if (sen < t.vila * 60000) return algPlanera(Math.max(.5, (t.vila * 60000 - sen) / 60000));   // inte för ofta, även om sidan laddas om
+    alg(algTakt === 'test' ? algNr++ % 2 === 1 : Math.random() < .3);
+    algPlanera(t.min + Math.random() * (t.max - t.min));
+  }
+  window.bakgrundAlgTakt = function (v) {
+    if (!(v in ALG_TAKTER) || v === algTakt) return;
+    algTakt = v; try { localStorage.setItem('rh_alg_takt', v); } catch (e) {}
+    algPlanera(v === 'test' ? .2 : 4 + Math.random() * 10);
+  };
+  algPlanera(algTakt === 'test' ? .2 : 4 + Math.random() * 10);
+  setTimeout(function () { if (HOGTID.namn === 'jul') slade(); }, 6000);   // på julen kommer släden snart
+
   uppdatera();
   setInterval(uppdatera, 60000);
 })();

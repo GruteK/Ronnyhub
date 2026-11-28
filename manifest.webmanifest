@@ -3,7 +3,7 @@
   "short_name": "Ronnys Hub",
   "start_url": "./",
   "display": "fullscreen",
-  "orientation": "landscape",
+  "orientation": "any",
   "background_color": "#7cc0ef",
   "theme_color": "#7cc0ef",
   "icons": [
