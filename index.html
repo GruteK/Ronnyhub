@@ -118,7 +118,9 @@
       var d = 'M -10 ' + tradY(-10); for (var x = 0; x <= B + 10; x += 20) d += ' L ' + x + ' ' + tradY(x).toFixed(1);
       trad.setAttribute('d', d); document.getElementById('snoTrad').setAttribute('d', d);
       // Platser på ledningen, ungefär var 56:e pixel, i slumpad ordning
-      platser = []; for (var px = 40; px < B - 30; px += 64) platser.push(px + (Math.random() * 14 - 7));
+      // (smal mobilskärm: tätare, så att det blir några fåglar även där)
+      var steg = B < 600 ? 46 : 64;
+      platser = []; for (var px = 30; px < B - 24; px += steg) platser.push(px + (Math.random() * 10 - 5));
       platser.sort(function () { return Math.random() - .5; });
     }
     ritaTrad();
@@ -196,8 +198,10 @@
     })();
     window.laddVader = vaderIn;   // för test
 
-    var tid = setInterval(function () { if (platser.length) nyFagel(); else clearInterval(tid); }, 380);
-    nyFagel(); setTimeout(flock, 1200);
+    // På mobilen laddar sidan fort, så där kommer fåglarna tätare så att de hinner landa
+    var tid = setInterval(function () { if (platser.length) nyFagel(); else clearInterval(tid); }, B < 600 ? 220 : 380);
+    nyFagel(); nyFagel(); setTimeout(flock, 1200);
+    window.laddStart = Date.now();
     /* En uggla: större, brun med örontofsar, stora gula ögon och klor */
     function ugglaSvg() {
       return '<svg class="kropp" viewBox="0 0 76 66">' +
@@ -250,7 +254,7 @@
 <script src="config.js"></script>
 <script>
   // Ramens version (syns svagt i hörnet på laddskärmen) – höj den tillsammans med CACHE i sw.js.
-  var RAM_VERSION = 11;
+  var RAM_VERSION = 12;
   (function () {
     var tal = !!(window.SpeechRecognition || window.webkitSpeechRecognition);
     document.getElementById('ramVer').textContent = 'ram v' + RAM_VERSION + ' · mikrofon ' + (tal ? 'ja' : 'nej');
@@ -344,7 +348,8 @@
     var f = document.createElement('iframe');
     f.src = bas + sok;
     f.allow = 'autoplay; fullscreen; camera; microphone';
-    f.onload = function () { setTimeout(function () { if (window.faglarFlygIvag) faglarFlygIvag(); else document.getElementById('vanta').style.display = 'none'; }, 400); };
+    // Laddskärmen visas minst ett par sekunder, så att fåglarna hinner landa även när sidan laddar fort (t.ex. på mobilen)
+    f.onload = function () { var vanta = Math.max(400, 2800 - (Date.now() - (window.laddStart || 0))); setTimeout(function () { if (window.faglarFlygIvag) faglarFlygIvag(); else document.getElementById('vanta').style.display = 'none'; }, vanta); };
     document.body.appendChild(f);
   })();
 </script>
