@@ -618,8 +618,8 @@ function apiRonny(r, sigFore) {
   var fodelsedagar = anvAlla_().filter(function (a) { return a.roll !== 'ronny' && a.fodd; })
     .map(function (a) { return { namn: a.namn, fodd: a.fodd }; });
   var sig = Utilities.base64Encode(Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, JSON.stringify([kort, minnen, fodelsedagar]), Utilities.Charset.UTF_8));
-  if (sigFore && sigFore === sig) return { samma: true, sig: sig, alg: algTakt_() };
-  return { kort: kort, minnen: minnen, fodelsedagar: fodelsedagar, fodd: RONNY_FODD, hamtad: nu, sig: sig, alg: algTakt_() };
+  if (sigFore && sigFore === sig) return { samma: true, sig: sig, alg: algTakt_(), klar: klarLista_(), vila: VILA_DAGAR };
+  return { kort: kort, minnen: minnen, fodelsedagar: fodelsedagar, fodd: RONNY_FODD, hamtad: nu, sig: sig, alg: algTakt_(), klar: klarLista_(), vila: VILA_DAGAR };
 }
 
 /** Vädret i Örsundsbro just nu (Open-Meteo, ingen nyckel). Sparas en knapp timme så att alla anrop delar på samma svar. */
@@ -650,4 +650,22 @@ function apiRonnySpelat(r, id) {
     flik_('Innehall', INN_KOL).getRange(o._rad, INN_KOL.indexOf('spelad') + 1).setValue(o.spelad + 1);
   });
   return true;
+}
+
+/* När Ronny har gjort klart ett quiz vilar det ett par dagar (syns bara under "Fler quiz"). */
+var VILA_DAGAR = 2;
+function klarLista_() {
+  var k = {}; try { k = JSON.parse(prop_('RONNY_KLAR') || '{}') || {}; } catch (e) {}
+  return k;
+}
+function apiRonnyKlar(r, id) {
+  ronnyKrav_(r);
+  id = String(id || ''); if (!/^[\w-]{1,60}$/.test(id)) return klarLista_();
+  return las_(function () {
+    var k = klarLista_(), nu = Date.now();
+    Object.keys(k).forEach(function (x) { if (nu - k[x] > 30 * 864e5) delete k[x]; });   // städa bort gamla
+    k[id] = nu;
+    setProp_('RONNY_KLAR', JSON.stringify(k));
+    return k;
+  });
 }
