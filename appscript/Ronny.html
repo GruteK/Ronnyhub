@@ -13,7 +13,10 @@
     font-family: "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; user-select: none; -webkit-user-select: none; }
   button { font: inherit; color: inherit; border: 0; cursor: pointer; }
 
-  #lager { position: fixed; inset: 0; z-index: 1; display: flex; flex-direction: column; }
+  #lager { position: fixed; inset: 0; z-index: 1; display: flex; flex-direction: column; pointer-events: none; }
+  #lager > * { pointer-events: auto; }   /* tomma ytor släpper igenom tryck till djuren i bakgrunden */
+  #vader { font-size: 24px; color: var(--mjuk); margin-top: 4px; }
+  #vader:empty { display: none; }
 
   /* Hälsning och klocka */
   #topp { margin: 22px 26px 0; align-self: flex-start; background: var(--kort); border-radius: 26px; padding: 16px 28px;
@@ -40,6 +43,15 @@
   .kort .ny { position: absolute; top: -10px; right: -6px; background: #e8463a; color: #fff; font-weight: 800; font-size: 22px;
     padding: 6px 14px; border-radius: 18px; transform: rotate(6deg); box-shadow: 0 4px 10px rgba(0,0,0,.25); }
   #tomt { display: none; margin: 6vh auto 0; background: var(--kort); border-radius: 28px; padding: 26px 36px; font-size: 30px; text-align: center; box-shadow: var(--skugga); }
+
+  /* Pratbubblan med minnen från familjen */
+  #bubbla { position: fixed; left: 4vw; bottom: 7vh; z-index: 2; max-width: min(640px, 60vw); background: #fffdf6; border-radius: 34px;
+    padding: 22px 30px 18px; box-shadow: 0 10px 30px rgba(0,0,0,.22); font-size: 31px; font-weight: 700; line-height: 1.25; color: var(--text, #2a2622);
+    opacity: 0; transform: translateY(30px) scale(.85); transform-origin: 12% 100%; pointer-events: none; transition: opacity .9s, transform .9s cubic-bezier(.2,1.4,.4,1); }
+  #bubbla.visa { opacity: 1; transform: none; pointer-events: auto; }
+  #bubbla::after { content: ''; position: absolute; left: 46px; bottom: -26px; border: 16px solid transparent; border-top: 22px solid #fffdf6; border-left-width: 6px; }
+  #bubbla .fran { display: block; font-size: 23px; font-weight: 600; color: #8a7d70; margin-top: 10px; }
+  #bubbla .lyssna { font-size: 19px; font-weight: 600; color: #3a74b5; margin-top: 6px; display: block; }
 
   /* Helskärmslägen */
   .lage { position: fixed; inset: 0; z-index: 5; display: none; }
@@ -94,7 +106,7 @@
 
   @media (max-width: 900px), (orientation: portrait) {
     #quiz { flex-direction: column; } #qBildRuta { flex: 0 0 32%; } #qSvar { grid-template-columns: 1fr; } .svar { min-height: 80px; font-size: 27px; }
-    #qFraga { font-size: 30px; } #klocka { font-size: 48px; } #halsning { font-size: 26px; } #datum { font-size: 21px; }
+    #qFraga { font-size: 30px; } #klocka { font-size: 48px; } #halsning { font-size: 26px; } #datum { font-size: 21px; } #vader { font-size: 19px; }
     .kort { width: 220px; height: 250px; } .kort .ikon { font-size: 76px; } .kort .titel { font-size: 24px; }
   }
 </style>
@@ -105,12 +117,13 @@
 <div id="lager">
   <div id="topp">
     <div id="klocka">--:--</div>
-    <div><div id="halsning">Hej Ronny!</div><div id="datum"></div></div>
+    <div><div id="halsning">Hej Ronny!</div><div id="datum"></div><div id="vader"></div></div>
   </div>
   <div id="fodelsedag">🎉 Grattis på födelsedagen, Ronny! 🎂</div>
   <div id="tomt">Snart kommer det roliga saker här från familjen ❤️</div>
   <div id="rad"><div id="spar"></div></div>
 </div>
+<div id="bubbla"><span id="bubbText"></span><span class="fran" id="bubbFran"></span><span class="lyssna" id="bubbLyssna">🔊 Tryck så läser jag</span></div>
 
 <!-- Quiz -->
 <div id="quiz" class="lage">
@@ -169,6 +182,28 @@ function klocka() {
   } else fd.style.display = 'none';
 }
 klocka(); setInterval(klocka, 15000);
+
+/* ---------- Vädret i Örsundsbro – styr bakgrunden och visas under datumet. Hämtas varje timme. ---------- */
+function vaderText(v) {
+  var k = v.kod, natt = document.getElementById('bakgrund').classList.contains('natt');
+  var t = k >= 95 ? '⛈️ Åska' : k === 85 || k === 86 ? '🌨️ Snöbyar' : k >= 71 && k <= 77 ? '🌨️ Snöfall' : k >= 80 ? '🌦️ Regnskurar' :
+    k >= 61 ? '🌧️ Regn' : k >= 51 ? '🌦️ Duggregn' : k === 45 || k === 48 ? '🌫️ Dimma' : k === 3 ? '☁️ Mulet' : k === 2 ? '⛅ Halvklart' :
+    k === 1 ? (natt ? '🌙 Mest klart' : '🌤️ Mest klart') : (natt ? '🌙 Klart' : '☀️ Sol');
+  var g = Math.round(v.temp);
+  return t + ', ' + (g < 0 ? 'minus ' + (-g) : g) + ' ' + (Math.abs(g) === 1 ? 'grad' : 'grader') + ' ute';
+}
+function visaVader(v) {
+  if (window.bakgrundVader) window.bakgrundVader(v);
+  document.getElementById('vader').textContent = v && isFinite(v.temp) ? vaderText(v) : '';
+}
+function hamtaVader() {
+  api('apiVader', START.r).then(function (v) { if (v) { lsSkriv('rh_vader', v); visaVader(v); } }).catch(function () {});
+}
+(function () {
+  var v = lsLas('rh_vader', null);
+  if (v && Date.now() - v.tid < 3 * 3600e3) visaVader(v);
+  hamtaVader(); setInterval(hamtaVader, 60 * 60000);
+})();
 
 /* ---------- Uppläsning ---------- */
 function prata(text) {
@@ -230,10 +265,42 @@ setInterval(function () { if (aktiv && Date.now() - senastRord > 10 * 60000) hem
 
 function visaLage(id) { document.querySelectorAll('.lage').forEach(function (l) { l.classList.toggle('visa', l.id === id); }); }
 function oppna(k) {
-  aktiv = k;
+  aktiv = k; gomBubbla();
   api('apiRonnySpelat', START.r, k.id).catch(function () {});
   if (k.typ === 'bildspel') startaBildspel(); else startaQuiz();
 }
+/* ---------- Pratbubblan: "Kommer du ihåg när vi …" ---------- */
+var minneKo = [], bubbTimer = null, bubbMinne = null, bubbLast = false;
+function nastaMinne() {
+  var m = (DATA && DATA.minnen) || []; if (!m.length) return null;
+  if (!minneKo.length) minneKo = blanda(m);
+  return minneKo.shift();
+}
+function visaBubbla() {
+  if (aktiv || bubbMinne) return;
+  var m = nastaMinne(); if (!m) return;
+  bubbMinne = m; bubbLast = false;
+  document.getElementById('bubbText').textContent = m.text;
+  document.getElementById('bubbFran').textContent = m.fran ? '– ' + m.fran + ' ❤️' : '';
+  document.getElementById('bubbLyssna').style.display = tal ? '' : 'none';
+  document.getElementById('bubbla').classList.add('visa');
+  clearTimeout(bubbTimer); bubbTimer = setTimeout(gomBubbla, 40000);
+}
+function gomBubbla() {
+  clearTimeout(bubbTimer); bubbMinne = null;
+  document.getElementById('bubbla').classList.remove('visa');
+}
+document.getElementById('bubbla').addEventListener('click', function () {
+  if (!bubbMinne) return;
+  if (bubbLast || !tal) { gomBubbla(); if (window.speechSynthesis) speechSynthesis.cancel(); return; }
+  bubbLast = true;
+  prata(bubbMinne.text + (bubbMinne.fran ? '. Hälsningar från ' + bubbMinne.fran + '.' : ''));
+  document.getElementById('bubbLyssna').style.display = 'none';
+  clearTimeout(bubbTimer); bubbTimer = setTimeout(gomBubbla, 60000);
+});
+setTimeout(visaBubbla, 40000);                 // första bubblan en stund efter start
+setInterval(visaBubbla, 4 * 60000);            // sedan ungefär var fjärde minut
+
 function hem() {
   aktiv = null; clearTimeout(bsTimer); visaLage('');
   if (window.speechSynthesis) speechSynthesis.cancel();

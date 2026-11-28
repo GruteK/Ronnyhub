@@ -352,6 +352,12 @@ function rensaBildspel_(d) {
   if (!b.length) throw new Error('Lägg till minst en bild.');
   return { bilder: b };
 }
+/** "Kommer du ihåg när vi …" – visas i en pratbubbla på Ronnys sida. */
+function rensaMinne_(d) {
+  var t = text_(d.text, 300);
+  if (t.replace(/^kommer du ihåg( när)?( vi)?\s*(…|\.\.\.)?/i, '').trim().length < 3) throw new Error('Skriv minnet först.');
+  return { text: t };
+}
 function rensaBild_(b) {
   if (!b || !/^[\w-]{10,100}$/.test(String(b.id || ''))) return null;
   return { id: String(b.id), kalla: text_(b.kalla, 200) };
@@ -365,10 +371,10 @@ function agareKrav_(a, o) {
 function apiSpara(nyckel, in_) {
   var a = anvKrav_(nyckel);
   in_ = in_ || {};
-  var typ = in_.typ === 'bildspel' ? 'bildspel' : 'quiz';
-  var titel = text_(in_.titel, 60);
+  var typ = in_.typ === 'bildspel' || in_.typ === 'minne' ? in_.typ : 'quiz';
+  var data = typ === 'quiz' ? rensaQuiz_(in_.data || {}) : typ === 'bildspel' ? rensaBildspel_(in_.data || {}) : rensaMinne_(in_.data || {});
+  var titel = typ === 'minne' ? text_(data.text, 60) : text_(in_.titel, 60);
   if (!titel) throw new Error('Skriv ett namn.');
-  var data = typ === 'quiz' ? rensaQuiz_(in_.data || {}) : rensaBildspel_(in_.data || {});
   var status = in_.status === 'live' ? 'live' : 'utkast';
   return las_(function () {
     var nu = Date.now(), o;
@@ -376,9 +382,9 @@ function apiSpara(nyckel, in_) {
       o = innHamta_(in_.id);
       agareKrav_(a, o);
     } else {
-      o = { id: (typ === 'quiz' ? 'q_' : 'b_') + slump_(10), typ: typ, skapare: a.id, skapad: nu, spelad: 0, prio: 0, fast: false, dold: false };
+      o = { id: ({ quiz: 'q_', bildspel: 'b_', minne: 'm_' })[typ] + slump_(10), typ: typ, skapare: a.id, skapad: nu, spelad: 0, prio: 0, fast: false, dold: false };
     }
-    o.titel = titel; o.ikon = text_(in_.ikon, 8) || (typ === 'quiz' ? '❓' : '🖼️');
+    o.titel = titel; o.ikon = typ === 'minne' ? '💬' : text_(in_.ikon, 8) || (typ === 'quiz' ? '❓' : '🖼️');
     o.status = status; o.andrad = nu; o.data = data;
     innSkriv_(o);
     logg_(a.namn, (in_.id ? 'Ändrade ' : 'Skapade ') + typ + (status === 'live' ? ' (visas för Ronny)' : ' (utkast)'), titel);
@@ -550,7 +556,11 @@ function ronnyKrav_(r) {
 function apiRonny(r) {
   ronnyKrav_(r);
   var namn = namnKarta_(), nu = Date.now();
-  var kort = ordna_(innAlla_()).map(function (o) {
+  var synligt = ordna_(innAlla_());
+  var minnen = synligt.filter(function (o) { return o.typ === 'minne'; }).map(function (o) {
+    return { id: o.id, text: o.data.text, fran: namn[o.skapare] || '' };
+  });
+  var kort = synligt.filter(function (o) { return o.typ !== 'minne'; }).map(function (o) {
     var fran = o.skapare === 'claude' ? '' : (namn[o.skapare] || '');
     return {
       id: o.id, typ: o.typ, titel: o.titel, ikon: o.ikon, fran: fran,
@@ -558,7 +568,28 @@ function apiRonny(r) {
       data: o.data
     };
   });
-  return { kort: kort, fodd: RONNY_FODD, hamtad: nu };
+  return { kort: kort, minnen: minnen, fodd: RONNY_FODD, hamtad: nu };
+}
+
+/** Vädret i Örsundsbro just nu (Open-Meteo, ingen nyckel). Sparas en knapp timme så att alla anrop delar på samma svar. */
+function apiVader(r) {
+  ronnyKrav_(r);
+  var c = CacheService.getScriptCache(), sparat = c.get('VADER');
+  if (sparat) return JSON.parse(sparat);
+  try {
+    var url = 'https://api.open-meteo.com/v1/forecast?latitude=59.73&longitude=17.30&timezone=Europe%2FStockholm&wind_speed_unit=ms' +
+      '&current=temperature_2m,weather_code,cloud_cover,precipitation,wind_speed_10m,snow_depth';
+    var svar = UrlFetchApp.fetch(url, { muteHttpExceptions: true });
+    if (svar.getResponseCode() !== 200) throw new Error('Väder svarade ' + svar.getResponseCode());
+    var n = JSON.parse(svar.getContentText()).current || {};
+    var v = { temp: Number(n.temperature_2m), kod: Number(n.weather_code) || 0, moln: Number(n.cloud_cover) || 0,
+      nederbord: Number(n.precipitation) || 0, vind: Number(n.wind_speed_10m) || 0, snodjup: Number(n.snow_depth) || 0, tid: Date.now() };
+    c.put('VADER', JSON.stringify(v), 3000);
+    return v;
+  } catch (e) {
+    logg_('System', 'Kunde inte hämta väder', String(e && e.message || e));
+    return null;
+  }
 }
 
 function apiRonnySpelat(r, id) {

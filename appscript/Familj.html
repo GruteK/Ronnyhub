@@ -146,6 +146,16 @@
         <div class="mjuk">Det du väljer att visa dyker upp på Ronnys surfplatta. Nytt från familjen visas först.</div>
         <div class="rad" style="margin-top:10px"><button class="huvud" onclick="nytt('quiz')">＋ Nytt quiz</button><button class="bla" onclick="nytt('bildspel')">＋ Nytt bildspel</button></div>
       </div>
+      <div class="kort" id="minneKort" style="background:#fdf6e6">
+        <b id="minneRubrik">💬 Kommer du ihåg …?</b>
+        <div class="mjuk">Skriv ett minne ni har tillsammans. Det dyker upp i en pratbubbla på Ronnys sida då och då, med ditt namn under.</div>
+        <textarea id="minneText" maxlength="300" style="margin-top:8px;min-height:80px">Kommer du ihåg när vi </textarea>
+        <div class="rad" style="margin-top:10px">
+          <button class="huvud" onclick="sparaMinne('live')">❤️ Visa för Ronny</button>
+          <button onclick="sparaMinne('utkast')">Spara som utkast</button>
+          <button id="minneAvbryt" class="gom" onclick="nyttMinne()">Avbryt</button>
+        </div>
+      </div>
       <div id="minLista"></div>
     </div>
 
@@ -360,7 +370,8 @@ function hitta(id) { return LISTA.filter(function (o) { return o.id === id; })[0
 function postHtml(o, admin) {
   var pills = '<span class="pill ' + (o.status === 'live' ? 'live">Visas för Ronny' : 'utkast">Utkast') + '</span>' +
     (o.dold ? ' <span class="pill dold">Dold av admin</span>' : '') + (o.fast ? ' <span class="pill fast">📌 Fäst</span>' : '');
-  var antal = o.typ === 'quiz' ? (o.data.fragor || []).length + ' frågor' : (o.data.bilder || []).length + ' bilder';
+  var minne = o.typ === 'minne';
+  var antal = o.typ === 'quiz' ? (o.data.fragor || []).length + ' frågor' : minne ? 'pratbubbla' : (o.data.bilder || []).length + ' bilder';
   var k = '<button class="liten" data-g="red">✏️ Ändra</button>' +
     (o.status === 'live' ? '<button class="liten" data-g="utkast">Göm</button>' : '<button class="liten huvud" data-g="live">❤️ Visa för Ronny</button>');
   if (admin) {
@@ -370,9 +381,9 @@ function postHtml(o, admin) {
       '<button class="liten" data-g="dolj">' + (o.dold ? 'Visa igen' : 'Dölj') + '</button>';
   }
   k += '<button class="liten rod" data-g="bort">Ta bort</button>';
-  return '<div class="kort post" data-id="' + esc(o.id) + '"><div class="ikon">' + esc(o.ikon) + '</div><div class="info"><b>' + esc(o.titel) + '</b><br>' + pills +
-    '<div class="mjuk">' + (o.typ === 'quiz' ? 'Quiz' : 'Bildspel') + ' · ' + antal + ' · av ' + esc(o.skaparNamn) + ' · ändrad ' + datum(o.andrad) +
-    ' · Ronny har öppnat det ' + (o.spelad || 0) + ' ggr</div></div><div class="knappar">' + k + '</div></div>';
+  return '<div class="kort post" data-id="' + esc(o.id) + '"><div class="ikon">' + esc(o.ikon) + '</div><div class="info"><b>' + esc(minne ? o.data.text : o.titel) + '</b><br>' + pills +
+    '<div class="mjuk">' + (o.typ === 'quiz' ? 'Quiz' : minne ? 'Minne' : 'Bildspel') + ' · ' + antal + ' · av ' + esc(o.skaparNamn) + ' · ändrad ' + datum(o.andrad) +
+    (minne ? '' : ' · Ronny har öppnat det ' + (o.spelad || 0) + ' ggr') + '</div></div><div class="knappar">' + k + '</div></div>';
 }
 function ritaListor() {
   var mina = JAG.admin ? LISTA : LISTA.filter(function (o) { return o.skapare === JAG.id; });
@@ -390,12 +401,12 @@ function postKlick(e) {
   var b = e.target.closest('button[data-g]'); if (!b) return;
   var id = b.closest('.post').getAttribute('data-id'), o = hitta(id), g = b.getAttribute('data-g');
   var p;
-  if (g === 'red') { oppnaRed(o); return; }
+  if (g === 'red') { if (o.typ === 'minne') andraMinne(o); else oppnaRed(o); return; }
   if (g === 'live' || g === 'utkast') p = api('apiStatus', NYCKEL, id, g === 'live');
   if (g === 'upp' || g === 'ner') p = api('apiFlytta', NYCKEL, id, g === 'upp' ? -1 : 1);
   if (g === 'fast') p = api('apiFast', NYCKEL, id, !o.fast);
   if (g === 'dolj') p = api('apiDolj', NYCKEL, id, !o.dold);
-  if (g === 'bort') { if (!confirm('Ta bort "' + o.titel + '"? Det går inte att ångra.')) return; p = api('apiTaBort', NYCKEL, id); }
+  if (g === 'bort') { if (!confirm('Ta bort "' + (o.typ === 'minne' ? o.data.text : o.titel) + '"? Det går inte att ångra.')) return; p = api('apiTaBort', NYCKEL, id); }
   if (p) p.then(function () { if (g === 'live') medd('Nu syns det på Ronnys sida ❤️'); laddaLista(); }).catch(fel);
 }
 document.getElementById('minLista').addEventListener('click', postKlick);
@@ -481,6 +492,28 @@ function bytKod() {
 }
 
 /* ================= Redigeraren ================= */
+/* ---------- Minnen (pratbubblan) ---------- */
+var MINNE_ID = '';
+function nyttMinne() {
+  MINNE_ID = ''; document.getElementById('minneText').value = 'Kommer du ihåg när vi ';
+  document.getElementById('minneRubrik').textContent = '💬 Kommer du ihåg …?'; visa('minneAvbryt', false);
+}
+function andraMinne(o) {
+  MINNE_ID = o.id; document.getElementById('minneText').value = o.data.text;
+  document.getElementById('minneRubrik').textContent = '💬 Ändra minnet'; visa('minneAvbryt', true);
+  if (document.getElementById('flik-mitt').classList.contains('gom')) visaFlik('mitt');
+  document.getElementById('minneKort').scrollIntoView({ behavior: 'smooth', block: 'center' });
+  document.getElementById('minneText').focus();
+}
+function sparaMinne(status) {
+  var t = document.getElementById('minneText').value.trim();
+  upptagen('Sparar …');
+  api('apiSpara', NYCKEL, { id: MINNE_ID || undefined, typ: 'minne', data: { text: t }, status: status }).then(function () {
+    upptagen(false); nyttMinne(); laddaLista();
+    medd(status === 'live' ? 'Nu kan Ronny få se minnet i en pratbubbla ❤️' : 'Sparat som utkast.');
+  }).catch(fel);
+}
+
 function nytt(typ) {
   oppnaRed({ typ: typ, titel: '', ikon: typ === 'quiz' ? '❓' : '🖼️', data: typ === 'quiz' ? { fragor: [tomFraga()] } : { bilder: [] } });
 }
