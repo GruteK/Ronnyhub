@@ -204,7 +204,7 @@
   .menyDagF .nar.idag { color: var(--dyn); }
   .menyRattF { display: flex; align-items: center; gap: 8px; padding: 3px 0; font-size: 15px; }
   .menyRattF span { flex: 1; min-width: 0; }
-  .menyRattF button { flex: none; padding: 5px 10px; font-size: 13px; }
+  .menyToppF { display: flex; align-items: center; gap: 10px; } .menyToppF b { flex: 1; min-width: 0; } .menyToppF button { flex: none; padding: 5px 10px; font-size: 13px; }
   .menyRattF.fav span { font-weight: 700; } .menyRattF.fav { background: color-mix(in srgb, #f5b400 16%, transparent); border-radius: 10px; padding: 5px 8px; margin: 2px -8px; }
   .menyRattF.nej { background: color-mix(in srgb, #e0524f 13%, transparent); border-radius: 10px; padding: 5px 8px; margin: 2px -8px; }
   .menyRattF em { display: block; font-style: normal; font-size: 12.5px; color: var(--mjuk); font-weight: 400; }
@@ -585,7 +585,7 @@
         <div id="startBesok"><div class="tom">Hämtar …</div></div>
       </div>
       <div class="kort startInfo gom" id="menyKortF">
-        <b>🍽️ Ronnys matmeny på Liljegården</b>
+        <div class="menyToppF"><b>🍽️ Ronnys matmeny på Liljegården</b><button class="liten" onclick="menySkrivF()">💌 Skriv till Ronny</button></div>
         <div id="menyListaF"></div>
       </div>
       <div class="kort startInfo">
@@ -2327,17 +2327,22 @@ function ritaMenyF(lista) {
       var fav = r.fav && r.fav.length, nej = !fav && r.ogillar && r.ogillar.length;
       return '<div class="menyRattF' + (fav ? ' fav' : nej ? ' nej' : '') + '"><span>' + (fav ? '❤️ ' : nej ? '👎 ' : '') + esc(r.namn) +
         (fav ? '<em>Favorit enligt ' + esc(r.fav.join(', ')) + '</em>' : nej ? '<em>Gillar han inte, enligt ' + esc(r.ogillar.join(', ')) + '</em>' : '') +
-        '</span><button class="liten" onclick="menySkrivF(' + i + ',' + j + ')">💌 Skriv till Ronny</button></div>';
+        '</span></div>';
     }).join('') + '</div>';
   }).join('');
 }
-function menySkrivF(i, j) {
-  var d = MENY_F[i], r = String(d.ratter[j].namn).replace(/^\s*[A-Za-zÅÄÖåäö]{3,12}\s*:\s*/, '');
-  var nar = menyNarF(d.datum); nar = nar === 'Idag' ? 'idag' : nar === 'Imorgon' ? 'imorgon' : 'på ' + nar.split(' ')[0].toLowerCase();
+function menySkrivF() {
+  // En knapp för hela kortet: finns en favorit på menyn fylls ett förslag i om den, annars ett tomt meddelande
+  var hit = null;
+  MENY_F.some(function (d) { return d.ratter.some(function (r) { if (r.fav && r.fav.length) { hit = { d: d, r: r }; return true; } }); });
   startMedd();
   var ta = document.getElementById('meddText');
-  if (!ta.value.trim()) ta.value = 'Hej Ronny! Jag såg att det blir ' + r.charAt(0).toLowerCase() + r.slice(1) + ' ' + nar + '. ' + (d.ratter[j].fav && d.ratter[j].fav.length ? 'Det är ju en av dina favoriter! ' : '') + 'Smaklig måltid! ❤️';
+  if (!hit || ta.value.trim()) return;
+  var r = String(hit.r.namn).replace(/^\s*[A-Za-zÅÄÖåäö]{3,12}\s*:\s*/, ''), nar = menyNarF(hit.d.datum);
+  nar = nar === 'Idag' ? 'idag' : nar === 'Imorgon' ? 'imorgon' : 'på ' + nar.split(' ')[0].toLowerCase();
+  ta.value = 'Hej Ronny! Jag såg att det blir ' + r.charAt(0).toLowerCase() + r.slice(1) + ' ' + nar + '. Det är ju en av dina favoriter! Smaklig måltid! ❤️';
 }
+
 function besokIdag() { var d = new Date(); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
 function nyttBesok(behallLista) {
   besokRedigerar = null;
