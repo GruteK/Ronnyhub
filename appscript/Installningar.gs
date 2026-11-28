@@ -56,7 +56,7 @@ function apiInstallningar(nyckel) {
   adminKrav_(nyckel);
   var status = {}; try { status = JSON.parse(CacheService.getScriptCache().get('KAMERA_STATUS') || '{}'); } catch (e) {}
   return { inst: inst_(), std: INST_STD, kallor: NYHET_KALLOR.map(function (k) { return { id: k.id, namn: k.etikett }; }),
-    kameror: typeof KAMEROR_STD === 'undefined' ? [] : KAMEROR_STD.map(function (k) { return { namn: k.namn, ikon: k.ikon, kalla: k.yt || k.bild, status: status[k.yt || k.bild] || '' }; }),
+    kameror: typeof KAMEROR_STD === 'undefined' ? [] : KAMEROR_STD.map(function (k) { return { namn: k.namn, ikon: k.ikon, kalla: k.yt || k.sok || k.bild, status: status[k.yt || k.sok || k.bild] || '' }; }),
     egnaStatus: (inst_().egnaKameror || []).map(function (e) { var k = typeof kameraFranLank_ === 'function' ? kameraFranLank_(e.namn, e.url) : null; return k ? status[k.yt || k.bild] || '' : 'fel'; }) };
 }
 
