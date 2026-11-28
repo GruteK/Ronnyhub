@@ -294,8 +294,8 @@
       </div>
       <div class="kort" id="nyttKort">
         <b>✨ Nytt på Ronnys sida</b>
-        <div class="mjuk">Tryck innan Ronny får plattan, så visas inget av det som redan finns som nytt. Det som familjen lägger till efteråt får "Ny!" och hamnar i Nytt-raden som vanligt.</div>
-        <div class="rad" style="margin-top:10px"><button class="huvud" onclick="ingetNytt()">Markera allt som inte nytt</button><button onclick="angraIngetNytt()">Ångra</button></div>
+        <div class="mjuk">Tryck innan Ronny får plattan, så visas inget av det som redan finns som nytt. Det som familjen lägger till efteråt får "Ny!" och hamnar i Nytt-raden som vanligt. "Visa allt som nytt" gör tvärtom: allt får "Ny!" under "Ny!"-dagarna.</div>
+        <div class="rad" style="margin-top:10px"><button class="huvud" onclick="ingetNytt()">Markera allt som inte nytt</button><button onclick="alltNytt()">Visa allt som nytt</button><button onclick="angraIngetNytt()">Som vanligt</button></div>
       </div>
       <div id="instInnehall" class="mjuk">Laddar …</div>
       <div class="kort" id="algKort">
@@ -682,6 +682,11 @@ document.getElementById('djurKort').addEventListener('click', function (e) {
 function ingetNytt() {
   fraga('Markera allt som finns nu som inte nytt? Det som läggs till efteråt blir nytt som vanligt.', 'Markera').then(function (ja) {
     if (ja) api('apiIngetNytt', NYCKEL).then(medd).catch(fel);
+  });
+}
+function alltNytt() {
+  fraga('Visa allt som finns som nytt på Ronnys sida?', 'Visa som nytt').then(function (ja) {
+    if (ja) api('apiAlltNytt', NYCKEL).then(medd).catch(fel);
   });
 }
 function angraIngetNytt() { api('apiAngraIngetNytt', NYCKEL).then(medd).catch(fel); }
