@@ -216,6 +216,15 @@
   .meddRad .rad { margin-top: 6px; }
   table { width: 100%; border-collapse: collapse; } td { padding: 6px 4px; border-bottom: 1px solid var(--linje); vertical-align: middle; }
   /* Förhandsgranskning: så här ser det ut på Ronnys platta */
+  /* Förhandsvisning i mobil-/plattstorlek (Inställningar → Visa på skärm) */
+  #skarmVy { position: fixed; inset: 0; z-index: 70; background: #15181d; display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 10px; }
+  #skarmVy .rad { justify-content: center; flex-wrap: wrap; gap: 8px; }
+  #skarmVy select, #skarmVy button { font-size: 16px; width: auto; margin: 0; }
+  #skarmVy button.vald { background: var(--bla, #2f6fd0); color: #fff; }
+  #skarmYta { flex: 1; width: 100%; min-height: 0; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+  #skarmRam { position: relative; flex: none; border: 12px solid #111; border-radius: 34px; box-shadow: 0 20px 60px rgba(0,0,0,.6); background: #000; transform-origin: center center; }
+  #skarmRam iframe { display: block; border: 0; border-radius: 22px; background: #7cc0ef; }
+  #skarmInfo { color: #ccc; font-size: 14px; }
   #forhands { position: fixed; inset: 0; z-index: 60; background: rgba(10, 12, 16, .82); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 14px; }
   #fhRubrik { color: #fff; font-weight: 800; font-size: 18px; }
   #fhPlatta { width: min(96vw, 980px, calc((100vh - 150px) * 1.6)); aspect-ratio: 16 / 10; border-radius: 22px; border: 10px solid #111; box-shadow: 0 10px 40px rgba(0,0,0,.6);
@@ -403,6 +412,14 @@
         <b>⚙️ Inställningar för Ronnys sida</b>
         <div class="mjuk">Allt sparas direkt när du ändrar något, och plattan får det inom en minut. Nyheterna hämtas om nästa gång Ronny öppnar Idag-rutan.</div>
       </div>
+      <div class="kort">
+        <b>📱 Familjesidan på mobil</b>
+        <div class="mjuk">Se hur familjesidan ser ut på en mobil, stående eller liggande, och tryck runt som vanligt. Välj storlek och sida uppe i rutan.</div>
+        <div class="rad" style="margin-top:10px">
+          <button class="bla" onclick="skarmVy('familjBeta', 'mobil')">📱 Visa på mobil (beta)</button>
+          <button onclick="skarmVy('familj', 'mobil')">📱 Visa på mobil (live)</button>
+        </div>
+      </div>
       <div class="kort" id="djurKort">
         <b>🦌 Skicka djur nu</b>
         <div class="mjuk">Vet du att Ronny tittar? Tryck så kommer djuret förbi på hans platta inom några sekunder. Tryck flera gånger för fler.</div>
@@ -520,6 +537,18 @@
 
 <input type="file" id="filVal" accept="image/*" class="gom">
 <input type="file" id="filValFlera" accept="image/*" multiple class="gom">
+<div id="skarmVy" class="gom">
+  <div class="rad">
+    <select id="skarmSida" onchange="skarmRita()"><option value="familjBeta">Familjesidan (beta)</option><option value="familj">Familjesidan (live)</option><option value="ronnyBeta">Ronnys sida (beta)</option><option value="ronny">Ronnys sida (live)</option></select>
+    <select id="skarmStorlek" onchange="skarmRita()"></select>
+    <button onclick="skarmVrid()">🔄 Vrid</button>
+    <button onclick="skarmLadda()">↻ Ladda om</button>
+    <button onclick="skarmNyFlik()">↗ Ny flik</button>
+    <button class="huvud" onclick="skarmStang()">✕ Stäng</button>
+  </div>
+  <div id="skarmInfo"></div>
+  <div id="skarmYta"><div id="skarmRam"><iframe id="skarmFrame" title="Förhandsvisning"></iframe></div></div>
+</div>
 <div id="forhands" class="gom">
   <div id="fhRubrik">👀 Så här ser det ut på Ronnys platta</div>
   <div id="fhPlatta"></div>
@@ -813,6 +842,45 @@ function kamStatus(st) {
   if (st === 'ok') return '<span style="color:#2f8a4a">· ✅ fungerar</span>';
   return '<span style="color:#c8352b" title="' + esc(st) + '">· ⚠️ fungerar inte just nu</span>';
 }
+/* ---------- Visa på skärm: sidan i en ram med en riktig mobils eller plattas storlek ---------- */
+var SKARMAR = { mobil: ['Mobil (vanlig)', 390, 844], liten: ['Liten mobil', 360, 740], stor: ['Stor mobil', 430, 932], platta: ['Ronnys platta (OnePlus Pad Go)', 800, 1204] };
+var SKARM = { sida: 'familjBeta', storlek: 'mobil', liggande: false, lankar: null, url: '' };
+function skarmVy(sida, storlek) {
+  SKARM.sida = sida; SKARM.storlek = storlek; SKARM.liggande = storlek === 'platta';
+  var sel = document.getElementById('skarmStorlek');
+  sel.innerHTML = Object.keys(SKARMAR).map(function (k) { return '<option value="' + k + '">' + SKARMAR[k][0] + '</option>'; }).join('');
+  document.getElementById('skarmVy').classList.remove('gom');
+  var klar = function (r) {
+    var beta = r.ronnyLankBeta ? r.ronnyLankBeta.replace(/&r=.*$/, '') : '';   // betans adress med ?beta=1
+    SKARM.lankar = { ronny: r.ronnyLank, ronnyBeta: r.ronnyLankBeta || r.ronnyLank, familj: r.familjLank, familjBeta: beta || r.familjLank };
+    skarmRita(true);
+  };
+  if (SKARM.lankar) skarmRita(true); else { document.getElementById('skarmInfo').textContent = 'Hämtar länkarna …'; api('apiAdminOversikt', NYCKEL).then(klar).catch(fel); }
+}
+function skarmRita(franKod) {
+  if (franKod === true) { document.getElementById('skarmSida').value = SKARM.sida; document.getElementById('skarmStorlek').value = SKARM.storlek; }
+  else { SKARM.sida = document.getElementById('skarmSida').value; SKARM.storlek = document.getElementById('skarmStorlek').value; }
+  var s = SKARMAR[SKARM.storlek], w = SKARM.liggande ? s[2] : s[1], h = SKARM.liggande ? s[1] : s[2];
+  var f = document.getElementById('skarmFrame'), url = (SKARM.lankar && SKARM.lankar[SKARM.sida]) || '';
+  f.style.width = w + 'px'; f.style.height = h + 'px';
+  if (url && url !== SKARM.url) { SKARM.url = url; f.src = url; }
+  if (!url) document.getElementById('skarmInfo').textContent = 'Det finns ingen länk till den sidan än (publicera först).';
+  else document.getElementById('skarmInfo').textContent = s[0] + ', ' + (SKARM.liggande ? 'liggande' : 'stående') + ' · ' + w + ' × ' + h + ' punkter';
+  skarmSkala();
+}
+function skarmSkala() {
+  var ram = document.getElementById('skarmRam'), yta = document.getElementById('skarmYta');
+  if (document.getElementById('skarmVy').classList.contains('gom')) return;
+  ram.style.transform = 'none';
+  var k = Math.min(1, (yta.clientWidth - 10) / ram.offsetWidth, (yta.clientHeight - 10) / ram.offsetHeight);
+  ram.style.transform = 'scale(' + k + ')';
+}
+window.addEventListener('resize', skarmSkala);
+function skarmVrid() { SKARM.liggande = !SKARM.liggande; skarmRita(); }
+function skarmLadda() { var f = document.getElementById('skarmFrame'); if (SKARM.url) { f.src = 'about:blank'; setTimeout(function () { f.src = SKARM.url; }, 50); } }
+function skarmNyFlik() { if (SKARM.url) window.open(SKARM.url, '_blank'); }
+function skarmStang() { document.getElementById('skarmVy').classList.add('gom'); document.getElementById('skarmFrame').src = 'about:blank'; SKARM.url = ''; }
+
 function laddaInst() {
   api('apiInstallningar', NYCKEL).then(ritaInst).catch(fel);
   api('apiAdminOversikt', NYCKEL).then(function (r) { document.getElementById('algTakt').value = r.alg || 'ibland'; }).catch(function () {});
