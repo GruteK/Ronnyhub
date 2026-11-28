@@ -18,7 +18,7 @@ var LOGG_KOL = ['tid', 'vem', 'handling', 'detalj'];
 var SES_DAGAR = 90;     // så länge man är inloggad på sin telefon
 var NY_DAGAR = 7;       // så länge något räknas som "Ny!" på Ronnys sida (kan ändras under Inställningar)
 function nyDagar_() { try { return typeof inst_ === 'function' ? inst_().nyDagar : NY_DAGAR; } catch (e) { return NY_DAGAR; } }
-var SAKER_V = '4';      // höjs när sakerstall_ ska köras om
+var SAKER_V = '5';      // höjs när sakerstall_ ska köras om
 
 /* [id, namn, relation, roll, förälder (id), partner till (id)] – styr släktträdet på inloggningssidan */
 var START_ANV = [
@@ -138,9 +138,13 @@ function sakerstall_() {
         .setValues(START_ANV.map(function (a) { return [a[0], a[1], a[2], a[3], '', '', nu, '', a[4], a[5], a[0] === 'ronny' ? "'" + RONNY_FODD : '']; }));
     }
     tradUppgradera_();
-    if (prop_('STARTQUIZ_V') !== '1' && typeof laggInStartquiz_ === 'function') {
+    if (!prop_('STARTQUIZ_V') && typeof laggInStartquiz_ === 'function') {
       laggInStartquiz_();
-      setProp_('STARTQUIZ_V', '1');
+      setProp_('STARTQUIZ_V', '2');
+    }
+    if (prop_('STARTQUIZ_V') === '1' && typeof uppgraderaStartquiz2_ === 'function') {
+      uppgraderaStartquiz2_();
+      setProp_('STARTQUIZ_V', '2');
     }
     if (!prop_('RONNY_NYCKEL')) setProp_('RONNY_NYCKEL', slump_(24));
     try { startaAutoBilder_(); } catch (e) { console.error(e); }
@@ -362,6 +366,7 @@ function rensaQuiz_(d) {
   if (!fr.length) throw new Error('Lägg till minst en fråga.');
   if (fr.length > 40) throw new Error('Max 40 frågor i ett quiz.');
   return {
+    niva: [1, 2, 3].indexOf(Number(d.niva)) >= 0 ? Number(d.niva) : 0,   // 1 Lätt, 2 Mellan, 3 Svår (0 = ingen nivå)
     fragor: fr.map(function (f, i) {
       f = f || {};
       var fraga = text_(f.fraga, 250);

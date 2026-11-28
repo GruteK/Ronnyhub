@@ -336,6 +336,8 @@
     <div class="kort">
       <label>Namn (visas på Ronnys kort)</label>
       <input type="text" id="redTitel" maxlength="60" placeholder="t.ex. Sommaren på Väddö">
+      <div id="nivaRuta"><label>Svårighetsgrad (syns på Ronnys kort)</label>
+        <select id="redNiva"><option value="0">Ingen</option><option value="1">★ Lätt</option><option value="2">★★ Mellan</option><option value="3">★★★ Svår</option></select></div>
       <div id="ikonRuta"><label>Bild på kortet</label>
       <div class="ikonval" id="ikonval"></div></div>
     </div>
@@ -676,7 +678,7 @@ function postHtml(o, admin) {
     (o.skapare === 'claude' ? ' <span class="pill ai" title="Gjort av AI (Claude), inte av familjen">🤖 AI-gjort</span>' : '') +
     (o.gillat ? ' <span class="pill gillat">👍 Ronny gillade det' + (o.gillat > 1 ? ' ' + o.gillat + ' ggr' : '') + '</span>' : '');
   var minne = o.typ === 'minne', veckans = o.typ === 'veckans';
-  var antal = o.typ === 'quiz' ? (o.data.fragor || []).length + ' frågor' : minne ? 'pratbubbla' : veckans ? esc(o.data.svar) : (o.data.bilder || []).length + ' bilder';
+  var antal = o.typ === 'quiz' ? (o.data.fragor || []).length + ' frågor' + (o.data.niva ? ' · ' + ['', '★ Lätt', '★★ Mellan', '★★★ Svår'][o.data.niva] : '') : minne ? 'pratbubbla' : veckans ? esc(o.data.svar) : (o.data.bilder || []).length + ' bilder';
   var k = '<button class="liten" data-g="red">✏️ Ändra</button>' +
     (o.status === 'live' ? '<button class="liten" data-g="utkast">Göm</button>' : '<button class="liten huvud" data-g="live">❤️ Visa för Ronny</button>');
   if (admin) {
@@ -874,7 +876,8 @@ function oppnaRed(o) {
   RED = JSON.parse(JSON.stringify(o));
   if (RED.typ === 'quiz') RED.data.fragor.forEach(function (f) { while (f.svar.length < 4) f.svar.push(''); });
   document.getElementById('redRubrik').textContent = o.typ === 'veckans' ? (o.id ? 'Ändra veckans bild' : 'Veckans bild') : (o.id ? 'Ändra ' : 'Nytt ') + (o.typ === 'quiz' ? 'quiz' : 'bildspel');
-  visa('ikonRuta', o.typ !== 'veckans');
+  visa('ikonRuta', o.typ !== 'veckans'); visa('nivaRuta', o.typ === 'quiz');
+  document.getElementById('redNiva').value = String((o.data && o.data.niva) || 0);
   document.getElementById('redTitel').value = RED.titel || '';
   document.getElementById('ikonval').innerHTML = IKONER.map(function (i) { return '<button data-i="' + i + '" class="' + (i === RED.ikon ? 'vald' : '') + '">' + i + '</button>'; }).join('');
   document.getElementById('redInfo').textContent = o.id && o.skaparNamn ? 'Gjord av ' + (o.skapare === 'claude' ? 'AI (Claude) 🤖' : o.skaparNamn) : '';
@@ -1055,6 +1058,7 @@ function sparaRed(status) {
   steg.then(function () {
     upptagen('Sparar …');
     var ut = { id: RED.id, typ: RED.typ, titel: RED.titel, ikon: RED.ikon, status: status, data: {} };
+    if (RED.typ === 'quiz') ut.data.niva = Number(document.getElementById('redNiva').value) || 0;
     if (RED.typ === 'quiz') ut.data.fragor = RED.data.fragor.map(function (q) {
       var svar = [], ratt = 0;
       q.svar.forEach(function (s, j) { if (String(s).trim()) { if (j === q.ratt) ratt = svar.length; svar.push(s); } });

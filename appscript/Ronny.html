@@ -57,6 +57,9 @@
   /* Flyttläget: korten gungar, tomma rutor syns och Klar-knappen dyker upp */
   body.flyttar #fast .kort { animation: vicka 1.4s ease-in-out infinite; }
   body.flyttar #fast .kort.dras { animation: none; z-index: 5; box-shadow: 0 14px 30px rgba(0,0,0,.45); transition: none; }
+  /* Tomma ytor mellan korten släpper igenom tryck till djuren och fåglarna i bakgrunden */
+  #fast, #rad { pointer-events: none; }
+  #fast .kort, #spar .kort, body.flyttar #fast, body.flyttar #fast .tomRuta { pointer-events: auto; }
   #fast .tomRuta { border: 3px dashed rgba(255,255,255,.45); border-radius: 20px; background: rgba(255,255,255,.08); }
   #flyttKlar { display: none; position: fixed; right: 26px; bottom: 26px; z-index: 6; font-size: 28px; }
   body.flyttar #flyttKlar { display: block; }
@@ -72,6 +75,10 @@
   .kort .titel { font-size: 16px; font-weight: 700; margin-top: 4px; line-height: 1.15; }
   .kort .fran { font-size: 13px; color: var(--mjuk); margin-top: 3px; }
   .kort .typ { font-size: 12px; color: var(--bla); margin-top: 4px; font-weight: 600; }
+  /* Svårighetsgrad på quizen: syns tydligt längst ner på kortet */
+  .kort .niva { position: absolute; left: 0; right: 0; bottom: 0; padding: 4px 0 5px; border-radius: 0 0 20px 20px; font-size: 14px; font-weight: 800; letter-spacing: .3px; }
+  .kort .niva.n1 { background: #2f8a4a; color: #fff; } .kort .niva.n2 { background: #e0a21b; color: #2a2000; } .kort .niva.n3 { background: #c8352b; color: #fff; }
+  .kort.harNiva { padding-bottom: 22px; }
   .kort.spel { background: linear-gradient(160deg, rgba(120, 50, 140, .95), rgba(30, 33, 40, .95)); }
   .kort.mat { background: linear-gradient(160deg, rgba(150, 90, 30, .95), rgba(30, 33, 40, .95)); }
   /* Idag-rutan (tryck på klockan) */
@@ -422,14 +429,17 @@ var rullar = true, pausTill = 0, rad = document.getElementById('rad'), pos = 0;
 /* Ett quiz som Ronny gjort klart vilar ett par dagar så att det inte är samma kort hela tiden. */
 function klarTid(k) { return (DATA && DATA.klar && DATA.klar[k.id]) || null; }
 function vilar(k) { var t = klarTid(k); return k.typ === 'quiz' && !!t && Date.now() - t < ((DATA && DATA.vila) || 2) * 864e5; }
+var NIVAER = { 1: '★ Lätt', 2: '★★ Mellan', 3: '★★★ Svår' };
 function kortHtml(k, i, medGjort) {
   var t = medGjort ? klarTid(k) : null, dagar = null;
   if (t) { var a = new Date(t), b = new Date(); a.setHours(0, 0, 0, 0); b.setHours(0, 0, 0, 0); dagar = Math.round((b - a) / 864e5); }
   var gjort = !t ? '' : '<span class="gjort">✓ ' + (dagar === 0 ? 'Gjort idag' : dagar === 1 ? 'Gjort igår' : 'Gjort för ' + dagar + ' dagar sedan') + '</span>';
-  return '<button class="kort" data-i="' + i + '">' + (k.ny ? '<span class="ny">Ny!</span>' : '') + gjort +
+  var niva = k.typ === 'quiz' && k.data && NIVAER[k.data.niva];
+  return '<button class="kort' + (niva ? ' harNiva' : '') + '" data-i="' + i + '">' + (k.ny ? '<span class="ny">Ny!</span>' : '') + gjort +
     '<div class="ikon">' + esc(k.ikon || '❓') + '</div><div class="titel">' + esc(k.titel) + '</div>' +
     (k.fran ? '<div class="fran">från ' + esc(k.fran) + '</div>' : '') +
-    '<div class="typ">' + (k.typ === 'bildspel' ? '🖼️ Bilder' : k.typ === 'veckans' ? '🔍 Veckans bild' : '❓ Quiz') + '</div></button>';
+    (niva ? '<div class="niva n' + k.data.niva + '">' + niva + '</div>' :
+      '<div class="typ">' + (k.typ === 'bildspel' ? '🖼️ Bilder' : k.typ === 'veckans' ? '🔍 Veckans bild' : '❓ Quiz') + '</div>') + '</button>';
 }
 function visaKort() {
   var spar = document.getElementById('spar'), fast = document.getElementById('fast'), kort = (DATA && DATA.kort) || [];
