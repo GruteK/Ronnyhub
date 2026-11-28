@@ -352,11 +352,11 @@ function utan_(o, namn) {
   };
 }
 
-/** Mitt innehåll (admin ser allt, i Ronnys ordning först). */
+/** Allt innehåll. Alla ser allt (så man slipper göra dubbletter), men bara skaparen och admin kan ändra (agareKrav_). */
 function apiMittInnehall(nyckel) {
   var a = anvKrav_(nyckel), namn = namnKarta_();
   var alla = innAlla_();
-  var lista = a.roll === 'admin' ? alla : alla.filter(function (o) { return o.skapare === a.id; });
+  var lista = alla.slice();
   var ordning = ordna_(alla).map(function (o) { return o.id; });
   lista.sort(function (x, y) { return y.andrad - x.andrad; });
   return { lista: lista.map(function (o) { return utan_(o, namn); }), ordning: ordning };
@@ -652,11 +652,14 @@ function apiRonny(r, sigFore) {
   // Familjens besök de närmaste sju dagarna (Besok.gs)
   var besok = [];
   try { if (typeof besokRonny_ === 'function') besok = besokRonny_(); } catch (e) { console.error('besokRonny_: ' + e); }
-  var sig = Utilities.base64Encode(Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, JSON.stringify([kort, minnen, fodelsedagar, arsdagar, besok]), Utilities.Charset.UTF_8));
+  // Familjens meddelanden till Ronny (Meddelande.gs)
+  var meddelanden = [];
+  try { if (typeof meddRonny_ === 'function') meddelanden = meddRonny_(); } catch (e) { console.error('meddRonny_: ' + e); }
+  var sig = Utilities.base64Encode(Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, JSON.stringify([kort, minnen, fodelsedagar, arsdagar, besok, meddelanden]), Utilities.Charset.UTF_8));
   var inst = typeof instRonny_ === 'function' ? instRonny_() : {};
   var vila = inst.vilaDagar === undefined ? VILA_DAGAR : inst.vilaDagar;
   if (sigFore && sigFore === sig) return { samma: true, sig: sig, alg: algTakt_(), klar: klarLista_(), vila: vila, inst: inst };
-  return { kort: kort, minnen: minnen, fodelsedagar: fodelsedagar, arsdagar: arsdagar, besok: besok, fodd: RONNY_FODD, hamtad: nu, sig: sig, alg: algTakt_(), klar: klarLista_(), vila: vila, inst: inst };
+  return { kort: kort, minnen: minnen, fodelsedagar: fodelsedagar, arsdagar: arsdagar, besok: besok, meddelanden: meddelanden, fodd: RONNY_FODD, hamtad: nu, sig: sig, alg: algTakt_(), klar: klarLista_(), vila: vila, inst: inst };
 }
 
 /** Vädret i Örsundsbro just nu (Open-Meteo, ingen nyckel). Sparas en knapp timme så att alla anrop delar på samma svar. */

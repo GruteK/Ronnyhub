@@ -118,6 +118,10 @@
   .post .knappar { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
   @media (max-width: 640px) { .post { flex-wrap: wrap; } .post .knappar { width: 100%; justify-content: flex-start; } }
   /* Listorna: två kort bredvid varandra när det finns plats */
+  .tittaLista { margin: 8px 0 0; padding-left: 22px; font-size: 15px; }
+  .tittaLista li { margin: 3px 0; }
+  .tittaBilder { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+  .tittaBilder img { width: 76px; height: 76px; object-fit: cover; border-radius: 8px; }
   .postGrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(380px, 1fr)); gap: 0 14px; align-items: start; }
   .postGrid .post { flex-wrap: wrap; align-items: flex-start; }
   .postGrid .post .knappar { width: 100%; justify-content: flex-start; }
@@ -645,7 +649,7 @@ function loggaUt() { api('apiLoggaUt', NYCKEL).catch(function () {}); glomNyckel
 function startaHuvud() {
   visa('inlogg', false); visa('huvud', true);
   document.getElementById('hej').textContent = 'Hej ' + JAG.namn + '! 👋';
-  var f = [['start', '🏠 Min sida'], ['mitt', JAG.admin ? 'Mitt och allas' : 'Mina quiz och bildspel']];
+  var f = [['start', '🏠 Min sida'], ['mitt', 'Mitt och allas']];
   if (JAG.admin) f.push(['allt', '📋 Ronnys sida'], ['anv', '👥 Användare'], ['inst', '⚙️ Inställningar'], ['skript', '🛠️ Skriptfiler']);
   document.getElementById('flikar').innerHTML = f.map(function (x) { return '<button data-f="' + x[0] + '">' + x[1] + '</button>'; }).join('');
   visaFlik('start');
@@ -894,13 +898,28 @@ function laddaLista() {
   api('apiMittInnehall', NYCKEL).then(function (r) { LISTA = r.lista; ORDNING = r.ordning; ritaListor(); ritaStart(); }).catch(fel);
 }
 function hitta(id) { return LISTA.filter(function (o) { return o.id === id; })[0]; }
-function postHtml(o, admin) {
+/* Det andra i familjen har gjort: går att titta på men inte ändra */
+function innehallHtml(o) {
+  var d = o.data || {};
+  if (o.typ === 'quiz') return '<ol class="tittaLista">' + (d.fragor || []).map(function (f) {
+    return '<li>' + esc(f.fraga) + ' <span class="mjuk">– ' + esc((f.svar || [])[f.ratt || 0] || '') + '</span></li>';
+  }).join('') + '</ol>';
+  if (o.typ === 'bildspel') return '<div class="tittaBilder">' + (d.bilder || []).map(function (b) {
+    return '<img src="' + esc(bildUrl(b, 200)) + '" title="' + esc(b.text || '') + '">';
+  }).join('') + '</div>';
+  return '';
+}
+function postHtml(o, admin, lasbar) {
   var pills = '<span class="pill ' + (o.status === 'live' ? 'live">Visas för Ronny' : 'utkast">Utkast') + '</span>' +
     (o.dold ? ' <span class="pill dold">Dold av admin</span>' : '') + (o.fast ? ' <span class="pill fast">📌 Fäst</span>' : '') +
     (o.skapare === 'claude' ? ' <span class="pill ai" title="Gjort av AI (Claude), inte av familjen">🤖 AI-gjort</span>' : '') +
     (o.gillat ? ' <span class="pill gillat">👍 Ronny gillade det' + (o.gillat > 1 ? ' ' + o.gillat + ' ggr' : '') + '</span>' : '');
   var minne = o.typ === 'minne', veckans = o.typ === 'veckans';
   var antal = o.typ === 'quiz' ? (o.data.fragor || []).length + ' frågor' + (o.data.niva ? ' · ' + ['', '★ Lätt', '★★ Mellan', '★★★ Svår'][o.data.niva] : '') : minne ? 'pratbubbla' : veckans ? esc(o.data.svar) : (o.data.bilder || []).length + ' bilder';
+  if (lasbar) return '<div class="kort post" data-id="' + esc(o.id) + '"><div class="ikon">' + esc(o.ikon) + '</div><div class="info"><b>' + esc(minne ? o.data.text : o.titel) + '</b><br>' + pills +
+    (veckans && o.data.bild ? '<img class="veckTumme" src="' + esc(bildUrl(o.data.bild, 300)) + '">' : '') +
+    '<div class="mjuk">' + (o.typ === 'quiz' ? 'Quiz' : minne ? 'Minne' : veckans ? 'Veckans bild' : 'Bildspel') + ' · ' + antal + ' · av ' + esc(o.skapare === 'claude' ? 'AI (Claude)' : o.skaparNamn) + '</div>' +
+    '<div class="tittaInne gom"></div></div>' + (o.typ === 'quiz' || o.typ === 'bildspel' ? '<div class="knappar"><button class="liten" data-g="titta">👀 Visa</button></div>' : '') + '</div>';
   var k = '<button class="liten" data-g="red">✏️ Ändra</button>' +
     (o.status === 'live' ? '<button class="liten" data-g="utkast">Göm</button>' : '<button class="liten huvud" data-g="live">❤️ Visa för Ronny</button>');
   if (admin) {
@@ -928,9 +947,13 @@ function filterRad(lista) {
 function grid(html) { return '<div class="postGrid">' + html + '</div>'; }
 function ritaListor() {
   var mina = JAG.admin ? LISTA : LISTA.filter(function (o) { return o.skapare === JAG.id; });
-  var minaF = mina.filter(filterOk);
-  document.getElementById('minLista').innerHTML = !mina.length ? '<div class="mjuk" style="text-align:center;padding:20px">Du har inte gjort något än. Tryck på "Nytt quiz" ovan!</div>' :
-    filterRad(mina) + grid(minaF.map(function (o) { return postHtml(o, false); }).join(''));
+  var andra = JAG.admin ? [] : LISTA.filter(function (o) { return o.skapare !== JAG.id; });
+  var minaF = mina.filter(filterOk), andraF = andra.filter(filterOk);
+  document.getElementById('minLista').innerHTML = filterRad(LISTA) + (JAG.admin ? '' : '<h3>Mitt (' + mina.length + ')</h3>') +
+    (!mina.length ? '<div class="mjuk" style="text-align:center;padding:20px">Du har inte gjort något än. Tryck på "Nytt quiz" ovan!</div>' :
+    grid(minaF.map(function (o) { return postHtml(o, false); }).join(''))) +
+    (andra.length ? '<h3>Familjens andra (' + andraF.length + ')</h3><div class="mjuk" style="margin-bottom:8px">Titta här innan du gör något nytt, så blir det inga dubbletter.</div>' +
+      grid(andraF.map(function (o) { return postHtml(o, false, true); }).join('')) : '');
   if (JAG.admin) {
     var live = ORDNING.map(hitta).filter(Boolean);
     var ovriga = LISTA.filter(function (o) { return ORDNING.indexOf(o.id) < 0; });
@@ -948,6 +971,11 @@ function postKlick(e) {
   var b = e.target.closest('button[data-g]'); if (!b) return;
   var id = b.closest('.post').getAttribute('data-id'), o = hitta(id), g = b.getAttribute('data-g');
   var p;
+  if (g === 'titta') {
+    var ruta = b.closest('.post').querySelector('.tittaInne');
+    if (ruta.classList.contains('gom')) { ruta.innerHTML = innehallHtml(o); b.textContent = '🙈 Dölj'; } else b.textContent = '👀 Visa';
+    ruta.classList.toggle('gom'); return;
+  }
   if (g === 'red') { if (o.typ === 'minne') andraMinne(o); else oppnaRed(o); return; }
   if (g === 'live' || g === 'utkast') p = api('apiStatus', NYCKEL, id, g === 'live');
   if (g === 'upp' || g === 'ner') p = api('apiFlytta', NYCKEL, id, g === 'upp' ? -1 : 1);
