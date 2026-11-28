@@ -980,7 +980,7 @@ function sattTema(t, eget) {
   var info = document.getElementById('temaStdInfo');
   if (info) info.textContent = egetNu ? 'Du har valt själv. Standardtemat är ' + TEMA_NAMN[std].toLowerCase() + '.' : 'Du har standardtemat (' + TEMA_NAMN[std].toLowerCase() + ').';
   var sk = document.getElementById('temaStdKnapp'); if (sk) sk.classList.toggle('gom', !egetNu);
-  var k = document.getElementById('temaKnapp'); if (k) k.innerHTML = ik(TEMA_IK[t]) + '<span>' + TEMA_NAMN[t] + '</span>' + IK_NER;
+  var k = document.getElementById('temaKnapp'); if (k) { k.innerHTML = ik(TEMA_IK[t]); k.title = 'Tema: ' + TEMA_NAMN[t] + ' (tryck för att byta)'; }
   utsLoopKoll();
   var pr = document.getElementById('utsProva'); if (pr) pr.textContent = t === 'dyn' ? 'Sluta prova på mig' : 'Prova skiftande färger på mig';
 }
