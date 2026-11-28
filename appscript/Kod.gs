@@ -12,12 +12,12 @@
 
 var APP_NAMN = 'Ronnys Hub';
 var RONNY_FODD = '1946-01-07';
-var ANV_KOL = ['id', 'namn', 'relation', 'roll', 'pinHash', 'salt', 'skapad', 'senast', 'foralder', 'partner'];
+var ANV_KOL = ['id', 'namn', 'relation', 'roll', 'pinHash', 'salt', 'skapad', 'senast', 'foralder', 'partner', 'fodd'];
 var INN_KOL = ['id', 'typ', 'titel', 'ikon', 'skapare', 'status', 'dold', 'fast', 'prio', 'skapad', 'andrad', 'spelad', 'data'];
 var LOGG_KOL = ['tid', 'vem', 'handling', 'detalj'];
 var SES_DAGAR = 90;     // så länge man är inloggad på sin telefon
 var NY_DAGAR = 7;       // så länge något räknas som "Ny!" på Ronnys sida
-var SAKER_V = '3';      // höjs när sakerstall_ ska köras om
+var SAKER_V = '4';      // höjs när sakerstall_ ska köras om
 
 /* [id, namn, relation, roll, förälder (id), partner till (id)] – styr släktträdet på inloggningssidan */
 var START_ANV = [
@@ -134,7 +134,7 @@ function sakerstall_() {
     if (!rader_('Anvandare', ANV_KOL).length) {
       var nu = Date.now();
       flik_('Anvandare', ANV_KOL).getRange(2, 1, START_ANV.length, ANV_KOL.length)
-        .setValues(START_ANV.map(function (a) { return [a[0], a[1], a[2], a[3], '', '', nu, '', a[4], a[5]]; }));
+        .setValues(START_ANV.map(function (a) { return [a[0], a[1], a[2], a[3], '', '', nu, '', a[4], a[5], a[0] === 'ronny' ? "'" + RONNY_FODD : '']; }));
     }
     tradUppgradera_();
     if (prop_('STARTQUIZ_V') !== '1' && typeof laggInStartquiz_ === 'function') {
@@ -154,25 +154,42 @@ function sakerstall_() {
 function anvAlla_() {
   return rader_('Anvandare', ANV_KOL).map(function (a) {
     a.id = String(a.id); a.namn = String(a.namn); a.relation = String(a.relation || ''); a.roll = String(a.roll || 'familj');
+    // Födelsedagen sparas som text ÅÅÅÅ-MM-DD (kan ha blivit ett datum i arket)
+    a.fodd = a.fodd instanceof Date ? Utilities.formatDate(a.fodd, 'Europe/Stockholm', 'yyyy-MM-dd') : String(a.fodd || '').replace(/^'/, '');
     return a;
   });
 }
 function anvHamta_(id) { return anvAlla_().filter(function (a) { return a.id === String(id); })[0] || null; }
 function anvPublik_(a) {
   return { id: a.id, namn: a.namn, relation: a.relation, roll: a.roll, harKod: !!a.pinHash, admin: a.roll === 'admin',
-    foralder: String(a.foralder || ''), partner: String(a.partner || '') };
+    foralder: String(a.foralder || ''), partner: String(a.partner || ''), harFodd: !!a.fodd };
 }
+/** Som anvPublik_ men med födelsedagen – bara till personen själv och till admin (inloggningslistan är öppen). */
+function anvMed_(a) { var p = anvPublik_(a); p.fodd = a.fodd || ''; return p; }
+
+/** Kontrollerar en födelsedag (ÅÅÅÅ-MM-DD). Tom sträng om tom och inte krävs. */
+function fodd_(s, kravs) {
+  s = String(s || '').trim();
+  if (!s) { if (kravs) throw new Error('Fyll i din födelsedag.'); return ''; }
+  var m = s.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  var d = m && new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+  if (!d || d.getMonth() !== Number(m[2]) - 1 || d.getDate() !== Number(m[3]) || Number(m[1]) < 1900 || d.getTime() > Date.now())
+    throw new Error('Födelsedagen ser inte rätt ut.');
+  return s;
+}
+function sparaFodd_(rad, fodd) { flik_('Anvandare', ANV_KOL).getRange(rad, ANV_KOL.indexOf('fodd') + 1).setValue("'" + fodd); }
 
 /** Version 2: kolumnerna foralder/partner för släktträdet. Fyller i dem för familjen som fanns från början. */
 function tradUppgradera_() {
   var sh = flik_('Anvandare', ANV_KOL);
   var rubrik = sh.getRange(1, 1, 1, ANV_KOL.length).getValues()[0];
-  if (rubrik[8] !== 'foralder') sh.getRange(1, 1, 1, ANV_KOL.length).setValues([ANV_KOL]).setFontWeight('bold');
+  if (rubrik.join('|') !== ANV_KOL.join('|')) sh.getRange(1, 1, 1, ANV_KOL.length).setValues([ANV_KOL]).setFontWeight('bold');
   var start = {}; START_ANV.forEach(function (a) { start[a[0]] = a; });
   anvAlla_().forEach(function (a) {
     var s = start[a.id]; if (!s) return;
     if (!a.foralder && !a.partner && (s[4] || s[5])) sh.getRange(a._rad, 9, 1, 2).setValues([[s[4], s[5]]]);
     if (GAMLA_REL[a.id] && a.relation === GAMLA_REL[a.id]) sh.getRange(a._rad, 3).setValue(s[2]);
+    if (a.id === 'ronny' && !a.fodd) sparaFodd_(a._rad, RONNY_FODD);
   });
 }
 function hash_(salt, pin) {
@@ -213,7 +230,7 @@ function apiAnvandarLista() {
   return anvAlla_().map(anvPublik_);   // Ronny är med för trädet men går inte att välja
 }
 
-function apiLoggaIn(id, pin, pin2) {
+function apiLoggaIn(id, pin, pin2, fodd) {
   pin = String(pin || '').replace(/\D/g, '');
   var c = CacheService.getScriptCache(), felK = 'FEL_' + String(id).replace(/[^\w]/g, '');
   var fel = Number(c.get(felK) || 0);
@@ -226,8 +243,10 @@ function apiLoggaIn(id, pin, pin2) {
     var sh = flik_('Anvandare', ANV_KOL);
     if (!a.pinHash) {
       if (String(pin2 || '').replace(/\D/g, '') !== pin) throw new Error('Koderna är inte lika – skriv samma kod två gånger.');
+      fodd = fodd_(fodd, true);
       var salt = slump_(16);
       sh.getRange(a._rad, 5, 1, 2).setValues([[hash_(salt, pin), salt]]);
+      sparaFodd_(a._rad, fodd);
       nyKod = true;
     } else if (hash_(a.salt, pin) !== a.pinHash) {
       c.put(felK, String(fel + 1), 600);
@@ -239,7 +258,7 @@ function apiLoggaIn(id, pin, pin2) {
     sh.getRange(a._rad, 8).setValue(Date.now());
     logg_(a.namn, nyKod ? 'Valde kod och loggade in' : 'Loggade in', '');
     a = anvHamta_(a.id);
-    return { nyckel: nyckel, anv: anvPublik_(a), nyKod: nyKod };
+    return { nyckel: nyckel, anv: anvMed_(a), nyKod: nyKod };
   });
 }
 
@@ -248,7 +267,16 @@ function apiJag(nyckel) {
   // Den som använder sidan förblir inloggad: tiden räknas om från senaste besöket.
   var s = sesLas_(nyckel);
   if (s && s.ut - Date.now() < (SES_DAGAR - 1) * 864e5) { s.ut = Date.now() + SES_DAGAR * 864e5; setProp_(sesNyckel_(nyckel), JSON.stringify(s)); }
-  return anvPublik_(a);
+  return anvMed_(a);
+}
+
+/** Spara sin egen födelsedag (krävs – de som skapade konto innan frågan fanns får fylla i den efter inloggning). */
+function apiSparaFodd(nyckel, fodd) {
+  var a = anvKrav_(nyckel);
+  fodd = fodd_(fodd, true);
+  las_(function () { sparaFodd_(a._rad, fodd); });
+  logg_(a.namn, 'Fyllde i sin födelsedag', '');
+  return anvMed_(anvHamta_(a.id));
 }
 
 function apiLoggaUt(nyckel) {
@@ -463,7 +491,7 @@ function apiAdminOversikt(nyckel) {
   var ram = prop_('RAM_URL') || '';
   var bas = ram || live || beta;
   return {
-    anv: anvAlla_().map(anvPublik_),
+    anv: anvAlla_().map(anvMed_),
     ronnyLank: bas ? bas + (bas.indexOf('?') >= 0 ? '&' : '?') + 'r=' + r : '',
     ronnyLankBeta: beta ? beta + '?beta=1&r=' + r : '',
     familjLank: ram ? ram + (ram.indexOf('?') >= 0 ? '&' : '?') + 'familj=1' : bas,
@@ -494,7 +522,6 @@ function apiAnvSpara(nyckel, u) {
     var finns = function (id) { return !id || alla.some(function (y) { return y.id === id; }); };
     var foralder = String(u.foralder || ''), partner = String(u.partner || '');
     if (!finns(foralder) || !finns(partner)) throw new Error('Hittar inte personen i släktträdet.');
-    if (foralder && partner) partner = '';   // en plats i trädet: antingen barn till någon eller partner till någon
     if (u.id && (foralder === u.id || partner === u.id)) throw new Error('Man kan inte kopplas till sig själv.');
     if (u.id) {
       var x = anvHamta_(u.id); if (!x) throw new Error('Hittar inte användaren.');
@@ -502,15 +529,17 @@ function apiAnvSpara(nyckel, u) {
       if (x.id === a.id && roll !== 'admin') throw new Error('Du kan inte ta bort din egen adminbehörighet.');
       sh.getRange(x._rad, 2, 1, 3).setValues([[sakra_(namn), sakra_(rel), roll]]);
       if (x.roll !== 'ronny') sh.getRange(x._rad, 9, 1, 2).setValues([[foralder, partner]]);
+      var fd = fodd_(u.fodd, false); if (fd) sparaFodd_(x._rad, fd);
       logg_(a.namn, 'Ändrade användare', namn);
     } else {
       var id = namn.toLowerCase().replace(/å|ä/g, 'a').replace(/ö/g, 'o').replace(/[^a-z0-9]/g, '') || 'anv';
       var bas = id, n = 2;
       while (alla.some(function (y) { return y.id === id; })) id = bas + (n++);
-      sh.appendRow([id, sakra_(namn), sakra_(rel), roll, '', '', Date.now(), '', foralder, partner]);
+      var fd2 = fodd_(u.fodd, false);
+      sh.appendRow([id, sakra_(namn), sakra_(rel), roll, '', '', Date.now(), '', foralder, partner, fd2 ? "'" + fd2 : '']);
       logg_(a.namn, 'Lade till användare', namn);
     }
-    return anvAlla_().map(anvPublik_);
+    return anvAlla_().map(anvMed_);
   });
 }
 
@@ -542,7 +571,7 @@ function apiAnvTaBort(nyckel, id) {
     flik_('Anvandare', ANV_KOL).deleteRow(x._rad);
     sesRensaFor_(x.id);
     logg_(a.namn, 'Tog bort användare', x.namn + ' (deras quiz finns kvar)');
-    return anvAlla_().map(anvPublik_);
+    return anvAlla_().map(anvMed_);
   });
 }
 
@@ -585,9 +614,12 @@ function apiRonny(r, sigFore) {
       data: o.data
     };
   });
-  var sig = Utilities.base64Encode(Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, JSON.stringify([kort, minnen]), Utilities.Charset.UTF_8));
+  // Släktens födelsedagar – Ronnys sida säger till på dagen och några dagar innan
+  var fodelsedagar = anvAlla_().filter(function (a) { return a.roll !== 'ronny' && a.fodd; })
+    .map(function (a) { return { namn: a.namn, fodd: a.fodd }; });
+  var sig = Utilities.base64Encode(Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, JSON.stringify([kort, minnen, fodelsedagar]), Utilities.Charset.UTF_8));
   if (sigFore && sigFore === sig) return { samma: true, sig: sig, alg: algTakt_() };
-  return { kort: kort, minnen: minnen, fodd: RONNY_FODD, hamtad: nu, sig: sig, alg: algTakt_() };
+  return { kort: kort, minnen: minnen, fodelsedagar: fodelsedagar, fodd: RONNY_FODD, hamtad: nu, sig: sig, alg: algTakt_() };
 }
 
 /** Vädret i Örsundsbro just nu (Open-Meteo, ingen nyckel). Sparas en knapp timme så att alla anrop delar på samma svar. */

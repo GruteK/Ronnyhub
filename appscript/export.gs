@@ -205,6 +205,7 @@ function autoImport() {
   var pa = props.getProperty('AUTO_IMPORT_PA');
   if (pa === null) props.setProperty('AUTO_IMPORT_PA', '1');
   else if (pa !== '1') { stoppaAutoImport_(); return; }
+  try { if (typeof menyKoll_ === 'function') menyKoll_(); } catch (e) { console.error('meny: ' + e); }
   try { nya = hamtaImportfiler_(); } catch (e) { return; }
   if (!nya.length) return;
   if (Date.now() - Math.max.apply(null, nya.map(function (n) { return n.andrad.getTime(); })) < AUTO_IMPORT_VILA_MS_) return;

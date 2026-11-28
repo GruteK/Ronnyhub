@@ -37,7 +37,7 @@
   button.bla { background: var(--bla); color: #fff; }
   button.rod { background: var(--rodYta); color: var(--rod); }
   button.liten { padding: 6px 11px; font-size: 14px; border-radius: 10px; }
-  input[type=text], input[type=password], input[type=tel], textarea, select { width: 100%; padding: 10px 12px; border: 1.5px solid var(--linje); border-radius: 12px; background: var(--falt); }
+  input[type=text], input[type=password], input[type=tel], input[type=date], textarea, select { width: 100%; padding: 10px 12px; border: 1.5px solid var(--linje); border-radius: 12px; background: var(--falt); }
   textarea { resize: vertical; min-height: 64px; }
   input:focus, textarea:focus, select:focus { outline: 2px solid var(--fokus); border-color: var(--fokus); }
   label { font-weight: 600; font-size: 14px; color: var(--mjuk); display: block; margin: 10px 0 4px; }
@@ -91,6 +91,8 @@
   .anvRad { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--linje); }
   .anvRad > input { flex: 1 1 140px; min-width: 0; }
   .anvRad select { flex: 1 1 120px; width: auto; min-width: 0; padding: 7px 8px; font-size: 14px; }
+  .anvRad .aBRuta { flex: 1 1 150px; display: flex; align-items: center; gap: 4px; margin: 0; font-size: 14px; }
+  .anvRad .aB { flex: 1; min-width: 0; padding: 6px 8px; font-size: 14px; }
   .anvRad .anvFot { flex: 1 1 100%; display: flex; gap: 6px; align-items: center; }
   .anvRad .anvFot .mjuk { flex: 1; }
   .anvKopp { display: flex; gap: 6px; margin-top: 8px; }
@@ -135,8 +137,8 @@
   .matare { height: 16px; border-radius: 99px; background: var(--knapp); overflow: hidden; }
   #matareFyll { height: 100%; width: 0; border-radius: 99px; background: linear-gradient(90deg, #3c8d4f, #6cbf7c); transition: width .5s; }
   #matareFyll.fel { background: var(--rod); }
-  #dialog { position: fixed; inset: 0; z-index: 70; background: rgba(0,0,0,.45); display: flex; align-items: center; justify-content: center; padding: 20px; }
-  #dialog .dialogRuta { background: var(--yta); color: var(--text); border: 1px solid var(--linje); border-radius: 18px; padding: 20px; max-width: 420px; width: 100%;
+  #dialog, #foddDialog { position: fixed; inset: 0; z-index: 70; background: rgba(0,0,0,.45); display: flex; align-items: center; justify-content: center; padding: 20px; }
+  #dialog .dialogRuta, #foddDialog .dialogRuta { background: var(--yta); color: var(--text); border: 1px solid var(--linje); border-radius: 18px; padding: 20px; max-width: 420px; width: 100%;
     box-shadow: 0 16px 40px rgba(0,0,0,.35); font-size: 17px; line-height: 1.4; }
   #dialogJa.farlig { background: var(--rod); color: #fff; }
   #upptagen { position: fixed; inset: 0; background: var(--upptagen); z-index: 60; display: flex; align-items: center; justify-content: center; font-size: 20px; font-weight: 700; }
@@ -155,7 +157,9 @@
     <div id="pinRuta" class="gom">
       <label id="pinEtikett">Din kod</label>
       <input type="password" inputmode="numeric" id="pin" autocomplete="current-password" maxlength="8">
-      <div id="pin2Ruta" class="gom"><label>Skriv samma kod en gång till</label><input type="password" inputmode="numeric" id="pin2" maxlength="8"></div>
+      <div id="pin2Ruta" class="gom"><label>Skriv samma kod en gång till</label><input type="password" inputmode="numeric" id="pin2" maxlength="8">
+        <label>Din födelsedag</label><input type="date" id="foddNy" min="1900-01-01">
+        <div class="mjuk">Så kan Ronnys sida påminna honom när du fyller år 🎂</div></div>
       <div class="rad" style="margin-top:14px"><button onclick="tillbakaNamn()">‹ Tillbaka</button><button class="huvud" style="flex:1" onclick="loggaIn()">Logga in</button></div>
     </div>
   </div>
@@ -275,6 +279,11 @@
         </div>
       </div>
       <div class="kort" style="max-width:420px">
+        <b>Din födelsedag</b>
+        <div class="mjuk">Ronnys sida säger till honom några dagar innan och på dagen.</div>
+        <div class="rad" style="margin-top:8px"><input type="date" id="minFodd" min="1900-01-01" style="flex:1"><button onclick="sparaMinFodd()">Spara</button></div>
+      </div>
+      <div class="kort" style="max-width:420px">
         <b>Byt kod</b>
         <label>Nuvarande kod</label><input type="password" inputmode="numeric" id="kGammal" maxlength="8">
         <label>Ny kod (4–8 siffror)</label><input type="password" inputmode="numeric" id="kNy" maxlength="8">
@@ -310,6 +319,11 @@
 <div id="meddelande" class="gom"></div>
 <div id="dialog" class="gom"><div class="dialogRuta"><div id="dialogText"></div>
   <div class="rad" style="justify-content:flex-end;margin-top:18px"><button id="dialogNej">Avbryt</button><button id="dialogJa" class="huvud">OK</button></div></div></div>
+<div id="foddDialog" class="gom"><div class="dialogRuta">
+  <b style="font-size:20px">🎂 När fyller du år?</b>
+  <div class="mjuk" style="margin-top:6px">Fyll i din födelsedag så att Ronnys sida kan säga till honom när det är dags att gratulera.</div>
+  <input type="date" id="foddIn" min="1900-01-01" style="margin-top:12px;width:100%">
+  <div class="rad" style="justify-content:flex-end;margin-top:18px"><button class="huvud" onclick="sparaFoddDialog()">Spara</button></div></div></div>
 <div id="upptagen" class="gom"><span id="upptagenText">Sparar …</span></div>
 
 <?!= include('Gemensam') ?>
@@ -383,7 +397,8 @@ function tradHtml(l) {
   function gren(a) {
     klar[a.id] = 1;
     var par = [a];
-    l.forEach(function (x) { if (!klar[x.id] && x.roll !== 'ronny' && x.partner === a.id) { klar[x.id] = 1; par.push(x); } });
+    // Partner åt båda hållen: "Nicke är partner till Cissi" eller "Cissi är partner till Nicke"
+    l.forEach(function (x) { if (!klar[x.id] && x.roll !== 'ronny' && (x.partner === a.id || a.partner === x.id)) { klar[x.id] = 1; par.push(x); } });
     var ids = par.map(function (x) { return x.id; });
     var barn = l.filter(function (x) { return !klar[x.id] && x.roll !== 'ronny' && ids.indexOf(x.foralder) >= 0; });
     barn.forEach(function (x) { klar[x.id] = 1; });
@@ -414,7 +429,8 @@ document.getElementById('namnLista').addEventListener('click', function (e) {
   document.getElementById('inloggText').textContent = 'Hej ' + valdAnv.namn + '!';
   document.getElementById('pinEtikett').textContent = valdAnv.harKod ? 'Din kod' : 'Första gången: välj en kod med 4–8 siffror som du kommer ihåg';
   visa('pin2Ruta', !valdAnv.harKod);
-  document.getElementById('pin').value = ''; document.getElementById('pin2').value = '';
+  document.getElementById('pin').value = ''; document.getElementById('pin2').value = ''; document.getElementById('foddNy').value = '';
+  document.getElementById('foddNy').max = new Date().toISOString().slice(0, 10);
   document.getElementById('pin').focus();
 });
 function tillbakaNamn() { visa('namnLista', true); visa('pinRuta', false); document.getElementById('inloggText').textContent = 'Vem är du? Tryck på ditt namn.'; }
@@ -422,7 +438,7 @@ document.getElementById('pin').addEventListener('keydown', function (e) { if (e.
 document.getElementById('pin2').addEventListener('keydown', function (e) { if (e.key === 'Enter') loggaIn(); });
 function loggaIn() {
   upptagen('Loggar in …');
-  api('apiLoggaIn', valdAnv.id, document.getElementById('pin').value, document.getElementById('pin2').value).then(function (r) {
+  api('apiLoggaIn', valdAnv.id, document.getElementById('pin').value, document.getElementById('pin2').value, document.getElementById('foddNy').value).then(function (r) {
     upptagen(false);
     sparaNyckel(r.nyckel); JAG = r.anv;
     if (r.nyKod) medd('Din kod är sparad. Kom ihåg den!');
@@ -439,6 +455,22 @@ function startaHuvud() {
   if (JAG.admin) f.push(['allt', '📋 Ronnys sida'], ['anv', '👥 Användare'], ['skript', '🛠️ Skriptfiler']);
   document.getElementById('flikar').innerHTML = f.map(function (x) { return '<button data-f="' + x[0] + '">' + x[1] + '</button>'; }).join('');
   visaFlik('mitt');
+  document.getElementById('minFodd').value = JAG.fodd || '';
+  document.getElementById('minFodd').max = new Date().toISOString().slice(0, 10);
+  if (!JAG.fodd) fragaFodd();
+}
+/* Födelsedag krävs: den som skapade konto innan frågan fanns får fylla i den nu. */
+function fragaFodd() {
+  var d = document.getElementById('foddDialog'), i = document.getElementById('foddIn');
+  i.max = new Date().toISOString().slice(0, 10); i.value = ''; d.className = ''; i.focus();
+}
+function sparaFoddDialog() {
+  api('apiSparaFodd', NYCKEL, document.getElementById('foddIn').value).then(function (a) {
+    JAG = a; document.getElementById('foddDialog').className = 'gom'; document.getElementById('minFodd').value = a.fodd; medd('Tack! Nu vet Ronnys sida när du fyller år 🎂');
+  }).catch(fel);
+}
+function sparaMinFodd() {
+  api('apiSparaFodd', NYCKEL, document.getElementById('minFodd').value).then(function (a) { JAG = a; medd('Sparat.'); }).catch(fel);
 }
 document.getElementById('flikar').addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) visaFlik(b.getAttribute('data-f')); });
 function visaFlik(f) {
@@ -529,6 +561,7 @@ function ritaAnvTabell(lista) {
   document.getElementById('anvTabell').innerHTML = lista.map(function (a) {
     var ronny = a.roll === 'ronny';
     return '<div class="anvRad" data-id="' + esc(a.id) + '"><input type="text" class="aN" value="' + esc(a.namn) + '" placeholder="Namn"><input type="text" class="aR" value="' + esc(a.relation) + '" placeholder="Relation">' +
+      (ronny ? '' : '<label class="aBRuta" title="Födelsedag">🎂 <input type="date" class="aB" min="1900-01-01" value="' + esc(a.fodd || '') + '"></label>') +
       (ronny ? '' : koppHtml(lista, a) + '<select class="aRoll"><option value="familj"' + (a.roll === 'familj' ? ' selected' : '') + '>Familj</option><option value="admin"' + (a.admin ? ' selected' : '') + '>Superadmin</option></select>') +
       '<div class="anvFot"><span class="mjuk">' + (ronny ? 'Ronny – högst upp i trädet' : a.harKod ? 'Har kod' : 'Ingen kod än') + '</span><button class="liten" data-g="spara">Spara</button>' +
       (ronny ? '' : '<button class="liten" data-g="noll">Ny kod</button><button class="liten rod" data-g="bort">✕</button>') + '</div></div>';
@@ -538,15 +571,11 @@ document.getElementById('anvTabell').addEventListener('click', function (e) {
   var b = e.target.closest('button[data-g]'); if (!b) return;
   var tr = b.closest('.anvRad'), id = tr.getAttribute('data-id'), g = b.getAttribute('data-g');
   if (g === 'spara') api('apiAnvSpara', NYCKEL, { id: id, namn: tr.querySelector('.aN').value, relation: tr.querySelector('.aR').value, roll: tr.querySelector('.aRoll') ? tr.querySelector('.aRoll').value : 'ronny',
-      foralder: tr.querySelector('.aF') ? tr.querySelector('.aF').value : '', partner: tr.querySelector('.aP') ? tr.querySelector('.aP').value : '' })
+      foralder: tr.querySelector('.aF') ? tr.querySelector('.aF').value : '', partner: tr.querySelector('.aP') ? tr.querySelector('.aP').value : '',
+      fodd: tr.querySelector('.aB') ? tr.querySelector('.aB').value : '' })
     .then(function (l) { ritaAnvTabell(l); medd('Sparat.'); }).catch(fel);
   if (g === 'noll') fraga('Nollställa koden? Personen får välja en ny kod nästa gång.', 'Nollställ').then(function (ja) { if (ja) api('apiAnvNollstall', NYCKEL, id).then(function (t) { medd(t); laddaAnv(); }).catch(fel); });
   if (g === 'bort') fraga('Ta bort användaren? Det hen har gjort finns kvar.', 'Ta bort', true).then(function (ja) { if (ja) api('apiAnvTaBort', NYCKEL, id).then(ritaAnvTabell).catch(fel); });
-});
-// En person har en plats i trädet: antingen barn till någon eller partner till någon.
-document.addEventListener('change', function (e) {
-  var t = e.target; if (!t.matches || !t.matches('.aF, .aP') || !t.value) return;
-  var annan = t.parentNode.querySelector(t.classList.contains('aF') ? '.aP' : '.aF'); if (annan) annan.value = '';
 });
 function laggTillAnv() {
   var k = document.getElementById('nyKopp');
