@@ -75,14 +75,17 @@ function ytStrommar_(k, sok, diag) {
   var html = r.getContentText(), ut = [], sett = {};
   // Mobilsidan skriver datan som '\x7b\x22…': packa upp den
   if (!/"(videoRenderer|lockupViewModel)"/.test(html) && html.indexOf('\\x22') >= 0) html = html.replace(/\\x([0-9a-fA-F]{2})/g, function (m, h) { return String.fromCharCode(parseInt(h, 16)); });
+  // Sökningen filtrerar redan på "Live" (sp=EgJAAQ), så där behövs ingen live-märkning i varje träff.
   var lagg = function (id, bit, titel) {
-    if (!/^[\w-]{11}$/.test(id) || sett[id] || !/"style":"LIVE"|BADGE_STYLE_TYPE_LIVE_NOW|"LIVE"|"isLive":true/.test(bit)) return;
+    if (!/^[\w-]{11}$/.test(id) || sett[id] || (!sok && !/"style":"LIVE"|BADGE_STYLE_TYPE_LIVE_NOW|"LIVE"|"isLive":true/.test(bit))) return;
     sett[id] = 1; ut.push({ id: id, titel: String(titel || '').replace(/\\u0026/g, '&').replace(/\\"/g, '"') });
   };
-  var vr = html.split(/"(?:videoRenderer|compactVideoRenderer|gridVideoRenderer|videoWithContextRenderer)":\{"videoId":"/);
+  // Mobilsidans sökträffar (videoWithContextRenderer) har videoId längre in, inte först
+  var vr = html.split(/"(?:videoRenderer|compactVideoRenderer|gridVideoRenderer|videoWithContextRenderer)":\{/);
   vr.slice(1).forEach(function (d) {
-    var bit = d.slice(0, 6000), t = bit.match(/"(?:title|headline)":\{"runs":\[\{"text":"((?:[^"\\]|\\.)*)"/) || bit.match(/"(?:title|headline)":\{"simpleText":"((?:[^"\\]|\\.)*)"/);
-    lagg(d.slice(0, 11), bit, t && t[1]);
+    var bit = d.slice(0, 8000), id = bit.match(/"videoId":"([\w-]{11})"/),
+      t = bit.match(/"(?:title|headline)":\{"runs":\[\{"text":"((?:[^"\\]|\\.)*)"/) || bit.match(/"(?:title|headline)":\{"simpleText":"((?:[^"\\]|\\.)*)"/);
+    if (id) lagg(id[1], bit, t && t[1]);
   });
   // Nyare sidformat (lockupViewModel)
   var lv = html.split('"lockupViewModel":{');
@@ -93,6 +96,8 @@ function ytStrommar_(k, sok, diag) {
   if (diag) diag.push('    ' + vem + ': sidan ' + Math.round(html.length / 1024) + ' kB' + (html.indexOf('m.youtube.com') >= 0 ? ' (mobil)' : '') + ', ' + (vr.length - 1) + '+' + (lv.length - 1) + ' videor, ' + ut.length + ' live' + (/consent\.(youtube|google)/.test(html) && !ut.length ? ' (samtyckessida?)' : ''));
   if (diag && !ut.length) {
     // Ledtråd till hur sidan ser ut, så att läsningen kan rättas
+    var namn = {}; (html.match(/"\w+(?:Renderer|ViewModel)":\{/g) || []).forEach(function (x) { namn[x] = (namn[x] || 0) + 1; });
+    diag.push('      delar: ' + Object.keys(namn).sort(function (a, b) { return namn[b] - namn[a]; }).slice(0, 12).map(function (x) { return x.slice(1, -3) + '×' + namn[x]; }).join(', '));
     var vid = html.split('"videoId":"').length - 1, i0 = html.indexOf('"videoId":"');
     diag.push('      videoId på sidan: ' + vid + (i0 >= 0 ? ', runt första: ' + html.slice(Math.max(0, i0 - 160), i0 + 40).replace(/\s+/g, ' ') : ', början: ' + html.slice(0, 200).replace(/\s+/g, ' ')));
   }
@@ -116,7 +121,7 @@ function bildKoll_(url) {
 
 /** Kollar alla kameror och returnerar de som fungerar: [{namn, ikon, yt?: videoId, bild?: url}]. Sparas sex timmar. */
 function kameror_(tvinga) {
-  var c = CacheService.getScriptCache(), sparat = c.get('KAMEROR5');
+  var c = CacheService.getScriptCache(), sparat = c.get('KAMEROR6');
   if (sparat && !tvinga) return JSON.parse(sparat);
   var inst = typeof inst_ === 'function' ? inst_() : {}, diag = [], ut = [], status = {};
   var lista = KAMEROR_STD.filter(function (k, i) { return !(inst.kameraAv || {})[i]; })
@@ -153,7 +158,7 @@ function kameror_(tvinga) {
   ut.forEach(function (k) { delete k.fran; });
   // Hittades inget provas det igen om 20 minuter i stället för sex timmar
   var tid = ut.length ? 6 * 3600 : 1200;
-  c.put('KAMEROR5', JSON.stringify(ut), tid);
+  c.put('KAMEROR6', JSON.stringify(ut), tid);
   c.put('KAMERA_STATUS', JSON.stringify(status), tid);
   try {
     var text = new Date().toISOString() + '  (' + ut.length + ' kameror fungerar)\n' + diag.join('\n'), m = rhMapp_(), f = m.getFilesByName('kamera-diagnos.txt');

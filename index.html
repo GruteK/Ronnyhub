@@ -266,6 +266,22 @@
       if (/[?&]r=/.test(sok)) localStorage.setItem('ronnyhub_sok', sok);
       else if (!sok) sok = localStorage.getItem('ronnyhub_sok') || '';
     } catch (e) {}
+    // Taligenkänning för Dagens fråga körs här i ramen: Googles inre ramar släpper inte igenom mikrofonen,
+    // så sidan inuti ber ramen lyssna och får texten tillbaka.
+    var TAL = window.SpeechRecognition || window.webkitSpeechRecognition, mik = null;
+    function mikStart(kalla, urspr) {
+      function svara(m) { try { m.typ = 'rh-mik'; kalla.postMessage(m, urspr); } catch (x) {} }
+      if (mik) { try { mik.abort(); } catch (x) {} mik = null; }
+      if (!TAL) { svara({ fel: 'saknas' }); return; }
+      try {
+        var r = new TAL(); mik = r;
+        r.lang = 'sv-SE'; r.interimResults = true; r.continuous = true;
+        r.onresult = function (ev) { var t = ''; for (var i = 0; i < ev.results.length; i++) t += ev.results[i][0].transcript; svara({ text: t }); };
+        r.onerror = function (ev) { svara({ fel: ev.error || 'fel' }); };
+        r.onend = function () { if (mik === r) mik = null; svara({ slut: true }); };
+        r.start(); svara({ start: true });
+      } catch (x) { mik = null; svara({ fel: 'start' }); }
+    }
     // Familjens inloggning sparas här i ramen, så att man slipper logga in igen (sidan inuti ber om den vid start).
     window.addEventListener('message', function (e) {
       if (!/^https:\/\/[\w-]+\.script\.googleusercontent\.com$/.test(e.origin)) return;
@@ -273,6 +289,9 @@
       try {
         if (d.typ === 'rh-ronny') { var r = localStorage.getItem('ronnyhub_sok'); if (r) f.src = bas + r; }   // dolt tryck på "Ronnys Hub"
         else if (d.typ === 'rh-hamta') e.source.postMessage({ typ: 'rh-nyckel', nyckel: localStorage.getItem('ronnyhub_inlogg') || '' }, e.origin);
+        else if (d.typ === 'rh-mik-fraga') e.source.postMessage({ typ: 'rh-mik-finns', ja: !!TAL }, e.origin);
+        else if (d.typ === 'rh-mik-start') mikStart(e.source, e.origin);
+        else if (d.typ === 'rh-mik-stopp') { if (mik) mik.stop(); }
         else if (d.typ === 'rh-spara') {
           if (d.nyckel) localStorage.setItem('ronnyhub_inlogg', String(d.nyckel).slice(0, 80));
           else localStorage.removeItem('ronnyhub_inlogg');
