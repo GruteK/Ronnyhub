@@ -21,6 +21,15 @@
   #vader:empty { display: none; }
 
   /* Hälsning och klocka */
+  #toppRad { display: flex; align-items: stretch; gap: 18px; margin: 22px 26px 0; max-width: calc(100% - 52px); }
+  #toppRad #topp { margin: 0; max-width: none; }
+  #matKnapp { background: linear-gradient(160deg, rgba(150, 90, 30, .95), rgba(30, 33, 40, .95)); border-radius: 26px; box-shadow: var(--skugga);
+    display: flex; align-items: center; gap: 14px; padding: 12px 22px; text-align: left; max-width: 340px; min-width: 0; }
+  #matKnapp:active { transform: scale(.97); }
+  #matKnapp .ikon { font-size: 54px; line-height: 1; flex: none; }
+  #matKnapp b { display: block; font-size: 24px; }
+  #matKnapp #matKort { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; font-size: 17px; color: #f1e3cf; line-height: 1.25; margin-top: 2px; }
+  @media (max-width: 900px), (orientation: portrait) { #matKnapp { max-width: 240px; } #matKnapp .ikon { font-size: 40px; } #matKnapp b { font-size: 20px; } }
   #topp { margin: 22px 26px 0; align-self: flex-start; background: var(--kort); border-radius: 26px; padding: 16px 28px;
     box-shadow: var(--skugga); display: flex; gap: 26px; align-items: center; max-width: calc(100% - 52px); }
   #klocka { font-size: 64px; font-weight: 700; letter-spacing: 1px; line-height: 1; font-variant-numeric: tabular-nums; }
@@ -39,15 +48,16 @@
   #rad { margin-top: 2vh; margin-bottom: auto; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; padding: 12px 0 18px;
     -webkit-mask-image: linear-gradient(90deg, transparent, #000 40px, #000 calc(100% - 40px), transparent); }
   #rad::-webkit-scrollbar { display: none; }
-  #spar { display: flex; gap: 18px; padding: 0 26px; width: max-content; }
-  .kort { width: 185px; height: 200px; flex: none; background: var(--kort); border-radius: 22px; box-shadow: var(--skugga);
+  #spar { display: flex; gap: 14px; padding: 0 26px; width: max-content; }
+  .kort { width: 150px; height: 165px; flex: none; background: var(--kort); border-radius: 22px; box-shadow: var(--skugga);
     display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 12px; position: relative;
     transition: transform .2s; }
   .kort:active { transform: scale(.96); }
-  .kort .ikon { font-size: 64px; line-height: 1.1; }
-  .kort .titel { font-size: 21px; font-weight: 700; margin-top: 6px; line-height: 1.15; }
-  .kort .fran { font-size: 16px; color: var(--mjuk); margin-top: 5px; }
-  .kort .typ { font-size: 15px; color: var(--bla); margin-top: 4px; font-weight: 600; }
+  .kort .ikon { font-size: 50px; line-height: 1.1; }
+  .kort .titel { font-size: 18px; font-weight: 700; margin-top: 5px; line-height: 1.15; }
+  .kort .fran { font-size: 14px; color: var(--mjuk); margin-top: 5px; }
+  .kort .typ { font-size: 13px; color: var(--bla); margin-top: 4px; font-weight: 600; }
+  .kort.spel { background: linear-gradient(160deg, rgba(120, 50, 140, .95), rgba(30, 33, 40, .95)); }
   .kort.mat { background: linear-gradient(160deg, rgba(150, 90, 30, .95), rgba(30, 33, 40, .95)); }
   /* Dagens matmeny */
   #meny { align-items: center; justify-content: center; background: rgba(12, 16, 22, .6); }
@@ -57,6 +67,7 @@
   #menyDatum { font-size: 24px; color: var(--mjuk); margin-bottom: 18px; }
   #menyRatter .ratt { font-size: 34px; font-weight: 700; line-height: 1.25; padding: 12px 0; border-top: 1px solid rgba(255,255,255,.1); }
   #menyRatter .ratt:first-child { border-top: 0; }
+  #menyRatter .mal { display: block; font-size: 20px; font-weight: 700; color: var(--rutaText); text-transform: uppercase; letter-spacing: .06em; margin-bottom: 2px; }
   #menyRatter .grupp { display: block; font-size: 20px; font-weight: 600; color: var(--mjuk); margin-top: 2px; }
   #menyMedd { font-size: 22px; color: var(--mjuk); margin-top: 14px; }
   .kort.fler { background: linear-gradient(160deg, rgba(47, 82, 140, .95), rgba(30, 33, 40, .95)); }
@@ -64,7 +75,7 @@
   /* Alla quiz (även de som vilar) */
   #alla { flex-direction: column; background: rgba(12, 16, 22, .78); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); padding: 92px 28px 24px; }
   #allaRubrik { font-size: 34px; font-weight: 800; color: #fff; text-shadow: 0 2px 8px rgba(0,0,0,.5); margin: 0 0 16px 6px; }
-  #allaLista { display: grid; grid-template-columns: repeat(auto-fill, 185px); gap: 18px; overflow-y: auto; padding: 6px 6px 30px; justify-content: center; }
+  #allaLista { display: grid; grid-template-columns: repeat(auto-fill, 150px); gap: 18px; overflow-y: auto; padding: 6px 6px 30px; justify-content: center; }
   .kort .ny { position: absolute; top: -10px; right: -6px; background: #e8463a; color: #fff; font-weight: 800; font-size: 16px;
     padding: 4px 10px; border-radius: 14px; transform: rotate(6deg); box-shadow: 0 4px 10px rgba(0,0,0,.25); }
   #tomt { display: none; margin: 6vh auto 0; background: var(--kort); border-radius: 28px; padding: 26px 36px; font-size: 30px; text-align: center; box-shadow: var(--skugga); }
@@ -139,7 +150,7 @@
   @media (max-width: 900px), (orientation: portrait) {
     #quiz { flex-direction: column; } #qBildRuta { flex: 0 0 32%; } #qSvar { grid-template-columns: 1fr; } .svar { min-height: 80px; font-size: 27px; }
     #qFraga { font-size: 30px; } #klocka { font-size: 48px; } #halsning { font-size: 26px; } #datum { font-size: 21px; } #vader { font-size: 19px; }
-    .kort { width: 160px; height: 178px; } .kort .ikon { font-size: 54px; } .kort .titel { font-size: 19px; }
+    .kort { width: 135px; height: 150px; } .kort .ikon { font-size: 44px; } .kort .titel { font-size: 16px; }
   }
 </style>
 </head>
@@ -147,9 +158,12 @@
 <?!= include('Bakgrund') ?>
 
 <div id="lager">
-  <div id="topp">
-    <div id="klocka">--:--</div>
-    <div><div id="halsning">Hej Ronny!</div><div id="datum"></div><div id="vader"></div></div>
+  <div id="toppRad">
+    <div id="topp">
+      <div id="klocka">--:--</div>
+      <div><div id="halsning">Hej Ronny!</div><div id="datum"></div><div id="vader"></div></div>
+    </div>
+    <button id="matKnapp" onclick="visaMeny()"><span class="ikon">🍽️</span><span class="text"><b>Dagens mat</b><span id="matKort">Tryck så får du se</span></span></button>
   </div>
   <div id="fodelsedag">🎉 Grattis på födelsedagen, Ronny! 🎂</div>
   <div id="slaktFodd"></div>
@@ -183,7 +197,6 @@
     <h1>Dagens mat</h1>
     <div id="menyDatum"></div>
     <div id="menyRatter"></div>
-    <div id="menyMedd"></div>
     <button class="stor" onclick="hem()">👍 Tack!</button>
   </div>
 </div>
@@ -318,7 +331,7 @@ function kortHtml(k, i, medGjort) {
 function visaKort() {
   var spar = document.getElementById('spar'), kort = (DATA && DATA.kort) || [];
   document.getElementById('tomt').style.display = kort.length ? 'none' : 'block';
-  var html = '<button class="kort mat" data-i="mat"><div class="ikon">🍽️</div><div class="titel">Dagens matmeny</div><div class="fran">Liljegården</div></button>' +
+  var html = '<button class="kort spel" data-i="spel"><div class="ikon">🎲</div><div class="titel">Spel</div><div class="fran">4 i rad och memory</div></button>' +
     kort.map(function (k, i) { return vilar(k) ? '' : kortHtml(k, i, false); }).join('');
   if (kort.length) html += '<button class="kort fler" data-i="fler"><div class="ikon">📚</div><div class="titel">Fler quiz</div>' +
     '<div class="fran">Alla ' + kort.length + ' st</div></button>';
@@ -331,26 +344,34 @@ document.getElementById('spar').addEventListener('click', function (e) {
   var b = e.target.closest('.kort'); if (!b) return;
   if (b.getAttribute('data-i') === 'fler') { visaAlla(); return; }
   if (b.getAttribute('data-i') === 'mat') { visaMeny(); return; }
+  if (b.getAttribute('data-i') === 'spel') { visaSpelMeny(); return; }
   var k = DATA.kort[Number(b.getAttribute('data-i'))]; if (k) oppna(k);
 });
 /* ---------- Dagens matmeny (hämtas från Liljegårdens kök en gång om dagen) ---------- */
 var MENY = lsLas('rh_meny', null);
 function hamtaMeny() {
-  api('apiMeny', START.r).then(function (m) { MENY = m; lsSkriv('rh_meny', m); if (document.getElementById('meny').classList.contains('visa')) visaMeny(); }).catch(function () {});
+  api('apiMeny', START.r).then(function (m) { MENY = m; lsSkriv('rh_meny', m); matForhand(); if (document.getElementById('meny').classList.contains('visa')) visaMeny(); }).catch(function () {});
 }
-hamtaMeny(); setInterval(hamtaMeny, 30 * 60000);
+function matForhand() {
+  var m = MENY && MENY.datum === idagYmd() ? MENY : null, r = (m && m.ratter) || [];
+  // Förhandstitt: lunchen om den finns, annars första rätten
+  var lunch = r.filter(function (x) { return /^\s*lunch\s*:/i.test(x.namn); })[0] || r[0];
+  document.getElementById('matKort').textContent = lunch ? lunch.namn.replace(/^\s*lunch\s*:\s*/i, '') : 'Tryck så får du se';
+}
+matForhand(); hamtaMeny(); setInterval(hamtaMeny, 30 * 60000); setInterval(matForhand, 10 * 60000);
 function idagYmd() { var d = new Date(); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
 function visaMeny() {
   gomBubbla();
   var d = new Date(), m = MENY && MENY.datum === idagYmd() ? MENY : null;
   document.getElementById('menyDatum').textContent = DAGAR[d.getDay()].replace(/^./, function (c) { return c.toUpperCase(); }) + ' ' + d.getDate() + ' ' + MAN[d.getMonth()] + ' · Liljegården';
   var ratter = (m && m.ratter) || [];
-  document.getElementById('menyRatter').innerHTML = ratter.length ? ratter.map(function (r) {
-    return '<div class="ratt">' + esc(r.namn) + (r.grupp ? '<span class="grupp">' + esc(r.grupp) + '</span>' : '') + '</div>';
+  // "Lunch: Kasslergratäng …" → liten rubrik "Lunch" och rätten stort
+  var delar = ratter.map(function (r) { var m2 = String(r.namn).match(/^\s*([A-Za-zÅÄÖåäö]{3,12})\s*:\s*(.+)$/); return m2 ? { mal: m2[1], namn: m2[2] } : { mal: '', namn: r.namn }; });
+  document.getElementById('menyRatter').innerHTML = ratter.length ? delar.map(function (r) {
+    return '<div class="ratt">' + (r.mal ? '<span class="mal">' + esc(r.mal) + '</span>' : '') + esc(r.namn) + '</div>';
   }).join('') : '<div class="ratt">Dagens meny har inte kommit än.<span class="grupp">Fråga gärna personalen vad det blir för mat 😊</span></div>';
-  document.getElementById('menyMedd').textContent = (m && m.meddelande) || '';
   visaLage('meny');
-  prata(ratter.length ? 'Idag blir det ' + ratter.map(function (r) { return r.namn; }).join('. Och ') + '.' : 'Dagens meny har inte kommit än.');
+  prata(ratter.length ? delar.map(function (r) { return r.mal ? 'Till ' + r.mal.toLowerCase() + ' blir det ' + r.namn + '.' : r.namn + '.'; }).join(' ') : 'Dagens meny har inte kommit än.');
 }
 
 function visaAlla() {
@@ -381,7 +402,7 @@ requestAnimationFrame(rulla);
 /* ---------- Öppna ett quiz eller bildspel ---------- */
 var senastRord = Date.now();
 ['touchstart', 'pointerdown', 'keydown'].forEach(function (h) { document.addEventListener(h, function () { senastRord = Date.now(); }, { passive: true }); });
-setInterval(function () { if ((aktiv || document.querySelector('#alla.visa, #meny.visa')) && Date.now() - senastRord > 10 * 60000) hem(); }, 30000);  // tillbaka hem efter 10 min utan tryck
+setInterval(function () { if ((aktiv || document.querySelector('.lage.visa')) && Date.now() - senastRord > 10 * 60000) hem(); }, 30000);  // tillbaka hem efter 10 min utan tryck
 
 function visaLage(id) { document.querySelectorAll('.lage').forEach(function (l) { l.classList.toggle('visa', l.id === id); }); }
 function oppna(k) {
@@ -540,5 +561,6 @@ setInterval(function () { if (!aktiv) hamta(); }, 60000);
 document.addEventListener('visibilitychange', function () { if (!document.hidden && !aktiv) hamta(); });
 window.addEventListener('resize', visaKort);
 </script>
+<?!= include('Spel') ?>
 </body>
 </html>

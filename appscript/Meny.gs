@@ -47,8 +47,8 @@ function hamtaMeny_(datum) {
   var ratter = (idag['Maträtt'] || []).map(function (r) {
     return { namn: String(r.Namn || '').trim(), grupp: (r.Matgrupp || []).join(', ') };
   }).filter(function (r) { return r.namn; });
-  var medd = String(c.Meddelande || '').trim();
-  return { datum: ymd_(datum), ratter: ratter, meddelande: /^#/.test(medd) ? '' : medd, kok: String(c.Namn || 'Liljegårdens kök'), hamtad: Date.now() };
+  // Kökets meddelande (öppettider, telefon för restaurangen) visas inte för Ronny
+  return { datum: ymd_(datum), ratter: ratter, meddelande: '', kok: String(c.Namn || 'Liljegårdens kök'), hamtad: Date.now() };
 }
 
 /** Körs av den automatiska importen: hämtar dagens meny en gång per dag (från kl 05). Saknas maten försöker den igen var 30:e minut. */

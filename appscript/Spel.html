@@ -1,0 +1,187 @@
+<!-- Spel.html – minispel på Ronnys sida: 4 i rad mot datorn och memory. Ingår i Ronny.html. -->
+<style>
+  .spelLage { flex-direction: column; align-items: center; justify-content: center; background: rgba(12, 16, 22, .78);
+    backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); padding: 86px 20px 20px; }
+  .spelRubrik { font-size: 34px; font-weight: 800; color: #fff; text-shadow: 0 2px 8px rgba(0,0,0,.5); margin-bottom: 12px; text-align: center; }
+  .spelInfo { font-size: 26px; font-weight: 700; color: #fff; margin: 10px 0 0; min-height: 36px; text-align: center; }
+  .spelKnappar { display: flex; gap: 16px; margin-top: 10px; }
+  .spelKnappar .stor { margin-top: 6px; }
+
+  /* Spelmenyn */
+  #spelVal { display: flex; gap: 26px; flex-wrap: wrap; justify-content: center; }
+  #spelVal button { width: 270px; height: 250px; background: #1e2128; border-radius: 30px; box-shadow: var(--skugga);
+    display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 30px; font-weight: 800; }
+  #spelVal button .ikon { font-size: 96px; line-height: 1.1; }
+  #spelVal button small { font-size: 18px; font-weight: 600; color: var(--mjuk); margin-top: 6px; }
+  #spelVal button:active { transform: scale(.96); }
+
+  /* 4 i rad */
+  #firaBrade { --cell: min(9.2vh, 10.5vw, 76px); background: #2357b8; border-radius: 26px; padding: 12px; box-shadow: var(--skugga);
+    display: grid; grid-template-columns: repeat(7, var(--cell)); gap: 8px; touch-action: manipulation; }
+  #firaBrade .hal { width: var(--cell); height: var(--cell); border-radius: 50%; background: #10203f; box-shadow: inset 0 4px 8px rgba(0,0,0,.5); position: relative; }
+  #firaBrade .hal.gul { background: radial-gradient(circle at 35% 30%, #ffe680, #f2b62e 60%, #c98e12); box-shadow: none; }
+  #firaBrade .hal.rod { background: radial-gradient(circle at 35% 30%, #ff8a80, #e0402f 60%, #a5261a); box-shadow: none; }
+  #firaBrade .hal.ny { animation: falla .35s ease-in; }
+  #firaBrade .hal.vinst { animation: blinkaVinst 1s ease-in-out infinite; }
+  #firaBrade .kol-hint { outline: 4px solid rgba(255,255,255,.35); outline-offset: -2px; }
+  @keyframes falla { from { transform: translateY(-300px); } to { transform: translateY(0); } }
+  @keyframes blinkaVinst { 0%, 100% { transform: scale(1); } 50% { transform: scale(.82); } }
+
+  /* Memory */
+  #memBrade { display: grid; grid-template-columns: repeat(4, min(17vh, 20vw, 140px)); gap: 14px; }
+  #memBrade button { height: min(17vh, 20vw, 140px); border-radius: 22px; font-size: min(10vh, 12vw, 82px); background: #2f6a4a;
+    box-shadow: var(--skugga); position: relative; transition: transform .3s, background .3s; }
+  #memBrade button .fram { visibility: hidden; }
+  #memBrade button::after { content: '🌿'; position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: .6em; opacity: .55; }
+  #memBrade button.vand { background: #f4efe3; transform: rotateY(0); }
+  #memBrade button.vand .fram { visibility: visible; }
+  #memBrade button.vand::after { content: none; }
+  #memBrade button.hittad { background: #d9f3d9; }
+  @media (orientation: portrait) { #memBrade { grid-template-columns: repeat(3, min(14vh, 26vw, 140px)); } #memBrade button { height: min(14vh, 26vw, 140px); } }
+</style>
+
+<!-- Spelmenyn -->
+<div id="spelMeny" class="lage spelLage">
+  <button class="hemknapp" onclick="hem()">🏠 Hem</button>
+  <div class="spelRubrik">🎲 Vad vill du spela?</div>
+  <div id="spelVal">
+    <button onclick="startaFyra()"><span class="ikon">🔴🟡</span>4 i rad<small>Mot datorn</small></button>
+    <button onclick="startaMemory()"><span class="ikon">🃏</span>Memory<small>Hitta paren</small></button>
+  </div>
+</div>
+
+<!-- 4 i rad -->
+<div id="fyra" class="lage spelLage">
+  <button class="hemknapp" onclick="visaSpelMeny()">‹ Spel</button>
+  <div class="spelRubrik">4 i rad</div>
+  <div id="firaBrade"></div>
+  <div class="spelInfo" id="fyraInfo"></div>
+  <div class="spelKnappar" id="fyraKnappar" style="display:none"><button class="stor gul" onclick="startaFyra()">Spela igen</button><button class="stor" onclick="hem()">🏠 Hem</button></div>
+</div>
+
+<!-- Memory -->
+<div id="memory" class="lage spelLage">
+  <button class="hemknapp" onclick="visaSpelMeny()">‹ Spel</button>
+  <div class="spelRubrik">Memory</div>
+  <div id="memBrade"></div>
+  <div class="spelInfo" id="memInfo"></div>
+  <div class="spelKnappar" id="memKnappar" style="display:none"><button class="stor gul" onclick="startaMemory()">Spela igen</button><button class="stor" onclick="hem()">🏠 Hem</button></div>
+</div>
+
+<script>
+function visaSpelMeny() { gomBubbla(); visaLage('spelMeny'); }
+
+/* ================= 4 i rad: Ronny är gul, datorn röd. Datorn spelar snällt så att Ronny ofta kan vinna. ================= */
+var FY = { b: [], tur: 'gul', slut: false, last: false };
+var FY_R = 6, FY_K = 7;
+function startaFyra() {
+  FY.b = []; for (var r = 0; r < FY_R; r++) { FY.b.push([]); for (var k = 0; k < FY_K; k++) FY.b[r].push(''); }
+  FY.tur = 'gul'; FY.slut = false; FY.last = false;
+  var br = document.getElementById('firaBrade'); br.innerHTML = '';
+  for (var r2 = 0; r2 < FY_R; r2++) for (var k2 = 0; k2 < FY_K; k2++) {
+    var h = document.createElement('div'); h.className = 'hal'; h.setAttribute('data-r', r2); h.setAttribute('data-k', k2); br.appendChild(h);
+  }
+  document.getElementById('fyraKnappar').style.display = 'none';
+  document.getElementById('fyraInfo').textContent = 'Du är gul 🟡 – tryck där du vill lägga';
+  visaLage('fyra'); prata('Fyra i rad. Du är gul. Tryck där du vill lägga.');
+}
+function fyLedig(k) { for (var r = FY_R - 1; r >= 0; r--) if (!FY.b[r][k]) return r; return -1; }
+function fyVinst(b, farg) {
+  var dir = [[0, 1], [1, 0], [1, 1], [1, -1]];
+  for (var r = 0; r < FY_R; r++) for (var k = 0; k < FY_K; k++) {
+    if (b[r][k] !== farg) continue;
+    for (var d = 0; d < 4; d++) {
+      var rad = [[r, k]];
+      for (var n = 1; n < 4; n++) {
+        var rr = r + dir[d][0] * n, kk = k + dir[d][1] * n;
+        if (rr < 0 || rr >= FY_R || kk < 0 || kk >= FY_K || b[rr][kk] !== farg) break;
+        rad.push([rr, kk]);
+      }
+      if (rad.length === 4) return rad;
+    }
+  }
+  return null;
+}
+function fyLagg(k, farg) {
+  var r = fyLedig(k); if (r < 0) return false;
+  FY.b[r][k] = farg;
+  var h = document.querySelector('#firaBrade .hal[data-r="' + r + '"][data-k="' + k + '"]');
+  h.className = 'hal ' + farg + ' ny';
+  return true;
+}
+function fyFull() { for (var k = 0; k < FY_K; k++) if (fyLedig(k) >= 0) return false; return true; }
+function fySlut(text, tal, vinnRad) {
+  FY.slut = true;
+  if (vinnRad) vinnRad.forEach(function (p) { document.querySelector('#firaBrade .hal[data-r="' + p[0] + '"][data-k="' + p[1] + '"]').classList.add('vinst'); });
+  document.getElementById('fyraInfo').textContent = text;
+  document.getElementById('fyraKnappar').style.display = 'flex';
+  prata(tal);
+}
+/* Datorns drag: vinner ibland, stoppar Ronny ibland, annars ett lagom drag. */
+function fyDator() {
+  var fria = []; for (var k = 0; k < FY_K; k++) if (fyLedig(k) >= 0) fria.push(k);
+  function provar(farg) {
+    for (var i = 0; i < fria.length; i++) {
+      var r = fyLedig(fria[i]); FY.b[r][fria[i]] = farg; var v = fyVinst(FY.b, farg); FY.b[r][fria[i]] = '';
+      if (v) return fria[i];
+    }
+    return -1;
+  }
+  var val = -1, vinn = provar('rod'), stopp = provar('gul');
+  if (vinn >= 0 && Math.random() < .55) val = vinn;
+  else if (stopp >= 0 && Math.random() < .6) val = stopp;
+  else {
+    // Lite dragning mot mitten
+    var vikt = fria.map(function (k) { return 4 - Math.abs(3 - k) + Math.random() * 3; });
+    val = fria[vikt.indexOf(Math.max.apply(null, vikt))];
+  }
+  fyLagg(val, 'rod');
+  var v = fyVinst(FY.b, 'rod');
+  if (v) { fySlut('Datorn fick fyra i rad den här gången. Ett till? 😊', 'Oj, datorn vann den här gången. Vill du spela en gång till?', v); return; }
+  if (fyFull()) { fySlut('Oavgjort! 🤝', 'Det blev oavgjort!'); return; }
+  FY.tur = 'gul'; FY.last = false;
+  document.getElementById('fyraInfo').textContent = 'Din tur 🟡';
+}
+document.getElementById('firaBrade').addEventListener('click', function (e) {
+  var h = e.target.closest('.hal'); if (!h || FY.slut || FY.last || FY.tur !== 'gul') return;
+  var k = Number(h.getAttribute('data-k'));
+  if (!fyLagg(k, 'gul')) { prata('Den raden är full. Prova en annan.'); return; }
+  var v = fyVinst(FY.b, 'gul');
+  if (v) { fySlut('🎉 Du vann, Ronny! Fyra i rad!', 'Du vann, Ronny! Fyra i rad! Bra spelat!', v); hjartan(document.getElementById('firaBrade')); return; }
+  if (fyFull()) { fySlut('Oavgjort! 🤝', 'Det blev oavgjort!'); return; }
+  FY.tur = 'rod'; FY.last = true;
+  document.getElementById('fyraInfo').textContent = 'Datorn tänker … 🔴';
+  setTimeout(fyDator, 900);
+});
+
+/* ================= Memory: 6 par med djur och saker från gården ================= */
+var MEM_BILDER = ['🦌', '🐇', '🚜', '🐄', '🌲', '🐦', '🐟', '🍎', '⛵', '🏡', '🐴', '🍓'];
+var MEM = { vanda: [], hittade: 0, drag: 0, last: false };
+function startaMemory() {
+  var urval = blanda(MEM_BILDER.slice()).slice(0, 6), kort = blanda(urval.concat(urval));
+  MEM = { vanda: [], hittade: 0, drag: 0, last: false };
+  document.getElementById('memBrade').innerHTML = kort.map(function (b, i) { return '<button data-b="' + b + '"><span class="fram">' + b + '</span></button>'; }).join('');
+  document.getElementById('memKnappar').style.display = 'none';
+  document.getElementById('memInfo').textContent = 'Vänd två kort och hitta paren';
+  visaLage('memory'); prata('Memory. Vänd två kort i taget och hitta paren.');
+}
+document.getElementById('memBrade').addEventListener('click', function (e) {
+  var b = e.target.closest('button'); if (!b || MEM.last || b.classList.contains('vand')) return;
+  b.classList.add('vand'); MEM.vanda.push(b);
+  if (MEM.vanda.length < 2) return;
+  MEM.drag++; MEM.last = true;
+  var a = MEM.vanda[0], c = MEM.vanda[1];
+  if (a.getAttribute('data-b') === c.getAttribute('data-b')) {
+    setTimeout(function () {
+      a.classList.add('hittad'); c.classList.add('hittad'); MEM.vanda = []; MEM.last = false; MEM.hittade++;
+      if (MEM.hittade === 6) {
+        document.getElementById('memInfo').textContent = '🎉 Alla par hittade på ' + MEM.drag + ' drag! Bra jobbat, Ronny!';
+        document.getElementById('memKnappar').style.display = 'flex';
+        hjartan(document.getElementById('memBrade')); prata('Bra jobbat, Ronny! Du hittade alla paren.');
+      } else document.getElementById('memInfo').textContent = 'Ett par! 👍 ' + MEM.hittade + ' av 6';
+    }, 450);
+  } else {
+    setTimeout(function () { a.classList.remove('vand'); c.classList.remove('vand'); MEM.vanda = []; MEM.last = false; }, 1400);
+  }
+});
+</script>
