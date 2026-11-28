@@ -24,6 +24,9 @@
   #klocka { font-size: 64px; font-weight: 700; letter-spacing: 1px; line-height: 1; font-variant-numeric: tabular-nums; }
   #halsning { font-size: 32px; font-weight: 700; line-height: 1.15; }
   #datum { font-size: 26px; color: var(--mjuk); margin-top: 4px; }
+  #hogtidRuta { display: none; margin: 14px 26px 0; align-self: flex-start; background: #fff3c4; border-radius: 22px; padding: 12px 24px;
+    font-size: 30px; font-weight: 700; box-shadow: var(--skugga); }
+  #hogtidRuta.jul { background: #c8202b; color: #fff; } #hogtidRuta.nyar { background: #1d2b55; color: #ffe27a; }
   #fodelsedag { display: none; margin: 14px 26px 0; align-self: flex-start; background: #fff3c4; border-radius: 22px; padding: 12px 24px;
     font-size: 30px; font-weight: 700; box-shadow: var(--skugga); }
 
@@ -127,6 +130,7 @@
     <div><div id="halsning">Hej Ronny!</div><div id="datum"></div><div id="vader"></div></div>
   </div>
   <div id="fodelsedag">🎉 Grattis på födelsedagen, Ronny! 🎂</div>
+  <div id="hogtidRuta"></div>
   <div id="tomt">Snart kommer det roliga saker här från familjen ❤️</div>
   <div id="rad"><div id="spar"></div></div>
 </div>
@@ -187,7 +191,13 @@ function klocka() {
     fd.style.display = 'block';
     fd.textContent = '🎉 Grattis på födelsedagen, Ronny! Idag fyller du ' + (d.getFullYear() - Number(fodd.slice(0, 4))) + ' år! 🎂';
   } else fd.style.display = 'none';
+  // Hälsning på högtider (God Jul, Gott nytt år …) – bara på själva dagarna
+  var hr = document.getElementById('hogtidRuta'), ht = window.ronnyHogtid ? window.ronnyHogtid() : {};
+  var text = { jul: '🎄 God Jul, Ronny! 🎅', pask: '🐣 Glad påsk, Ronny! 🥚', midsommar: '🌼 Glad midsommar, Ronny! 🍓', nationaldag: '🇸🇪 Glad nationaldag, Ronny!',
+    lucia: '🕯️ Glad Lucia, Ronny! 🎶', valborg: '🔥 Trevlig valborg, Ronny! 🌸', nyar: '🎆 Gott nytt år ' + ht.ar + ', Ronny! 🥂' }[ht.namn];
+  hr.textContent = text || ''; hr.className = ht.namn || ''; hr.style.display = text ? 'block' : 'none';
 }
+if (START.testdag) { window.RH_TESTDAG = START.testdag; if (window.bakgrundUppdatera) window.bakgrundUppdatera(); }
 klocka(); setInterval(klocka, 15000);
 
 /* ---------- Vädret i Örsundsbro – styr bakgrunden och visas under datumet. Hämtas varje timme. ---------- */

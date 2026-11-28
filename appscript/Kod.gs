@@ -45,6 +45,7 @@ function doGet(e) {
     r: arRonny ? p.r : '',
     felLank: !!p.r && !arRonny,
     beta: p.beta === '1',
+    testdag: /^\d{2}-\d{2}(-\d{2})?$/.test(String(p.testdag || '')) ? String(p.testdag) : '',
     app: APP_NAMN,
     ram: ramUrsprung_()
   });
