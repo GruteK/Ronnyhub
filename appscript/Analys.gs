@@ -136,3 +136,34 @@ function apiFamiljTips(nyckel) {
   return ut;
 }
 function lista_(l) { return l.length <= 1 ? (l[0] || '') : l.slice(0, -1).join(', ') + ' och ' + l[l.length - 1]; }
+
+/** Min sida: vad Ronny har gjort med det just den här personen har skapat (👍, klarade quiz, öppnat, tackat för och sett meddelanden).
+ * Bygger på innehållet (spelad, 👍), meddelandena (sett) och analysen (tidpunkter). */
+function apiMinaReaktioner(nyckel) {
+  var a = anvKrav_(nyckel), gill = gillatMinne_(), nu = Date.now(), fran = nu - 90 * 864e5;
+  var mina = innAlla_().filter(function (o) { return o.skapare === a.id; });
+  var perTitel = {}, h = [];
+  mina.forEach(function (o) { var t = o.typ === 'minne' ? String((o.data && o.data.text) || '').slice(0, 60) : String(o.titel || ''); if (t) perTitel[t] = o; o._klar = 0; o._senast = 0; });
+  var typNamn = { quiz: 'quizet', bildspel: 'bildalbumet', veckans: 'veckans bild', minne: 'minnet' };
+  var namnPa = function (o) { return o.typ === 'minne' ? 'minnet "' + text_((o.data && o.data.text) || '', 70) + '"' : typNamn[o.typ] + ' "' + o.titel + '"'; };
+  rader_('Analys', ANALYS_KOL).forEach(function (r) {
+    var t = Number(r.tid); if (t < fran) return;
+    var typ = String(r.typ), sida = String(r.sida || ''), det = String(r.detalj || ''), o;
+    if (typ === 'klar' && (o = perTitel[det])) { o._klar++; h.push({ t: t, ikon: '🏁', text: 'Ronny gjorde klart ' + namnPa(o) }); }
+    else if (typ === 'oppna' && (o = perTitel[det])) { o._senast = Math.max(o._senast, t); }
+    else if (typ === 'reakt') {
+      var m = det.match(/^(👍 |Tryckte: )(.*)$/);
+      if (m && (o = perTitel[m[2]])) h.push({ t: t, ikon: m[1] === '👍 ' ? '👍' : '💬', text: (m[1] === '👍 ' ? 'Ronny gav 👍 till ' : 'Ronny tryckte på ') + namnPa(o) });
+      else if (sida === 'Meddelanden' && det === 'Tack till ' + a.namn) h.push({ t: t, ikon: '❤️', text: 'Ronny tackade för ditt meddelande' });
+    }
+  });
+  meddAlla_().filter(function (m) { return m.vem === a.id && Number(m.sett) >= fran; }).forEach(function (m) {
+    h.push({ t: Number(m.sett), ikon: '👀', text: 'Ronny har sett ' + (m.ljud ? 'ditt röstmeddelande' : 'ditt meddelande') + (m.text ? ' "' + text_(m.text, 60) + '"' : '') });
+  });
+  h.sort(function (x, y) { return y.t - x.t; });
+  var saker = mina.filter(function (o) { return o.status === 'live'; }).map(function (o) {
+    return { id: o.id, typ: o.typ, titel: o.typ === 'minne' ? text_((o.data && o.data.text) || '', 70) : o.titel, ikon: o.ikon, spelad: Number(o.spelad) || 0,
+      gillat: (gill[o.id] || [0])[0] || 0, klar: o._klar, senast: Math.max(o._senast, (gill[o.id] || [0, 0])[1] || 0) };
+  }).sort(function (x, y) { return (y.gillat * 3 + y.spelad + y.klar) - (x.gillat * 3 + x.spelad + x.klar) || y.senast - x.senast; });
+  return { handelser: h.slice(0, 40), saker: saker };
+}

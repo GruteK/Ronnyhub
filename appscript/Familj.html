@@ -356,6 +356,7 @@
   .startKnappar button small { color: var(--mjuk); opacity: 1; font-size: 12.5px; }
   .startKnappar button .si { font-size: 34px; }
   .startKnappar .sQuiz { --ak: var(--gron); } .startKnappar .sAlbum { --ak: var(--bla); } .startKnappar .sBesok { --ak: var(--gul); } .startKnappar .sMedd { --ak: var(--rod); } .startKnappar .sRost { --ak: var(--lila); }
+  .startSma.tre { grid-template-columns: repeat(3, 1fr); }
   .startSma button, .startSma button:hover:not(:disabled) { border-radius: 12px; font-size: 14px; border: 1px solid var(--linje); }
   .startSma button:hover:not(:disabled) { background: var(--hover); }
   /* Mikrofon, inspelning */
@@ -408,21 +409,16 @@
   </div></div>
   <div class="sida">
 
-    <!-- Min sida: stora knappar för det man oftast vill göra -->
+    <!-- Min sida: Ronnys reaktioner på det man har gjort, tips, besök och meddelanden -->
     <div id="flik-start" class="gom">
       <div class="startHej" id="startHej">Vad vill du göra för Ronny idag?</div>
-      <div class="startKnappar">
-        <button class="sQuiz" onclick="nytt('quiz')"><span class="si">❓</span>Gör ett quiz<small>Frågor med bilder</small></button>
-        <button class="sAlbum" onclick="nytt('bildspel')"><span class="si">🖼️</span>Lägg upp bildalbum<small>Foton med text</small></button>
-        <button class="sBesok" onclick="startBesok()"><span class="si">🗓️</span>Boka besök<small>Säg när du kommer</small></button>
-        <button class="sMedd" onclick="startMedd()"><span class="si">💌</span>Skriv till Ronny<small>Syns på hans platta</small></button>
-        <button class="sRost" onclick="startRost()"><span class="si">🎙️</span><span>Spela in ett röstmeddelande<small style="display:block">Han hör det i hörapparaten</small></span></button>
+      <div class="kort startInfo" id="reaktKort">
+        <b>❤️ Ronnys reaktioner på det du har gjort</b>
+        <div id="reaktLista"><div class="tom">Hämtar …</div></div>
       </div>
-      <div class="startSma">
-        <button onclick="startMinne()">💬 Kommer du ihåg …</button>
-        <button onclick="nytt('veckans')">🔍 Veckans bild</button>
-        <button onclick="visaFlik('mitt')">📂 Mina saker</button>
-        <button onclick="visaFlik('konto')">⚙️ Inställningar</button>
+      <div class="kort startInfo gom" id="reaktSakerKort">
+        <b>📊 Så mycket används dina saker</b>
+        <div id="reaktSaker"></div>
       </div>
       <div class="kort startInfo gom" id="tipsKort">
         <b>💡 Tips: det här uppskattar Ronny</b>
@@ -437,20 +433,31 @@
         <b>💌 Dina meddelanden till Ronny</b>
         <div id="startMedd"><div class="tom">Hämtar …</div></div>
       </div>
-      <div class="kort startInfo">
-        <b>📂 Det du har gjort</b>
-        <div id="startMitt"><div class="tom">Hämtar …</div></div>
+      <div class="kort gom" id="dfKort">
+        <b>❓ Ronnys svar på dagens fråga</b>
+        <div class="mjuk">Varje dag får Ronny en lätt fråga om sitt liv på plattan. Det han skriver eller pratar in hamnar här.</div>
+        <div id="dfLista"></div>
+        <button class="liten gom" id="dfFler" onclick="dfVisaAlla = true; ritaDagensSvar()" style="margin-top:8px">Visa fler</button>
       </div>
     </div>
 
-    <!-- Mina quiz / bildspel -->
-    <div id="flik-mitt" class="gom">
-      <div class="kort" style="background:var(--kortGron)">
-        <b>Gör något fint till Ronny ❤️</b>
-        <div class="mjuk">Det du väljer att visa dyker upp på Ronnys surfplatta. Nytt från familjen visas först.</div>
-        <div class="rad" style="margin-top:10px"><button class="huvud" onclick="nytt('quiz')">＋ Nytt quiz</button><button class="bla" onclick="nytt('bildspel')">＋ Nytt bildspel</button><button onclick="nytt('veckans')">🔍 Veckans bild</button></div>
-        <div class="mjuk" style="margin-top:8px">Veckans bild: ett gammalt foto där Ronny får gissa "Vem är det här?" och sedan se svaret. En ny bild visas varje vecka.</div>
+
+    <!-- Skapa: allt man kan göra till Ronny -->
+    <div id="flik-skapa" class="gom">
+      <div class="startHej">Vad vill du göra för Ronny idag?</div>
+      <div class="startKnappar">
+        <button class="sQuiz" onclick="nytt('quiz')"><span class="si">❓</span>Gör ett quiz<small>Frågor med bilder</small></button>
+        <button class="sAlbum" onclick="nytt('bildspel')"><span class="si">🖼️</span>Lägg upp bildalbum<small>Foton med text</small></button>
+        <button class="sBesok" onclick="startBesok()"><span class="si">🗓️</span>Boka besök<small>Säg när du kommer</small></button>
+        <button class="sMedd" onclick="startMedd()"><span class="si">💌</span>Skriv till Ronny<small>Syns på hans platta</small></button>
+        <button class="sRost" onclick="startRost()"><span class="si">🎙️</span><span>Spela in ett röstmeddelande<small style="display:block">Han hör det i hörapparaten</small></span></button>
       </div>
+      <div class="startSma tre">
+        <button onclick="startMinne()">💬 Kommer du ihåg …</button>
+        <button onclick="nytt('veckans')">🔍 Veckans bild</button>
+        <button onclick="visaFlik('mitt')">📂 Mitt och allas</button>
+      </div>
+      <div class="mjuk" style="margin:-6px 0 16px">Veckans bild: ett gammalt foto där Ronny får gissa "Vem är det här?" och sedan se svaret. En ny bild visas varje vecka.</div>
       <div class="kort" id="minneKort" style="background:var(--kortGul)">
         <b id="minneRubrik">💬 Kommer du ihåg …?</b>
         <div class="mjuk">Skriv ett minne ni har tillsammans. Det dyker upp i en pratbubbla på Ronnys sida då och då, med ditt namn under.</div>
@@ -492,12 +499,10 @@
         </div>
         <div id="besokLista"></div>
       </div>
-      <div class="kort gom" id="dfKort">
-        <b>❓ Ronnys svar på dagens fråga</b>
-        <div class="mjuk">Varje dag får Ronny en lätt fråga om sitt liv på plattan. Det han skriver eller pratar in hamnar här.</div>
-        <div id="dfLista"></div>
-        <button class="liten gom" id="dfFler" onclick="dfVisaAlla = true; ritaDagensSvar()" style="margin-top:8px">Visa fler</button>
-      </div>
+    </div>
+
+    <!-- Mitt och allas: allt som är gjort -->
+    <div id="flik-mitt" class="gom">
       <div id="minLista"></div>
     </div>
 
@@ -748,7 +753,7 @@
 var START = <?!= start ?>;
 var NYCKEL = START.som || lsLas('rh_nyckel', '');
 /* "Visa som": sidan visas som en annan i familjen ser den. Bara läsning, inget sparas och den egna inloggningen rörs inte. */
-var SOM_LASA = ['apiJag', 'apiMittInnehall', 'apiMeddLista', 'apiMeddLjud', 'apiBesokLista', 'apiOmRonny', 'apiFamiljTips', 'apiDagensSvar', 'apiLoggaUt', 'apiAnvandarLista',
+var SOM_LASA = ['apiJag', 'apiMittInnehall', 'apiMeddLista', 'apiMeddLjud', 'apiBesokLista', 'apiOmRonny', 'apiFamiljTips', 'apiDagensSvar', 'apiLoggaUt', 'apiAnvandarLista', 'apiMinaReaktioner',
   'apiAdminOversikt', 'apiAnalys', 'apiInstallningar', 'apiOmRonnyAlla', 'apiSkriptStatus', 'apiImportStatus'];
 if (START.som) (function () {
   var org = api;
@@ -762,6 +767,7 @@ var IKONER = ['❓', '🦌', '🐇', '🐦', '🚜', '🔨', '🌊', '🏡', '�
 
 /* ---------- Linjeikoner (samma stil som Service 2027) ---------- */
 var IKON = {
+  plus: '<path d="M12 5v14M5 12h14"/>',
   hus: '<path d="M4 11l8-6.5 8 6.5M6 9.6V20h12V9.6M10 20v-5h4v5"/>',
   lista: '<path d="M10.5 6.5h9.5M10.5 12h9.5M10.5 17.5h9.5"/><path d="M4 6.6l1.4 1.4L8 5.4M4 12.1l1.4 1.4L8 10.9M4 17.6l1.4 1.4L8 16.4"/>',
   bild: '<rect x="3.5" y="4.5" width="17" height="15" rx="2"/><circle cx="9" cy="9.5" r="1.6"/><path d="M20.5 15.5l-5-5-9 9"/>',
@@ -903,9 +909,9 @@ function loggaUt() { api('apiLoggaUt', NYCKEL).catch(function () {}); glomNyckel
 function startaHuvud() {
   visa('inlogg', false); visa('huvud', true);
   document.getElementById('hej').textContent = 'Hej ' + JAG.namn + '! 👋';
-  var f = [['start', 'Min sida'], ['mitt', 'Mitt och allas']];
+  var f = [['start', 'Min sida'], ['skapa', 'Skapa'], ['mitt', 'Mitt och allas']];
   if (JAG.admin) f.push(['allt', 'Ronnys sida'], ['analys', 'Analys'], ['anv', 'Användare'], ['inst', 'Inställningar'], ['skript', 'Skriptfiler']);
-  var ikFor = { start: 'hus', mitt: 'lista', allt: 'bild', analys: 'matare', anv: 'folk', inst: 'reglage', skript: 'kod' };
+  var ikFor = { skapa: 'plus', start: 'hus', mitt: 'lista', allt: 'bild', analys: 'matare', anv: 'folk', inst: 'reglage', skript: 'kod' };
   document.getElementById('flikar').innerHTML = f.map(function (x) { return '<button data-f="' + x[0] + '">' + ik(ikFor[x[0]]) + '<span>' + x[1] + '</span></button>'; }).join('');
   visaFlik('start');
   document.getElementById('minFodd').value = JAG.fodd || '';
@@ -981,11 +987,11 @@ function sparaMinFodd() {
 document.getElementById('flikar').addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) visaFlik(b.getAttribute('data-f')); });
 function visaFlik(f) {
   if (ARK) stangArk();
-  ['start', 'mitt', 'allt', 'analys', 'anv', 'inst', 'skript', 'konto'].forEach(function (x) { visa('flik-' + x, x === f); });
+  ['start', 'skapa', 'mitt', 'allt', 'analys', 'anv', 'inst', 'skript', 'konto'].forEach(function (x) { visa('flik-' + x, x === f); });
   document.querySelectorAll('#flikar button').forEach(function (b) { b.classList.toggle('vald', b.getAttribute('data-f') === f); });
-  if (f === 'mitt' || f === 'allt' || f === 'start') laddaLista();
-  if (f === 'mitt' || f === 'start') laddaMedd();
-  if (f === 'start') laddaTips();
+  if (f === 'mitt' || f === 'allt' || f === 'start' || f === 'skapa') laddaLista();
+  if (f === 'mitt' || f === 'start' || f === 'skapa') laddaMedd();
+  if (f === 'start') { laddaTips(); laddaReaktioner(); }
   window.scrollTo(0, 0);
   if (f === 'anv') laddaAnv();
   if (f === 'skript') laddaSkript();
@@ -2030,7 +2036,7 @@ function laddaTips() {
 function ritaStart() {
   if (!JAG) return;
   var h = new Date().getHours();
-  document.getElementById('startHej').textContent = (h < 10 ? 'God morgon' : h < 18 ? 'Hej' : 'God kväll') + '! Vad vill du göra för Ronny idag?';
+  document.getElementById('startHej').textContent = (h < 10 ? 'God morgon' : h < 18 ? 'Hej' : 'God kväll') + '! Här ser du vad Ronny har tyckt om det du har gjort.';
   var mina = (BESOK || []).filter(function (b) { return b.min; });
   if (JAG.admin) mina = mina.filter(function (b) { return b.fran === JAG.namn; });
   document.getElementById('startBesok').innerHTML = mina.length ? mina.slice(0, 4).map(function (b) {
@@ -2042,14 +2048,27 @@ function ritaStart() {
   document.getElementById('startMedd').innerHTML = mm.length ? mm.slice(0, 3).map(function (m) {
     return nyRadHtml(m.sett ? '❤️' : '⏳', esc(m.text.length > 70 ? m.text.slice(0, 67) + ' …' : m.text) + '<br><span class="mjuk">' + esc(meddStatus(m)) + '</span>');
   }).join('') : '<div class="tom">Inga meddelanden just nu. Tryck på "Skriv till Ronny".</div>';
-  var egna = (LISTA || []).filter(function (o) { return o.skapare === JAG.id; });
-  var antal = function (t) { return egna.filter(function (o) { return o.typ === t; }).length; };
-  var delar = [['quiz', 'quiz', 'quiz'], ['bildspel', 'bildalbum', 'bildalbum'], ['minne', 'minne', 'minnen'], ['veckans', 'veckans bild', 'veckans bilder']]
-    .map(function (x) { var n = antal(x[0]); return n ? n + ' ' + (n === 1 ? x[1] : x[2]) : ''; }).filter(String);
-  var live = egna.filter(function (o) { return o.status === 'live' && !o.dold; }).length;
-  document.getElementById('startMitt').innerHTML = egna.length
-    ? nyRadHtml('✨', esc(delar.join(', ')) + '<br><span class="mjuk">' + live + ' av ' + egna.length + ' syns på Ronnys platta</span>', '<button class="liten" onclick="visaFlik(\'mitt\')">Visa</button>')
-    : '<div class="tom">Du har inte gjort något än. Börja med ett quiz eller ett bildalbum!</div>';
+}
+/* Min sida: Ronnys reaktioner på det man själv har gjort (Analys.gs → apiMinaReaktioner) */
+function reaktNar(t) {
+  var d = new Date(t), nu = new Date(), dagar = Math.floor((new Date(nu.getFullYear(), nu.getMonth(), nu.getDate()) - new Date(d.getFullYear(), d.getMonth(), d.getDate())) / 864e5);
+  var kl = ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2);
+  return dagar === 0 ? 'Idag ' + kl : dagar === 1 ? 'Igår ' + kl : dagar < 7 ? ['Söndag', 'Måndag', 'Tisdag', 'Onsdag', 'Torsdag', 'Fredag', 'Lördag'][d.getDay()] + ' ' + kl : d.getDate() + '/' + (d.getMonth() + 1);
+}
+function laddaReaktioner() {
+  api('apiMinaReaktioner', NYCKEL).then(function (r) {
+    var h = r.handelser || [], saker = (r.saker || []).filter(function (x) { return x.spelad || x.gillat || x.klar; });
+    document.getElementById('reaktLista').innerHTML = h.length ? h.slice(0, 12).map(function (x) {
+      return nyRadHtml(x.ikon, esc(x.text) + '<br><span class="mjuk">' + esc(reaktNar(x.t)) + '</span>');
+    }).join('') : '<div class="tom">Inga reaktioner än. När Ronny gillar, gör klart eller tackar för något du har gjort syns det här.' +
+      ' <a href="#" onclick="visaFlik(\'skapa\');return false">Gör något till honom</a>.</div>';
+    var ikonFor = { quiz: '❓', bildspel: '🖼️', veckans: '🔍', minne: '💬' };
+    visa('reaktSakerKort', saker.length > 0);
+    document.getElementById('reaktSaker').innerHTML = saker.slice(0, 8).map(function (x) {
+      var d = []; if (x.spelad) d.push('öppnat ' + x.spelad + (x.spelad === 1 ? ' gång' : ' gånger')); if (x.klar) d.push('klart ' + x.klar + (x.klar === 1 ? ' gång' : ' gånger')); if (x.gillat) d.push(x.gillat + ' 👍');
+      return nyRadHtml(x.ikon || ikonFor[x.typ] || '✨', '<b>' + esc(x.titel) + '</b><br><span class="mjuk">' + esc(d.join(' · ')) + '</span>');
+    }).join('');
+  }).catch(function (e) { document.getElementById('reaktLista').innerHTML = '<div class="tom">Kunde inte hämta: ' + esc(e.message) + '</div>'; });
 }
 /* ---------- Meddelanden till Ronny (Meddelande.gs) ---------- */
 var MEDD = [], MEDD_DAGAR = 3;
