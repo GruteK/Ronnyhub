@@ -52,6 +52,11 @@
   .pill.live { background: var(--pillLive); color: var(--pillLiveT); } .pill.utkast { background: var(--pillUtk); color: var(--pillUtkT); } .pill.dold { background: var(--rodYta); color: var(--rod); }
   .pill.fast { background: var(--pillFast); color: var(--bla); }
   .pill.ai { background: #6b4fc8; color: #fff; }
+  .instDel label:not(.kryss):not(.instTal) { margin-top: 12px; }
+  .instTal { display: flex; align-items: center; gap: 12px; margin-top: 12px; font-weight: 600; }
+  .instTal span { flex: 1; } .instTal input { width: 80px; flex: none; text-align: center; }
+  .egenKalla { display: grid; grid-template-columns: 1fr 2fr auto; gap: 8px; align-items: center; margin-top: 8px; }
+  @media (max-width: 560px) { .egenKalla { grid-template-columns: 1fr auto; } .egenKalla .eUrl { grid-column: 1 / -1; grid-row: 2; } }
   .pill.gillat { background: #f2b62e; color: #3a2a00; }
   .veckTumme { display: block; max-width: 160px; max-height: 110px; border-radius: 10px; margin: 6px 0; object-fit: cover; }
   .flikar { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 16px; }
@@ -131,7 +136,7 @@
   .bsBild img { width: 120px; height: 90px; object-fit: cover; border-radius: 10px; flex: none; background: var(--bild); }
   .bsBild .mitt { flex: 1; }
   .kryss { display: flex; align-items: center; gap: 8px; font-weight: 600; margin-top: 10px; cursor: pointer; }
-  .kryss input { width: 22px; height: 22px; accent-color: var(--gron); }
+  .kryss input { width: 22px; height: 22px; accent-color: var(--gron); flex: none; }
 
   #meddelande { position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%); background: var(--medd); color: var(--meddT); padding: 12px 20px; border-radius: 14px;
     z-index: 50; max-width: calc(100% - 32px); box-shadow: 0 8px 24px rgba(0,0,0,.25); white-space: pre-line; }
@@ -238,17 +243,6 @@
         <div id="omSvar" class="mjuk">Hämtar …</div>
       </div>
       <div class="kort">
-        <b>🫎 Älgen på Ronnys sida</b>
-        <div class="mjuk">Hur ofta älgen kommer förbi. Ibland går den långt bort, ibland jättenära. Ändringen når plattan inom en minut.</div>
-        <select id="algTakt" onchange="sparaAlg()" style="margin-top:8px;width:100%">
-          <option value="aldrig">Aldrig</option>
-          <option value="sallan">Sällan (var 3–6:e timme)</option>
-          <option value="ibland">Ibland (var 1–2,5 timme)</option>
-          <option value="ofta">Ofta (var 15–30:e minut)</option>
-          <option value="test">Test (varannan minut, växlar nära och långt bort)</option>
-        </select>
-      </div>
-      <div class="kort">
         <b>Familjen</b>
         <div id="anvTabell"></div>
         <div class="rad" style="margin-top:12px">
@@ -259,6 +253,27 @@
         <div id="nyKopp"></div>
         <div class="mjuk" style="margin-top:6px">Nya användare väljer sin egen kod första gången de loggar in. "Barn till" och "Partner till" bestämmer var personen hamnar i släktträdet på inloggningen.</div>
       </div>
+    </div>
+
+    <!-- Admin: inställningar för Ronnys sida -->
+    <div id="flik-inst" class="gom">
+      <div class="kort" style="background:var(--kortGron)">
+        <b>⚙️ Inställningar för Ronnys sida</b>
+        <div class="mjuk">Allt sparas direkt när du ändrar något, och plattan får det inom en minut. Nyheterna hämtas om nästa gång Ronny öppnar Idag-rutan.</div>
+      </div>
+      <div id="instInnehall" class="mjuk">Laddar …</div>
+      <div class="kort" id="algKort">
+        <b>🫎 Älgen på Ronnys sida</b>
+        <div class="mjuk">Hur ofta älgen kommer förbi. Ibland går den långt bort, ibland jättenära. Ändringen når plattan inom en minut.</div>
+        <select id="algTakt" onchange="sparaAlg()" style="margin-top:8px;width:100%">
+          <option value="aldrig">Aldrig</option>
+          <option value="sallan">Sällan (var 3–6:e timme)</option>
+          <option value="ibland">Ibland (var 1–2,5 timme)</option>
+          <option value="ofta">Ofta (var 15–30:e minut)</option>
+          <option value="test">Test (varannan minut, växlar nära och långt bort)</option>
+        </select>
+      </div>
+      <div class="rad" style="margin:6px 0 30px"><button onclick="aterstallInst()">↺ Återställ allt till standard</button></div>
     </div>
 
     <!-- Admin: skriptfiler -->
@@ -482,7 +497,7 @@ function startaHuvud() {
   visa('inlogg', false); visa('huvud', true);
   document.getElementById('hej').textContent = 'Hej ' + JAG.namn + '! 👋';
   var f = [['mitt', JAG.admin ? 'Mitt och allas' : 'Mina quiz och bildspel']];
-  if (JAG.admin) f.push(['allt', '📋 Ronnys sida'], ['anv', '👥 Användare'], ['skript', '🛠️ Skriptfiler']);
+  if (JAG.admin) f.push(['allt', '📋 Ronnys sida'], ['anv', '👥 Användare'], ['inst', '⚙️ Inställningar'], ['skript', '🛠️ Skriptfiler']);
   document.getElementById('flikar').innerHTML = f.map(function (x) { return '<button data-f="' + x[0] + '">' + x[1] + '</button>'; }).join('');
   visaFlik('mitt');
   document.getElementById('minFodd').value = JAG.fodd || '';
@@ -550,11 +565,100 @@ function sparaMinFodd() {
 }
 document.getElementById('flikar').addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) visaFlik(b.getAttribute('data-f')); });
 function visaFlik(f) {
-  ['mitt', 'allt', 'anv', 'skript', 'konto'].forEach(function (x) { visa('flik-' + x, x === f); });
+  ['mitt', 'allt', 'anv', 'inst', 'skript', 'konto'].forEach(function (x) { visa('flik-' + x, x === f); });
   document.querySelectorAll('#flikar button').forEach(function (b) { b.classList.toggle('vald', b.getAttribute('data-f') === f); });
   if (f === 'mitt' || f === 'allt') laddaLista();
   if (f === 'anv') laddaAnv();
   if (f === 'skript') laddaSkript();
+  if (f === 'inst') laddaInst();
+}
+
+/* ---------- Inställningar (superadmin) ---------- */
+var INST = null, INST_KALLOR = [];
+var TAKT_VAL = [['aldrig', 'Aldrig'], ['sallan', 'Sällan'], ['ibland', 'Ibland'], ['ofta', 'Ofta']];
+var INST_UI = [
+  ['🌳 Bakgrunden', [
+    ['val', 'djur', 'Rådjur och harar som vandrar förbi', [['aldrig', 'Aldrig'], ['sallan', 'Sällan (var 3–10:e minut)'], ['ibland', 'Ibland (var 1–3:e minut)'], ['ofta', 'Ofta (nästan hela tiden)']]],
+    ['kryss', 'faglarMat', 'Fåglar kommer och tror att de ska få mat när Ronny knackar tre gånger på samma ställe'],
+    ['kryss', 'vaderBakgrund', 'Vädret syns i bakgrunden (regn, snö, moln och dimma)'],
+    ['kryss', 'hogtider', 'Högtider i bakgrunden och en hälsning (jul, nyår, påsk, valborg, nationaldagen, midsommar, lucia)']]],
+  ['🕐 Klockrutan högst upp', [
+    ['kryss', 'klockHalsning', 'Hälsningen, t.ex. "God morgon, Ronny!"'],
+    ['kryss', 'klockDatum', 'Datumet, "Idag är det lördag den 28 november"'],
+    ['kryss', 'klockVader', 'Vädret just nu'],
+    ['kryss', 'klockIdag', 'Tryck på klockan öppnar Idag-rutan'],
+    ['kryss', 'matKort', 'Dagens mat-rutan bredvid klockan']]],
+  ['📅 Idag-rutan (när Ronny trycker på klockan)', [
+    ['kryss', 'dagLag', 'Favoritlagets match idag eller imorgon'],
+    ['text', 'lag', 'Favoritlag i ishockey', 't.ex. Färjestad'],
+    ['kryss', 'dagFodd', 'Födelsedagar'],
+    ['kryss', 'dagMinnen', 'Minnen från familjen på årsdagen'],
+    ['kryss', 'dagVader', 'Väderprognos'],
+    ['kryss', 'dagMat', 'Maten på Liljegården'],
+    ['kryss', 'dagNyheter', 'Sport och nyheter']]],
+  ['📰 Nyheter', [
+    ['kallor'],
+    ['tal', 'antalSport', 'Antal sportnyheter', 0, 10],
+    ['tal', 'antalOvrigt', 'Antal andra nyheter', 0, 6],
+    ['kryss', 'viktiga', 'Viktiga nyheter kommer alltid med: stora händelser i Sverige och allt som rör Örsundsbro och Väddö'],
+    ['egna']]],
+  ['🧓 Övrigt på Ronnys sida', [
+    ['val', 'bubblor', 'Pratbubblor med minnen', [['aldrig', 'Aldrig'], ['sallan', 'Sällan (var 12:e minut)'], ['ibland', 'Ibland (var 4:e minut)'], ['ofta', 'Ofta (varannan minut)']]],
+    ['tal', 'hemEfter', 'Tillbaka till startsidan efter så här många minuter utan tryck', 2, 60],
+    ['tal', 'vilaDagar', 'Ett quiz som Ronny gjort klart vilar så här många dagar (0 = aldrig)', 0, 14],
+    ['tal', 'nyDagar', 'Nytt från familjen räknas som "Ny!" så här många dagar', 1, 30],
+    ['tal', 'foddDagar', 'Födelsedagar syns så här många dagar innan', 0, 14]]]
+];
+function laddaInst() {
+  api('apiInstallningar', NYCKEL).then(ritaInst).catch(fel);
+  api('apiAdminOversikt', NYCKEL).then(function (r) { document.getElementById('algTakt').value = r.alg || 'ibland'; }).catch(function () {});
+}
+function ritaInst(r) {
+  INST = r.inst; INST_KALLOR = r.kallor;
+  var i = INST;
+  document.getElementById('instInnehall').className = '';
+  document.getElementById('instInnehall').innerHTML = INST_UI.map(function (del) {
+    return '<div class="kort instDel"><b>' + del[0] + '</b>' + del[1].map(function (x) {
+      var t = x[0], k = x[1];
+      if (t === 'kryss') return '<label class="kryss"><input type="checkbox" data-k="' + k + '"' + (i[k] ? ' checked' : '') + '> ' + esc(x[2]) + '</label>';
+      if (t === 'val') return '<label>' + esc(x[2]) + '</label><select data-k="' + k + '">' + x[3].map(function (o) { return '<option value="' + o[0] + '"' + (i[k] === o[0] ? ' selected' : '') + '>' + esc(o[1]) + '</option>'; }).join('') + '</select>';
+      if (t === 'text') return '<label>' + esc(x[2]) + '</label><input type="text" data-k="' + k + '" maxlength="40" value="' + esc(i[k]) + '" placeholder="' + esc(x[3]) + '">';
+      if (t === 'tal') return '<label class="instTal"><span>' + esc(x[2]) + '</span><input type="number" data-k="' + k + '" min="' + x[3] + '" max="' + x[4] + '" value="' + i[k] + '"></label>';
+      if (t === 'kallor') return '<label>Källor</label>' + INST_KALLOR.map(function (q) { return '<label class="kryss"><input type="checkbox" data-kalla="' + q.id + '"' + (i.kallor[q.id] ? ' checked' : '') + '> ' + esc(q.namn) + '</label>'; }).join('');
+      if (t === 'egna') {
+        var e = (i.egnaKallor || []).slice(); while (e.length < 3) e.push({ namn: '', url: '', sport: false });
+        return '<label>Egna källor (RSS-adress, t.ex. från en lokaltidning eller ett lag)</label>' + e.map(function (q, n) {
+          return '<div class="egenKalla" data-n="' + n + '"><input type="text" class="eNamn" maxlength="30" placeholder="Namn" value="' + esc(q.namn) + '">' +
+            '<input type="text" class="eUrl" placeholder="https://…/rss" value="' + esc(q.url) + '"><label class="kryss" style="margin:0"><input type="checkbox" class="eSport"' + (q.sport ? ' checked' : '') + '> Sport</label></div>';
+        }).join('') + '<div class="mjuk" style="margin-top:4px">Lugna nyheter gäller även här: rubriker om olyckor, brott och krig hoppas över.</div>';
+      }
+      return '';
+    }).join('') + '</div>';
+  }).join('');
+}
+function lasInst() {
+  var ut = { kallor: {}, egnaKallor: [] };
+  document.querySelectorAll('#instInnehall [data-k]').forEach(function (el) {
+    var k = el.getAttribute('data-k');
+    ut[k] = el.type === 'checkbox' ? el.checked : el.type === 'number' ? Number(el.value) : el.value;
+  });
+  document.querySelectorAll('#instInnehall [data-kalla]').forEach(function (el) { ut.kallor[el.getAttribute('data-kalla')] = el.checked; });
+  document.querySelectorAll('#instInnehall .egenKalla').forEach(function (d) {
+    ut.egnaKallor.push({ namn: d.querySelector('.eNamn').value, url: d.querySelector('.eUrl').value.trim(), sport: d.querySelector('.eSport').checked });
+  });
+  return ut;
+}
+var instTimer = null;
+document.getElementById('instInnehall').addEventListener('change', function () {
+  clearTimeout(instTimer);
+  instTimer = setTimeout(function () {
+    api('apiSparaInstallningar', NYCKEL, lasInst()).then(function (r) { INST = r.inst; medd('Sparat. Plattan får det inom en minut.'); }).catch(fel);
+  }, 300);
+});
+function aterstallInst() {
+  fraga('Återställa alla inställningar för Ronnys sida till standard?', 'Återställ').then(function (ja) {
+    if (ja) api('apiAterstallInstallningar', NYCKEL).then(function (r) { ritaInst(r); medd('Återställt.'); }).catch(fel);
+  });
 }
 
 function nollaSpelad() {

@@ -32,14 +32,21 @@ var NYHET_UNDVIK = /död|dödad|döda\b|mord|mörda|skjut|skott|kniv|våld|krig|
 /* Ronny gillar sport: skidskytte, ishockey (helst Färjestad), OS och VM. Sportflödena kommer först och sorteras
  * efter vad han tycker om; sedan en lokal nyhet. Flera källor prövas – den som inte svarar hoppas över. */
 var NYHET_KALLOR = [
-  { namn: 'Sport', url: 'https://www.svt.se/sport/rss.xml', sport: true },
-  { namn: 'Sport', url: 'https://www.svt.se/sport/ishockey/rss.xml', sport: true },
-  { namn: 'Sport', url: 'https://www.svt.se/sport/vintersport/rss.xml', sport: true },
-  { namn: 'Sport', url: 'https://www.expressen.se/rss/sport', sport: true },
-  { namn: 'Uppsala', url: 'https://www.svt.se/nyheter/lokalt/uppsala/rss.xml', antal: 1 },
-  { namn: 'Stockholm', url: 'https://www.svt.se/nyheter/lokalt/stockholm/rss.xml', antal: 0 },
-  { namn: 'Sverige', url: 'https://www.svt.se/nyheter/rss.xml', antal: 1, topp: true }
+  { id: 'svtSport', etikett: 'SVT Sport', namn: 'Sport', url: 'https://www.svt.se/sport/rss.xml', sport: true },
+  { id: 'svtHockey', etikett: 'SVT Ishockey', namn: 'Sport', url: 'https://www.svt.se/sport/ishockey/rss.xml', sport: true },
+  { id: 'svtVinter', etikett: 'SVT Vintersport (skidskytte, längd)', namn: 'Sport', url: 'https://www.svt.se/sport/vintersport/rss.xml', sport: true },
+  { id: 'expSport', etikett: 'Expressen Sport', namn: 'Sport', url: 'https://www.expressen.se/rss/sport', sport: true },
+  { id: 'uppsala', etikett: 'SVT Uppsala (lokalt, Örsundsbro)', namn: 'Uppsala', url: 'https://www.svt.se/nyheter/lokalt/uppsala/rss.xml', antal: 1 },
+  { id: 'stockholm', etikett: 'SVT Stockholm (lokalt, Väddö)', namn: 'Stockholm', url: 'https://www.svt.se/nyheter/lokalt/stockholm/rss.xml', antal: 1 },
+  { id: 'sverige', etikett: 'SVT Nyheter (hela Sverige)', namn: 'Sverige', url: 'https://www.svt.se/nyheter/rss.xml', antal: 1, topp: true }
 ];
+/** Källorna som är påslagna i inställningarna, plus egna källor. */
+function nyhetKallor_(inst) {
+  var k = NYHET_KALLOR.filter(function (x) { return inst.kallor[x.id] !== false; });
+  (inst.egnaKallor || []).forEach(function (e) { k.push({ id: 'egen', namn: e.sport ? 'Sport' : e.namn, url: e.url, sport: !!e.sport, antal: 1 }); });
+  return k;
+}
+function lagOrd_(lag) { return String(lag || '').toLowerCase().replace(/[^a-zåäöéü ]/g, '').trim(); }
 /* Viktiga nyheter kommer alltid med, även om de är tråkiga: allt som händer där familjen bor (Örsundsbro, Väddö),
  * och riktigt stora händelser som ligger överst hos SVT (terrordåd i Sverige, krig, katastrofer, kungahuset …). */
 var NYHET_HEMMA = /örsundsbro|väddö|senneby|grisslehamn|älmsta/i;
@@ -49,7 +56,11 @@ var SPORT_POANG = [
   [/ishockey|hockey|shl\b|tre kronor|damkronor|nhl/i, 4], [/\bos\b|olympi|\bvm\b|världsmästerskap|\bem\b|världscup/i, 3],
   [/längdskid|skidor|alpint|bandy|skidskytte/i, 2]
 ];
-function sportPoang_(t) { var p = 0; SPORT_POANG.forEach(function (x) { if (x[0].test(t)) p += x[1]; }); return p; }
+function sportPoang_(t, lag) {
+  var p = 0; SPORT_POANG.forEach(function (x) { if (x[0].test(t)) p += x[1]; });
+  var o = lagOrd_(lag); if (o && !/färjestad/.test(o) && t.toLowerCase().indexOf(o) >= 0) p += 10;   // annat favoritlag i inställningarna
+  return p;
+}
 function rssPoster_(url) {
   var r = UrlFetchApp.fetch(url, { muteHttpExceptions: true, followRedirects: true });
   if (r.getResponseCode() !== 200) throw new Error('svarade ' + r.getResponseCode());
@@ -58,9 +69,10 @@ function rssPoster_(url) {
     return { titel: utanTaggar_(it.getChildText('title')), text: utanTaggar_(it.getChildText('description')) };
   });
 }
-function dagNyheter_(diag) {
+function dagNyheter_(diag, inst) {
+  inst = inst || (typeof inst_ === 'function' ? inst_() : { kallor: {}, antalSport: 5, antalOvrigt: 2, viktiga: true, lag: 'Färjestad' });
   var sport = [], ovrigt = [], viktiga = [], sett = {};
-  NYHET_KALLOR.forEach(function (k) {
+  nyhetKallor_(inst).forEach(function (k) {
     try {
       var poster = rssPoster_(k.url), n = 0;
       if (diag) diag.push(k.url + ': ' + poster.length + ' poster');
@@ -68,11 +80,11 @@ function dagNyheter_(diag) {
         if (!p.titel || sett[p.titel]) return;
         var allt = p.titel + ' ' + p.text;
         var post = { titel: p.titel.slice(0, 140), text: p.text.slice(0, 260), omrade: k.namn };
-        if (!k.sport && (NYHET_HEMMA.test(allt) || (k.topp && i < 3 && NYHET_STOR.test(allt)))) {
+        if (inst.viktiga !== false && !k.sport && (NYHET_HEMMA.test(allt) || (k.topp && i < 3 && NYHET_STOR.test(allt)))) {
           post.viktig = true; post.stor = NYHET_STOR.test(allt); sett[p.titel] = 1; viktiga.push(post); return;
         }
         if (NYHET_UNDVIK.test(allt)) return;
-        if (k.sport) { post.poang = sportPoang_(allt); if (post.poang > 0) { sett[p.titel] = 1; sport.push(post); } return; }
+        if (k.sport) { post.poang = sportPoang_(allt, inst.lag); if (post.poang > 0) { sett[p.titel] = 1; sport.push(post); } return; }
         if (n >= k.antal) return;
         sett[p.titel] = 1; n++; ovrigt.push(post);
       });
@@ -80,7 +92,8 @@ function dagNyheter_(diag) {
   });
   sport.sort(function (a, b) { return b.poang - a.poang; });
   viktiga.sort(function (a, b) { return (b.stor ? 1 : 0) - (a.stor ? 1 : 0); });
-  return viktiga.slice(0, 3).map(function (p) { delete p.stor; return p; }).concat(sport.slice(0, 5).map(function (p) { delete p.poang; return p; }), ovrigt.slice(0, 2));
+  return viktiga.slice(0, 3).map(function (p) { delete p.stor; return p; })
+    .concat(sport.slice(0, inst.antalSport).map(function (p) { delete p.poang; return p; }), ovrigt.slice(0, inst.antalOvrigt));
 }
 
 /* ---------- Färjestads nästa match (TheSportsDB, gratis) ---------- */
@@ -96,11 +109,14 @@ function sportsDb_(sokvag) {
   }
   throw new Error('TheSportsDB ' + fel);
 }
-function fbkMatch_(diag) {
+function fbkMatch_(diag, lag) {
+  lag = lag || 'Färjestad';
+  var namn = /färjestad/i.test(lag) ? FBK_NAMN : lag.normalize ? lag.normalize('NFD').replace(/[\u0300-\u036f]/g, '') : lag;
   var p = PropertiesService.getScriptProperties(), id = p.getProperty('FBK_ID');
   if (!id) {
-    var t = (sportsDb_('searchteams.php?t=' + encodeURIComponent(FBK_NAMN)).teams || []).filter(function (x) { return /ice hockey/i.test(x.strSport || ''); })[0];
-    if (!t) throw new Error('hittar inte Färjestad');
+    var lagen = sportsDb_('searchteams.php?t=' + encodeURIComponent(namn)).teams || [];
+    var t = lagen.filter(function (x) { return /ice hockey/i.test(x.strSport || ''); })[0] || lagen[0];
+    if (!t) throw new Error('hittar inte ' + lag);
     id = t.idTeam; p.setProperty('FBK_ID', id);
   }
   var ev = (sportsDb_('eventsnext.php?id=' + id).events || []).filter(Boolean);
@@ -109,8 +125,8 @@ function fbkMatch_(diag) {
   // strTimestamp är UTC (2026-11-28T18:00:00), räkna om till svensk tid
   var t = e.strTimestamp ? new Date(String(e.strTimestamp).replace(/(\+00:00)?$/, '') + 'Z') : new Date(e.dateEvent + 'T' + (e.strTime || '00:00:00').slice(0, 8) + 'Z');
   if (isNaN(t)) return null;
-  var hemma = /farjestad|färjestad/i.test(e.strHomeTeam || ''), mot = hemma ? e.strAwayTeam : e.strHomeTeam;
-  return { datum: Utilities.formatDate(t, 'Europe/Stockholm', 'yyyy-MM-dd'), tid: Utilities.formatDate(t, 'Europe/Stockholm', 'HH.mm'),
+  var hemma = /farjestad|färjestad/i.test(lag) ? /farjestad|färjestad/i.test(e.strHomeTeam || '') : String(e.idHomeTeam || '') === String(id), mot = hemma ? e.strAwayTeam : e.strHomeTeam;
+  return { lag: lag, datum: Utilities.formatDate(t, 'Europe/Stockholm', 'yyyy-MM-dd'), tid: Utilities.formatDate(t, 'Europe/Stockholm', 'HH.mm'),
     mot: String(mot || ''), hemma: hemma, tv: e.strTVStation || '' };
 }
 
@@ -127,8 +143,9 @@ function apiDagen(r) {
   var ut = { prognos: null, nyheter: [], tid: Date.now() };
   try { ut.prognos = dagPrognos_(); } catch (e) { console.error('prognos: ' + e); }
   var p = PropertiesService.getScriptProperties(), diag = p.getProperty('DAG_DIAG') !== '1' ? [] : null;
-  try { ut.nyheter = dagNyheter_(diag); } catch (e) { console.error('nyheter: ' + e); }
-  try { ut.fbk = fbkMatch_(diag); } catch (e) { if (diag) diag.push('Färjestad: FEL ' + e.message); console.error('fbk: ' + e); }
+  var inst = typeof inst_ === 'function' ? inst_() : null;
+  try { if (!inst || inst.dagNyheter) ut.nyheter = dagNyheter_(diag, inst); } catch (e) { console.error('nyheter: ' + e); }
+  try { if (!inst || inst.dagLag) ut.fbk = fbkMatch_(diag, inst && inst.lag); } catch (e) { if (diag) diag.push('Färjestad: FEL ' + e.message); console.error('fbk: ' + e); }
   // Första gången: spara vad källorna svarade, så att det går att se att allt fungerar
   if (diag) { try { rhMapp_().createFile('dag-diagnos.txt', diag.join('\n') + '\n\n' + JSON.stringify(ut).slice(0, 8000), 'text/plain'); p.setProperty('DAG_DIAG', '1'); } catch (e) {} }
   if (ut.prognos || ut.nyheter.length) c.put('DAGEN', JSON.stringify(ut), 3600);

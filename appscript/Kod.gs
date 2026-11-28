@@ -16,7 +16,8 @@ var ANV_KOL = ['id', 'namn', 'relation', 'roll', 'pinHash', 'salt', 'skapad', 's
 var INN_KOL = ['id', 'typ', 'titel', 'ikon', 'skapare', 'status', 'dold', 'fast', 'prio', 'skapad', 'andrad', 'spelad', 'data'];
 var LOGG_KOL = ['tid', 'vem', 'handling', 'detalj'];
 var SES_DAGAR = 90;     // så länge man är inloggad på sin telefon
-var NY_DAGAR = 7;       // så länge något räknas som "Ny!" på Ronnys sida
+var NY_DAGAR = 7;       // så länge något räknas som "Ny!" på Ronnys sida (kan ändras under Inställningar)
+function nyDagar_() { try { return typeof inst_ === 'function' ? inst_().nyDagar : NY_DAGAR; } catch (e) { return NY_DAGAR; } }
 var SAKER_V = '4';      // höjs när sakerstall_ ska köras om
 
 /* [id, namn, relation, roll, förälder (id), partner till (id)] – styr släktträdet på inloggningssidan */
@@ -616,11 +617,12 @@ function apiRonny(r, sigFore) {
   var minnen = synligt.filter(function (o) { return o.typ === 'minne'; }).map(function (o) {
     return { id: o.id, text: o.data.text, fran: namn[o.skapare] || '' };
   });
+  var nyDagar = nyDagar_();
   var kort = synligt.filter(function (o) { return o.typ !== 'minne'; }).map(function (o) {
     var fran = o.skapare === 'claude' ? '' : (namn[o.skapare] || '');
     return {
       id: o.id, typ: o.typ, titel: o.titel, ikon: o.ikon, fran: fran,
-      ny: o.skapare !== 'claude' && nu - o.skapad < NY_DAGAR * 864e5,
+      ny: o.skapare !== 'claude' && nu - o.skapad < nyDagar * 864e5,
       data: o.data
     };
   });
@@ -636,8 +638,10 @@ function apiRonny(r, sigFore) {
     });
   } catch (e) { console.error('omMinnen_: ' + e); }
   var sig = Utilities.base64Encode(Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, JSON.stringify([kort, minnen, fodelsedagar, arsdagar]), Utilities.Charset.UTF_8));
-  if (sigFore && sigFore === sig) return { samma: true, sig: sig, alg: algTakt_(), klar: klarLista_(), vila: VILA_DAGAR };
-  return { kort: kort, minnen: minnen, fodelsedagar: fodelsedagar, arsdagar: arsdagar, fodd: RONNY_FODD, hamtad: nu, sig: sig, alg: algTakt_(), klar: klarLista_(), vila: VILA_DAGAR };
+  var inst = typeof instRonny_ === 'function' ? instRonny_() : {};
+  var vila = inst.vilaDagar === undefined ? VILA_DAGAR : inst.vilaDagar;
+  if (sigFore && sigFore === sig) return { samma: true, sig: sig, alg: algTakt_(), klar: klarLista_(), vila: vila, inst: inst };
+  return { kort: kort, minnen: minnen, fodelsedagar: fodelsedagar, arsdagar: arsdagar, fodd: RONNY_FODD, hamtad: nu, sig: sig, alg: algTakt_(), klar: klarLista_(), vila: vila, inst: inst };
 }
 
 /** Vädret i Örsundsbro just nu (Open-Meteo, ingen nyckel). Sparas en knapp timme så att alla anrop delar på samma svar. */

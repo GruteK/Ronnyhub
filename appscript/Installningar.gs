@@ -1,0 +1,95 @@
+/**
+ * Installningar.gs – Ronnys Hub: inställningar som superadmin ändrar på familjesidan (Admin → Inställningar).
+ * Sparas som JSON i skriptets egenskaper (INSTALLNINGAR). Ronnys platta får dem med varje hämtning,
+ * så ändringar når plattan inom en minut.
+ */
+var INST_TAKTER = ['aldrig', 'sallan', 'ibland', 'ofta'];
+var INST_STD = {
+  // Bakgrunden
+  djur: 'ibland',          // rådjur och harar som vandrar förbi
+  faglarMat: true,         // knackar man på samma ställe kommer fåglar och tror att de ska få mat
+  vaderBakgrund: true,     // vädret syns i bakgrunden (regn, snö, moln)
+  hogtider: true,          // jul, midsommar … i bakgrunden och hälsningar
+  // Klockrutan
+  klockHalsning: true, klockDatum: true, klockVader: true, klockIdag: true,
+  // Idag-rutan (öppnas från klockan)
+  dagLag: true, dagFodd: true, dagMinnen: true, dagVader: true, dagMat: true, dagNyheter: true,
+  // Nyheter
+  kallor: { svtSport: true, svtHockey: true, svtVinter: true, expSport: true, uppsala: true, stockholm: false, sverige: true },
+  egnaKallor: [],          // [{ namn, url, sport }]
+  antalSport: 5, antalOvrigt: 2, viktiga: true,
+  lag: 'Färjestad',        // favoritlaget: nästa match visas i Idag-rutan
+  // Övrigt på Ronnys sida
+  bubblor: 'ibland',       // hur ofta pratbubblor med minnen kommer
+  hemEfter: 10,            // minuter utan tryck innan sidan går tillbaka hem
+  vilaDagar: 2,            // ett klart quiz vilar så här många dagar
+  nyDagar: 7,              // så länge något räknas som "Ny!"
+  foddDagar: 6,            // födelsedagar visas så många dagar innan
+  matKort: true            // Dagens mat-rutan uppe till höger
+};
+
+/** Alla inställningar, med standardvärden för det som inte är sparat. */
+function inst_() {
+  var s = {}; try { s = JSON.parse(prop_('INSTALLNINGAR') || '{}') || {}; } catch (e) {}
+  var ut = {};
+  Object.keys(INST_STD).forEach(function (k) { ut[k] = s[k] === undefined ? INST_STD[k] : s[k]; });
+  ut.kallor = {}; Object.keys(INST_STD.kallor).forEach(function (k) { ut.kallor[k] = (s.kallor || {})[k] === undefined ? INST_STD.kallor[k] : !!s.kallor[k]; });
+  return ut;
+}
+
+/** Det som Ronnys platta behöver (inte nyhetskällorna). */
+function instRonny_() {
+  var i = inst_(), ut = {};
+  Object.keys(i).forEach(function (k) { if (['kallor', 'egnaKallor', 'antalSport', 'antalOvrigt', 'viktiga'].indexOf(k) < 0) ut[k] = i[k]; });
+  return ut;
+}
+
+function apiInstallningar(nyckel) {
+  adminKrav_(nyckel);
+  return { inst: inst_(), std: INST_STD, kallor: NYHET_KALLOR.map(function (k) { return { id: k.id, namn: k.etikett }; }) };
+}
+
+function apiSparaInstallningar(nyckel, in_) {
+  var a = adminKrav_(nyckel);
+  in_ = in_ || {};
+  var gammal = inst_(), ny = {};
+  var tal = function (v, min, max, std) { v = Math.round(Number(v)); return isNaN(v) ? std : Math.max(min, Math.min(max, v)); };
+  Object.keys(INST_STD).forEach(function (k) {
+    var std = INST_STD[k], v = in_[k];
+    if (v === undefined) { ny[k] = gammal[k]; return; }
+    if (typeof std === 'boolean') ny[k] = !!v;
+    else if (k === 'djur' || k === 'bubblor') ny[k] = INST_TAKTER.indexOf(v) >= 0 ? v : std;
+    else if (k === 'lag') ny[k] = text_(v, 40) || std;
+    else if (k === 'kallor') { ny.kallor = {}; Object.keys(INST_STD.kallor).forEach(function (x) { ny.kallor[x] = !!(v || {})[x]; }); }
+    else if (k === 'egnaKallor') {
+      ny.egnaKallor = (Array.isArray(v) ? v : []).slice(0, 5).map(function (e, i) {
+        var url = String(e && e.url || '').trim();
+        if (!url) return null;
+        if (!/^https:\/\/[^\s"'<>|]+$/.test(url)) throw new Error('Egen källa ' + (i + 1) + ': adressen måste börja med https:// och får inte innehålla mellanslag.');
+        return { namn: text_(e.namn, 30) || 'Egen källa', url: url, sport: !!e.sport };
+      }).filter(Boolean);
+    }
+    else if (k === 'hemEfter') ny[k] = tal(v, 2, 60, std);
+    else if (k === 'vilaDagar') ny[k] = tal(v, 0, 14, std);
+    else if (k === 'nyDagar') ny[k] = tal(v, 1, 30, std);
+    else if (k === 'foddDagar') ny[k] = tal(v, 0, 14, std);
+    else if (k === 'antalSport') ny[k] = tal(v, 0, 10, std);
+    else if (k === 'antalOvrigt') ny[k] = tal(v, 0, 6, std);
+    else ny[k] = std;
+  });
+  setProp_('INSTALLNINGAR', JSON.stringify(ny));
+  if (ny.lag !== gammal.lag) delProp_('FBK_ID');           // leta upp det nya laget nästa gång
+  try { CacheService.getScriptCache().remove('DAGEN'); } catch (e) {}   // nyheterna hämtas om med de nya källorna
+  var andrat = Object.keys(ny).filter(function (k) { return JSON.stringify(ny[k]) !== JSON.stringify(gammal[k]); });
+  logg_(a.namn, 'Ändrade inställningar', andrat.join(', '));
+  return apiInstallningar(nyckel);
+}
+
+/** Återställ allt till standard. */
+function apiAterstallInstallningar(nyckel) {
+  var a = adminKrav_(nyckel);
+  delProp_('INSTALLNINGAR'); delProp_('FBK_ID');
+  try { CacheService.getScriptCache().remove('DAGEN'); } catch (e) {}
+  logg_(a.namn, 'Återställde inställningarna', '');
+  return apiInstallningar(nyckel);
+}

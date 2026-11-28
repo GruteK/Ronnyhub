@@ -513,7 +513,10 @@
     ut.ar = m === 1 ? y : y + 1;
     return ut;
   }
-  window.ronnyHogtid = function () { return hogtid(idag()); };
+  /* Inställningar från familjesidan (Admin → Inställningar); Ronnys sida sätter window.RH_INST */
+  function inst(k, std) { var i = window.RH_INST || {}; return i[k] === undefined ? std : i[k]; }
+  function hogtidNu(d) { return inst('hogtider', true) ? hogtid(d) : {}; }
+  window.ronnyHogtid = function () { return hogtidNu(idag()); };
 
   /* ---------- Rådjuren blir renar på julen ---------- */
   var renLage = null;
@@ -618,7 +621,7 @@
   /* ---------- Allt som beror på tid och väder ---------- */
   function uppdatera() {
     var d = idag(), h = d.getHours() + d.getMinutes() / 60, st = solTider(d), typ = vaderTyp(VADER);
-    HOGTID = hogtid(d);
+    HOGTID = hogtidNu(d);
     if (HOGTID.namn === 'jul' && !typ.regn) { typ.snomark = 1; typ.julsno = !typ.sno; }   // vit jul
     var f = himmel(h, st);
     var gra = typ.regn || typ.sno ? .6 : typ.mulet ? .45 : typ.dimma ? .5 : 0;
@@ -817,8 +820,9 @@
   }
   window.bakgrundVandrare = vandrare;   // för test
   (function vandra() {
-    if (!document.hidden && HOGTID.namn !== 'jul') vandrare();
-    setTimeout(vandra, (1 + Math.random() * 2.5) * 60000);
+    var takt = inst('djur', 'ibland'), gang = { sallan: 3, ibland: 1, ofta: .35 }[takt];
+    if (gang && !document.hidden && HOGTID.namn !== 'jul') vandrare();
+    setTimeout(vandra, (1 + Math.random() * 2.5) * 60000 * (gang || 1));
   })();
 
   /* ---------- Knackar man flera gånger på samma ställe tror fåglarna att de ska få mat ---------- */
@@ -863,6 +867,7 @@
   document.addEventListener('pointerdown', function (e) {
     var t = e.target;
     if (t !== document.body && t !== document.documentElement && !(t.id === 'lager')) return;   // bara tryck på tomma ytan
+    if (!inst('faglarMat', true)) return;
     var svg = bg.querySelector('svg'), m = svg.getScreenCTM && svg.getScreenCTM();
     if (!m) return;
     var pt = svg.createSVGPoint(); pt.x = e.clientX; pt.y = e.clientY; pt = pt.matrixTransform(m.inverse());

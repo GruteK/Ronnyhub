@@ -19,6 +19,7 @@
   #lager > * { pointer-events: auto; }   /* tomma ytor släpper igenom tryck till djuren i bakgrunden */
   #vader { font-size: 24px; color: var(--mjuk); margin-top: 4px; }
   #vader:empty { display: none; }
+  body.utanHalsning #halsning, body.utanDatum #datum, body.utanVader #vader, body.utanMat #matKnapp { display: none !important; }
 
   /* Hälsning och klocka */
   #toppRad { display: flex; align-items: stretch; gap: 18px; margin: 22px 26px 0; max-width: calc(100% - 52px); }
@@ -215,7 +216,7 @@
 
 <div id="lager">
   <div id="toppRad">
-    <div id="topp" onclick="visaDagen()">
+    <div id="topp" onclick="if (inst('klockIdag')) visaDagen()">
       <div id="klocka">--:--</div>
       <div><div id="halsning">Hej Ronny!</div><div id="datum"></div><div id="vader"></div></div>
     </div>
@@ -312,6 +313,20 @@ var DATA = lsLas('rh_ronny', null);
 var tal = lsLas('rh_tal', true);
 var aktiv = null, qIndex = 0, qOrdning = [], bsIndex = 0, bsTimer = null;
 
+/* ---------- Inställningar från familjesidan (Admin → Inställningar). Kommer med varje hämtning. ---------- */
+var INST_STD = { djur: 'ibland', faglarMat: true, vaderBakgrund: true, hogtider: true, klockHalsning: true, klockDatum: true, klockVader: true, klockIdag: true,
+  dagLag: true, dagFodd: true, dagMinnen: true, dagVader: true, dagMat: true, dagNyheter: true, lag: 'Färjestad',
+  bubblor: 'ibland', hemEfter: 10, foddDagar: 6, matKort: true };
+function inst(k) { var i = (DATA && DATA.inst) || {}; return i[k] === undefined ? INST_STD[k] : i[k]; }
+function tillampaInst() {
+  window.RH_INST = (DATA && DATA.inst) || {};
+  var b = document.body.classList;
+  b.toggle('utanHalsning', !inst('klockHalsning')); b.toggle('utanDatum', !inst('klockDatum'));
+  b.toggle('utanVader', !inst('klockVader')); b.toggle('utanMat', !inst('matKort'));
+  document.getElementById('topp').style.cursor = inst('klockIdag') ? 'pointer' : 'default';
+}
+tillampaInst();
+
 /* ---------- Släktens födelsedagar: på dagen och upp till en vecka innan ---------- */
 function slaktFodd(d) {
   var rader = foddRader(d);
@@ -326,7 +341,7 @@ function foddRader(d) {
     var nasta = new Date(idag.getFullYear(), man, dag);
     if (nasta < idag) nasta = new Date(idag.getFullYear() + 1, man, dag);
     var om = Math.round((nasta - idag) / 864e5), alder = nasta.getFullYear() - ar;
-    if (om > 6) return;
+    if (om > inst('foddDagar')) return;
     var nar = om === 0 ? 'Idag' : om === 1 ? 'Imorgon' : 'På ' + DAGAR[nasta.getDay()];
     rader.push({ om: om, text: (om === 0 ? '🎂 ' : '🎈 ') + nar + ' fyller ' + p.namn + ' ' + alder + ' år!' + (om === 0 ? ' Grattis! 🎉' : '') });
   });
@@ -371,7 +386,7 @@ function vaderText(v) {
   return t + ', ' + (g < 0 ? 'minus ' + (-g) : g) + ' ' + (Math.abs(g) === 1 ? 'grad' : 'grader') + ' ute';
 }
 function visaVader(v) {
-  if (window.bakgrundVader) window.bakgrundVader(v);
+  if (window.bakgrundVader) window.bakgrundVader(inst('vaderBakgrund') ? v : null);
   document.getElementById('vader').textContent = v && isFinite(v.temp) ? vaderText(v) : '';
 }
 function hamtaVader() {
@@ -587,6 +602,7 @@ function visaDagen(tyst) {
   // Födelsedagar (Ronnys egen och släktens kommande vecka)
   var fodd = (DATA && DATA.fodd) || '1946-01-07', egen = Number(fodd.slice(5, 7)) === d.getMonth() + 1 && Number(fodd.slice(8, 10)) === d.getDate();
   var fr = foddRader(d);
+  if (!inst('dagFodd')) { egen = false; fr = []; }
   if (egen || fr.length) {
     var t = (egen ? '<div class="dagStor">🎉 Idag fyller du ' + (d.getFullYear() - Number(fodd.slice(0, 4))) + ' år, Ronny! Grattis!</div>' : '') +
       fr.slice(0, 4).map(function (r) { return '<div class="' + (r.om === 0 ? 'dagStor' : 'rad2') + '">' + esc(r.text) + '</div>'; }).join('');
@@ -595,13 +611,13 @@ function visaDagen(tyst) {
     fr.slice(0, 3).forEach(function (r) { tal2.push(r.text); });
   }
   // Minnen från familjen på den här dagen
-  var ars = arsdagarIdag(d);
+  var ars = inst('dagMinnen') ? arsdagarIdag(d) : [];
   if (ars.length) {
     delar.push('<div class="dagDel"><h2>💭 Den här dagen</h2>' + ars.map(function (m) { return '<div class="rad2">' + esc(m.text) + (m.fran ? ' <span class="mjuk">– ' + esc(m.fran) + '</span>' : '') + '</div>'; }).join('') + '</div>');
     ars.forEach(function (m) { tal2.push(m.text + '.'); });
   }
   // Vädret
-  var p = DAGEN && DAGEN.prognos, v = lsLas('rh_vader', null);
+  var p = inst('dagVader') && DAGEN && DAGEN.prognos, v = inst('dagVader') ? lsLas('rh_vader', null) : null;
   if (p && p.idag && p.idag.datum === idagYmd()) {
     var kvar = p.delar.filter(function (x) { return x.timme > h - 2; });
     var vt = (v && isFinite(v.temp) ? '<div class="dagStor">Just nu: ' + esc(vaderText(v).replace(' ute', '')) + '</div>' : '') +
@@ -616,7 +632,7 @@ function visaDagen(tyst) {
     delar.push('<div class="dagDel"><h2>🌤️ Vädret</h2><div class="dagStor">' + esc(vaderText(v)) + '</div></div>');
   }
   // Maten
-  var m = MENY && MENY.datum === idagYmd() ? MENY : null;
+  var m = inst('dagMat') && MENY && MENY.datum === idagYmd() ? MENY : null;
   if (m && m.ratter && m.ratter.length) {
     var mt = m.ratter.map(function (r) { var x = String(r.namn).match(/^\s*([A-Za-zÅÄÖåäö]{3,12})\s*:\s*(.+)$/); return x ? { mal: x[1], namn: x[2] } : { mal: '', namn: r.namn }; });
     delar.push('<div class="dagDel"><h2>🍽️ Maten</h2>' + mt.map(function (r) { return '<div class="rad2">' + (r.mal ? '<b>' + esc(r.mal) + ':</b> ' : '') + esc(r.namn) + '</div>'; }).join('') +
@@ -624,17 +640,17 @@ function visaDagen(tyst) {
     tal2.push(mt.map(function (r) { return r.mal ? 'Till ' + r.mal.toLowerCase() + ' blir det ' + r.namn + '.' : r.namn + '.'; }).join(' ') + (m.kommentar ? ' ' + m.kommentar.text : ''));
   }
   // Färjestad: spelar de idag eller imorgon?
-  var fbk = DAGEN && DAGEN.fbk, imorgon = new Date(d.getTime() + 864e5);
+  var fbk = inst('dagLag') && DAGEN && DAGEN.fbk, lag = (fbk && fbk.lag) || 'Färjestad', imorgon = new Date(d.getTime() + 864e5);
   var imorgonYmd = imorgon.getFullYear() + '-' + ('0' + (imorgon.getMonth() + 1)).slice(-2) + '-' + ('0' + imorgon.getDate()).slice(-2);
   if (fbk && (fbk.datum === idagYmd() || fbk.datum === imorgonYmd)) {
     var nar = fbk.datum === idagYmd() ? (Number(fbk.tid.slice(0, 2)) >= 17 ? 'Ikväll' : 'Idag') : 'Imorgon';
-    var mt2 = nar + ' klockan ' + fbk.tid + ' spelar Färjestad ' + (fbk.hemma ? 'hemma ' : 'borta ') + 'mot ' + fbk.mot + '.';
+    var mt2 = nar + ' klockan ' + fbk.tid + ' spelar ' + lag + ' ' + (fbk.hemma ? 'hemma ' : 'borta ') + 'mot ' + fbk.mot + '.';
     var tv = fbk.tv ? 'Matchen visas på ' + fbk.tv + '.' : 'SHL-matcherna sänds av TV4 – fråga gärna personalen om ni kan se den på TV4 eller i TV4 Play.';
-    delar.splice(0, 0, '<div class="dagDel"><h2>🏒 Färjestad</h2><div class="dagStor">' + esc(mt2) + '</div><div class="rad2 mjuk">📺 ' + esc(tv) + '</div></div>');
+    delar.splice(0, 0, '<div class="dagDel"><h2>🏒 ' + esc(lag) + '</h2><div class="dagStor">' + esc(mt2) + '</div><div class="rad2 mjuk">📺 ' + esc(tv) + '</div></div>');
     tal2.splice(1, 0, mt2 + ' ' + tv);
   }
   // Nyheter: mest sport (bara rubrik och några rader, aldrig länkar)
-  var ny = (DAGEN && DAGEN.nyheter) || [];
+  var ny = inst('dagNyheter') ? (DAGEN && DAGEN.nyheter) || [] : [];
   if (ny.length) delar.push('<div class="dagDel"><h2>📰 Sport och nyheter</h2>' + ny.map(function (n) { return '<div class="nyhet"><b>' + (n.viktig ? '📣 ' : '') + esc(n.titel) + '</b>' + (n.text ? '<span>' + esc(n.text) + '</span>' : '') + '</div>'; }).join('') + '</div>');
   document.getElementById('dagInnehall').innerHTML = delar.join('');
   document.getElementById('dagRuta').scrollTop = 0;
@@ -670,7 +686,7 @@ requestAnimationFrame(rulla);
 /* ---------- Öppna ett quiz eller bildspel ---------- */
 var senastRord = Date.now();
 ['touchstart', 'pointerdown', 'keydown'].forEach(function (h) { document.addEventListener(h, function () { senastRord = Date.now(); }, { passive: true }); });
-setInterval(function () { if ((aktiv || document.querySelector('.lage.visa')) && Date.now() - senastRord > 10 * 60000) hem(); }, 30000);  // tillbaka hem efter 10 min utan tryck
+setInterval(function () { if ((aktiv || document.querySelector('.lage.visa')) && Date.now() - senastRord > inst('hemEfter') * 60000) hem(); }, 30000);  // tillbaka hem efter 10 min utan tryck
 
 function visaLage(id) { document.querySelectorAll('.lage').forEach(function (l) { l.classList.toggle('visa', l.id === id); }); }
 function oppna(k) {
@@ -726,8 +742,12 @@ document.getElementById('bubbla').addEventListener('click', function () {
   document.getElementById('bubbLyssna').style.display = 'none';
   clearTimeout(bubbTimer); bubbTimer = setTimeout(gomBubbla, 60000);
 });
-setTimeout(visaBubbla, arsdagarIdag().length ? 15000 : 40000);   // första bubblan en stund efter start (snabbare på en årsdag)
-setInterval(visaBubbla, 4 * 60000);            // sedan ungefär var fjärde minut
+// Första bubblan en stund efter start (snabbare på en årsdag), sedan så ofta som inställningen säger (ibland = var fjärde minut)
+var bubbSenast = Date.now() - 4 * 60000 + (arsdagarIdag().length ? 15000 : 40000);
+setInterval(function () {
+  var min = { sallan: 12, ibland: 4, ofta: 2 }[inst('bubblor')];
+  if (min && Date.now() - bubbSenast >= min * 60000) { bubbSenast = Date.now(); visaBubbla(); }
+}, 5000);
 
 function hem() {
   if (flyttLage) slutaFlytt();
@@ -876,10 +896,14 @@ function bsSteg(n) {
 function hamta() {
   api('apiRonny', START.r, DATA && DATA.sig || '').then(function (d) {
     if (d.alg && window.bakgrundAlgTakt) bakgrundAlgTakt(d.alg);
+    if (d.inst && DATA && JSON.stringify(d.inst) !== JSON.stringify(DATA.inst)) {
+      DATA.inst = d.inst; lsSkriv('rh_ronny', DATA); tillampaInst(); visaVader(lsLas('rh_vader', null));
+      if (window.bakgrundUppdatera) bakgrundUppdatera(); klocka(); if (!aktiv) visaKort();
+    }
     if (d.klar && DATA) { var bytt = JSON.stringify(d.klar) !== JSON.stringify(DATA.klar); DATA.klar = d.klar; DATA.vila = d.vila; if (bytt && !aktiv) visaKort(); }
     if (d.samma) return;   // inget nytt sedan förra gången
     var fore = JSON.stringify(DATA && DATA.kort);
-    DATA = d; lsSkriv('rh_ronny', d); klocka();
+    DATA = d; lsSkriv('rh_ronny', d); tillampaInst(); klocka();
     if (!aktiv && fore !== JSON.stringify(d.kort)) visaKort();
     // Ladda bilderna i förväg så att de finns i plattans minne
     d.kort.slice(0, 12).forEach(function (k) {
