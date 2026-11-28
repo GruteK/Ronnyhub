@@ -214,9 +214,9 @@ function visaDagensFraga() {
   visaLage('dagFraga'); dfMikVisa();
   lasDagensFraga();
 }
-function lasDagensFraga() { var d = dfAktuell(); if (d) prata('Dagens fråga. ' + d.fraga + (d.svar ? '' : DF_TAL && !lsLas('rh_mikNej', false) ? ' Skriv ditt svar, eller tryck på den gröna mikrofonknappen och prata.' : ' Skriv ditt svar i rutan.')); }
+function lasDagensFraga() { var d = dfAktuell(); if (d) prata('Dagens fråga. ' + d.fraga + (d.svar ? '' : dfKan() ? ' Skriv ditt svar, eller tryck på den gröna mikrofonknappen och prata.' : ' Skriv ditt svar i rutan.')); }
 function sparaDagensSvar() {
-  if (dfLyssnar && dfIgen) dfIgen.stop();
+  dfMikStopp();
   var ta = document.getElementById('dfSvar'), svar = ta.value.trim(), knapp = document.getElementById('dfSpara');
   if (!svar) { dfMedd('✏️ Skriv ett svar i rutan först.'); prata('Skriv ett svar först.'); ta.focus(); return; }
   knapp.disabled = true; knapp.textContent = 'Sparar …';
@@ -231,31 +231,54 @@ function sparaDagensSvar() {
 }
 /* Mikrofonen: Ronny trycker på den stora knappen och pratar, det han säger skrivs in i rutan. Trycker han igen slutar den lyssna.
  * Säger plattan nej (ingen mikrofon eller inte tillåten) göms knappen för gott på den här plattan. */
-var dfIgen = null, dfLyssnar = false;
+var dfIgen = null, dfLyssnar = false, dfFore = '';
 var DF_TAL = window.SpeechRecognition || window.webkitSpeechRecognition;
-function dfMikVisa() { document.getElementById('dfMik').classList.toggle('gom', !DF_TAL || lsLas('rh_mikNej', false)); }
-function dfMikrofon() {
+/* I ramen på GitHub Pages släpper Googles inre ramar inte igenom mikrofonen, så då lyssnar ramen åt oss. */
+var DF_RAM = !!(window.START && START.ram && window.top !== window), dfRamFinns = false;
+if (DF_RAM) {
+  window.addEventListener('message', function (e) {
+    if (e.origin !== START.ram) return;
+    var d = e.data || {};
+    if (d.typ === 'rh-mik-finns') { dfRamFinns = !!d.ja; dfMikVisa(); }
+    else if (d.typ === 'rh-mik') dfTal(d);
+  });
+  try { window.top.postMessage({ typ: 'rh-mik-fraga' }, START.ram); } catch (e) {}
+}
+function dfKan() { return (DF_RAM ? dfRamFinns : !!DF_TAL) && !lsLas('rh_mikNej2', false); }
+function dfMikVisa() { var k = document.getElementById('dfMik'); if (k) k.classList.toggle('gom', !dfKan()); }
+/* Gemensamt för båda sätten: { start } { text } { fel } { slut } */
+function dfTal(d) {
   var knapp = document.getElementById('dfMik'), ta = document.getElementById('dfSvar');
-  if (dfLyssnar && dfIgen) { dfIgen.stop(); return; }
-  try {
-    var r = new DF_TAL(), fore = ta.value.trim();
-    r.lang = 'sv-SE'; r.interimResults = true; r.continuous = true;
-    r.onresult = function (e) {
-      var t = '';
-      for (var i = 0; i < e.results.length; i++) t += e.results[i][0].transcript;
-      t = t.trim(); if (t) t = t.charAt(0).toUpperCase() + t.slice(1);
-      ta.value = (fore ? fore + ' ' : '') + t;
-    };
-    r.onerror = function (e) {
-      if (e.error === 'not-allowed' || e.error === 'service-not-allowed' || e.error === 'audio-capture') {
-        lsSkriv('rh_mikNej', true); dfMikVisa(); dfMedd('Mikrofonen fungerar inte på den här plattan. Skriv svaret i rutan i stället.');
-      } else if (e.error === 'no-speech') dfMedd('Jag hörde inget. Tryck på mikrofonen och prata igen.');
-    };
-    r.onend = function () { dfLyssnar = false; knapp.classList.remove('lyssnar'); knapp.textContent = '🎤 Tryck och prata in svaret'; };
-    r.start(); dfIgen = r; dfLyssnar = true;
-    knapp.classList.add('lyssnar'); knapp.textContent = '⏹️ Jag lyssnar … tryck när du är klar';
+  if (d.start) {
+    dfLyssnar = true; knapp.classList.add('lyssnar'); knapp.textContent = '⏹️ Jag lyssnar … tryck när du är klar';
     dfMedd('🎤 Prata nu – det du säger skrivs i rutan.');
-  } catch (e) { lsSkriv('rh_mikNej', true); dfMikVisa(); }
+  } else if (d.text != null) {
+    var t = String(d.text).trim(); if (t) t = t.charAt(0).toUpperCase() + t.slice(1);
+    ta.value = (dfFore ? dfFore + ' ' : '') + t;
+  } else if (d.fel) {
+    if (/^(not-allowed|service-not-allowed|audio-capture|saknas|start)$/.test(d.fel)) {
+      lsSkriv('rh_mikNej2', true); dfMikVisa(); dfMedd('Mikrofonen fungerar inte på den här plattan. Skriv svaret i rutan i stället.');
+    } else if (d.fel === 'no-speech') dfMedd('Jag hörde inget. Tryck på mikrofonen och prata igen.');
+  }
+  if (d.slut || d.fel) { dfLyssnar = false; dfIgen = null; knapp.classList.remove('lyssnar'); knapp.textContent = '🎤 Tryck och prata in svaret'; }
+}
+function dfMikStopp() {
+  if (!dfLyssnar) return;
+  if (DF_RAM) { try { window.top.postMessage({ typ: 'rh-mik-stopp' }, START.ram); } catch (e) {} }
+  else if (dfIgen) dfIgen.stop();
+}
+function dfMikrofon() {
+  if (dfLyssnar) { dfMikStopp(); return; }
+  dfFore = document.getElementById('dfSvar').value.trim();
+  if (DF_RAM) { try { window.top.postMessage({ typ: 'rh-mik-start' }, START.ram); } catch (e) { dfTal({ fel: 'start' }); } return; }
+  try {
+    var r = new DF_TAL(); dfIgen = r;
+    r.lang = 'sv-SE'; r.interimResults = true; r.continuous = true;
+    r.onresult = function (e) { var t = ''; for (var i = 0; i < e.results.length; i++) t += e.results[i][0].transcript; dfTal({ text: t }); };
+    r.onerror = function (e) { dfTal({ fel: e.error || 'fel' }); };
+    r.onend = function () { dfTal({ slut: true }); };
+    r.start(); dfTal({ start: true });
+  } catch (e) { dfTal({ fel: 'start' }); }
 }
 function dfMedd(t) { var e = document.getElementById('dfTidigare'); e.style.display = 'block'; e.textContent = t; }
 
