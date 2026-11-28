@@ -302,6 +302,7 @@ setTimeout(visaBubbla, 40000);                 // första bubblan en stund efter
 setInterval(visaBubbla, 4 * 60000);            // sedan ungefär var fjärde minut
 
 function hem() {
+  if (aktiv) setTimeout(hamta, 800);
   aktiv = null; clearTimeout(bsTimer); visaLage('');
   if (window.speechSynthesis) speechSynthesis.cancel();
 }
@@ -392,7 +393,8 @@ function bsSteg(n) {
 
 /* ---------- Hämta innehåll (och spara på plattan om nätet försvinner) ---------- */
 function hamta() {
-  api('apiRonny', START.r).then(function (d) {
+  api('apiRonny', START.r, DATA && DATA.sig || '').then(function (d) {
+    if (d.samma) return;   // inget nytt sedan förra gången
     var fore = JSON.stringify(DATA && DATA.kort);
     DATA = d; lsSkriv('rh_ronny', d);
     if (!aktiv && fore !== JSON.stringify(d.kort)) visaKort();
@@ -406,7 +408,9 @@ function hamta() {
 }
 if (DATA) visaKort();
 hamta();
-setInterval(function () { if (!aktiv) hamta(); }, 10 * 60000);
+// Kolla efter nytt från familjen en gång i minuten (och direkt när plattan vaknar eller Ronny går tillbaka hem)
+setInterval(function () { if (!aktiv) hamta(); }, 60000);
+document.addEventListener('visibilitychange', function () { if (!document.hidden && !aktiv) hamta(); });
 window.addEventListener('resize', visaKort);
 </script>
 </body>

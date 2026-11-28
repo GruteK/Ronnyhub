@@ -553,7 +553,8 @@ function ronnyKrav_(r) {
   if (!r || r !== prop_('RONNY_NYCKEL')) throw new Error('Länken gäller inte längre.');
 }
 
-function apiRonny(r) {
+/** Ronnys sida frågar varje minut. Har inget ändrats (samma "sig") skickas bara ett kort svar tillbaka. */
+function apiRonny(r, sigFore) {
   ronnyKrav_(r);
   var namn = namnKarta_(), nu = Date.now();
   var synligt = ordna_(innAlla_());
@@ -568,7 +569,9 @@ function apiRonny(r) {
       data: o.data
     };
   });
-  return { kort: kort, minnen: minnen, fodd: RONNY_FODD, hamtad: nu };
+  var sig = Utilities.base64Encode(Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, JSON.stringify([kort, minnen]), Utilities.Charset.UTF_8));
+  if (sigFore && sigFore === sig) return { samma: true, sig: sig };
+  return { kort: kort, minnen: minnen, fodd: RONNY_FODD, hamtad: nu, sig: sig };
 }
 
 /** Vädret i Örsundsbro just nu (Open-Meteo, ingen nyckel). Sparas en knapp timme så att alla anrop delar på samma svar. */
