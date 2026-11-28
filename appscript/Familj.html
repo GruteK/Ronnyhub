@@ -210,6 +210,8 @@
         <div class="mjuk">Ordning: fästa först, sedan familjens (nyast först) och sist startquizen. Pilarna flyttar inom samma grupp.</div>
         <div class="rad" style="margin-top:10px"><button onclick="startBilder()">🖼️ Hämta bilder nu</button></div>
         <div class="mjuk" style="margin-top:6px">Frågor utan bild får automatiskt en bild från nätet inom 10 minuter. Egna bilder rörs aldrig.</div>
+        <div class="rad" style="margin-top:10px"><button onclick="nollaSpelad()">🔄 Nollställ antal visningar</button></div>
+        <div class="mjuk" style="margin-top:6px">Sätter "Ronny har öppnat det" till 0 på alla quiz och bildspel, och visar quiz som vilar efter att ha gjorts. Bra när du har testat klart själv.</div>
       </div>
       <div id="alltLista"></div>
     </div>
@@ -552,6 +554,11 @@ function visaFlik(f) {
   if (f === 'skript') laddaSkript();
 }
 
+function nollaSpelad() {
+  fraga('Nollställa hur många gånger alla quiz och bildspel har öppnats? Quiz som vilar visas också igen.', 'Nollställ').then(function (ja) {
+    if (ja) api('apiNollaSpelad', NYCKEL).then(function (t) { medd(t); laddaLista(); }).catch(fel);
+  });
+}
 function laddaLista() {
   api('apiMittInnehall', NYCKEL).then(function (r) { LISTA = r.lista; ORDNING = r.ordning; ritaListor(); }).catch(fel);
 }

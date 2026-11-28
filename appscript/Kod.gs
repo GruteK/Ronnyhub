@@ -660,6 +660,18 @@ function apiRonnySpelat(r, id) {
   return true;
 }
 
+/** Admin: nollställ hur många gånger allt har öppnats, och vilka quiz som vilar (t.ex. efter egna tester). */
+function apiNollaSpelad(nyckel) {
+  var a = adminKrav_(nyckel), n = 0;
+  las_(function () {
+    var sh = flik_('Innehall', INN_KOL), kol = INN_KOL.indexOf('spelad') + 1;
+    innAlla_().forEach(function (o) { if (o.spelad) { sh.getRange(o._rad, kol).setValue(0); n++; } });
+    delProp_('RONNY_KLAR');
+  });
+  logg_(a.namn, 'Nollställde antal visningar', n + ' st');
+  return 'Klart! Räknarna står på 0 och alla quiz syns igen på Ronnys sida.';
+}
+
 /* När Ronny har gjort klart ett quiz vilar det ett par dagar (syns bara under "Fler quiz"). */
 var VILA_DAGAR = 2;
 function klarLista_() {
