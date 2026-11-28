@@ -51,6 +51,12 @@
     box-shadow: var(--skugga); display: flex; gap: 26px; align-items: center; max-width: calc(100% - 52px); }
   /* Klockrutan växlar mellan klockan och familjens aviseringar (besök, hälsningar, födelsedagar) */
   #topp { position: relative; overflow: hidden; transition: background .8s; }
+  /* Frostat glas i mörk ton: landskapet syns suddigt bakom, siffrorna får en mjuk skugga så de är lika tydliga */
+  #topp:not([class*="avis"]) { background: linear-gradient(170deg, rgba(255,255,255,.10), rgba(255,255,255,0) 60%), color-mix(in srgb, color-mix(in srgb, var(--panel) 75%, #000) 76%, transparent);
+    -webkit-backdrop-filter: blur(24px) saturate(1.5); backdrop-filter: blur(24px) saturate(1.5);
+    box-shadow: var(--skugga), inset 0 1px 0 rgba(255,255,255,.18), inset 0 0 0 1px rgba(255,255,255,.12); }
+  #topp #klockVanlig { text-shadow: 0 1px 8px rgba(0,0,0,.35); }
+  :root[data-rtema="kontrast"] #topp:not([class*="avis"]) { background: var(--kort); }
   #klockVanlig { display: flex; gap: 26px; align-items: center; transition: opacity .35s; }
   #klockAvis { position: absolute; inset: 0; display: flex; align-items: center; gap: 20px; padding: 12px 28px; opacity: 0; pointer-events: none; transition: opacity .35s; }
   #topp.visarAvis #klockVanlig { opacity: 0; } #topp.visarAvis #klockAvis { opacity: 1; }

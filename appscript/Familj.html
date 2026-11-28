@@ -248,6 +248,14 @@
   #skarmVy .rad { justify-content: center; flex-wrap: wrap; gap: 8px; }
   #skarmVy select, #skarmVy button { font-size: 16px; width: auto; margin: 0; }
   #skarmVy button.vald { background: var(--bla, #2f6fd0); color: #fff; }
+  #skarmKropp { flex: 1; width: 100%; min-height: 0; display: flex; gap: 12px; }
+  #skarmInst { flex: none; width: 320px; max-width: 42vw; overflow-y: auto; background: #1f232a; color: #e6e6e6; border-radius: 14px; padding: 14px 16px; box-sizing: border-box; font-size: 14px; }
+  #skarmInst b.rub { display: block; font-size: 13px; letter-spacing: .5px; text-transform: uppercase; color: #9aa3ad; margin: 14px 0 6px; } #skarmInst b.rub:first-child { margin-top: 0; }
+  #skarmInst label { display: block; margin: 8px 0 3px; color: #cfd5db; } #skarmInst label.kryss { display: flex; gap: 8px; align-items: center; }
+  #skarmInst select { width: 100%; font-size: 14px; background: #2a2f37; color: #fff; border: 1px solid #3a4049; border-radius: 8px; padding: 6px 8px; }
+  #skarmInst input[type=range] { width: 100%; } #skarmInst .mjuk { color: #9aa3ad; font-size: 12.5px; margin-top: 10px; }
+  #skarmInst .sv { float: right; color: #9aa3ad; }
+  @media (max-width: 760px) { #skarmKropp { flex-direction: column; } #skarmInst { width: 100%; max-width: none; max-height: 40vh; } }
   #skarmYta { flex: 1; width: 100%; min-height: 0; display: flex; align-items: center; justify-content: center; overflow: hidden; }
   #skarmRam { position: relative; flex: none; border: 12px solid #111; border-radius: 34px; box-shadow: 0 20px 60px rgba(0,0,0,.6); background: #000; transform-origin: center center; }
   #skarmRam iframe { display: block; border: 0; border-radius: 22px; background: #7cc0ef; }
@@ -391,10 +399,10 @@
   .m-dra-grepp { display: flex; align-items: center; justify-content: center; height: 22px; padding-top: 4px; background: var(--topp); border-top: 1px solid color-mix(in srgb, var(--dyn) 25%, var(--linje));
     border-radius: 16px 16px 0 0; box-shadow: 0 -10px 30px rgba(0,0,0,.18); cursor: grab; touch-action: none; -webkit-tap-highlight-color: transparent; position: relative; }
   html.mobil #mDra { border-radius: 16px 16px 0 0; overflow: hidden; box-shadow: 0 -10px 30px rgba(0,0,0,.18);
-    background: color-mix(in srgb, var(--topp) 70%, transparent); -webkit-backdrop-filter: blur(22px) saturate(1.6); backdrop-filter: blur(22px) saturate(1.6); }
+    background: color-mix(in srgb, var(--topp) var(--glasOp, 70%), transparent); -webkit-backdrop-filter: blur(22px) saturate(1.6); backdrop-filter: blur(22px) saturate(1.6); }
   html.mobil #mDra .m-dra-grepp, html.mobil #mDra #mobilNav { background: transparent; box-shadow: none; }
   html.mobil #mDra .m-dra-grepp { border-top-color: color-mix(in srgb, var(--dyn) 30%, rgba(255,255,255,.35)); }
-  html.mobil #mDra .m-dra-panel { background: color-mix(in srgb, var(--bg) 55%, transparent); border-top-color: color-mix(in srgb, var(--linje) 60%, transparent); }
+  html.mobil #mDra .m-dra-panel { background: color-mix(in srgb, var(--bg) var(--glasOp2, 55%), transparent); border-top-color: color-mix(in srgb, var(--linje) 60%, transparent); }
   .m-dra-streck { width: 38px; height: 4px; border-radius: 4px; background: color-mix(in srgb, var(--text) 30%, transparent); }
   .m-dra-txt { position: absolute; right: 14px; top: 5px; display: inline-flex; align-items: center; gap: 4px; font-size: 11px; font-weight: 700; color: var(--mjuk); letter-spacing: .3px; transition: opacity .2s; }
   .m-dra-txt .ik { width: 13px; height: 13px; }
@@ -694,6 +702,8 @@
         <div class="mjuk" style="margin-top:4px">Du ser också "Mer" med Ronnys sida, Analys, Inställningar och Skriptfiler.</div>
         <label for="mobStart">Fliken som öppnas först</label>
         <select id="mobStart" style="max-width:320px"></select>
+        <label for="mobGlas">Genomskinlighet på svepmenyn (0 % = helt tät)</label>
+        <div class="reglage"><input type="range" id="mobGlas" min="0" max="85" step="1"><output id="mobGlasV"></output></div>
         <label for="mobGrans">Mobilversionen visas på skärmar smalare än</label>
         <div class="reglage"><input type="range" id="mobGrans" min="480" max="1000" step="10"><output id="mobGransV"></output></div>
         <div class="mjuk">En vanlig mobil är 360–430 punkter bred, Ronnys platta är 800.</div>
@@ -886,10 +896,12 @@
     <button onclick="skarmVrid()">🔄 Vrid</button>
     <button onclick="skarmLadda()">↻ Ladda om</button>
     <button onclick="skarmNyFlik()">↗ Ny flik</button>
+    <button id="skarmInstKnapp" onclick="skarmInstVaxla()">⚙️ Inställningar</button>
     <button class="huvud" onclick="skarmStang()">✕ Stäng</button>
   </div>
   <div id="skarmInfo"></div>
-  <div id="skarmYta"><div id="skarmRam"><iframe id="skarmFrame" title="Förhandsvisning"></iframe></div></div>
+  <div id="skarmKropp"><div id="skarmYta"><div id="skarmRam"><iframe id="skarmFrame" title="Förhandsvisning"></iframe></div></div>
+  <aside id="skarmInst" class="gom"></aside></div>
 </div>
 <div id="forhands" class="gom">
   <div id="fhRubrik">👀 Så här ser det ut på Ronnys platta</div>
@@ -1055,6 +1067,7 @@ function utsTillampa(u) {
   r.style.setProperty('--vfart', Math.max(3, u.fart * 0.9).toFixed(1) + 's');
   var lang = u.langd || 32; r.style.setProperty('--vlang', lang + '%'); r.style.setProperty('--vslut', (100 / lang).toFixed(3));
   r.style.setProperty('--vtjock', (u.tjock || 3.5) + 'px');
+  var glas = u.glas === undefined ? 30 : u.glas; r.style.setProperty('--glasOp', (100 - glas) + '%'); r.style.setProperty('--glasOp2', Math.round((100 - glas) * 0.8) + '%');
   utsLoopKoll();
   if (JAG) mobilKoll();
 }
@@ -1075,7 +1088,7 @@ function utsLoopKoll() {
 }
 function laddaUtseende() {
   api('apiUtseende', NYCKEL).then(function (u) {
-    if (!START.som) { lsSkriv('rh_uts', { farger: u.farger, linje: u.linje, glod: u.glod, fart: u.fart, langd: u.langd, tjock: u.tjock, mobil: u.mobil }); lsSkriv('rh_temaStd', u.tema); }
+    if (!START.som) { lsSkriv('rh_uts', { farger: u.farger, linje: u.linje, glod: u.glod, fart: u.fart, langd: u.langd, tjock: u.tjock, glas: u.glas, mobil: u.mobil }); lsSkriv('rh_temaStd', u.tema); }
     var varMobil = arMobil(); utsTillampa(u); mobilKoll();
     if (!varMobil && arMobil() && FLIK_NU === 'start' && mobInst().start !== 'skapa') visaFlik(mobInst().start);
     if (START.som || !lsLas('rh_temaEget', false)) sattTema(u.tema); else sattTema(temaNu());
@@ -1416,7 +1429,7 @@ function utsSpara(andring) {
   utsSparTimer = setTimeout(function () {
     var alla = window.UTS_VANTAR; window.UTS_VANTAR = {};
     api('apiSparaUtseende', NYCKEL, alla).then(function (u) {
-      lsSkriv('rh_uts', { farger: u.farger, linje: u.linje, glod: u.glod, fart: u.fart, langd: u.langd, tjock: u.tjock, mobil: u.mobil }); lsSkriv('rh_temaStd', u.tema); UTS = u;
+      lsSkriv('rh_uts', { farger: u.farger, linje: u.linje, glod: u.glod, fart: u.fart, langd: u.langd, tjock: u.tjock, glas: u.glas, mobil: u.mobil }); lsSkriv('rh_temaStd', u.tema); UTS = u;
       medd('Sparat.');
     }).catch(fel);
   }, 500);
@@ -1440,6 +1453,7 @@ function ritaUtsInst() {
   document.getElementById('mobPa').checked = !!m.pa;
   document.getElementById('mobFlikar').innerHTML = MOB_FLIKAR.map(function (x) { return '<label class="kryss"><input type="checkbox" data-mf="' + x[0] + '"' + (m.flikar.indexOf(x[0]) >= 0 ? ' checked' : '') + '> ' + x[1] + '</label>'; }).join('');
   document.getElementById('mobStart').innerHTML = MOB_FLIKAR.filter(function (x) { return x[0] !== 'konto'; }).map(function (x) { return '<option value="' + x[0] + '"' + (m.start === x[0] ? ' selected' : '') + '>' + x[1] + '</option>'; }).join('');
+  var gl = UTS.glas === undefined ? 30 : UTS.glas; document.getElementById('mobGlas').value = gl; document.getElementById('mobGlasV').textContent = gl + ' %';
   document.getElementById('mobGrans').value = m.grans; document.getElementById('mobGransV').textContent = m.grans + ' pt';
 }
 function mobSpara() {
@@ -1450,6 +1464,8 @@ function mobSpara() {
 }
 ['mobPa', 'mobStart', 'mobGrans'].forEach(function (id) { document.getElementById(id).addEventListener('change', mobSpara); });
 document.getElementById('mobFlikar').addEventListener('change', mobSpara);
+document.getElementById('mobGlas').addEventListener('input', function (e) { document.getElementById('mobGlasV').textContent = e.target.value + ' %'; UTS.glas = +e.target.value; utsTillampa(UTS); });
+document.getElementById('mobGlas').addEventListener('change', function (e) { utsSpara({ glas: +e.target.value }); });
 document.getElementById('mobGrans').addEventListener('input', function (e) { document.getElementById('mobGransV').textContent = e.target.value + ' pt'; });
 document.getElementById('utsFarger').addEventListener('input', function (e) {
   var i = e.target.getAttribute('data-i'); if (i === null) return;
@@ -1592,7 +1608,7 @@ function skarmRita(franKod) {
   if (!url) document.getElementById('skarmInfo').textContent = 'Det finns ingen länk till den sidan än (publicera först).';
   else document.getElementById('skarmInfo').textContent = s[0] + ', ' + (SKARM.liggande ? 'liggande' : 'stående') + ' · ' + w + ' × ' + h + ' punkter' +
     (familjSida && SKARM.somId ? ' · som ' + somSel.options[somSel.selectedIndex].text.replace(/^👁️ Som /, '') + ' ser den (inget sparas)' : '');
-  skarmSkala();
+  skarmSkala(); skarmInstRita();
 }
 function skarmSkala() {
   var ram = document.getElementById('skarmRam'), yta = document.getElementById('skarmYta');
@@ -1603,6 +1619,53 @@ function skarmSkala() {
 }
 window.addEventListener('resize', skarmSkala);
 function skarmVrid() { SKARM.liggande = !SKARM.liggande; skarmRita(); }
+/* Inställningar bredvid förhandsvisningen: det som påverkar sidan som visas. Varje ändring sparas och sidan laddas om. */
+var SKI_RONNY = ['ronnyTema', 'miljo', 'tema', 'dygn', 'djur', 'bubblor', 'vaderBakgrund', 'batar', 'gardsfolk', 'hogtider', 'matKort', 'klockVader', 'upplasning', 'dagensFraga', 'ordlekar', 'kameror'];
+function skarmInstVaxla(visa) {
+  var el = document.getElementById('skarmInst'), pa = visa === undefined ? el.classList.contains('gom') : visa;
+  el.classList.toggle('gom', !pa); document.getElementById('skarmInstKnapp').classList.toggle('vald', pa);
+  if (pa) skarmInstRita();
+  setTimeout(skarmSkala, 30);
+}
+function skarmInstRita() {
+  var el = document.getElementById('skarmInst'); if (el.classList.contains('gom')) return;
+  var regl = function (id, rub, min, max, steg, v, enh) { return '<label>' + rub + ' <span class="sv" id="' + id + 'V">' + String(v).replace('.', ',') + enh + '</span></label><input type="range" data-ski="' + id + '" data-enh="' + enh + '" min="' + min + '" max="' + max + '" step="' + steg + '" value="' + v + '">'; };
+  if (/^familj/.test(SKARM.sida)) {
+    if (!UTS || !UTS.anvStd) { el.innerHTML = 'Hämtar …'; api('apiUtseende', NYCKEL).then(function (u) { utsTillampa(u); skarmInstRita(); }).catch(fel); return; }
+    var gl = UTS.glas === undefined ? 30 : UTS.glas;
+    el.innerHTML = '<b class="rub">🎨 Familjesidan</b>' +
+      '<label>Standardtema för alla</label><select data-ski="std">' + ['auto', 'ljus', 'mork', 'dyn'].map(function (t) { return '<option value="' + t + '"' + (UTS.std === t ? ' selected' : '') + '>' + TEMA_NAMN[t] + '</option>'; }).join('') + '</select>' +
+      regl('fart', 'Hur fort färgerna skiftar', 2, 30, 1, UTS.fart, ' s') +
+      '<b class="rub">✨ Färglinjen</b><label class="kryss"><input type="checkbox" data-ski="linje"' + (UTS.linje ? ' checked' : '') + '> Visa färglinjen</label>' +
+      regl('glod', 'Glöd', 0, 100, 1, UTS.glod, ' %') + regl('langd', 'Längd', 8, 80, 1, UTS.langd || 32, ' %') + regl('tjock', 'Bredd', 1, 10, 0.5, UTS.tjock || 3.5, ' px') +
+      '<b class="rub">📱 Mobilen</b>' + regl('glas', 'Genomskinlig svepmeny', 0, 85, 1, gl, ' %') +
+      '<div class="mjuk">Ändringarna sparas direkt och gäller hela familjen. Sidan till vänster laddas om när du släpper reglaget. Ett tema som någon har valt själv på sin telefon går före standardtemat.</div>';
+    return;
+  }
+  if (!INST) { el.innerHTML = 'Hämtar …'; api('apiInstallningar', NYCKEL).then(function (r) { INST = r.inst; INST_KALLOR = r.kallor; INST_KAMEROR = r.kameror || []; skarmInstRita(); }).catch(fel); return; }
+  var rader = {}; INST_UI.forEach(function (d) { d[2].forEach(function (x) { if (x[1]) rader[x[1]] = x; }); });
+  el.innerHTML = '<b class="rub">🌳 Ronnys sida</b>' + SKI_RONNY.map(function (k) {
+    var x = rader[k]; if (!x) return '';
+    if (x[0] === 'val') return '<label>' + esc(x[2]) + '</label><select data-skr="' + k + '">' + x[3].map(function (o) { return '<option value="' + o[0] + '"' + (INST[k] === o[0] ? ' selected' : '') + '>' + esc(o[1]) + '</option>'; }).join('') + '</select>';
+    if (x[0] === 'kryss') return '<label class="kryss"><input type="checkbox" data-skr="' + k + '"' + (INST[k] ? ' checked' : '') + '> ' + esc(x[2].split(/[:(]/)[0]) + '</label>';
+    return '';
+  }).join('') + '<div class="mjuk">Ändringarna sparas direkt och syns på Ronnys platta. Sidan till vänster laddas om efter varje ändring. Allt annat finns under Inställningar → Ronnys sida.</div>';
+}
+var skiTimer = null;
+function skiLaddaOm() { clearTimeout(skiTimer); skiTimer = setTimeout(skarmLadda, 2500); }
+document.getElementById('skarmInst').addEventListener('input', function (e) {
+  var k = e.target.getAttribute('data-ski'); if (!k || e.target.type !== 'range') return;
+  document.getElementById(k + 'V').textContent = e.target.value.replace('.', ',') + e.target.getAttribute('data-enh');
+  UTS[k] = +e.target.value; utsTillampa(UTS);
+});
+document.getElementById('skarmInst').addEventListener('change', function (e) {
+  var k = e.target.getAttribute('data-ski'), kr = e.target.getAttribute('data-skr'), a = {};
+  if (k) { a[k] = e.target.type === 'checkbox' ? e.target.checked : e.target.type === 'range' ? +e.target.value : e.target.value; utsSpara(a); skiLaddaOm(); }
+  else if (kr) {
+    a[kr] = e.target.type === 'checkbox' ? e.target.checked : e.target.value; INST[kr] = a[kr];
+    api('apiSparaInstallningar', NYCKEL, a).then(function (r) { if (r && r.inst) INST = r.inst; medd('Sparat.'); skarmLadda(); }).catch(fel);
+  }
+});
 function skarmLadda() { var f = document.getElementById('skarmFrame'); if (SKARM.url) { f.src = 'about:blank'; setTimeout(function () { f.src = SKARM.url; }, 50); } }
 function skarmNyFlik() { if (SKARM.url) window.open(SKARM.url, '_blank'); }
 function skarmStang() { document.getElementById('skarmVy').classList.add('gom'); document.getElementById('skarmFrame').src = 'about:blank'; SKARM.url = ''; }
