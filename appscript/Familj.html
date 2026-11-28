@@ -414,11 +414,9 @@
   html.mobil .startKnappar .sRost { grid-column: span 2; flex-direction: row; min-height: 84px; gap: 14px; }
   html.mobil .startHej { font-size: 20px; }
   html.mobil #mobilNav .ik { opacity: 1; }
-  html.mobil .topp .vandLinje { display: none !important; }
   /* Mobil: färglinjen vandrar runt svepmenyns rundade kant (en SVG-bana längs kanten, ritas i draLinjeRita) */
   .draLinje { position: absolute; left: 0; top: 0; width: 100%; height: 60px; overflow: visible; pointer-events: none; z-index: 2; display: none;
     filter: drop-shadow(0 0 var(--glodPx) var(--dyn)) drop-shadow(0 0 calc(var(--glodPx) / 2) var(--dyn2)); }
-  :root.medLinje .draLinje { display: block; }
   .draLinje path { fill: none; stroke: url(#draGrad); stroke-width: 3.5; stroke-linecap: round; stroke-dasharray: 18 300; animation: draVandra var(--vfart) linear infinite; }
   @keyframes draVandra { from { stroke-dashoffset: 18; } to { stroke-dashoffset: -100; } }
   .mobFlikar { display: flex; flex-wrap: wrap; gap: 6px 18px; margin-top: 4px; }
@@ -442,6 +440,8 @@
   .topp { overflow-x: clip; }
   .vandLinje { position: absolute; left: 0; right: 0; bottom: -1px; height: 0; z-index: 1; pointer-events: none; display: none; }
   :root.medLinje .vandLinje { display: block; }
+  /* Färgtoning i toppen: starkast vid menyns linje och bleknar uppåt (följer de skiftande färgerna) */
+  :root.medLinje .topp { background-image: linear-gradient(to top, color-mix(in srgb, var(--dyn) 24%, transparent), color-mix(in srgb, var(--dyn2) 8%, transparent) 55%, transparent); }
   .vandLinje i { position: absolute; left: 0; top: -1.5px; height: 3.5px; width: 32%; border-radius: 3px;
     background: linear-gradient(90deg, transparent, var(--dyn) 30%, var(--dyn2) 70%, transparent);
     filter: drop-shadow(0 0 var(--glodPx) var(--dyn)) drop-shadow(0 0 calc(var(--glodPx) / 2) var(--dyn2));
@@ -509,7 +509,6 @@
   <!-- Mobilversionen: menyn längst ner med ett grepp. Dra upp (eller tryck på greppet/Skapa) så kommer panelen med allt man kan skapa. Samma idé som i Service 2027. -->
   <div id="mDraBg" class="m-dra-bg"></div>
   <div id="mDra" class="m-dra">
-    <svg class="draLinje" id="draLinje" aria-hidden="true"></svg>
     <div class="m-dra-grepp" id="mDraGrepp" role="button" tabindex="0" aria-label="Dra upp för att skapa något"><span class="m-dra-streck"></span><span class="m-dra-txt" id="mDraTxt"></span></div>
     <nav id="mobilNav" aria-label="Meny"></nav>
     <div class="m-dra-panel" id="mDraPanel"><div class="m-dra-inre" id="mDraInre"></div></div>
