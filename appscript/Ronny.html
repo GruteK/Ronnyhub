@@ -20,7 +20,7 @@
   #vader { font-size: 24px; color: var(--mjuk); margin-top: 4px; }
   #vader:empty { display: none; }
   body.utanTal .talknapp, body.utanTal .barTal { display: none !important; }
-  body.utanHalsning #halsning, body.utanDatum #datum, body.utanVader #vader, body.utanMat #matKnapp { display: none !important; }
+  body.utanHalsning #halsning, body.utanDatum #datum, body.utanVader #vader, body.utanMat #matKnapp, body.matVilar #matKnapp { display: none !important; }
 
   /* Hälsning och klocka */
   #toppRad { display: flex; align-items: stretch; gap: 18px; margin: 22px 26px 0; max-width: calc(100% - 52px); }
@@ -390,7 +390,7 @@ var aktiv = null, qIndex = 0, qOrdning = [], bsIndex = 0, bsTimer = null;
 /* ---------- Inställningar från familjesidan (Admin → Inställningar). Kommer med varje hämtning. ---------- */
 var INST_STD = { djur: 'ibland', faglarMat: true, vaderBakgrund: true, hogtider: true, batar: true, gardsfolk: true, klockHalsning: true, klockDatum: true, klockVader: true, klockIdag: true,
   dagLag: true, skidskytte: true, sportKort: true, dagKalender: true, dagFodd: true, dagMinnen: true, dagVader: true, dagMat: true, dagNyheter: true, lag: 'Färjestad',
-  upplasning: false, bubblor: 'ibland', hemEfter: 10, foddDagar: 6, nyDagar: 7, matKort: true, kameror: true, ordlekar: true, dagensFraga: true };
+  upplasning: false, bubblor: 'ibland', hemEfter: 10, foddDagar: 6, nyDagar: 7, matKort: true, kameror: true, ordlekar: true, dagensFraga: true, miljo: 'auto' };
 function inst(k) { var i = (DATA && DATA.inst) || {}; return i[k] === undefined ? INST_STD[k] : i[k]; }
 function tillampaInst() {
   window.RH_INST = (DATA && DATA.inst) || {};
@@ -715,11 +715,15 @@ function veckaDagar(d) {
   return dagar;
 }
 var avisNr = -1, avisNu = null, MAT_TEXT = 'Tryck så får du se';
+/* Från 17:30 till 05:00 vilar maten: då visar rutan bara aviseringar, och finns inga göms den. */
+function matVilar() { var d = new Date(), m = d.getHours() * 60 + d.getMinutes(); return m >= 17 * 60 + 30 || m < 5 * 60; }
 function avisVaxla() {
-  var lista = aviseringar('mat'), knapp = document.getElementById('matKnapp');
-  // Ordningen: mat, avisering 1, mat, avisering 2 … Utan aviseringar står maten kvar.
-  avisNr = lista.length ? (avisNr + 1) % (lista.length * 2) : -1;
-  var ny = avisNr >= 0 && avisNr % 2 === 1 ? lista[(avisNr - 1) / 2] : null;
+  var lista = aviseringar('mat'), knapp = document.getElementById('matKnapp'), vila = matVilar();
+  document.body.classList.toggle('matVilar', vila && !lista.length);
+  // Ordningen: mat, avisering 1, mat, avisering 2 … Utan aviseringar står maten kvar. På kvällen bara aviseringarna.
+  var ny;
+  if (vila) { avisNr = lista.length ? (avisNr + 1) % lista.length : -1; ny = avisNr >= 0 ? lista[avisNr] : null; }
+  else { avisNr = lista.length ? (avisNr + 1) % (lista.length * 2) : -1; ny = avisNr >= 0 && avisNr % 2 === 1 ? lista[(avisNr - 1) / 2] : null; }
   if (JSON.stringify(ny) === JSON.stringify(avisNu)) return;
   knapp.classList.add('byter');
   setTimeout(function () {
@@ -733,6 +737,7 @@ function avisVaxla() {
   }, 350);
 }
 setInterval(avisVaxla, 11000);
+setTimeout(function () { try { document.body.classList.toggle('matVilar', matVilar() && !aviseringar('mat').length); } catch (e) {} }, 2000);
 /* Klockrutan: klockan, avisering 1, klockan, avisering 2 … Utan aviseringar står klockan kvar. */
 var klockNr = -1, klockAvisNu = null;
 function klockVaxla() {
