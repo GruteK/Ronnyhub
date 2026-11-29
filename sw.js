@@ -1,7 +1,7 @@
 // Service worker för Ronnys Hub – gör att sidan kan installeras som app och att ramen startar även utan nät.
 // Själva innehållet (Apps Script-sidan) hämtas alltid färskt; bara ramens egna filer sparas här.
-var CACHE = 'ronnyhub-ram-v13';
-var FILER = ['./', 'index.html', 'config.js', 'manifest.webmanifest', 'ikon-192.png', 'ikon-512.png'];
+var CACHE = 'ronnyhub-ram-v14';
+var FILER = ['./', 'index.html', 'config.js', 'manifest.webmanifest', 'familj.webmanifest', 'ikon-192.png', 'ikon-512.png'];
 
 self.addEventListener('install', function (e) {
   e.waitUntil(caches.open(CACHE).then(function (c) { return c.addAll(FILER.map(function (f) { return new Request(f, { cache: 'no-store' }); })); }).then(function () { return self.skipWaiting(); }));
