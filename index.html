@@ -18,7 +18,11 @@
     if (!(/[?&]r=/.test(s) || (!s && app))) {
       document.getElementById('manifestLank').href = 'familj.webmanifest';
       // Familjens senaste färg direkt, så att status- och navigeringsfältet inte blinkar i Ronnys ljusblå
-      try { var fg = localStorage.getItem('ronnyhub_farg'); if (fg && /^#[0-9a-f]{6}$/i.test(fg)) document.querySelector('meta[name="theme-color"]').setAttribute('content', fg); } catch (e) {}
+      // (annars familjesidans mörkgrå, samma som i familj.webmanifest). Navigeringsfältet i botten tar Android från manifestet.
+      var fg = '#0f0f0f';
+      try { var sp = localStorage.getItem('ronnyhub_farg'); if (sp && /^#[0-9a-f]{6}$/i.test(sp)) fg = sp; } catch (e) {}
+      document.querySelector('meta[name="theme-color"]').setAttribute('content', fg);
+      document.documentElement.style.background = fg; document.documentElement.className += ' fam';
     }
   })();
 </script>
@@ -26,6 +30,7 @@
 <link rel="apple-touch-icon" href="ikon-192.png">
 <style>
   html, body { margin: 0; height: 100%; background: #7cc0ef; overflow: hidden; }
+  html.fam body { background: transparent; }
   iframe { position: fixed; inset: 0; width: 100%; height: 100%; border: 0; }
   /* Laddskärmen: småfåglar flyger in och sätter sig på en ledning. När sidan är klar flyger de iväg. */
   #vanta { position: fixed; inset: 0; z-index: 2; overflow: hidden; background: linear-gradient(#7cc0ef, #bfe3f8 70%, #e4f3fb);
@@ -267,7 +272,7 @@
 <script src="config.js"></script>
 <script>
   // Ramens version – höj den tillsammans med CACHE i sw.js.
-  var RAM_VERSION = 15;
+  var RAM_VERSION = 16;
   // Senaste versionen varje gång: service workern kollas direkt (aldrig från webbläsarens cache),
   // och tar en ny över medan laddskärmen syns laddas sidan om en gång.
   if ('serviceWorker' in navigator) {

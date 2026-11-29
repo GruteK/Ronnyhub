@@ -4,8 +4,8 @@
   "start_url": "./?familj",
   "display": "standalone",
   "orientation": "any",
-  "background_color": "#7cc0ef",
-  "theme_color": "#7cc0ef",
+  "background_color": "#0f0f0f",
+  "theme_color": "#0f0f0f",
   "icons": [
     {
       "src": "ikon-192.png",
