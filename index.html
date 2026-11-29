@@ -7,7 +7,17 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>Ronnys Hub</title>
-<link rel="manifest" href="manifest.webmanifest">
+<link rel="manifest" id="manifestLank" href="manifest.webmanifest">
+<script>
+  // Två appar: Ronnys (startar med hans sparade länk) och familjens (startar familjesidan med ?familj).
+  // Ronnys app: adressen har ?r=…, eller den är startad som app utan något efter ? (plattans hemskärm).
+  // Allt annat är familjen, så en app som installeras från familjesidan öppnar familjesidan.
+  (function () {
+    var s = location.search, app = false;
+    try { app = matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches; } catch (e) {}
+    if (!(/[?&]r=/.test(s) || (!s && app))) document.getElementById('manifestLank').href = 'familj.webmanifest';
+  })();
+</script>
 <link rel="icon" href="ikon-192.png">
 <link rel="apple-touch-icon" href="ikon-192.png">
 <style>
@@ -253,7 +263,7 @@
 <script src="config.js"></script>
 <script>
   // Ramens version – höj den tillsammans med CACHE i sw.js.
-  var RAM_VERSION = 13;
+  var RAM_VERSION = 14;
   // Senaste versionen varje gång: service workern kollas direkt (aldrig från webbläsarens cache),
   // och tar en ny över medan laddskärmen syns laddas sidan om en gång.
   if ('serviceWorker' in navigator) {

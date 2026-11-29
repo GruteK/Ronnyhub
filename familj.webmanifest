@@ -1,0 +1,32 @@
+{
+  "name": "Ronnys Hub – familjen",
+  "short_name": "Familjen",
+  "start_url": "./?familj",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#7cc0ef",
+  "theme_color": "#7cc0ef",
+  "icons": [
+    {
+      "src": "ikon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "ikon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "ikon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "id": "./?familj",
+  "scope": "./",
+  "description": "Familjens sida i Ronnys Hub: quiz, bildalbum, besök och meddelanden till Ronny",
+  "lang": "sv"
+}
