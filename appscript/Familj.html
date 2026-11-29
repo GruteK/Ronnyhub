@@ -120,6 +120,39 @@
   .post .knappar { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
   @media (max-width: 640px) { .post { flex-wrap: wrap; } .post .knappar { width: 100%; justify-content: flex-start; } }
   /* Listorna: två kort bredvid varandra när det finns plats */
+  /* Spela någon annans quiz / bläddra i ett album (helskärm, mobilen först) */
+  #spela { position: fixed; inset: 0; z-index: 40; background: var(--bg); overflow-y: auto; display: flex; flex-direction: column; }
+  #spela.album { background: #000; color: #fff; overflow: hidden; }
+  #spela .spTopp { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; gap: 10px; padding: 10px 14px; background: var(--fot); border-bottom: 1px solid var(--linje); }
+  #spela.album .spTopp { background: rgba(0,0,0,.55); border-color: rgba(255,255,255,.12); color: #fff; }
+  #spela.album .spTopp button { background: rgba(255,255,255,.14); color: #fff; }
+  #spela .spTopp .spTitel { flex: 1; min-width: 0; line-height: 1.2; }
+  #spela .spTopp .spTitel b { display: block; font-size: 17px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #spela .spTopp .spTitel span { font-size: 13px; opacity: .75; }
+  #spela .spKropp { flex: 1; width: 100%; max-width: 640px; margin: 0 auto; padding: 16px 16px 40px; }
+  #spela .spBild { width: 100%; max-height: 42vh; object-fit: contain; border-radius: 16px; background: var(--bild); display: block; margin-bottom: 14px; }
+  #spela .spFraga { font-size: 22px; font-weight: 800; line-height: 1.3; margin-bottom: 14px; }
+  #spela .spSvar { display: grid; gap: 10px; }
+  @media (min-width: 560px) { #spela .spSvar { grid-template-columns: 1fr 1fr; } }
+  #spela .spSvar button { padding: 16px 14px; font-size: 18px; border-radius: 16px; background: var(--yta); border: 2px solid var(--linje); text-align: left; min-height: 60px; }
+  #spela .spSvar button.ratt { background: #3c8d4f; border-color: #3c8d4f; color: #fff; }
+  #spela .spSvar button.fel { background: var(--rodYta); border-color: var(--rod); color: var(--rod); }
+  #spela .spSvar button.bort { opacity: .45; }
+  #spela .spRuta { margin-top: 14px; padding: 14px 16px; border-radius: 16px; background: var(--kortGul); font-size: 16px; line-height: 1.45; }
+  #spela .spRuta b { display: block; font-size: 18px; margin-bottom: 4px; }
+  #spela .spNasta { width: 100%; margin-top: 16px; padding: 16px; font-size: 18px; }
+  #spela .spSlut { text-align: center; padding-top: 20px; }
+  #spela .spSlut .spStor { font-size: 64px; line-height: 1; }
+  #spela .spSlut h2 { font-size: 26px; margin: 12px 0 4px; }
+  #spela .spResultat { text-align: left; margin-top: 18px; }
+  #spela.album .spKropp { position: relative; max-width: none; padding: 0; }
+  #spela .spAlbumYta { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; touch-action: pan-y; }
+  #spela .spAlbumYta img { max-width: 100%; max-height: 100%; object-fit: contain; }
+  #spela .spAlbumText { position: absolute; left: 12px; right: 12px; bottom: 76px; background: rgba(0,0,0,.6); border-radius: 14px; padding: 10px 14px; font-size: 17px; line-height: 1.4; text-align: center; }
+  #spela .spAlbumNav { position: absolute; left: 0; right: 0; bottom: 14px; display: flex; justify-content: center; gap: 12px; }
+  #spela .spAlbumNav button { background: rgba(255,255,255,.16); color: #fff; font-size: 20px; padding: 10px 22px; border-radius: 99px; }
+  .spelRad { margin-top: 6px; font-size: 14px; }
+  .spelRad .du { color: var(--gron); font-weight: 700; }
   .tittaLista { margin: 8px 0 0; padding-left: 22px; font-size: 15px; }
   .tittaLista li { margin: 3px 0; }
   .tittaBilder { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
@@ -600,6 +633,10 @@
         <b>❤️ Ronnys reaktioner på det du har gjort</b>
         <div id="reaktLista"><div class="tom">Hämtar …</div></div>
       </div>
+      <div class="kort startInfo gom" id="spelatKort">
+        <b>🎯 Familjen har gjort dina quiz</b>
+        <div id="spelatLista"></div>
+      </div>
       <div class="kort startInfo gom" id="reaktSakerKort">
         <b>📊 Så mycket används dina saker</b>
         <div id="reaktSaker"></div>
@@ -981,6 +1018,10 @@
   <div id="skarmKropp"><div id="skarmYta"><div id="skarmRam"><iframe id="skarmFrame" title="Förhandsvisning"></iframe></div></div>
   <aside id="skarmInst" class="gom"></aside></div>
 </div>
+<div id="spela" class="gom">
+  <div class="spTopp"><button class="liten" onclick="stangSpela()">✕ Stäng</button><div class="spTitel"><b id="spTitel"></b><span id="spUnder"></span></div></div>
+  <div class="spKropp" id="spKropp"></div>
+</div>
 <div id="forhands" class="gom">
   <div id="fhRubrik">👀 Så här ser det ut på Ronnys platta</div>
   <div id="fhPlatta"></div>
@@ -1010,7 +1051,7 @@
 var START = <?!= start ?>;
 var NYCKEL = START.som || lsLas('rh_nyckel', '');
 /* "Visa som": sidan visas som en annan i familjen ser den. Bara läsning, inget sparas och den egna inloggningen rörs inte. */
-var SOM_LASA = ['apiJag', 'apiMittInnehall', 'apiMeddLista', 'apiMeddLjud', 'apiBesokLista', 'apiOmRonny', 'apiFamiljTips', 'apiDagensSvar', 'apiLoggaUt', 'apiAnvandarLista', 'apiMinaReaktioner',
+var SOM_LASA = ['apiJag', 'apiMittInnehall', 'apiFamiljSpelLista', 'apiMeddLista', 'apiMeddLjud', 'apiBesokLista', 'apiOmRonny', 'apiFamiljTips', 'apiDagensSvar', 'apiLoggaUt', 'apiAnvandarLista', 'apiMinaReaktioner',
   'apiAdminOversikt', 'apiAnalys', 'apiInstallningar', 'apiOmRonnyAlla', 'apiSkriptStatus', 'apiImportStatus', 'apiUtseende'];
 if (START.som) (function () {
   var org = api;
@@ -2072,7 +2113,8 @@ function taBortDagensSvar(datum) {
 }
 function laddaLista() {
   laddaDagensSvar(); laddaBesok(); laddaMenyF();
-  api('apiMittInnehall', NYCKEL).then(function (r) { LISTA = r.lista; ORDNING = r.ordning; ritaListor(); ritaStart(); }).catch(fel);
+  api('apiMittInnehall', NYCKEL).then(function (r) { LISTA = r.lista; ORDNING = r.ordning; ritaListor(); ritaStart(); ritaSpelat(); }).catch(fel);
+  laddaFspel();
 }
 function hitta(id) { return LISTA.filter(function (o) { return o.id === id; })[0]; }
 /* Det andra i familjen har gjort: går att titta på men inte ändra */
@@ -2096,7 +2138,10 @@ function postHtml(o, admin, lasbar) {
   if (lasbar) return '<div class="kort post" data-id="' + esc(o.id) + '"><div class="ikon">' + esc(o.ikon) + '</div><div class="info"><b>' + esc(minne ? o.data.text : o.titel) + '</b><br>' + pills +
     (veckans && o.data.bild ? '<img class="veckTumme" src="' + esc(bildUrl(o.data.bild, 300)) + '">' : '') +
     '<div class="mjuk">' + (o.typ === 'quiz' ? 'Quiz' : minne ? 'Minne' : veckans ? 'Veckans bild' : 'Bildspel') + ' · ' + antal + ' · av ' + esc(o.skapare === 'claude' ? 'AI (Claude)' : o.skaparNamn) + '</div>' +
-    '<div class="tittaInne gom"></div></div>' + (o.typ === 'quiz' || o.typ === 'bildspel' ? '<div class="knappar"><button class="liten" data-g="titta">👀 Visa</button></div>' : '') + '</div>';
+    spelRad(o) + '<div class="tittaInne gom"></div></div>' +
+    (o.typ === 'quiz' ? '<div class="knappar"><button class="liten huvud" data-g="spela">▶️ ' + (minaSpel(o) ? 'Gör quizet igen' : 'Gör quizet') + '</button></div>'
+      : o.typ === 'bildspel' ? '<div class="knappar"><button class="liten bla" data-g="album">🖼️ Titta på albumet</button></div>'
+      : o.typ === 'veckans' ? '<div class="knappar"><button class="liten bla" data-g="veckans">🔍 Titta på bilden</button></div>' : '') + '</div>';
   var k = '<button class="liten" data-g="red">✏️ Ändra</button>' +
     (o.status === 'live' ? '<button class="liten" data-g="utkast">Göm</button>' : '<button class="liten huvud" data-g="live">❤️ Visa för Ronny</button>');
   if (admin) {
@@ -2106,10 +2151,11 @@ function postHtml(o, admin, lasbar) {
       '<button class="liten" data-g="dolj">' + (o.dold ? 'Visa igen' : 'Dölj') + '</button>';
   }
   k += '<button class="liten rod" data-g="bort">Ta bort</button>';
+  if (JAG && o.skapare !== JAG.id) k = (o.typ === 'quiz' ? '<button class="liten huvud" data-g="spela">▶️ Gör quizet</button>' : o.typ === 'bildspel' ? '<button class="liten bla" data-g="album">🖼️ Titta</button>' : o.typ === 'veckans' ? '<button class="liten bla" data-g="veckans">🔍 Titta</button>' : '') + k;
   return '<div class="kort post" data-id="' + esc(o.id) + '"><div class="ikon">' + esc(o.ikon) + '</div><div class="info"><b>' + esc(minne ? o.data.text : o.titel) + '</b><br>' + pills +
     (veckans && o.data.bild ? '<img class="veckTumme" src="' + esc(bildUrl(o.data.bild, 300)) + '">' : '') +
     '<div class="mjuk">' + (o.typ === 'quiz' ? 'Quiz' : minne ? 'Minne' : veckans ? 'Veckans bild' : 'Bildspel') + ' · ' + antal + ' · av ' + esc(o.skapare === 'claude' ? 'AI (Claude)' : o.skaparNamn) + ' · ändrad ' + datum(o.andrad) +
-    (minne ? '' : ' · Ronny har öppnat det ' + (o.spelad || 0) + ' ggr') + '</div></div><div class="knappar">' + k + '</div></div>';
+    (minne ? '' : ' · Ronny har öppnat det ' + (o.spelad || 0) + ' ggr') + '</div>' + spelRad(o) + '</div><div class="knappar">' + k + '</div></div>';
 }
 var LIST_FILTER = lsLas('rh_listfilter', 'alla');
 function valjListFilter(v) { LIST_FILTER = v; lsSkriv('rh_listfilter', LIST_FILTER); ritaListor(); }
@@ -2178,6 +2224,9 @@ function postKlick(e) {
     if (ruta.classList.contains('gom')) { ruta.innerHTML = innehallHtml(o); b.textContent = '🙈 Dölj'; } else b.textContent = '👀 Visa';
     ruta.classList.toggle('gom'); return;
   }
+  if (g === 'spela') { spelaQuiz(o); return; }
+  if (g === 'album') { visaAlbum(o); return; }
+  if (g === 'veckans') { visaVeckans(o); return; }
   if (g === 'red') { if (o.typ === 'minne') andraMinne(o); else oppnaRed(o); return; }
   if (g === 'live' || g === 'utkast') p = api('apiStatus', NYCKEL, id, g === 'live');
   if (g === 'upp' || g === 'ner') p = api('apiFlytta', NYCKEL, id, g === 'upp' ? -1 : 1);
@@ -2457,7 +2506,7 @@ function forhandsRed() {
     sidor = (d.bilder || []).map(function (b) { return '<div class="fhHel">' + fhBild(b) + '</div>' + (b.text ? '<div class="fhText">' + esc(b.text) + '</div>' : ''); });
   } else if (RED.typ === 'veckans') {
     var fel = (d.fel || []).filter(function (x) { return x && String(x).trim(); }), alt = String(d.alt || '').trim();
-    var knappar = alt && fel.length ? '<div class="fhSvar">' + blanda([alt].concat(fel)).map(function (a) { return '<button data-r="' + (a === alt ? 1 : 0) + '">' + esc(a) + '</button>'; }).join('') + '</div>'
+    var knappar = alt && fel.length ? '<div class="fhSvar">' + spBlanda([alt].concat(fel)).map(function (a) { return '<button data-r="' + (a === alt ? 1 : 0) + '">' + esc(a) + '</button>'; }).join('') + '</div>'
       : '<button class="fhKnapp fhVisa">Visa svaret</button>';
     sidor = ['<div class="fhLager">' + fhBild(d.bild, 'Välj en bild först') + '<div class="fhFraga">' + esc(d.fraga || 'Vem är det här?') + '</div>' + knappar +
       '<div class="fhRuta fhVisaSvar gom"><b>' + esc(d.svar || '(inget svar skrivet än)') + '</b>' + esc(d.berattelse || '') + '</div></div>'];
@@ -2949,7 +2998,7 @@ var IK_EMO = { '🎨': 'palett', '👥': 'folk', '❤': 'hjarta', '♥': 'hjarta
   '🧪': 'kolv', '☀': 'sol', '🌙': 'mane', '📰': 'tidning', '🔊': 'hogtalare', '⚠': 'varning', '💡': 'lampa', '⭐': 'stjarna', '🏁': 'flagga', '📋': 'lista', '📝': 'penna', '🔒': 'las', '🔔': 'klocka' };
 var IK_RE = new RegExp('(' + Object.keys(IK_EMO).sort(function (a, b) { return b.length - a.length; }).map(function (k) { return k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }).join('|') + ')️?', 'g');
 // Lämnas orörda: allt som Ronny ser (förhandsvisningen av hans platta, innehållets egna ikoner, ikonväljaren, titlar och texter som familjen har skrivit).
-var IK_UTAN = '#fhPlatta, #fhNav, .ikon, .ikonval, .post .info > b, .tittaInne, .meddRad, .dfSvar, textarea, input, script, style, svg, .ikt';
+var IK_UTAN = '#spela, .spelRad, #spelatLista, #fhPlatta, #fhNav, .ikon, .ikonval, .post .info > b, .tittaInne, .meddRad, .dfSvar, textarea, input, script, style, svg, .ikt';
 function ikonera(rot) {
   if (!rot || rot.nodeType !== 1 && rot.nodeType !== 3) return;
   var noder = [];
@@ -2977,6 +3026,164 @@ new MutationObserver(function (lista) {
     else for (var i = 0; i < m.addedNodes.length; i++) ikonera(m.addedNodes[i]);
   });
 }).observe(document.body, { childList: true, subtree: true, characterData: true });
+/* ================= Spela varandras quiz och titta på album (FamiljSpel.gs) =================
+   Under "Familjens andra" kan man göra någon annans quiz och bläddra i albumen. Resultatet sparas,
+   så att den som gjorde quizet ser "Cissi gjorde ditt quiz: 4 av 5 rätt" (Min sida och listan). */
+var FSPEL = {}, SP = null;
+function laddaFspel() { api('apiFamiljSpelLista', NYCKEL).then(function (r) { FSPEL = r || {}; if (LISTA.length) ritaListor(); ritaSpelat(); }).catch(function () {}); }
+function minaSpel(o) { return (FSPEL[o.id] || []).filter(function (x) { return JAG && x.vem === JAG.id; })[0] || null; }
+function spelRes(x) { return x.ratt + ' av ' + x.antal; }
+function spelRad(o) {
+  if (o.typ !== 'quiz' || !JAG) return '';
+  var l = FSPEL[o.id] || [], du = minaSpel(o), andra = l.filter(function (x) { return x.vem !== JAG.id; });
+  if (!l.length) return '';
+  var namnLista = andra.slice(0, 6).map(function (x) { return esc(x.namn) + ' (' + spelRes(x) + ')'; }).join(', ') + (andra.length > 6 ? ' och ' + (andra.length - 6) + ' till' : '');
+  return '<div class="spelRad">' + (du ? '<span class="du">✅ Du har gjort det: ' + spelRes(du) + ' rätt</span>' + (andra.length ? '<br>' : '') : '') +
+    (andra.length ? '<span class="mjuk">🎯 ' + (o.skapare === JAG.id ? 'Har gjort ditt quiz' : 'Har också gjort det') + ': ' + namnLista + '</span>' : '') + '</div>';
+}
+/* Min sida: när andra i familjen har gjort mina quiz */
+function ritaSpelat() {
+  if (!JAG || !document.getElementById('spelatKort')) return;
+  var rader = [];
+  (LISTA || []).filter(function (o) { return o.typ === 'quiz' && o.skapare === JAG.id; }).forEach(function (o) {
+    (FSPEL[o.id] || []).filter(function (x) { return x.vem !== JAG.id; }).forEach(function (x) { rader.push({ o: o, x: x }); });
+  });
+  rader.sort(function (a, b) { return b.x.tid - a.x.tid; });
+  visa('spelatKort', rader.length > 0);
+  document.getElementById('spelatLista').innerHTML = rader.slice(0, 6).map(function (r) {
+    var full = r.x.ratt === r.x.antal;
+    return nyRadHtml(full ? '🏆' : '🎯', '<b>' + esc(r.x.namn) + '</b> gjorde ditt quiz <b>' + esc(r.o.titel) + '</b><br><span class="mjuk">' + spelRes(r.x) + ' rätt · ' + esc(reaktNar(r.x.tid)) + '</span>');
+  }).join('');
+}
+function oppnaSpela(album) {
+  var s = document.getElementById('spela'); s.classList.toggle('album', !!album); s.classList.remove('gom'); s.scrollTop = 0;
+  document.body.style.overflow = 'hidden';
+}
+function stangSpela() { visa('spela', false); document.body.style.overflow = ''; SP = null; }
+/* Egen blandare: Familj.html har en annan blanda() för färger som skuggar den i Gemensam.html */
+function spBlanda(a) { a = a.slice(); for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
+function spelUnder(t) { document.getElementById('spUnder').textContent = t; }
+/* ---- Quiz ---- */
+function spelaQuiz(o) {
+  var fr = ((o.data && o.data.fragor) || []).filter(function (f) { return f && String(f.fraga || '').trim(); });
+  if (!fr.length) { medd('Quizet har inga frågor än.', true); return; }
+  SP = { typ: 'quiz', o: o, fr: fr, i: 0, ratt: 0, svarat: false };
+  document.getElementById('spTitel').textContent = (o.ikon ? o.ikon + ' ' : '') + o.titel;
+  oppnaSpela(false); spelFraga();
+}
+function spelFraga() {
+  var f = SP.fr[SP.i], ratt = Number(f.ratt) || 0;
+  var svar = spBlanda((f.svar || []).map(function (t, j) { return { t: t, r: j === ratt }; }).filter(function (x) { return String(x.t || '').trim(); }));
+  SP.svarat = false;
+  spelUnder('Fråga ' + (SP.i + 1) + ' av ' + SP.fr.length + ' · av ' + (SP.o.skapare === 'claude' ? 'AI (Claude)' : SP.o.skaparNamn));
+  document.getElementById('spKropp').innerHTML = (f.bild ? '<img class="spBild" src="' + esc(bildUrl(f.bild, 1000)) + '" alt="">' : '') +
+    '<div class="spFraga">' + esc(f.fraga) + '</div>' +
+    '<div class="spSvar">' + svar.map(function (x) { return '<button data-r="' + (x.r ? 1 : 0) + '">' + esc(x.t) + '</button>'; }).join('') + '</div>' +
+    (f.ledtrad ? '<button class="liten" style="margin-top:12px" data-sp="ledtrad">💡 Ledtråd</button><div class="spRuta gom" id="spLedtrad">' + esc(f.ledtrad) + '</div>' : '') +
+    '<div id="spEfter"></div>';
+  document.getElementById('spela').scrollTop = 0;
+}
+function spelSvara(b) {
+  if (!SP || SP.typ !== 'quiz' || SP.svarat) return;
+  SP.svarat = true;
+  var f = SP.fr[SP.i], ratt = b.getAttribute('data-r') === '1', rattText = (f.svar || [])[Number(f.ratt) || 0] || '';
+  if (ratt) SP.ratt++;
+  document.querySelectorAll('#spKropp .spSvar button').forEach(function (x) {
+    if (x.getAttribute('data-r') === '1') x.classList.add('ratt'); else if (x === b) x.classList.add('fel'); else x.classList.add('bort');
+  });
+  var sist = SP.i >= SP.fr.length - 1;
+  document.getElementById('spEfter').innerHTML = '<div class="spRuta"><b>' + (ratt ? '✅ Rätt!' : '❌ Rätt svar: ' + esc(rattText)) + '</b>' + esc(f.berattelse || '') + '</div>' +
+    '<button class="huvud spNasta" data-sp="nasta">' + (sist ? 'Se hur det gick 🎉' : 'Nästa fråga →') + '</button>';
+  var n = document.querySelector('#spKropp .spNasta'); if (n && n.scrollIntoView) n.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+function spelSlut() {
+  var o = SP.o, n = SP.fr.length, r = SP.ratt, andel = r / n;
+  spelUnder('Klart!');
+  document.getElementById('spKropp').innerHTML = '<div class="spSlut"><div class="spStor">' + (andel === 1 ? '🏆' : andel >= .6 ? '🎉' : '😊') + '</div>' +
+    '<h2>Du fick ' + r + ' av ' + n + ' rätt</h2><div class="mjuk">' + esc(o.titel) + ' · gjort av ' + esc(o.skapare === 'claude' ? 'AI (Claude)' : o.skaparNamn) + '</div>' +
+    '<div class="spResultat" id="spResultat"><div class="mjuk">Sparar …</div></div>' +
+    '<button class="huvud spNasta" data-sp="igen">↻ Gör det igen</button><button class="spNasta" data-sp="stang">Stäng</button></div>';
+  api('apiFamiljSpelat', NYCKEL, o.id, r, n).then(function (k) {
+    FSPEL = k || FSPEL; ritaListor(); ritaSpelat(); spelResultat(o, '');
+  }).catch(function (e) { spelResultat(o, START.som ? '👁️ Förhandsvisning – resultatet sparas inte.' : 'Kunde inte spara resultatet: ' + (e && e.message || e)); });
+}
+function spelResultat(o, info) {
+  var el = document.getElementById('spResultat'); if (!el || !SP || SP.o !== o) return;
+  var l = (FSPEL[o.id] || []).slice().sort(function (a, b) { return b.ratt / b.antal - a.ratt / a.antal || a.tid - b.tid; });
+  el.innerHTML = (info ? '<div class="mjuk" style="margin-bottom:8px">' + esc(info) + '</div>' : '') + (l.length ? '<div class="kort startInfo"><b>🎯 Så gick det för familjen</b>' + l.map(function (x) {
+    return nyRadHtml(x.ratt === x.antal ? '🏆' : '🎯', (JAG && x.vem === JAG.id ? '<b>Du</b>' : esc(x.namn)) + '<br><span class="mjuk">' + spelRes(x) + ' rätt · ' + esc(reaktNar(x.tid)) + '</span>');
+  }).join('') + '</div>' : '');
+}
+/* ---- Veckans bild: gissa som Ronny (med alternativ om de finns), sedan svaret och berättelsen ---- */
+function visaVeckans(o) {
+  var d = o.data || {};
+  SP = { typ: 'veckans', o: o, svarat: false };
+  document.getElementById('spTitel').textContent = '🔍 ' + (o.titel || 'Veckans bild');
+  spelUnder('Veckans bild · av ' + (o.skapare === 'claude' ? 'AI (Claude)' : o.skaparNamn));
+  var fel = (d.fel || []).filter(function (x) { return x && String(x).trim(); }), alt = String(d.alt || '').trim();
+  document.getElementById('spKropp').innerHTML = (d.bild ? '<img class="spBild" style="max-height:55vh" src="' + esc(bildUrl(d.bild, 1400)) + '" alt="">' : '') +
+    '<div class="spFraga">' + esc(d.fraga || 'Vem är det här?') + '</div>' +
+    (alt && fel.length ? '<div class="spSvar">' + spBlanda([alt].concat(fel)).map(function (a) { return '<button data-v="' + (a === alt ? 1 : 0) + '">' + esc(a) + '</button>'; }).join('') + '</div>'
+      : '<button class="huvud spNasta" data-sp="vSvar">Visa svaret</button>') +
+    '<div id="spEfter"></div>';
+  oppnaSpela(false);
+}
+function veckansSvar(b) {
+  if (!SP || SP.typ !== 'veckans' || SP.svarat) return;
+  SP.svarat = true;
+  var d = SP.o.data || {}, ratt = !b || b.getAttribute('data-v') === '1';
+  document.querySelectorAll('#spKropp .spSvar button').forEach(function (x) {
+    if (x.getAttribute('data-v') === '1') x.classList.add('ratt'); else if (x === b) x.classList.add('fel'); else x.classList.add('bort');
+  });
+  var k = document.querySelector('#spKropp [data-sp="vSvar"]'); if (k) k.classList.add('gom');
+  document.getElementById('spEfter').innerHTML = '<div class="spRuta"><b>' + (b ? (ratt ? '✅ Rätt! ' : '❌ ') : '') + esc(d.svar || '') + '</b>' + esc(d.berattelse || '') + '</div>' +
+    '<button class="spNasta" data-sp="stang">Stäng</button>';
+}
+/* ---- Album ---- */
+function visaAlbum(o) {
+  var b = ((o.data && o.data.bilder) || []).filter(function (x) { return x && x.id; });
+  if (!b.length) { medd('Albumet har inga bilder än.', true); return; }
+  SP = { typ: 'album', o: o, b: b, i: 0 };
+  document.getElementById('spTitel').textContent = (o.ikon ? o.ikon + ' ' : '') + o.titel;
+  oppnaSpela(true); albumRita();
+}
+function albumRita() {
+  var b = SP.b[SP.i], n = SP.b.length;
+  spelUnder('Bild ' + (SP.i + 1) + ' av ' + n + ' · av ' + (SP.o.skapare === 'claude' ? 'AI (Claude)' : SP.o.skaparNamn));
+  document.getElementById('spKropp').innerHTML = '<div class="spAlbumYta" id="spAlbumYta"><img src="' + esc(bildUrl(b, 1600)) + '" alt=""></div>' +
+    (b.text ? '<div class="spAlbumText">' + esc(b.text) + '</div>' : '') +
+    (n > 1 ? '<div class="spAlbumNav"><button data-sp="forra"' + (SP.i ? '' : ' disabled') + '>‹</button><button data-sp="nastaBild"' + (SP.i < n - 1 ? '' : ' disabled') + '>›</button></div>' : '');
+  if (SP.b[SP.i + 1]) { var f = new Image(); f.src = bildUrl(SP.b[SP.i + 1], 1600); }
+}
+function albumGa(d) { if (!SP || SP.typ !== 'album') return; var i = SP.i + d; if (i < 0 || i >= SP.b.length) return; SP.i = i; albumRita(); }
+document.getElementById('spKropp').addEventListener('click', function (e) {
+  var b = e.target.closest('button'); if (!b || !SP) return;
+  if (b.hasAttribute('data-r')) { spelSvara(b); return; }
+  if (b.hasAttribute('data-v')) { veckansSvar(b); return; }
+  if (b.getAttribute('data-sp') === 'vSvar') { veckansSvar(null); return; }
+  var g = b.getAttribute('data-sp');
+  if (g === 'ledtrad') { b.classList.add('gom'); visa('spLedtrad', true); }
+  if (g === 'nasta') { if (SP.i >= SP.fr.length - 1) spelSlut(); else { SP.i++; spelFraga(); } }
+  if (g === 'igen') spelaQuiz(SP.o);
+  if (g === 'stang') stangSpela();
+  if (g === 'forra') albumGa(-1);
+  if (g === 'nastaBild') albumGa(1);
+});
+(function () {   // svep åt sidan i albumet
+  var x0 = null, y0 = 0, el = document.getElementById('spKropp');
+  el.addEventListener('touchstart', function (e) { if (SP && SP.typ === 'album') { x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; } }, { passive: true });
+  el.addEventListener('touchend', function (e) {
+    if (x0 === null) return; var dx = e.changedTouches[0].clientX - x0, dy = e.changedTouches[0].clientY - y0; x0 = null;
+    if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy)) albumGa(dx < 0 ? 1 : -1);
+  }, { passive: true });
+})();
+document.addEventListener('keydown', function (e) {
+  if (!SP || document.getElementById('spela').classList.contains('gom')) return;
+  if (e.key === 'Escape') stangSpela();
+  if (SP.typ === 'album' && e.key === 'ArrowRight') albumGa(1);
+  if (SP.typ === 'album' && e.key === 'ArrowLeft') albumGa(-1);
+});
+
 /* ---------- Start ---------- */
 function startaSidan() {
   if (NYCKEL) api('apiJag', NYCKEL).then(function (a) { JAG = a; ramSkicka({ typ: 'rh-spara', nyckel: NYCKEL }); startaHuvud(); }).catch(function () { glomNyckel(); visaInlogg(); });

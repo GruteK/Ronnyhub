@@ -224,7 +224,7 @@ function sesLas_(nyckel) {
 }
 
 /* "Visa som": admin kan förhandsvisa familjesidan som någon annan ser den. Nyckeln gäller 2 timmar och kan bara läsa. */
-var SOM_LASA = ['apiJag', 'apiMittInnehall', 'apiMeddLista', 'apiMeddLjud', 'apiBesokLista', 'apiOmRonny', 'apiFamiljTips', 'apiDagensSvar', 'apiLoggaUt', 'apiMinaReaktioner',
+var SOM_LASA = ['apiJag', 'apiMittInnehall', 'apiFamiljSpelLista', 'apiMeddLista', 'apiMeddLjud', 'apiBesokLista', 'apiOmRonny', 'apiFamiljTips', 'apiDagensSvar', 'apiLoggaUt', 'apiMinaReaktioner',
   'apiAdminOversikt', 'apiAnalys', 'apiInstallningar', 'apiOmRonnyAlla', 'apiSkriptStatus', 'apiImportStatus', 'apiUtseende'];
 var SOM_AKTIV = false;
 function somKoll_() {
