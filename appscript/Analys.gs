@@ -66,7 +66,7 @@ function analysData_(dagar) {
       timme[tim].n++;
       if (dag[dk]) dag[dk].n++;
       if (h.typ === 'oppna') { oppnat(sidor, sida); if (det) oppnat(saker, sida + '|' + det); }
-      else if (h.typ === 'tryck') add(tryck, det || sida, 0);
+      else if (h.typ === 'tryck') { if (sida !== 'Kartan') add(tryck, det || sida, 0); }   // kartans tryck syns under Analys → Kartan
       else if (h.typ === 'reakt') add(reakt, (sida ? sida + ': ' : '') + det, 0);
       else if (h.typ === 'klar') add(klar, sida + (det ? ' – ' + det : ''), 0);
     }
@@ -79,7 +79,7 @@ function analysData_(dagar) {
     dagar: dagar, antal: rader.length, totalSek: rader.reduce(function (s, h) { return s + (h.typ === 'tid' ? Number(h.sek) || 0 : 0); }, 0),
     forsta: rader.length ? Number(rader[0].tid) : 0,
     sidor: lista(sidor, 40), saker: lista(saker, 40), tryck: lista(tryck, 20), reakt: lista(reakt, 20), klar: lista(klar, 20),
-    timme: timme, spel: spelAnalys_(rader, dagar, nu),
+    timme: timme, spel: spelAnalys_(rader, dagar, nu), karta: kartaAnalys_(rader, dagar, nu),
     dag: Object.keys(dag).sort().map(function (k) { return { dag: k, n: dag[k].n, sek: Math.round(dag[k].sek) }; })
   };
 }
@@ -139,6 +139,63 @@ function spelAnalys_(rader, dagar, nu) {
   };
 }
 
+/* ---------- Kartan: hur ofta och hur länge Ronny tittar på kartan, vilka platser han trycker på och vilket läge han använder ----------
+ * Bara Ronnys platta räknas (händelserna kommer bara därifrån). Händelser med sidan "Kartan":
+ *   oppna  detalj = läget när kartan öppnades ("Karta"/"Satellit", tomt i äldre rader)
+ *   tid    detalj = läget under den tiden (tomt i äldre rader = okänt läge)
+ *   tryck  detalj = platsens namn, "Läge: Satellit", "Närmare: <plats>" eller "Hörde hela: <plats>"
+ *   reakt  detalj = "Lyssnade: <plats>" */
+function kartaAnalys_(rader, dagar, nu) {
+  var tz = 'Europe/Stockholm', dagNyckel = function (t) { return Utilities.formatDate(new Date(t), tz, 'yyyy-MM-dd'); };
+  var perVecka = dagar > 60, steg = perVecka ? 7 : 1, antal = Math.ceil(Math.min(dagar, 365) / steg), tid = [], tidIndex = {};
+  var bucket = function (t) {
+    var d = new Date(t); if (perVecka) d = new Date(t - ((Number(Utilities.formatDate(d, tz, 'u')) - 1) * 864e5));
+    return Utilities.formatDate(d, tz, 'yyyy-MM-dd');
+  };
+  for (var i = antal - 1; i >= 0; i--) { var k = bucket(nu - i * steg * 864e5); if (!tidIndex[k]) { tidIndex[k] = { dag: k, sek: 0, n: 0, tryck: 0, lyssnat: 0 }; tid.push(tidIndex[k]); } }
+  var timme = []; for (var j = 0; j < 24; j++) timme.push({ sek: 0, n: 0 });
+  var lage = { Karta: { sek: 0, oppnat: 0, byten: 0 }, Satellit: { sek: 0, oppnat: 0, byten: 0 } }, okandSek = 0;
+  var platser = {}, kartdag = {}, ut = { sek: 0, oppnat: 0, tryck: 0, lyssnat: 0, hela: 0, nara: 0, byten: 0, langst: 0 };
+  var plats = function (n) { return platser[n] || (platser[n] = { namn: n, tryck: 0, lyssnat: 0, hela: 0, nara: 0, senast: 0 }); };
+  rader.forEach(function (h) {
+    if (String(h.sida || '') !== 'Kartan') return;
+    var t = Number(h.tid), sek = Number(h.sek) || 0, det = String(h.detalj || ''), b = tidIndex[bucket(t)], tim = Number(Utilities.formatDate(new Date(t), tz, 'H')), m;
+    if (h.typ === 'tid') {
+      ut.sek += sek; if (b) b.sek += sek; timme[tim].sek += sek;
+      if (lage[det]) lage[det].sek += sek; else okandSek += sek;
+      if (sek >= 10) kartdag[dagNyckel(t)] = 1;
+    } else if (h.typ === 'oppna') {
+      ut.oppnat++; if (b) b.n++; timme[tim].n++; kartdag[dagNyckel(t)] = 1;
+      if (lage[det]) lage[det].oppnat++;
+    } else if (h.typ === 'tryck') {
+      if ((m = det.match(/^Läge: (Karta|Satellit)$/))) { ut.byten++; lage[m[1]].byten++; }
+      else if ((m = det.match(/^Närmare: (.*)$/))) { ut.nara++; plats(m[1]).nara++; }
+      else if ((m = det.match(/^Hörde hela: (.*)$/))) { ut.hela++; plats(m[1]).hela++; }
+      else if (det) { ut.tryck++; if (b) b.tryck++; var p = plats(det); p.tryck++; p.senast = Math.max(p.senast, t); }
+    } else if (h.typ === 'reakt' && (m = det.match(/^Lyssnade: (.*)$/))) {
+      ut.lyssnat++; if (b) b.lyssnat++; var q = plats(m[1]); q.lyssnat++; q.senast = Math.max(q.senast, t);
+    }
+  });
+  // Platserna som finns på kartan nu: vem som lagt in dem, om de har en hälsning och vilka han inte har tryckt på
+  var finns = [], namn = {};
+  try { namn = namnKarta_(); finns = platsAlla_().filter(function (p) { return !p.dold; }); } catch (e) {}
+  var info = {}; finns.forEach(function (p) { info[p.namn] = p; });
+  var lista = Object.keys(platser).map(function (n) {
+    var x = platser[n], p = info[n]; x.fran = p ? namn[p.vem] || '' : ''; x.ikon = p ? p.ikon : '📍'; x.harLjud = p ? !!p.ljud : x.lyssnat > 0; x.borta = !p && n !== 'Liljegården, Örsundsbro';
+    x.poang = x.tryck + 2 * x.lyssnat + x.nara; return x;
+  }).filter(function (x) { return x.tryck || x.lyssnat || x.nara; }).sort(function (a, b) { return b.poang - a.poang || b.senast - a.senast; });
+  var perFran = {}; lista.forEach(function (x) { if (!x.fran) return; var f = perFran[x.fran] || (perFran[x.fran] = { namn: x.fran, tryck: 0, lyssnat: 0, platser: 0 }); f.tryck += x.tryck; f.lyssnat += x.lyssnat; f.platser++; });
+  return {
+    sek: Math.round(ut.sek), oppnat: ut.oppnat, tryck: ut.tryck, lyssnat: ut.lyssnat, hela: ut.hela, nara: ut.nara, byten: ut.byten, dagar: Object.keys(kartdag).length,
+    lage: { karta: { sek: Math.round(lage.Karta.sek), oppnat: lage.Karta.oppnat, byten: lage.Karta.byten }, satellit: { sek: Math.round(lage.Satellit.sek), oppnat: lage.Satellit.oppnat, byten: lage.Satellit.byten }, okandSek: Math.round(okandSek) },
+    platser: lista.slice(0, 40), fran: Object.keys(perFran).map(function (k) { return perFran[k]; }).sort(function (a, b) { return (b.tryck + 2 * b.lyssnat) - (a.tryck + 2 * a.lyssnat); }),
+    antalPlatser: finns.length,
+    ejTryckt: finns.filter(function (p) { return !platser[p.namn] || !platser[p.namn].tryck; }).map(function (p) { return (p.ikon || '📍') + ' ' + p.namn; }),
+    ejLyssnat: finns.filter(function (p) { return p.ljud && (!platser[p.namn] || !platser[p.namn].lyssnat); }).map(function (p) { return { namn: p.namn, fran: namn[p.vem] || '' }; }),
+    tid: tid.map(function (d) { d.sek = Math.round(d.sek); return d; }), perVecka: perVecka, timme: timme.map(function (x) { return { sek: Math.round(x.sek), n: x.n }; })
+  };
+}
+
 /** Admin: tömmer analysen (t.ex. efter att familjen har testat). */
 function apiAnalysNollstall(nyckel) {
   var a = adminKrav_(nyckel);
@@ -183,6 +240,9 @@ function apiFamiljTips(nyckel) {
   if (bilder.length && bildPoang >= 3) tips.push('Bildspelen har öppnats ' + bildPoang + ' gånger. Fler bilder från förr uppskattas säkert.');
   // Landskapet
   if (a.tryck[0] && a.tryck[0].n >= 3) tips.push('I landskapet trycker han oftast på ' + a.tryck[0].namn.toLowerCase() + '.');
+  // Kartan
+  var kt = a.karta;
+  if (kt && kt.platser.length && kt.platser[0].tryck + kt.platser[0].lyssnat >= 3) tips.push('På kartan trycker han oftast på ' + kt.platser[0].namn + (kt.platser[0].fran ? ' (från ' + kt.platser[0].fran + ')' : '') + '.' + (kt.lyssnat ? ' Han har lyssnat på hälsningarna där ' + kt.lyssnat + (kt.lyssnat === 1 ? ' gång.' : ' gånger.') : ''));
   // Tid på dygnet
   var b = -1; a.timme.forEach(function (t, i) { if (t.sek + t.n * 30 > 0 && (b < 0 || t.sek + t.n * 30 > a.timme[b].sek + a.timme[b].n * 30)) b = i; });
   if (b >= 0 && a.antal >= 20) tips.push('Han är mest aktiv runt klockan ' + b + '–' + (b + 1) + '. Då är chansen störst att han ser ett nytt meddelande direkt.');
@@ -199,6 +259,7 @@ function apiMinaReaktioner(nyckel) {
   var mina = innAlla_().filter(function (o) { return o.skapare === a.id; });
   var perTitel = {}, h = [];
   mina.forEach(function (o) { var t = o.typ === 'minne' ? String((o.data && o.data.text) || '').slice(0, 60) : String(o.titel || ''); if (t) perTitel[t] = o; o._klar = 0; o._senast = 0; });
+  var minaPlatser = {}; try { platsAlla_().forEach(function (p) { if (p.vem === a.id) minaPlatser[p.namn] = 1; }); } catch (e) {}
   var typNamn = { quiz: 'quizet', bildspel: 'bildalbumet', veckans: 'veckans bild', minne: 'minnet' };
   var namnPa = function (o) { return o.typ === 'minne' ? 'minnet "' + text_((o.data && o.data.text) || '', 70) + '"' : typNamn[o.typ] + ' "' + o.titel + '"'; };
   rader_('Analys', ANALYS_KOL).forEach(function (r) {
@@ -210,6 +271,7 @@ function apiMinaReaktioner(nyckel) {
       var m = det.match(/^(👍 |Tryckte: )(.*)$/);
       if (m && (o = perTitel[m[2]])) h.push({ t: t, ikon: m[1] === '👍 ' ? '👍' : '💬', text: (m[1] === '👍 ' ? 'Ronny gav 👍 till ' : 'Ronny tryckte på ') + namnPa(o) });
       else if (sida === 'Meddelanden' && det === 'Tack till ' + a.namn) h.push({ t: t, ikon: '❤️', text: 'Ronny tackade för ditt meddelande' });
+      else if (sida === 'Kartan' && (m = det.match(/^Lyssnade: (.*)$/)) && minaPlatser[m[1]]) h.push({ t: t, ikon: '🗺️', text: 'Ronny lyssnade på din hälsning vid "' + m[1] + '" på kartan' });
     }
   });
   meddAlla_().filter(function (m) { return m.vem === a.id && Number(m.sett) >= fran; }).forEach(function (m) {

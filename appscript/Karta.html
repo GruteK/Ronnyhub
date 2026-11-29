@@ -88,7 +88,17 @@ function ktLeaflet() {
   });
   return KT_LEAFLET;
 }
+/* Analys: tiden på kartan delas upp efter läge (detalj "Karta" eller "Satellit"), så att familjen ser vilket han använder mest.
+ * Tryck inne på kartan loggas som 'tryck' med sidan "Kartan": platsens namn, "Läge: …", "Närmare: …" och "Hörde hela: …". Lyssnade = 'reakt'. */
+function ktLageNamn(l) { return l === 'satellit' ? 'Satellit' : 'Karta'; }
+function ktLageTid() {   // avslutar tiden i det gamla läget och börjar räkna i det nya, utan att räkna det som en ny öppning
+  if (typeof AN === 'undefined' || AN.id !== 'karta') return;
+  if (AN.start) analysAvsluta();
+  AN.detalj = ktLageNamn(KT.lage); AN.start = document.hidden ? 0 : Date.now();
+}
+function ktLogg(typ, detalj) { try { analys(typ, 'Kartan', detalj); } catch (e) {} }
 function visaKarta() {
+  try { AN.nasta = ktLageNamn(lsLas('rh_kartLage', 'karta')); } catch (e) {}
   visaLage('karta'); gomBubbla(); ktValj(-1, true);
   prata('Kartan. Här är platser från familjen. Tryck på en plats.');
   ktLeaflet().then(function () { ktRita(true); }).catch(function () { document.getElementById('ktLaddar').textContent = '😕 Kartan kunde inte laddas just nu. Försök lite senare.'; });
@@ -129,6 +139,7 @@ function ktByt() {
   if (!KT.karta) return;
   KT.karta.removeLayer(KT.lager[KT.lage]); KT.lage = KT.lage === 'karta' ? 'satellit' : 'karta';
   KT.lager[KT.lage].addTo(KT.karta); lsSkriv('rh_kartLage', KT.lage); ktLageKnapp();
+  ktLogg('tryck', 'Läge: ' + ktLageNamn(KT.lage)); ktLageTid();
   prata(KT.lage === 'satellit' ? 'Satellitbild.' : 'Karta.');
 }
 function ktZooma(d) { if (KT.karta) KT.karta.setZoom(KT.karta.getZoom() + d); }
@@ -150,9 +161,9 @@ function ktValj(i, tyst) {
     var z = Math.max(KT.karta.getZoom(), 11), pt = KT.karta.project([p.lat, p.lng], z).add([0, Math.round(info.offsetHeight / 2 + 40)]);
     KT.karta.setView(KT.karta.unproject(pt, z), z, { animate: true });
   }
-  if (!tyst) { prata(p.namn + '. ' + (p.text || '')); try { analys('tryck', 'Kartan', p.namn); } catch (e) {} }
+  if (!tyst) { prata(p.namn + '. ' + (p.text || '')); ktLogg('tryck', p.namn); }
 }
-function ktNara(i) { var p = KT.lista[i]; if (KT.karta && p) KT.karta.flyTo([p.lat, p.lng], Math.max(15, KT.karta.getZoom()), { duration: 1.5 }); }
+function ktNara(i) { var p = KT.lista[i]; if (p) ktLogg('tryck', 'Närmare: ' + p.namn); if (KT.karta && p) KT.karta.flyTo([p.lat, p.lng], Math.max(15, KT.karta.getZoom()), { duration: 1.5 }); }
 function ktStoppaLjud() { if (KT.spelare) { try { KT.spelare.pause(); } catch (e) {} KT.spelare = null; } }
 function ktSpela(i) {
   var p = KT.lista[i], k = document.getElementById('ktLjud'); if (!p) return;
@@ -160,10 +171,10 @@ function ktSpela(i) {
   var spela = function (l) {
     ktStoppaLjud(); var a = new Audio('data:' + l.mime + ';base64,' + l.base64); KT.spelare = a;
     k.disabled = false; k.textContent = '⏸️ Spelar … tryck för att stoppa';
-    a.onended = function () { if (KT.spelare === a) KT.spelare = null; k.textContent = '🔁 Lyssna igen'; };
+    a.onended = function () { if (KT.spelare === a) KT.spelare = null; k.textContent = '🔁 Lyssna igen'; ktLogg('tryck', 'Hörde hela: ' + p.namn); };
     a.play().catch(function () { k.textContent = '▶️ Tryck igen för att lyssna'; });
   };
-  try { analys('reakt', 'Kartan', 'Lyssnade: ' + p.namn); } catch (e) {}
+  ktLogg('reakt', 'Lyssnade: ' + p.namn);
   if (KT.ljud[p.id]) { spela(KT.ljud[p.id]); return; }
   k.disabled = true; k.textContent = '⏳ Hämtar …';
   api('apiRonnyPlatsLjud', START.r, p.id).then(function (l) { KT.ljud[p.id] = l; spela(l); }).catch(function () { k.disabled = false; k.textContent = '▶️ Försök igen'; });

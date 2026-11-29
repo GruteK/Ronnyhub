@@ -300,6 +300,10 @@
   .anSpelKat div { border-radius: 14px; padding: 10px 14px; background: var(--kort2, rgba(0,0,0,.04)); }
   .anSpelKat div b { display: block; font-size: 17px; } .anSpelKat div.topp { box-shadow: inset 0 0 0 3px var(--gul, #f2b62e); }
   .anSpelKat .procent { font-size: 26px; font-weight: 800; }
+  .anLage { display: flex; height: 26px; border-radius: 13px; overflow: hidden; margin-top: 10px; background: var(--kort2, rgba(0,0,0,.06)); }
+  .anLage div { display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 800; color: #fff; white-space: nowrap; overflow: hidden; min-width: 0; }
+  .anLage .karta { background: #3f9a57; } .anLage .satellit { background: #2f6fd0; } .anLage .okand { background: #9a948c; }
+  .anStaplar div.tryck { background: #c2416b; }
   /* Förhandsvisning i mobil-/plattstorlek (Inställningar → Visa på skärm) */
   #skarmVy { position: fixed; inset: 0; z-index: 70; background: #15181d; display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 10px; }
   #skarmVy .rad { justify-content: center; flex-wrap: wrap; gap: 8px; }
@@ -801,7 +805,7 @@
         <div class="mjuk">Här syns vad Ronny öppnar, hur länge han håller på, vad han trycker på och reagerar på, och när på dygnet han är aktiv. Använd det för att se vad som är värt att göra mer av.</div>
         <div class="rad anPeriod" style="margin-top:10px"><button data-d="7">7 dagar</button><button data-d="30" class="vald">30 dagar</button><button data-d="90">90 dagar</button><button data-d="365">Ett år</button>
           <button onclick="laddaAnalys()">🔄 Uppdatera</button></div>
-        <div class="rad anDelar" style="margin-top:8px"><button data-del="allt" class="vald">📊 Allt</button><button data-del="spel">🎲 Spel</button></div>
+        <div class="rad anDelar" style="margin-top:8px"><button data-del="allt" class="vald">📊 Allt</button><button data-del="spel">🎲 Spel</button><button data-del="karta">🗺️ Kartan</button></div>
       </div>
       <div id="anInnehall"><div class="mjuk" style="text-align:center;padding:20px">Hämtar …</div></div>
       <div class="kort">
@@ -1921,7 +1925,7 @@ document.addEventListener('click', function (e) {
 });
 function anRita() {
   if (!AN_SENAST) return;
-  if (AN_DEL === 'spel') ritaSpelAnalys(AN_SENAST[0]); else ritaAnalys(AN_SENAST[0], AN_SENAST[1].lista || []);
+  if (AN_DEL === 'spel') ritaSpelAnalys(AN_SENAST[0]); else if (AN_DEL === 'karta') ritaKartAnalys(AN_SENAST[0]); else ritaAnalys(AN_SENAST[0], AN_SENAST[1].lista || []);
 }
 function ritaSpelAnalys(a) {
   var s = a.spel, h = '', box = document.getElementById('anInnehall');
@@ -1962,6 +1966,63 @@ function ritaSpelAnalys(a) {
       '<div class="anAxel">' + s.tid.map(function (d, i) { return '<span>' + (i % steg === 0 ? Number(d.dag.slice(8)) + '/' + Number(d.dag.slice(5, 7)) : '') + '</span>'; }).join('') + '</div></div>';
   }
   if (s.ejSpelat.length) h += '<div class="kort"><b>💤 Inte spelat under perioden</b><div class="mjuk" style="margin-top:6px">' + esc(s.ejSpelat.join(', ')) + '</div></div>';
+  box.innerHTML = h;
+}
+/* Kartan: hur ofta och hur länge, vilka platser, hälsningar och läge (karta eller satellit) */
+function ritaKartAnalys(a) {
+  var k = a.karta, h = '', box = document.getElementById('anInnehall');
+  if (!k) { box.innerHTML = '<div class="kort mjuk">Kartanalysen kommer när servern har fått den nya versionen.</div>'; return; }
+  var period = a.dagar === 365 ? 'året' : a.dagar + ' dagarna', snitt = k.oppnat ? k.sek / k.oppnat : 0;
+  h += '<div class="kort"><b>🗺️ Hur mycket Ronny tittar på kartan</b><div class="mjuk">Senaste ' + period + '. Bara Ronnys platta räknas.</div>' +
+    '<div class="anSiffror" style="margin-top:10px"><div><b>' + k.oppnat + '</b>gånger öppnad</div><div><b>' + anTid(k.sek) + '</b>total tid</div><div><b>' + anTid(snitt) + '</b>per gång i snitt</div>' +
+    '<div><b>' + k.dagar + '</b>dagar med kartan</div><div><b>' + k.tryck + '</b>tryck på platser</div><div><b>' + k.lyssnat + '</b>gånger lyssnat på hälsningar</div>' +
+    (k.hela ? '<div><b>' + k.hela + '</b>hälsningar hörda till slut</div>' : '') + (k.nara ? '<div><b>' + k.nara + '</b>gånger "Titta närmare"</div>' : '') + '</div>' +
+    (k.oppnat || k.sek ? '' : '<div class="mjuk" style="margin-top:8px">Ronny har inte öppnat kartan under perioden än.</div>') + '</div>';
+  if (k.oppnat || k.sek || k.tryck) {
+    // Tips
+    var tips = [], p0 = k.platser[0], L = k.lage, lageSum = L.karta.sek + L.satellit.sek;
+    if (p0) tips.push('Platsen han tittar mest på: <b>' + esc(p0.namn) + '</b>' + (p0.fran ? ' (från ' + esc(p0.fran) + ')' : '') + '.');
+    if (k.fran.length > 1) tips.push('Platserna från <b>' + esc(k.fran[0].namn) + '</b> används mest (tryck och lyssnat).');
+    if (k.lyssnat && k.hela) tips.push('Han lyssnar klart på ' + Math.min(100, Math.round(k.hela / k.lyssnat * 100)) + ' % av hälsningarna han startar.');
+    if (k.lyssnat >= 3) tips.push('Hälsningarna används. Fler platser med inspelad röst blir säkert uppskattade.');
+    else if (k.tryck >= 5 && !k.lyssnat) tips.push('Han trycker på platserna men har inte lyssnat på någon hälsning än. Spela gärna in en röst till platserna.');
+    if (lageSum >= 60) { var sat = L.satellit.sek / lageSum; tips.push(sat >= .6 ? 'Han tittar helst på <b>satellitbilden</b> (' + Math.round(sat * 100) + ' % av tiden).' : sat <= .4 ? 'Han tittar helst på <b>vanliga kartan</b> (' + Math.round((1 - sat) * 100) + ' % av tiden).' : 'Han använder karta och satellitbild ungefär lika mycket.'); }
+    if (k.ejLyssnat.length) tips.push('Hälsningar han inte har lyssnat på än: ' + esc(k.ejLyssnat.slice(0, 4).map(function (x) { return x.namn + (x.fran ? ' (' + x.fran + ')' : ''); }).join(', ')) + '.');
+    if (k.oppnat >= 3 && k.tryck / k.oppnat < .5) tips.push('Han öppnar kartan men trycker sällan på platserna. Han kanske tycker om att bara titta, eller så kan platserna behöva bli fler eller närmare varandra.');
+    h += '<div class="kort anTips"><b>💡 Det här tycker han om på kartan</b><ul>' + tips.map(function (t) { return '<li>' + t + '</li>'; }).join('') + '</ul></div>';
+    // Läge
+    var tot = L.karta.sek + L.satellit.sek + L.okandSek || 1, del = function (sek) { return Math.round(sek / tot * 100); };
+    h += '<div class="kort"><b>🛰️ Karta eller satellitbild</b><div class="mjuk">Tid i varje läge' + (L.okandSek ? '. Grått är tid innan läget började räknas.' : '') + '</div><div class="anLage">' +
+      (L.karta.sek ? '<div class="karta" style="width:' + del(L.karta.sek) + '%">🗺️ ' + del(L.karta.sek) + ' %</div>' : '') +
+      (L.satellit.sek ? '<div class="satellit" style="width:' + del(L.satellit.sek) + '%">🛰️ ' + del(L.satellit.sek) + ' %</div>' : '') +
+      (L.okandSek ? '<div class="okand" style="width:' + del(L.okandSek) + '%">' + del(L.okandSek) + ' %</div>' : '') + '</div>' +
+      '<div class="anSiffror" style="margin-top:10px"><div><b>' + anTid(L.karta.sek) + '</b>🗺️ karta</div><div><b>' + anTid(L.satellit.sek) + '</b>🛰️ satellit</div>' +
+      '<div><b>' + k.byten + '</b>gånger bytt läge' + (k.byten ? ' (' + L.satellit.byten + ' till satellit, ' + L.karta.byten + ' till karta)' : '') + '</div></div></div>';
+    // Platser
+    h += anLista('📍 Platser han trycker på', k.platser.map(function (x) { return { namn: (x.ikon || '📍') + ' ' + x.namn + (x.fran ? ' (' + x.fran + ')' : '') + (x.borta ? ' – borttagen' : ''), varde: x.poang, x: x }; }), 'rosa', function (y) {
+      var x = y.x; return x.tryck + ' tryck' + (x.lyssnat ? ' · 🔊 ' + x.lyssnat : '') + (x.nara ? ' · 🔍 ' + x.nara : ''); }, 'Inga tryck på platser än.');
+    var ljud = k.platser.filter(function (x) { return x.lyssnat; }).sort(function (p, q) { return q.lyssnat - p.lyssnat; });
+    if (ljud.length) h += anLista('🔊 Hälsningar han lyssnar på', ljud.map(function (x) { return { namn: x.namn + (x.fran ? ' (' + x.fran + ')' : ''), varde: x.lyssnat, x: x }; }), 'gul', function (y) {
+      return y.x.lyssnat + ' ggr' + (y.x.hela ? ' · hela ' + y.x.hela : ''); });
+    if (k.fran.length) h += anLista('👪 Vems platser', k.fran.map(function (f) { return { namn: f.namn, varde: f.tryck + 2 * f.lyssnat, x: f }; }), 'bla', function (y) {
+      return y.x.platser + (y.x.platser === 1 ? ' plats' : ' platser') + ' · ' + y.x.tryck + ' tryck' + (y.x.lyssnat ? ' · 🔊 ' + y.x.lyssnat : ''); });
+    // Över tid
+    var max = Math.max.apply(null, k.tid.map(function (d) { return d.sek; })) || 1, steg = Math.ceil(k.tid.length / 8);
+    var axel = '<div class="anAxel">' + k.tid.map(function (d, i) { return '<span>' + (i % steg === 0 ? Number(d.dag.slice(8)) + '/' + Number(d.dag.slice(5, 7)) : '') + '</span>'; }).join('') + '</div>';
+    h += '<div class="kort"><b>📈 Kartan över tid</b><div class="mjuk">Minuter ' + (k.perVecka ? 'per vecka' : 'per dag') + '</div><div class="anStaplar">' + k.tid.map(function (d) {
+      return '<div title="' + (k.perVecka ? 'Veckan från ' : '') + d.dag + ' · ' + anTid(d.sek) + ' · öppnad ' + d.n + ' ggr · ' + d.tryck + ' tryck · lyssnat ' + d.lyssnat + '" style="background:#3f9a57;height:' + Math.round(d.sek / max * 100) + '%"></div>'; }).join('') + '</div>' + axel;
+    var maxT = Math.max.apply(null, k.tid.map(function (d) { return d.tryck + d.lyssnat; }));
+    if (maxT) h += '<div class="mjuk" style="margin-top:12px">Tryck på platser och hälsningar ' + (k.perVecka ? 'per vecka' : 'per dag') + '</div><div class="anStaplar" style="height:70px">' + k.tid.map(function (d) {
+      return '<div class="tryck" title="' + d.dag + ' · ' + d.tryck + ' tryck · lyssnat ' + d.lyssnat + '" style="height:' + Math.round((d.tryck + d.lyssnat) / maxT * 100) + '%"></div>'; }).join('') + '</div>' + axel;
+    h += '</div>';
+    // När på dygnet
+    var maxH = Math.max.apply(null, k.timme.map(function (t) { return t.sek + t.n * 30; })) || 1;
+    h += '<div class="kort"><b>🕐 När han tittar på kartan</b><div class="anStaplar">' + k.timme.map(function (t, i) {
+      return '<div title="' + i + ':00 · ' + anTid(t.sek) + ' · ' + t.n + ' ggr" style="background:#3f9a57;height:' + Math.round((t.sek + t.n * 30) / maxH * 100) + '%"></div>'; }).join('') + '</div>' +
+      '<div class="anAxel">' + k.timme.map(function (t, i) { return '<span>' + (i % 3 === 0 ? i : '') + '</span>'; }).join('') + '</div></div>';
+  }
+  if (k.ejTryckt.length) h += '<div class="kort"><b>💤 Platser han inte har tryckt på under perioden</b><div class="mjuk" style="margin-top:6px">' + esc(k.ejTryckt.join(', ')) + '</div></div>';
+  else if (!k.antalPlatser) h += '<div class="kort mjuk">Familjen har inte lagt in några platser än. Lägg till under Skapa → 📍 Platser på kartan.</div>';
   box.innerHTML = h;
 }
 function ritaAnalys(a, innehall) {
