@@ -1,0 +1,251 @@
+<!-- Fia.html – Ronnys sida: fia med knuff för upp till fyra på samma platta. Varje färg kan vara en spelare, datorn eller vara av.
+     Tre nivåer: färre pjäser och snällare dator på Lätt. Ingår i Ronny.html efter Skidskytte.html. -->
+<style>
+  #fia { flex-direction: row; gap: 26px; padding: 76px 16px 14px; }
+  #fiBrade { --c: 60px; display: grid; grid-template-columns: repeat(11, var(--c)); grid-auto-rows: var(--c); gap: 0; background: #f6eed9; border-radius: 22px; padding: 10px; box-shadow: var(--skugga); touch-action: manipulation; position: relative; }
+  #fiBrade .ruta { position: relative; display: flex; align-items: center; justify-content: center; }
+  #fiBrade .ruta::before { content: ''; position: absolute; inset: 9%; border-radius: 50%; }
+  #fiBrade .bana::before { background: #fffdf6; border: 2px solid #b9a77e; }
+  #fiBrade .f0.hem::before, #fiBrade .f0.start::before, #fiBrade .f0.bas::before { background: #f6b8ae; border: 2px solid #e0402f; }
+  #fiBrade .f1.hem::before, #fiBrade .f1.start::before, #fiBrade .f1.bas::before { background: #b5cdf4; border: 2px solid #2f6fd0; }
+  #fiBrade .f2.hem::before, #fiBrade .f2.start::before, #fiBrade .f2.bas::before { background: #fbe3a0; border: 2px solid #e2a417; }
+  #fiBrade .f3.hem::before, #fiBrade .f3.start::before, #fiBrade .f3.bas::before { background: #b8e2c3; border: 2px solid #2a9a4a; }
+  #fiBrade .start::before { border-width: 4px !important; }
+  #fiBrade .mal { font-size: calc(var(--c) * .7); flex-wrap: wrap; align-content: center; gap: 2px; }
+  #fiBrade .mal i { width: calc(var(--c) * .2); height: calc(var(--c) * .2); border-radius: 50%; display: block; }
+  .fiPj { position: relative; z-index: 1; width: 74%; height: 74%; border-radius: 50%; padding: 0; border: 3px solid rgba(0,0,0,.35); box-shadow: 0 4px 6px rgba(0,0,0,.35), inset 0 -5px 8px rgba(0,0,0,.25), inset 0 5px 8px rgba(255,255,255,.45); }
+  .fiPj.f0, #fiBrade .mal i.f0 { background: #e0402f; } .fiPj.f1, #fiBrade .mal i.f1 { background: #2f6fd0; }
+  .fiPj.f2, #fiBrade .mal i.f2 { background: #f2b62e; } .fiPj.f3, #fiBrade .mal i.f3 { background: #2a9a4a; }
+  .fiPj.kan { animation: fiHopp .8s ease-in-out infinite; box-shadow: 0 0 0 5px #fff, 0 0 0 9px #2a2622, 0 6px 10px rgba(0,0,0,.4); cursor: pointer; }
+  @keyframes fiHopp { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-14%); } }
+  #fiSida { display: flex; flex-direction: column; align-items: center; gap: 16px; width: 330px; }
+  #fiTur { font-size: 32px; font-weight: 900; color: #fff; text-align: center; border-radius: 22px; padding: 10px 20px; min-width: 260px; box-shadow: var(--skugga); }
+  #fiTarning { width: 140px; height: 140px; border-radius: 28px; background: #fff; box-shadow: var(--skugga), inset 0 -6px 10px rgba(0,0,0,.12); display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(3, 1fr); padding: 16px; gap: 4px; }
+  #fiTarning i { border-radius: 50%; background: #2a2622; margin: 4px; visibility: hidden; }
+  #fiTarning i.p { visibility: visible; }
+  #fiTarning.rullar { animation: fiRull .12s linear infinite; }
+  @keyframes fiRull { 50% { transform: rotate(12deg) scale(.94); } }
+  #fiSla { margin-top: 0; min-width: 240px; }
+  #fiInfo { font-size: 25px; font-weight: 700; color: #fff; text-align: center; min-height: 70px; line-height: 1.35; }
+  /* Val av spelare */
+  #fiVal { position: absolute; inset: 0; z-index: 5; background: rgba(12, 16, 22, .9); display: none; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 80px 16px 16px; }
+  #fiVal.visa { display: flex; }
+  #fiValRader { display: flex; flex-direction: column; gap: 12px; }
+  #fiVal .rad { display: flex; align-items: center; gap: 16px; }
+  #fiVal .rad span { font-size: 44px; width: 60px; text-align: center; }
+  #fiVal .rad button { width: 300px; padding: 16px; border-radius: 22px; font-size: 30px; font-weight: 800; background: var(--kort); color: #fff; box-shadow: var(--skugga); }
+  #fiVal .rad button.av { opacity: .45; }
+  @media (orientation: portrait) { #fia { flex-direction: column; gap: 12px; } #fiSida { width: auto; flex-direction: row; flex-wrap: wrap; justify-content: center; } #fiTarning { width: 110px; height: 110px; padding: 12px; } #fiInfo { width: 100%; min-height: 40px; } }
+</style>
+
+<div id="fia" class="lage spelLage">
+  <button class="hemknapp" onclick="fiStopp(); visaSpelMeny()">‹ Spel</button>
+  <button class="hemknapp" onclick="fiValj()" style="left:auto;right:18px">👥 Välj spelare</button>
+  <div id="fiBrade"></div>
+  <div id="fiSida">
+    <div id="fiTur"></div>
+    <div id="fiTarning"></div>
+    <button class="stor gul" id="fiSla" onclick="fiSla()">🎲 Slå!</button>
+    <div id="fiInfo"></div>
+    <div class="spelKnappar" id="fiKnappar" style="display:none;flex-wrap:wrap;justify-content:center"><button class="stor gul" onclick="fiNytt()">Spela igen</button><button class="stor" onclick="fiaMeny()">Byt nivå</button></div>
+  </div>
+  <div id="fiVal">
+    <div class="spelRubrik">Vem spelar? Tryck för att ändra</div>
+    <div id="fiValRader"></div>
+    <button class="stor gul" onclick="fiNytt()">▶ Börja spela</button>
+    <div class="spelInfo" id="fiValInfo"></div>
+  </div>
+</div>
+
+<script>
+/* ================= Fia med knuff =================
+ * Banan är 40 rutor runt ett kors på 11 × 11. Varje pjäs har ett läge: -1 = i boet, 0–39 = steg på banan från egen start,
+ * 40–43 = hemvägen in mot mitten, 44 = i mål. Ut ur boet på 1 eller 6, sexa ger ett slag till, den som landar på någon annan knuffar hem den. */
+var FI_NIVAER = [
+  { namn: 'Lätt', stj: '★', info: 'Två pjäser var och snäll dator. Kort spel', pjaser: 2, exakt: false, slump: 30, knuff: .3, fara: 0 },
+  { namn: 'Mellan', stj: '★★', info: 'Fyra pjäser var. Datorn knuffar när den kan', pjaser: 4, exakt: false, slump: 8, knuff: 1, fara: .6 },
+  { namn: 'Svår', stj: '★★★', info: 'Fyra pjäser, exakt slag i mål och klok dator', pjaser: 4, exakt: true, slump: 1, knuff: 1.4, fara: 1.2 }
+];
+var FI_NAMN = ['Röd', 'Blå', 'Gul', 'Grön'], FI_EMOJI = ['🔴', '🔵', '🟡', '🟢'], FI_FARG = ['#e0402f', '#2f6fd0', '#f2b62e', '#2a9a4a'];
+var FI_BANA = [[4,0],[4,1],[4,2],[4,3],[4,4],[3,4],[2,4],[1,4],[0,4],[0,5],[0,6],[1,6],[2,6],[3,6],[4,6],[4,7],[4,8],[4,9],[4,10],[5,10],
+  [6,10],[6,9],[6,8],[6,7],[6,6],[7,6],[8,6],[9,6],[10,6],[10,5],[10,4],[9,4],[8,4],[7,4],[6,4],[6,3],[6,2],[6,1],[6,0],[5,0]];
+var FI_HEM = [[[5,1],[5,2],[5,3],[5,4]], [[1,5],[2,5],[3,5],[4,5]], [[5,9],[5,8],[5,7],[5,6]], [[9,5],[8,5],[7,5],[6,5]]];
+var FI_BAS = [[[0,0],[0,1],[1,0],[1,1]], [[0,9],[0,10],[1,9],[1,10]], [[9,9],[9,10],[10,9],[10,10]], [[9,0],[9,1],[10,0],[10,1]]];
+var FI = { niva: 0, typ: ['m', 'd', 'av', 'av'], pj: [], tur: 0, t: 0, fas: 'sla', drag: [], tid: 0, gen: 0 };
+(function () { var s = lsLas('rh_fiaSpelare', null); if (s && s.length === 4) FI.typ = s; })();
+function fiaMeny() { valjNiva('Fia med knuff', FI_NIVAER, 'rh_fiaNiva', function (i) { FI.niva = i; fiStart(); }); }
+function fiStopp() { FI.gen++; clearTimeout(FI.tid); }
+function fiStart() { visaLage('fia'); fiStorlek(); fiTom(); fiValj(); }
+function fiTom() { FI.pj = [[], [], [], []]; fiRita(); document.getElementById('fiTur').textContent = ''; document.getElementById('fiTur').style.background = 'transparent'; fiTarning(0); document.getElementById('fiSla').style.display = 'none'; document.getElementById('fiInfo').textContent = ''; document.getElementById('fiKnappar').style.display = 'none'; }
+/* ----- Vem spelar ----- */
+function fiValj() {
+  fiStopp();
+  document.getElementById('fiValRader').innerHTML = FI.typ.map(function (t, f) {
+    return '<div class="rad"><span>' + FI_EMOJI[f] + '</span><button class="' + (t === 'av' ? 'av' : '') + '" style="border:4px solid ' + FI_FARG[f] + '" onclick="fiByt(' + f + ')">' +
+      (t === 'm' ? '🙋 Spelare' : t === 'd' ? '🤖 Datorn' : '– Är inte med') + '</button></div>';
+  }).join('');
+  var n = FI.typ.filter(function (t) { return t !== 'av'; }).length;
+  document.getElementById('fiValInfo').textContent = n < 2 ? 'Minst två färger måste vara med' : FI_NIVAER[FI.niva].namn + ': ' + FI_NIVAER[FI.niva].info;
+  document.getElementById('fiVal').classList.add('visa');
+  prata('Fia med knuff. Vem spelar? Tryck på en färg för att ändra, och sedan på börja spela.');
+}
+function fiByt(f) { var o = ['m', 'd', 'av']; FI.typ[f] = o[(o.indexOf(FI.typ[f]) + 1) % 3]; lsSkriv('rh_fiaSpelare', FI.typ); fiValj(); }
+function fiMed() { var m = []; FI.typ.forEach(function (t, f) { if (t !== 'av') m.push(f); }); return m; }
+function fiNytt() {
+  if (fiMed().length < 2) { fiValj(); return; }
+  fiStopp();
+  document.getElementById('fiVal').classList.remove('visa');
+  var n = FI_NIVAER[FI.niva].pjaser;
+  FI.pj = [0, 1, 2, 3].map(function (f) { var a = []; if (FI.typ[f] !== 'av') for (var i = 0; i < n; i++) a.push(-1); return a; });
+  FI.tur = fiMed()[0]; document.getElementById('fiKnappar').style.display = 'none';
+  fiRita(); fiNyTur('');
+}
+/* ----- Rutnät och ritning ----- */
+function fiStorlek() {
+  var w = window.innerWidth, h = window.innerHeight, c = w > h ? Math.min((h - 110) / 11, (w - 420) / 11, 74) : Math.min((w - 40) / 11, (h - 360) / 11, 74);
+  document.getElementById('fiBrade').style.setProperty('--c', Math.max(26, Math.floor(c)) + 'px');
+}
+window.addEventListener('resize', function () { if (document.getElementById('fia').classList.contains('visa')) fiStorlek(); });
+function fiRuta(f, p, i) {   // var på brädet en pjäs står: [rad, kolumn]
+  if (p < 0) return FI_BAS[f][i];
+  if (p < 40) return FI_BANA[(f * 10 + p) % 40];
+  if (p < 44) return FI_HEM[f][p - 40];
+  return [5, 5];
+}
+function fiRita() {
+  var typ = {}, nyc = function (r, k) { return r + ',' + k; };
+  FI_BANA.forEach(function (p, i) { typ[nyc(p[0], p[1])] = 'bana' + (i % 10 === 0 ? ' start f' + i / 10 : ''); });
+  for (var f = 0; f < 4; f++) { FI_HEM[f].forEach(function (p) { typ[nyc(p[0], p[1])] = 'hem f' + f; }); FI_BAS[f].forEach(function (p) { typ[nyc(p[0], p[1])] = 'bas f' + f; }); }
+  typ['5,5'] = 'mal';
+  var pjAt = {}, mal = '';
+  FI.pj.forEach(function (lista, f) { lista.forEach(function (p, i) {
+    if (p >= 44) { mal += '<i class="f' + f + '"></i>'; return; }
+    var r = fiRuta(f, p, i); pjAt[nyc(r[0], r[1])] = { f: f, i: i };
+  }); });
+  var kan = {}; if (FI.fas === 'valj') FI.drag.forEach(function (d) { kan[d.f + ',' + d.i] = true; });
+  var h = '';
+  for (var r = 0; r < 11; r++) for (var k = 0; k < 11; k++) {
+    var t = typ[nyc(r, k)], pj = pjAt[nyc(r, k)];
+    h += '<div class="ruta ' + (t || '') + '">';
+    if (t === 'mal') h += mal || '🏁';
+    if (pj) h += '<button class="fiPj f' + pj.f + (kan[pj.f + ',' + pj.i] ? ' kan' : '') + '" onclick="fiKlick(' + pj.f + ',' + pj.i + ')" aria-label="' + FI_NAMN[pj.f] + '"></button>';
+    h += '</div>';
+  }
+  document.getElementById('fiBrade').innerHTML = h;
+}
+function fiTarning(v) {
+  var pr = { 0: [], 1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] }[v];
+  var h = ''; for (var i = 0; i < 9; i++) h += '<i class="' + (pr.indexOf(i) >= 0 ? 'p' : '') + '"></i>';
+  document.getElementById('fiTarning').innerHTML = h;
+}
+/* ----- Turen ----- */
+function fiNyTur(text) {
+  var f = FI.tur, dator = FI.typ[f] === 'd', tur = document.getElementById('fiTur');
+  FI.fas = 'sla'; FI.drag = [];
+  tur.textContent = FI_EMOJI[f] + ' ' + FI_NAMN[f] + (dator ? ' 🤖' : '') + 's tur'; tur.style.background = FI_FARG[f];
+  document.getElementById('fiInfo').textContent = text || (dator ? 'Datorn slår …' : 'Tryck på Slå!');
+  var sla = document.getElementById('fiSla'); sla.style.display = dator ? 'none' : ''; sla.disabled = false;
+  fiRita();
+  if (dator) { var g = FI.gen; FI.tid = setTimeout(function () { if (g === FI.gen) fiSla(true); }, 1100); }
+}
+function fiSla(dator) {
+  if (FI.fas !== 'sla' || (!dator && FI.typ[FI.tur] === 'd')) return;
+  FI.fas = 'rullar'; document.getElementById('fiSla').disabled = true;
+  var e = document.getElementById('fiTarning'), g = FI.gen, n = 0; e.classList.add('rullar');
+  (function rull() {
+    if (g !== FI.gen) return;
+    if (n++ < 8) { fiTarning(1 + Math.floor(Math.random() * 6)); FI.tid = setTimeout(rull, 75); return; }
+    e.classList.remove('rullar'); FI.t = 1 + Math.floor(Math.random() * 6); fiTarning(FI.t); fiEfterSlag();
+  })();
+}
+function fiMojliga(f, t) {
+  var nv = FI_NIVAER[FI.niva], ut = [], sett = {};
+  FI.pj[f].forEach(function (p, i) {
+    if (p >= 44 || sett[p]) return;
+    var np;
+    if (p < 0) { if (t !== 1 && t !== 6) return; np = 0; }
+    else { np = p + t; if (np > 44) { if (nv.exakt) return; np = 44; } }
+    if (np < 44 && FI.pj[f].some(function (q, j) { return j !== i && q === np; })) return;   // egen pjäs står redan där
+    sett[p] = true; ut.push({ f: f, i: i, fran: p, till: np });
+  });
+  return ut;
+}
+function fiEfterSlag() {
+  var f = FI.tur, d = fiMojliga(f, FI.t), dator = FI.typ[f] === 'd', g = FI.gen;
+  FI.drag = d;
+  if (!d.length) {
+    document.getElementById('fiInfo').textContent = 'Slog ' + FI.t + '. Ingen pjäs kan flytta.';
+    FI.fas = 'vanta'; FI.tid = setTimeout(function () { if (g === FI.gen) fiNasta(); }, 1500); return;
+  }
+  if (dator || d.length === 1) {
+    FI.fas = 'vanta';
+    document.getElementById('fiInfo').textContent = 'Slog ' + FI.t + '!';
+    FI.tid = setTimeout(function () { if (g === FI.gen) fiFlytta(dator ? fiDator(d) : d[0]); }, dator ? 800 : 900); return;
+  }
+  FI.fas = 'valj'; fiRita();
+  document.getElementById('fiInfo').textContent = 'Slog ' + FI.t + '! Tryck på pjäsen som ska gå';
+  prata('Du slog ' + FI.t + '. Välj en pjäs.');
+}
+function fiKlick(f, i) {
+  if (FI.fas !== 'valj') return;
+  var d = FI.drag.filter(function (x) { return x.f === f && (x.i === i || x.fran === FI.pj[f][i]); })[0];
+  if (d) fiFlytta(d);
+}
+/* Flytta steg för steg, knuffa den som står på slutrutan */
+function fiFlytta(d) {
+  FI.fas = 'flytt'; FI.drag = [];
+  var f = d.f, steg = [], g = FI.gen;
+  if (d.fran < 0) steg = [0]; else for (var p = d.fran + 1; p <= d.till; p++) steg.push(p);
+  (function nasta() {
+    if (g !== FI.gen) return;
+    FI.pj[f][d.i] = steg.shift(); fiRita();
+    if (steg.length) { FI.tid = setTimeout(nasta, 170); return; }
+    var text = '';
+    if (d.till < 40) {
+      var abs = (f * 10 + d.till) % 40;
+      FI.pj.forEach(function (lista, o) { if (o !== f) lista.forEach(function (q, j) {
+        if (q >= 0 && q < 40 && (o * 10 + q) % 40 === abs) { lista[j] = -1; text = FI_NAMN[f] + ' knuffade hem ' + FI_NAMN[o].toLowerCase() + '! 💥'; }
+      }); });
+    }
+    if (d.till === 44) text = FI_NAMN[f] + ' fick en pjäs i mål! 🏁';
+    fiRita();
+    if (text) prata(text);
+    if (FI.pj[f].every(function (q) { return q >= 44; })) { fiVinst(f); return; }
+    FI.tid = setTimeout(function () { if (g !== FI.gen) return; if (FI.t === 6) fiNyTur((text ? text + ' ' : '') + 'Sexa – slå igen! 🎲'); else fiNasta(text); }, text ? 1300 : 500);
+  })();
+}
+function fiNasta(text) { var m = fiMed(); FI.tur = m[(m.indexOf(FI.tur) + 1) % m.length]; fiNyTur(text); }
+function fiVinst(f) {
+  FI.fas = 'slut';
+  var t = FI_EMOJI[f] + ' ' + FI_NAMN[f] + ' vann! 🎉', tur = document.getElementById('fiTur');
+  tur.textContent = t; tur.style.background = FI_FARG[f];
+  document.getElementById('fiInfo').textContent = FI.typ[f] === 'd' ? 'Datorn hann först den här gången.' : 'Grattis! Alla pjäser i mål.';
+  document.getElementById('fiSla').style.display = 'none';
+  document.getElementById('fiKnappar').style.display = 'flex';
+  prata(FI_NAMN[f] + ' vann! ' + (FI.typ[f] === 'd' ? '' : 'Grattis!'));
+}
+/* ----- Datorn: poäng för varje möjligt drag ----- */
+function fiFara(f, steg) {   // hur många motståndare står 1–6 rutor bakom den här rutan på banan
+  if (steg < 0 || steg >= 40) return 0;
+  var abs = (f * 10 + steg) % 40, n = 0;
+  FI.pj.forEach(function (lista, o) { if (o !== f) lista.forEach(function (q) {
+    if (q < 0 || q >= 40) return; var a = (o * 10 + q) % 40, av = (abs - a + 40) % 40; if (av >= 1 && av <= 6) n++;
+  }); });
+  return n;
+}
+function fiDator(drag) {
+  var nv = FI_NIVAER[FI.niva], bast = null, bp = -1e9;
+  drag.forEach(function (d) {
+    var p = Math.random() * nv.slump, f = d.f;
+    if (d.till === 44) p += 60;
+    if (d.fran < 0) p += 45;
+    if (d.till < 40) { var abs = (f * 10 + d.till) % 40;
+      FI.pj.forEach(function (lista, o) { if (o !== f) lista.forEach(function (q) { if (q >= 0 && q < 40 && (o * 10 + q) % 40 === abs) p += 55 * nv.knuff; }); }); }
+    if (d.till >= 40 && d.fran < 40) p += 30;
+    p += (fiFara(f, d.fran) - fiFara(f, d.till)) * 14 * nv.fara;
+    p += d.till * .3;
+    if (p > bp) { bp = p; bast = d; }
+  });
+  return bast;
+}
+</script>

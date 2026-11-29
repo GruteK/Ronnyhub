@@ -1,0 +1,136 @@
+<!-- GamlaOrd.html – Ronnys sida: gamla ord. Ett ålderdomligt svenskt ord visas, Ronny trycker på vad det betyder.
+     Tre nivåer: fler svar att välja på och fler ord ju svårare. Ingår i Ronny.html efter Mahjong.html. -->
+<style>
+  #gamlaord .ordet { font-size: 76px; font-weight: 900; color: var(--gul); text-align: center; text-shadow: 0 3px 10px rgba(0,0,0,.55); letter-spacing: 1px; line-height: 1.1; }
+  #gamlaord .fraga { font-size: 30px; font-weight: 700; color: #fff; text-align: center; margin: 6px 0 22px; }
+  #gamlaord .bild { font-size: 84px; text-align: center; min-height: 96px; line-height: 1.1; }
+  #goSvar { display: grid; grid-template-columns: repeat(2, minmax(260px, 460px)); gap: 18px; }
+  #goSvar button { min-height: 112px; border-radius: 26px; background: var(--kort); font-size: 30px; font-weight: 800; box-shadow: var(--skugga); padding: 12px 18px; line-height: 1.25; }
+  #goSvar button.ratt { background: var(--gron); color: #fff; } #goSvar button.fel { opacity: .35; }
+  #goSvar.tva { grid-template-columns: repeat(2, minmax(260px, 460px)); }
+  #goSvar.tre { grid-template-columns: repeat(3, minmax(220px, 340px)); }
+  #goForklaring { font-size: 26px; color: #fff; text-align: center; max-width: 960px; margin-top: 14px; min-height: 34px; line-height: 1.4; }
+  @media (orientation: portrait) {
+    #goSvar, #goSvar.tre { grid-template-columns: minmax(240px, 520px); }
+    #gamlaord .ordet { font-size: 58px; } #goSvar button { min-height: 92px; font-size: 27px; }
+  }
+</style>
+
+<div id="gamlaord" class="lage spelLage">
+  <button class="hemknapp" onclick="visaSpelMeny()">‹ Spel</button>
+  <div class="spelRubrik">📖 Gamla ord</div>
+  <div class="bild" id="goBild">🤔</div>
+  <div class="ordet" id="goOrd"></div>
+  <div class="fraga">Vad betyder ordet?</div>
+  <div id="goSvar"></div>
+  <div id="goForklaring"></div>
+  <div class="spelInfo" id="goInfo"></div>
+  <div class="spelKnappar" id="goKnappar" style="display:none"></div>
+</div>
+
+<script>
+/* ================= Gamla ord =================
+ * Varje rad: ord, rätt betydelse, tre felaktiga, bild som visas när svaret är klart. */
+var GAMLA_ORD = [
+  ['Dräng', 'En anställd karl på bondgården', 'En sorts bröd', 'Ett verktyg för att såga', 'En gammal båt', '👨‍🌾'],
+  ['Piga', 'En anställd flicka på gården eller i huset', 'En liten gris', 'En spetsig käpp', 'En sorts mössa', '👩‍🌾'],
+  ['Fähus', 'Ladugården där korna står', 'Ett hus för fester', 'Ett förråd för båtar', 'Ett litet sommarhus', '🐄'],
+  ['Lie', 'Ett redskap för att slå gräs', 'En lögn man berättar', 'En sorts filt', 'En smal väg', '🌾'],
+  ['Slåtter', 'När man slår gräs till hö', 'När man slaktar grisen', 'Ett slagsmål på dansbanan', 'En sorts gröt', '🌾'],
+  ['Spisa', 'Att äta', 'Att elda i spisen', 'Att sova middag', 'Att spela kort', '🍽️'],
+  ['Allmoge', 'Bondefolket, vanligt folk på landet', 'Alla möbler i huset', 'En stor marknad', 'Prästens hus', '🏡'],
+  ['Fruntimmer', 'En kvinna', 'En klocka på väggen', 'En fruktkorg', 'Ett timmerhus', '👒'],
+  ['Kolportör', 'En som gick runt och sålde böcker och skrifter', 'En som kör kol med häst', 'En kolare i skogen', 'En portvakt', '📚'],
+  ['Gästgivargård', 'Ett värdshus där resande fick mat, säng och nya hästar', 'Ett hus för bröllop', 'En gård med många gäster på sommaren', 'Ett fängelse', '🐴'],
+  ['Speceriaffär', 'En affär som säljer mat och kryddor', 'En affär för leksaker', 'En verkstad för cyklar', 'Ett apotek', '🧂'],
+  ['Diversehandel', 'Lanthandeln som sålde lite av allt', 'En affär för bara kläder', 'En auktion', 'Ett bankkontor', '🏪'],
+  ['Riksdaler', 'Ett gammalt mynt', 'En dal mitt i Sverige', 'En riksdagsman', 'En sorts dans', '🪙'],
+  ['Aln', 'Ett gammalt längdmått, ungefär 60 centimeter', 'En sorts ål', 'Ett träd i skogen', 'En stor gryta', '📏'],
+  ['Famn', 'Ett gammalt mått för ved, eller ungefär 1,8 meter', 'En sorts vante', 'En liten båt', 'En sorts fisk', '🪵'],
+  ['Tunnland', 'Ett gammalt mått för hur stor en åker är', 'Ett land långt bort', 'En tunna med sill', 'En sorts potatis', '🌱'],
+  ['Skålpund', 'En gammal vikt, ungefär ett knappt halvkilo', 'En stor skål', 'En sorts kaka', 'Pengar i en skål', '⚖️'],
+  ['Kanna', 'Ett gammalt mått, drygt två och en halv liter', 'En kanin', 'En sorts kanot', 'En stol', '🥛'],
+  ['Tjog', 'Tjugo stycken', 'Tolv stycken', 'Ett hundratal', 'En tjock rock', '🥚'],
+  ['Gross', 'Tolv dussin, alltså 144 stycken', 'En stor gris', 'En sorts gräs', 'En fet gås', '🔢'],
+  ['Ämbar', 'En hink', 'En sorts bärnsten', 'En ambassad', 'En gammal hatt', '🪣'],
+  ['Bolster', 'En madrass fylld med fjädrar eller halm', 'En hund som skäller', 'En kraftig karl', 'Ett slags bröd', '🛏️'],
+  ['Hyende', 'En dyna eller kudde', 'En hyresgäst', 'Ett ylande', 'En hylla', '🛋️'],
+  ['Ottan', 'Tidigt på morgonen', 'Sent på kvällen', 'Mitt på dagen', 'En sorts båt', '🌅'],
+  ['Afton', 'Kväll', 'Morgon', 'En sorts kaka', 'En gammal vagn', '🌆'],
+  ['Förstuga', 'Hallen eller entrén innanför ytterdörren', 'Det första huset i byn', 'En liten stuga i skogen', 'Rummet där man äter', '🚪'],
+  ['Kammare', 'Ett litet rum', 'En kamrat', 'En stor kamera', 'En kam för håret', '🛏️'],
+  ['Visthusbod', 'Ett förråd för mat', 'Ett hus för vissna blommor', 'En bod där man visslar', 'En verkstad', '🛖'],
+  ['Dagsverke', 'En dags arbete', 'En klocka', 'Ett konstverk', 'En helgdag', '🔨'],
+  ['Torpare', 'En som hyrde ett litet ställe och betalade med arbete', 'En som torkar disk', 'En fiskare', 'En som säljer torv', '🏠'],
+  ['Statare', 'En lantarbetare som fick lönen i mat och bostad', 'En som jobbar åt staten', 'En statsminister', 'En skådespelare', '🧑‍🌾'],
+  ['Mamsell', 'En ogift kvinna, en fröken', 'En sorts sås', 'En liten mamma', 'En sorts sjal', '👗'],
+  ['Kusk', 'Den som kör häst och vagn', 'En kyss', 'En sorts kaka', 'En ladugård', '🐎'],
+  ['Luffare', 'En som vandrar runt utan fast hem', 'En som springer fort', 'En sorts lufsig hund', 'En skidåkare', '🎒'],
+  ['Pjåkig', 'Dålig, inte så bra', 'Väldigt glad', 'Snabb som en hare', 'Fin och nyputsad', '😕'],
+  ['Grann', 'Vacker och ståtlig', 'Granne med någon', 'Arg och sur', 'Liten och klen', '✨'],
+  ['Fästmö', 'En förlovad kvinna', 'En fästning', 'En moster', 'En fest för mödrar', '💍'],
+  ['Talgdank', 'Ett ljus gjort av talg', 'En tjock korv', 'En sorts dans', 'En stor tunna', '🕯️'],
+  ['Velociped', 'En cykel', 'En sorts spark', 'En snabb häst', 'En fotboll', '🚲'],
+  ['Automobil', 'En bil', 'En robot', 'En telefon', 'En traktor', '🚗'],
+  ['Postiljon', 'En brevbärare', 'En stolpe', 'Ett frimärke', 'En postsäck', '📬'],
+  ['Länsman', 'Polisen på landet', 'En som bor i länet', 'En lånad man', 'En sorts stol', '👮'],
+  ['Kamrer', 'En som skötte räkenskaperna, alltså pengarna', 'En kamrat', 'En kammarjungfru', 'En fotograf', '🧾'],
+  ['Grammofon', 'En skivspelare', 'En telefon', 'En våg', 'En sorts mikrofon', '🎶'],
+  ['Brännvin', 'Sprit, snaps', 'Vin som har brunnit', 'En sorts saft', 'Kaffe med grädde', '🥃'],
+  ['Kaffegök', 'Kaffe med en skvätt sprit i', 'En fågel som tycker om kaffe', 'En kaffekopp', 'Ett kaffekalas', '☕'],
+  ['Sockertopp', 'Socker gjort som en stor kon', 'Toppen på en tårta', 'En söt flicka', 'En sorts karamell', '🍬'],
+  ['Kalabalik', 'Stor oordning och bråk', 'En sorts kaka', 'En fin middag', 'En kalender', '🤯'],
+  ['Snickarglädje', 'Utsmyckningar i trä på gamla hus', 'När snickaren är glad', 'Ett verktyg', 'En sorts lim', '🏚️'],
+  ['Jordkällare', 'En källare i backen för potatis och rotfrukter', 'En grav', 'En brunn', 'En tunnel', '🥔']
+];
+var GO = { lista: [], nr: 0, ratt: 0, svarat: false, niva: 0 };
+var GO_NIVAER = [
+  { namn: 'Lätt', stj: '★', info: 'Två svar att välja på, sex ord', svar: 2, antal: 6 },
+  { namn: 'Mellan', stj: '★★', info: 'Tre svar att välja på, åtta ord', svar: 3, antal: 8 },
+  { namn: 'Svår', stj: '★★★', info: 'Fyra svar, bara ett försök och tio ord', svar: 4, antal: 10 }
+];
+function gamlaOrdMeny() { valjNiva('Gamla ord', GO_NIVAER, 'rh_gamlaOrdNiva', function (i) { GO.niva = i; startaGamlaOrd(); }); }
+function startaGamlaOrd() {
+  GO.lista = blanda(GAMLA_ORD).slice(0, GO_NIVAER[GO.niva].antal); GO.nr = 0; GO.ratt = 0;
+  visaLage('gamlaord'); visaGamlaOrd();
+  prata('Gamla ord. Vad betyder ordet? Tryck på rätt svar.');
+}
+function visaGamlaOrd() {
+  var o = GO.lista[GO.nr], nv = GO_NIVAER[GO.niva]; GO.svarat = false;
+  document.getElementById('goOrd').textContent = o[0];
+  document.getElementById('goBild').textContent = '🤔';
+  document.getElementById('goForklaring').textContent = '';
+  document.getElementById('goInfo').textContent = 'Ord ' + (GO.nr + 1) + ' av ' + GO.lista.length;
+  document.getElementById('goKnappar').style.display = 'none';
+  var box = document.getElementById('goSvar'); box.innerHTML = '';
+  box.className = nv.svar === 3 ? 'tre' : 'tva';
+  blanda([o[1]].concat(blanda(o.slice(2, 5)).slice(0, nv.svar - 1))).forEach(function (s) {
+    var b = document.createElement('button'); b.textContent = s;
+    b.onclick = function () { svaraGamlaOrd(b, s === o[1]); };
+    box.appendChild(b);
+  });
+  setTimeout(function () { if (GO.lista[GO.nr] === o && !GO.svarat) prata(o[0] + '. Vad betyder det?'); }, 1500);
+}
+function svaraGamlaOrd(b, ratt) {
+  var o = GO.lista[GO.nr];
+  if (GO.svarat) return;
+  if (!ratt && GO.niva === 2) {   // Svår: ett försök, sedan visas rätt svar
+    b.classList.add('fel');
+    b = Array.prototype.filter.call(document.querySelectorAll('#goSvar button'), function (x) { return x.textContent === o[1]; })[0];
+  } else if (!ratt) { b.classList.add('fel'); b.disabled = true; document.getElementById('goInfo').textContent = 'Inte riktigt – prova ett annat!'; prata('Nej, prova ett annat.'); return; }
+  GO.svarat = true;
+  if (!document.querySelector('#goSvar .fel')) GO.ratt++;
+  b.classList.add('ratt'); if (ratt && typeof hjartan === 'function') hjartan(b);
+  document.getElementById('goBild').textContent = o[5];
+  document.getElementById('goForklaring').textContent = (ratt ? 'Rätt! ' : 'Det rätta är: ') + o[0] + ' betyder ' + o[1].charAt(0).toLowerCase() + o[1].slice(1) + '.';
+  prata((ratt ? 'Ja! ' : 'Det rätta är: ') + o[0] + ' betyder ' + o[1] + '.');
+  var k = document.getElementById('goKnappar'); k.style.display = 'flex';
+  var sista = GO.nr >= GO.lista.length - 1;
+  k.innerHTML = sista ? '<button class="stor gul" onclick="startaGamlaOrd()">Fler ord</button><button class="stor" onclick="gamlaOrdMeny()">Byt nivå</button><button class="stor" onclick="hem()">🏠 Hem</button>'
+    : '<button class="stor gul" onclick="GO.nr++; visaGamlaOrd()">Nästa ›</button>';
+  if (sista) {
+    document.getElementById('goInfo').textContent = 'Bra jobbat! Du kunde ' + GO.ratt + ' av ' + GO.lista.length + ' på första försöket 🌟';
+    setTimeout(function () { prata('Bra jobbat, Ronny! Du kunde ' + GO.ratt + ' av ' + GO.lista.length + ' på första försöket.'); }, 3200);
+  } else document.getElementById('goInfo').textContent = 'Ord ' + (GO.nr + 1) + ' av ' + GO.lista.length;
+}
+</script>

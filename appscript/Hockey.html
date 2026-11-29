@@ -1,0 +1,200 @@
+<!-- Hockey.html – Ronnys sida: ishockeystraffar. Siktet glider över målet, tryck "Skjut!" (eller på isen) när det är där du vill.
+     Målvakten i grönt och vitt kastar sig efter pucken. Fem straffar per omgång, tre nivåer. Ingår i Ronny.html efter Fia.html. -->
+<style>
+  #hockey { flex-direction: column; align-items: center; padding: 78px 14px 12px; background: #13202c; gap: 8px; touch-action: none; user-select: none; -webkit-user-select: none; }
+  #hkTavla { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; min-height: 50px; align-items: center; }
+  .hkRuta { background: #24384a; color: #fff; font-size: 26px; font-weight: 800; border-radius: 16px; padding: 8px 22px; }
+  #hkSkott { font-size: 30px; letter-spacing: 4px; background: #0c151e; border-radius: 16px; padding: 4px 16px; }
+  #hkRink { flex: 1; width: 100%; min-height: 0; position: relative; }
+  #hkCanvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+  #hkText { position: absolute; left: 50%; top: 6%; transform: translateX(-50%); font-size: 60px; font-weight: 900; color: #fff; text-shadow: 0 4px 14px rgba(0,0,0,.85); pointer-events: none; white-space: nowrap; opacity: 0; transition: opacity .3s; }
+  #hkText.visa { opacity: 1; }
+  #hkNere { display: flex; gap: 16px; align-items: center; justify-content: center; min-height: 70px; flex-wrap: wrap; }
+  #hkNere .stor { margin-top: 0; }
+  #hkInfo { font-size: 26px; font-weight: 700; color: #fff; }
+</style>
+
+<div id="hockey" class="lage">
+  <button class="hemknapp" onclick="hkStopp(); visaSpelMeny()">‹ Spel</button>
+  <div id="hkTavla"></div>
+  <div id="hkRink"><canvas id="hkCanvas"></canvas><div id="hkText"></div></div>
+  <div id="hkNere"><div id="hkInfo"></div><button class="stor" id="hkKnapp" onclick="hkSkjut()">🏒 Skjut!</button></div>
+</div>
+
+<script>
+/* ================= Ishockeystraffar =================
+ * Målet mäts i egna enheter: x från -1 (vänster stolpe) till 1 (höger), y från 0 (isen) till 1.33 (ribban).
+ * När pucken skjuts gissar målvakten var den kommer (rätt gissning oftare på svårare nivå) och glider dit så fort han hinner.
+ * Räddning om pucken hamnar inom målvaktens räckvidd när den kommer fram. */
+var HK_NIVAER = [
+  { namn: 'Lätt', stj: '★', info: 'Lugnt sikte och en trött målvakt', fart: .45, snabb: .8, rack: .26, laser: .25 },
+  { namn: 'Mellan', stj: '★★', info: 'Siktet rör sig mer och målvakten är piggare', fart: .65, snabb: 1.5, rack: .33, laser: .4 },
+  { namn: 'Svår', stj: '★★★', info: 'Snabbt sikte och en riktig toppmålvakt', fart: .9, snabb: 2.4, rack: .36, laser: .6 }
+];
+var HK_ANTAL = 5, HK_FLYG = 560, HK_RIBBA = 1.33;
+var HK = { niva: 0, skott: [], igang: false, raf: 0, t0: 0, flyg: null, vantar: false, mv: { x: 0, y: .45 }, lampa: 0 };
+function hockeyMeny() { valjNiva('Ishockeystraffar', HK_NIVAER, 'rh_hockeyNiva', function (i) { HK.niva = i; hkStart(); }); }
+function hkStopp() { HK.igang = false; cancelAnimationFrame(HK.raf); }
+function hkStart() {
+  hkStopp();
+  HK.skott = []; HK.flyg = null; HK.vantar = false; HK.mv = { x: 0, y: .45 }; HK.lampa = 0;
+  var k = document.getElementById('hkKnapp'); k.textContent = '🏒 Skjut!'; k.onclick = hkSkjut;
+  visaLage('hockey'); gomBubbla(); hkVisa(); hkInfo();
+  HK.igang = true; HK.t0 = performance.now() + Math.random() * 4000;
+  HK.raf = requestAnimationFrame(hkLoop);
+  prata('Straffar! Tryck på skjut när siktet är där du vill.');
+}
+function hkVisa() {
+  var mal = HK.skott.filter(function (s) { return s; }).length;
+  document.getElementById('hkTavla').innerHTML = '<div class="hkRuta">🚨 ' + mal + (mal === 1 ? ' mål' : ' mål') + '</div><div id="hkSkott">' +
+    HK.skott.map(function (s) { return s ? '✅' : '❌'; }).join('') + '🏒'.repeat(Math.max(0, HK_ANTAL - HK.skott.length)) + '</div>';
+}
+function hkInfo(t) { document.getElementById('hkInfo').textContent = t !== undefined ? t : 'Straff ' + Math.min(HK.skott.length + 1, HK_ANTAL) + ' av ' + HK_ANTAL; }
+function hkSikte(nu) {
+  var t = (nu - HK.t0) / 1000 * HK_NIVAER[HK.niva].fart;
+  return { x: 1.12 * (.7 * Math.sin(t * 1.3) + .3 * Math.sin(t * 3.1 + 1)), y: .72 + .68 * (.7 * Math.sin(t * 1.9 + 2) + .3 * Math.cos(t * 2.7)) };
+}
+
+/* ----- Ritning ----- */
+function hkMatt() {
+  var c = document.getElementById('hkCanvas'), r = c.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
+  if (c.width !== Math.round(r.width * dpr) || c.height !== Math.round(r.height * dpr)) { c.width = Math.round(r.width * dpr); c.height = Math.round(r.height * dpr); }
+  var S = Math.min(r.width / 2.9, r.height / 2.6);
+  return { ctx: c.getContext('2d'), dpr: dpr, w: r.width, h: r.height, S: S, cx: r.width / 2, by: r.height * .68 };
+}
+function hkRita(nu) {
+  var m = hkMatt(), ctx = m.ctx, w = m.w, h = m.h, S = m.S, X = function (x) { return m.cx + x * S; }, Y = function (y) { return m.by - y * S; };
+  ctx.setTransform(m.dpr, 0, 0, m.dpr, 0, 0);
+  // Läktare med publik i grönt och vitt
+  ctx.fillStyle = '#1c2a36'; ctx.fillRect(0, 0, w, h);
+  var pub = ['#2a9a4a', '#f4f4f4', '#1f7a3c', '#d9d9d9', '#e0b04a', '#c84a3a'];
+  for (var py = 8; py < m.by - S * 1.62; py += 22) for (var px = (py / 22 % 2) * 11; px < w; px += 22) {
+    ctx.fillStyle = pub[Math.floor((px * 7 + py * 13) / 22) % pub.length]; ctx.beginPath(); ctx.arc(px, py, 7, 0, Math.PI * 2); ctx.fill();
+  }
+  // Sargen och isen
+  var sarg = m.by - S * 1.62;
+  ctx.fillStyle = '#f2f2ee'; ctx.fillRect(0, sarg, w, S * .28);
+  ctx.fillStyle = '#e4b322'; ctx.fillRect(0, sarg + S * .24, w, S * .05);
+  var g = ctx.createLinearGradient(0, sarg + S * .29, 0, h); g.addColorStop(0, '#dce9f2'); g.addColorStop(1, '#f6fbff');
+  ctx.fillStyle = g; ctx.fillRect(0, sarg + S * .29, w, h);
+  ctx.fillStyle = '#c8202a'; ctx.fillRect(0, m.by - 3, w, 6);   // mållinjen
+  // Målgården
+  ctx.fillStyle = 'rgba(60, 130, 220, .5)'; ctx.beginPath(); ctx.ellipse(m.cx, m.by, S * 1.35, S * .42, 0, 0, Math.PI); ctx.fill();
+  ctx.strokeStyle = '#c8202a'; ctx.lineWidth = 3; ctx.stroke();
+  // Nätet
+  ctx.fillStyle = 'rgba(255,255,255,.18)'; ctx.fillRect(X(-1), Y(HK_RIBBA), 2 * S, HK_RIBBA * S);
+  ctx.strokeStyle = 'rgba(255,255,255,.55)'; ctx.lineWidth = 1;
+  for (var nx = -1; nx <= 1.001; nx += .1) { ctx.beginPath(); ctx.moveTo(X(nx), Y(HK_RIBBA)); ctx.lineTo(X(nx * .9), Y(0)); ctx.stroke(); }
+  for (var ny = 0; ny <= HK_RIBBA; ny += .1) { ctx.beginPath(); ctx.moveTo(X(-1), Y(ny)); ctx.lineTo(X(1), Y(ny)); ctx.stroke(); }
+  // Målvakten
+  hkMalvakt(ctx, m, X, Y);
+  // Stolpar och ribba
+  ctx.strokeStyle = '#d32a2a'; ctx.lineWidth = Math.max(6, S * .06); ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(X(-1), Y(0)); ctx.lineTo(X(-1), Y(HK_RIBBA)); ctx.lineTo(X(1), Y(HK_RIBBA)); ctx.lineTo(X(1), Y(0)); ctx.stroke();
+  // Röd lampa vid mål
+  var blink = nu - HK.lampa < 2200 && Math.floor((nu - HK.lampa) / 250) % 2 === 0;
+  ctx.fillStyle = blink ? '#ff3030' : '#5a1a1a'; ctx.beginPath(); ctx.arc(m.cx, Y(HK_RIBBA) - S * .17, S * .08, 0, Math.PI * 2); ctx.fill();
+  if (blink) { ctx.fillStyle = 'rgba(255,40,40,.12)'; ctx.fillRect(0, 0, w, h); }
+  // Pucken: ligger framför klubban, eller flyger mot målet
+  if (HK.flyg) {
+    var f = Math.min(1, (nu - HK.flyg.start) / HK_FLYG), e = 1 - Math.pow(1 - f, 1.6);
+    var sx = m.cx, sy = h - S * .18, tx = X(HK.flyg.x), ty = Y(HK.flyg.y);
+    var rx = sx + (tx - sx) * e, ry = sy + (ty - sy) * e - Math.sin(f * Math.PI) * S * .15, st = S * (.12 - .07 * e);
+    ctx.fillStyle = '#111'; ctx.beginPath(); ctx.ellipse(rx, ry, st, st * .55, 0, 0, Math.PI * 2); ctx.fill();
+  } else if (HK.igang && !HK.vantar) {
+    ctx.fillStyle = '#111'; ctx.beginPath(); ctx.ellipse(m.cx, h - S * .18, S * .12, S * .066, 0, 0, Math.PI * 2); ctx.fill();
+  }
+  // Klubban längst ner
+  ctx.strokeStyle = '#7a5530'; ctx.lineWidth = S * .07; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(m.cx + S * 1.1, h + 10); ctx.lineTo(m.cx + S * .22, h - S * .12); ctx.stroke();
+  ctx.strokeStyle = '#222'; ctx.lineWidth = S * .09; ctx.beginPath(); ctx.moveTo(m.cx + S * .26, h - S * .12); ctx.lineTo(m.cx - S * .08, h - S * .1); ctx.stroke();
+  // Siktet
+  if (HK.igang && !HK.flyg && !HK.vantar) {
+    var s = hkSikte(nu), qx = X(s.x), qy = Y(s.y), R = S * .1;
+    ctx.strokeStyle = '#ffe14d'; ctx.lineWidth = 4; ctx.shadowColor = 'rgba(0,0,0,.8)'; ctx.shadowBlur = 6;
+    ctx.beginPath(); ctx.arc(qx, qy, R, 0, Math.PI * 2); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(qx - R * 1.8, qy); ctx.lineTo(qx - R * .45, qy); ctx.moveTo(qx + R * .45, qy); ctx.lineTo(qx + R * 1.8, qy);
+    ctx.moveTo(qx, qy - R * 1.8); ctx.lineTo(qx, qy - R * .45); ctx.moveTo(qx, qy + R * .45); ctx.lineTo(qx, qy + R * 1.8); ctx.stroke();
+    ctx.shadowBlur = 0;
+  }
+}
+/* Målvakten i grönt och vitt (ingen klubblogga). Ritas kring kroppens mitt, lutar åt det håll han kastar sig. */
+function hkMalvakt(ctx, m, X, Y) {
+  var mv = HK.mv, S = m.S, luta = Math.max(-1.3, Math.min(1.3, mv.x * 1.5 * (mv.y < .4 ? 1 : .5)));
+  ctx.save(); ctx.translate(X(mv.x), Y(mv.y)); ctx.rotate(luta); ctx.scale(S * .85, S * .85);
+  var gron = '#0f7a3a', vit = '#f7f7f7';
+  // Benskydd
+  [-1, 1].forEach(function (s) {
+    ctx.fillStyle = vit; ctx.fillRect(s * .17 - .1, .02, .2, .43);
+    ctx.fillStyle = gron; ctx.fillRect(s * .17 - .1, .14, .2, .05); ctx.fillRect(s * .17 - .1, .3, .2, .05);
+    ctx.strokeStyle = '#9aa'; ctx.lineWidth = .01; ctx.strokeRect(s * .17 - .1, .02, .2, .43);
+  });
+  // Byxor och tröja
+  ctx.fillStyle = '#0c4d28'; ctx.fillRect(-.27, -.08, .54, .14);
+  ctx.fillStyle = gron; ctx.beginPath(); ctx.moveTo(-.33, -.06); ctx.lineTo(-.36, -.42); ctx.lineTo(-.18, -.5); ctx.lineTo(.18, -.5); ctx.lineTo(.36, -.42); ctx.lineTo(.33, -.06); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = vit; ctx.fillRect(-.33, -.2, .66, .06); ctx.fillRect(-.33, -.12, .66, .03);
+  // Armar: plock till vänster, stöt till höger
+  ctx.fillStyle = gron; ctx.fillRect(-.52, -.46, .18, .1); ctx.fillRect(.34, -.46, .18, .1);
+  ctx.fillStyle = vit; ctx.fillRect(-.52, -.46, .04, .1); ctx.fillRect(.48, -.46, .04, .1);
+  ctx.fillStyle = '#e9e9e9'; ctx.beginPath(); ctx.arc(-.58, -.38, .11, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = gron; ctx.lineWidth = .025; ctx.stroke();
+  ctx.fillStyle = vit; ctx.fillRect(.52, -.5, .14, .2); ctx.strokeStyle = gron; ctx.strokeRect(.52, -.5, .14, .2);
+  // Klubba
+  ctx.strokeStyle = '#3a2a1a'; ctx.lineWidth = .04; ctx.beginPath(); ctx.moveTo(.6, -.32); ctx.lineTo(.42, .42); ctx.lineTo(.08, .46); ctx.stroke();
+  // Hjälm med galler
+  ctx.fillStyle = vit; ctx.beginPath(); ctx.arc(0, -.63, .15, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = gron; ctx.fillRect(-.15, -.7, .3, .03);
+  ctx.strokeStyle = '#555'; ctx.lineWidth = .012;
+  for (var gx = -.08; gx <= .081; gx += .04) { ctx.beginPath(); ctx.moveTo(gx, -.66); ctx.lineTo(gx, -.5); ctx.stroke(); }
+  ctx.beginPath(); ctx.moveTo(-.1, -.6); ctx.lineTo(.1, -.6); ctx.moveTo(-.09, -.54); ctx.lineTo(.09, -.54); ctx.stroke();
+  ctx.restore();
+}
+function hkLoop(nu) {
+  if (!HK.igang) return;
+  if (!document.getElementById('hockey').classList.contains('visa')) { hkStopp(); return; }
+  if (HK.flyg) hkFlytta(nu);
+  hkRita(nu);
+  HK.raf = requestAnimationFrame(hkLoop);
+}
+
+/* ----- Skjuta ----- */
+document.getElementById('hkRink').addEventListener('pointerdown', function () { hkSkjut(); });
+function hkSkjut() {
+  if (!HK.igang || HK.flyg || HK.vantar || HK.skott.length >= HK_ANTAL) return;
+  var nv = HK_NIVAER[HK.niva], s = hkSikte(performance.now());
+  var lasa = Math.random() < nv.laser, gissa = lasa ? { x: s.x, y: s.y } : { x: (Math.random() * 2 - 1) * .85, y: .15 + Math.random() * .8 };
+  HK.flyg = { x: s.x, y: s.y, start: performance.now(), senast: performance.now(), gissa: { x: Math.max(-.95, Math.min(.95, gissa.x)), y: Math.max(.2, Math.min(1.05, gissa.y)) } };
+}
+function hkFlytta(nu) {   // målvakten glider mot sin gissning; pucken kommer fram efter HK_FLYG ms
+  var nv = HK_NIVAER[HK.niva], fl = HK.flyg, dt = Math.min(.05, (nu - fl.senast) / 1000); fl.senast = nu;
+  if (nu - fl.start > 110) {
+    var dx = fl.gissa.x - HK.mv.x, dy = fl.gissa.y - HK.mv.y, d = Math.hypot(dx, dy), steg = nv.snabb * dt;
+    if (d > 0) { var k = Math.min(1, steg / d); HK.mv.x += dx * k; HK.mv.y += dy * k; }
+  }
+  if (nu - fl.start >= HK_FLYG) { HK.flyg = null; hkTraff(fl); }
+}
+function hkTraff(fl) {
+  var nv = HK_NIVAER[HK.niva], x = fl.x, y = fl.y, mal = false, t;
+  var rx = nv.rack + .1, ry = nv.rack + .15, inne = Math.pow((x - HK.mv.x) / rx, 2) + Math.pow((y - HK.mv.y) / ry, 2) <= 1;
+  if ((Math.abs(Math.abs(x) - 1) < .05 && y < HK_RIBBA + .04) || (Math.abs(y - HK_RIBBA) < .05 && Math.abs(x) < 1.04)) t = 'I stolpen! 🔔';
+  else if (Math.abs(x) > 1 || y > HK_RIBBA) t = 'Utanför!';
+  else if (inne) t = 'Räddning! 🧤';
+  else { mal = true; t = 'MÅÅÅL! 🚨'; HK.lampa = performance.now(); }
+  HK.skott.push(mal); hkVisa(); hkText(t); prata(t.replace(/[🔔🧤🚨]/g, ''));
+  HK.vantar = true;
+  setTimeout(function () {
+    if (!HK.igang) return;
+    HK.mv = { x: 0, y: .45 };
+    if (HK.skott.length >= HK_ANTAL) { hkSlut(); return; }
+    HK.vantar = false; hkInfo();
+  }, mal ? 2300 : 1700);
+}
+function hkText(t) { var e = document.getElementById('hkText'); e.textContent = t; e.classList.add('visa'); clearTimeout(e._t); e._t = setTimeout(function () { e.classList.remove('visa'); }, 1600); }
+function hkSlut() {
+  var mal = HK.skott.filter(function (s) { return s; }).length, nyckel = 'rh_hockeyBast' + HK.niva, bast = lsLas(nyckel, 0), rekord = mal > bast;
+  if (rekord) lsSkriv(nyckel, mal);
+  var t = mal + ' mål av ' + HK_ANTAL + '! ' + (mal >= 4 ? '🏆 Riktigt bra!' : mal >= 2 ? '🏒 Bra skjutet!' : 'Målvakten var het idag.') + (rekord && bast ? ' Nytt rekord!' : '');
+  HK.igang = false; HK.vantar = false; hkRita(performance.now()); hkInfo(t); prata(t.replace(/[🏆🏒]/g, ''));
+  var k = document.getElementById('hkKnapp'); k.textContent = '🔁 Fem straffar till'; k.onclick = hkStart;
+}
+</script>
