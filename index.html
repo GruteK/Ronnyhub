@@ -15,7 +15,11 @@
   (function () {
     var s = location.search, app = false;
     try { app = matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches; } catch (e) {}
-    if (!(/[?&]r=/.test(s) || (!s && app))) document.getElementById('manifestLank').href = 'familj.webmanifest';
+    if (!(/[?&]r=/.test(s) || (!s && app))) {
+      document.getElementById('manifestLank').href = 'familj.webmanifest';
+      // Familjens senaste färg direkt, så att status- och navigeringsfältet inte blinkar i Ronnys ljusblå
+      try { var fg = localStorage.getItem('ronnyhub_farg'); if (fg && /^#[0-9a-f]{6}$/i.test(fg)) document.querySelector('meta[name="theme-color"]').setAttribute('content', fg); } catch (e) {}
+    }
   })();
 </script>
 <link rel="icon" href="ikon-192.png">
@@ -263,7 +267,7 @@
 <script src="config.js"></script>
 <script>
   // Ramens version – höj den tillsammans med CACHE i sw.js.
-  var RAM_VERSION = 14;
+  var RAM_VERSION = 15;
   // Senaste versionen varje gång: service workern kollas direkt (aldrig från webbläsarens cache),
   // och tar en ny över medan laddskärmen syns laddas sidan om en gång.
   if ('serviceWorker' in navigator) {
@@ -336,7 +340,15 @@
       if (!/^https:\/\/[\w-]+[.-]script\.googleusercontent\.com$/.test(e.origin)) return;   // t.ex. https://n-abc123-0lu-script.googleusercontent.com
       var d = e.data || {};
       try {
-        if (d.typ === 'rh-ronny') { var r = localStorage.getItem('ronnyhub_sok'); if (r) f.src = bas + r; }   // dolt tryck på "Ronnys Hub"
+        if (d.typ === 'rh-farg') {   // familjesidan säger vilken färg toppraden har: Androids status- och navigeringsfält följer den
+          var fg = String(d.farg || '');
+          if (/^#[0-9a-f]{6}$/i.test(fg)) {
+            document.querySelector('meta[name="theme-color"]').setAttribute('content', fg);
+            document.documentElement.style.background = document.body.style.background = fg;
+            try { localStorage.setItem('ronnyhub_farg', fg); } catch (x) {}
+          }
+        }
+        else if (d.typ === 'rh-ronny') { var r = localStorage.getItem('ronnyhub_sok'); if (r) f.src = bas + r; }   // dolt tryck på "Ronnys Hub"
         else if (d.typ === 'rh-hamta') e.source.postMessage({ typ: 'rh-nyckel', nyckel: localStorage.getItem('ronnyhub_inlogg') || '' }, e.origin);
         else if (d.typ === 'rh-mik-fraga') e.source.postMessage({ typ: 'rh-mik-finns', ja: !!TAL }, e.origin);
         else if (d.typ === 'rh-mik-start') mikStart(e.source, e.origin);
