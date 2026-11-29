@@ -1,0 +1,146 @@
+<!-- Mahjong.html – Ronnys sida: mahjong-patiens. Brickor i lager, ta bort två lika åt gången. En bricka går att ta om ingen bricka ligger
+     ovanpå och den är fri på vänster eller höger sida. Brickorna har stora tydliga bilder i stället för kinesiska tecken. Ingår i Ronny.html. -->
+<style>
+  #mahjong { justify-content: flex-start; padding-top: 74px; }
+  #mjBord { position: relative; margin: 10px auto 0; touch-action: manipulation; }
+  .mjB { position: absolute; padding: 0; border-radius: calc(var(--w) * .14); background: linear-gradient(145deg, #fffef8, #efe7d2);
+    box-shadow: calc(var(--w) * .05) calc(var(--w) * .07) 0 #b49b6a, calc(var(--w) * .07) calc(var(--w) * .1) 0 #2f6a4a, 0 6px 12px rgba(0,0,0,.35);
+    display: flex; align-items: center; justify-content: center; font-size: calc(var(--w) * .68); line-height: 1; transition: transform .15s, opacity .3s, filter .2s; }
+  .mjB.last { filter: brightness(.62) saturate(.7); }
+  .mjB.vald { background: linear-gradient(145deg, #fff6c2, #ffe27a); transform: translateY(-6px); box-shadow: 0 0 0 5px var(--gul), calc(var(--w) * .07) calc(var(--w) * .1) 0 #2f6a4a, 0 10px 18px rgba(0,0,0,.4); }
+  .mjB.tips { animation: mjTips 1s ease-in-out 3; }
+  .mjB.borta { opacity: 0; transform: scale(.4) translateY(-30px); pointer-events: none; }
+  .mjB.skak { animation: mjSkak .35s; }
+  @keyframes mjTips { 0%, 100% { box-shadow: 0 0 0 0 var(--gul), 0 6px 12px rgba(0,0,0,.35); } 50% { box-shadow: 0 0 0 8px var(--gul), 0 6px 12px rgba(0,0,0,.35); } }
+  @keyframes mjSkak { 0%, 100% { transform: none; } 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
+  #mjNere { display: flex; gap: 16px; align-items: center; justify-content: center; flex-wrap: wrap; margin-top: 18px; }
+  #mjNere .stor { margin-top: 0; }
+</style>
+
+<div id="mahjong" class="lage spelLage">
+  <button class="hemknapp" onclick="visaSpelMeny()">‹ Spel</button>
+  <div class="spelRubrik" id="mjRubrik" style="margin-bottom:2px">Mahjong</div>
+  <div class="spelInfo" id="mjInfo" style="margin:0"></div>
+  <div id="mjBord"></div>
+  <div id="mjNere"></div>
+</div>
+
+<script>
+/* ================= Mahjong-patiens =================
+ * Positioner i halva brickor: en bricka på (x, y, z) täcker x..x+2 och y..y+2. Brickorna delas ut "baklänges" (två fria platser i taget får
+ * samma bild och tas bort), så varje spel går alltid att lägga ut. */
+var MJ_BILDER = ['🍎', '🦌', '🌻', '🐟', '🏒', '🚜', '⛵', '🐇', '🍓', '⭐', '🐄', '🍄', '🌙', '🦆', '🍌', '🎈', '🐱', '🔔', '🌲', '🐴', '🍇', '❄️', '🏠', '🐓', '🥕', '⚽', '🐑', '☀️', '🍒', '🎿', '🐶', '🌷', '🍋', '🐖', '🌽', '🐦'];
+var MJ_NIVAER = [
+  { namn: 'Lätt', stj: '★', info: '24 brickor i två lager. Brickorna du kan ta lyser, och 💡 visar ett par', lager: [[6, 3, 0, 0], [3, 2, 2, 1]], visa: true, tips: true },
+  { namn: 'Mellan', stj: '★★', info: '48 brickor i tre lager. 💡 visar ett par om du kör fast', lager: [[8, 4, 0, 0], [6, 2, 2, 2], [2, 2, 6, 3]], visa: true, tips: true },
+  { namn: 'Svår', stj: '★★★', info: '72 brickor i tre lager. Du ser själv vilka som är fria', lager: [[10, 4, 0, 0], [8, 3, 2, 1], [4, 2, 6, 2]], visa: false, tips: false }
+];
+var MJ = { niva: 0, b: [], vald: -1, kvar: 0, w: 60, flyttar: 0 };
+function mahjongMeny() { valjNiva('Mahjong', MJ_NIVAER, 'rh_mahjongNiva', function (i) { MJ.niva = i; mjStart(); }); }
+/* Lagren: [kolumner, rader, förskjutning x, förskjutning y] i halva brickor */
+function mjPlatser() {
+  var p = [];
+  MJ_NIVAER[MJ.niva].lager.forEach(function (l, z) {
+    for (var r = 0; r < l[1]; r++) for (var k = 0; k < l[0]; k++) p.push({ x: l[2] + k * 2, y: l[3] + r * 2, z: z, bild: '', borta: false });
+  });
+  return p;
+}
+function mjOverlapp(a, b) { return Math.abs(a.x - b.x) < 2 && Math.abs(a.y - b.y) < 2; }
+function mjFri(i, lista) {
+  var t = lista[i];
+  var ovan = lista.some(function (o) { return !o.borta && o.z === t.z + 1 && mjOverlapp(o, t); });
+  if (ovan) return false;
+  var sida = function (dx) { return lista.some(function (o) { return !o.borta && o !== t && o.z === t.z && o.x === t.x + dx && Math.abs(o.y - t.y) < 2; }); };
+  return !sida(-2) || !sida(2);
+}
+/* Ge bilder åt platserna (bara de som inte är borta) så att det alltid går att lösa */
+function mjDela(lista, bilder) {
+  for (var forsok = 0; forsok < 200; forsok++) {
+    var kopia = lista.map(function (t) { return { x: t.x, y: t.y, z: t.z, borta: t.borta, bild: '' }; }), kvar = bilder.slice(), ok = true;
+    for (var i = kvar.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), x = kvar[i]; kvar[i] = kvar[j]; kvar[j] = x; }
+    while (kvar.length) {
+      var fria = []; kopia.forEach(function (t, i) { if (!t.borta && mjFri(i, kopia)) fria.push(i); });
+      if (fria.length < 2) { ok = false; break; }
+      var a = fria.splice(Math.floor(Math.random() * fria.length), 1)[0], b = fria[Math.floor(Math.random() * fria.length)], bild = kvar.pop();
+      kopia[a].bild = bild; kopia[b].bild = bild; kopia[a].borta = kopia[b].borta = true;
+      lista[a].bild = bild; lista[b].bild = bild;
+    }
+    if (ok) return true;
+  }
+  return false;
+}
+function mjStart() {
+  MJ.b = mjPlatser(); MJ.vald = -1; MJ.flyttar = 0;
+  var par = MJ.b.length / 2, bilder = MJ_BILDER.slice(0, par);
+  mjDela(MJ.b, bilder);
+  MJ.kvar = MJ.b.length;
+  document.getElementById('mjRubrik').textContent = 'Mahjong – ' + MJ_NIVAER[MJ.niva].namn;
+  visaLage('mahjong'); mjRita(); mjKnappar();
+  mjInfo('Tryck på två lika brickor som är fria');
+  prata('Mahjong. Tryck på två lika brickor. En bricka är fri när inget ligger ovanpå och ena sidan är ledig.');
+}
+function mjInfo(t) { document.getElementById('mjInfo').textContent = t; }
+function mjKnappar(slut) {
+  var niva = MJ_NIVAER[MJ.niva];
+  document.getElementById('mjNere').innerHTML = slut ? '<button class="stor gul" onclick="mjStart()">Spela igen</button><button class="stor" onclick="mahjongMeny()">Byt nivå</button>' :
+    (niva.tips ? '<button class="stor" onclick="mjTips()">💡 Visa ett par</button>' : '') + '<button class="stor" onclick="mjBlanda()">🔀 Blanda om</button>';
+}
+function mjRita() {
+  var niva = MJ_NIVAER[MJ.niva], maxX = 0, maxY = 0, maxZ = 0;
+  MJ.b.forEach(function (t) { maxX = Math.max(maxX, t.x + 2); maxY = Math.max(maxY, t.y + 2); maxZ = Math.max(maxZ, t.z); });
+  // Brickans bredd: så stor som får plats, höjden 1,25 gånger bredden
+  var w = Math.floor(Math.min((window.innerWidth - 60) / (maxX / 2 + .3), (window.innerHeight - 300) / (maxY / 2 * 1.25 + .3), 120));
+  MJ.w = w; var h = Math.round(w * 1.25), lyft = Math.round(w * .1);
+  var bord = document.getElementById('mjBord');
+  bord.style.width = (maxX / 2 * w + maxZ * lyft + 10) + 'px'; bord.style.height = (maxY / 2 * h + maxZ * lyft + 14) + 'px';
+  bord.style.setProperty('--w', w + 'px');
+  var ordning = MJ.b.map(function (t, i) { return i; }).sort(function (a, b) { var A = MJ.b[a], B = MJ.b[b]; return A.z - B.z || A.y - B.y || A.x - B.x; });
+  bord.innerHTML = ordning.map(function (i) {
+    var t = MJ.b[i]; if (t.borta) return '';
+    var fri = mjFri(i, MJ.b);
+    return '<button class="mjB' + (niva.visa && !fri ? ' last' : '') + (i === MJ.vald ? ' vald' : '') + '" data-i="' + i + '" style="width:' + (w - 4) + 'px;height:' + (h - 4) + 'px;left:' + (t.x / 2 * w + (maxZ - t.z) * lyft) + 'px;top:' + (t.y / 2 * h + (maxZ - t.z) * lyft) + 'px;z-index:' + (t.z * 100 + t.y * 2 + t.x) + '" onclick="mjTryck(' + i + ')">' + t.bild + '</button>';
+  }).join('');
+}
+function mjEl(i) { return document.querySelector('#mjBord .mjB[data-i="' + i + '"]'); }
+function mjTryck(i) {
+  var t = MJ.b[i]; if (t.borta) return;
+  if (!mjFri(i, MJ.b)) { var e = mjEl(i); e.classList.remove('skak'); void e.offsetWidth; e.classList.add('skak'); mjInfo('Den brickan sitter fast. Ta en som är fri på sidan.'); return; }
+  if (MJ.vald === i) { MJ.vald = -1; mjEl(i).classList.remove('vald'); return; }
+  if (MJ.vald >= 0 && MJ.b[MJ.vald].bild === t.bild) {
+    var a = MJ.vald; MJ.vald = -1; MJ.flyttar++;
+    mjEl(a).classList.add('borta'); mjEl(i).classList.add('borta');
+    MJ.b[a].borta = MJ.b[i].borta = true; MJ.kvar -= 2;
+    setTimeout(function () { mjRita(); mjEfter(); }, 320);
+    return;
+  }
+  if (MJ.vald >= 0) mjEl(MJ.vald).classList.remove('vald');
+  MJ.vald = i; mjEl(i).classList.add('vald');
+}
+function mjPar() {
+  var fria = []; MJ.b.forEach(function (t, i) { if (!t.borta && mjFri(i, MJ.b)) fria.push(i); });
+  for (var a = 0; a < fria.length; a++) for (var b = a + 1; b < fria.length; b++) if (MJ.b[fria[a]].bild === MJ.b[fria[b]].bild) return [fria[a], fria[b]];
+  return null;
+}
+function mjEfter() {
+  if (!MJ.kvar) {
+    mjInfo('Alla brickor är borta – bra gjort! 🎉'); mjKnappar(true);
+    prata('Bra gjort Ronny! Alla brickor är borta.'); return;
+  }
+  if (!mjPar()) { mjInfo('Inga fria par just nu. Tryck på Blanda om.'); prata('Det finns inga fria par. Tryck på blanda om.'); return; }
+  mjInfo(MJ.kvar / 2 + ' par kvar');
+}
+function mjTips() {
+  var p = mjPar(); if (!p) { mjInfo('Inga fria par just nu. Tryck på Blanda om.'); return; }
+  p.forEach(function (i) { var e = mjEl(i); e.classList.remove('tips'); void e.offsetWidth; e.classList.add('tips'); });
+}
+/* Blanda om de brickor som är kvar (på samma platser), så att det går att lösa igen */
+function mjBlanda() {
+  var kvar = MJ.b.filter(function (t) { return !t.borta; }), bilder = [];
+  var rakna = {}; kvar.forEach(function (t) { rakna[t.bild] = (rakna[t.bild] || 0) + 1; });
+  Object.keys(rakna).forEach(function (b) { for (var n = 0; n < rakna[b] / 2; n++) bilder.push(b); });
+  MJ.vald = -1;
+  if (!mjDela(MJ.b, bilder)) { mjInfo('Det gick inte att blanda. Börja om!'); mjKnappar(true); return; }
+  mjRita(); mjEfter();
+}
+window.addEventListener('resize', function () { if (document.getElementById('mahjong').classList.contains('visa') && MJ.b.length) mjRita(); });
+</script>

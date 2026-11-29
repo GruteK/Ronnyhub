@@ -48,7 +48,7 @@ var INST_STD = {
   spelAv: {},              // spel som är dolda i spelmenyn: { id: true }
   spelNy: {}               // när ett spel senast slogs på (ÅÅÅÅ-MM-DD) – visas som Ny! för Ronny; sätts av servern
 };
-var SPEL_IDS = ['fyra', 'memory', 'pussel', 'femfel', 'poker', 'solitar', 'bowling', 'lerduvor', 'biljard', 'dart', 'ordsprak', 'hitta', 'luffar', 'yatzy', 'plump', 'vandatta'];
+var SPEL_IDS = ['fyra', 'memory', 'pussel', 'femfel', 'poker', 'solitar', 'bowling', 'lerduvor', 'biljard', 'dart', 'ordsprak', 'hitta', 'luffar', 'yatzy', 'plump', 'vandatta', 'mahjong'];
 
 /** Alla inställningar, med standardvärden för det som inte är sparat. */
 function inst_() {
