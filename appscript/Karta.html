@@ -42,7 +42,7 @@
 
 <script>
 /* ================= Kartan ================= */
-var PLATSER = lsLas('rh_platser', []) || [], KT = { karta: null, markorer: [], vald: -1, ljud: {}, spelare: null };
+var PLATSER = lsLas('rh_platser', []) || [], KT = { karta: null, markorer: [], vald: -1, ljud: {}, spelare: null, lista: [] };
 function platsHamta() {
   if (!START.r) return;
   api('apiRonnyPlatser', START.r).then(function (l) {
@@ -56,9 +56,12 @@ function platsHamta() {
 setTimeout(platsHamta, 6000); setInterval(platsHamta, 15 * 60000);
 /* Kortet på startsidan (Ronny.html anropar platsKort() i visaKort) */
 function platsKort() {
-  if (inst('karta') === false || !PLATSER.length) return [];
-  return [{ i: 'karta', h: '<button class="kort karta" data-i="karta"><div class="ikon">🗺️</div><div class="titel">Kartan</div><div class="fran">' + (PLATSER.length === 1 ? 'En plats' : PLATSER.length + ' platser') + ' från familjen</div></button>' }];
+  if (inst('karta') === false) return [];
+  return [{ i: 'karta', h: '<button class="kort karta" data-i="karta"><div class="ikon">🗺️</div><div class="titel">Kartan</div><div class="fran">' + (!PLATSER.length ? 'Här bor du' : PLATSER.length === 1 ? 'En plats från familjen' : PLATSER.length + ' platser från familjen') + '</div></button>' }];
 }
+/* Innan familjen har lagt in något visas Liljegården, så att kartan aldrig är tom */
+var KT_STD = { id: 'std', namn: 'Liljegården, Örsundsbro', lat: 59.7337, lng: 17.3047, ikon: '🏡', text: 'Här bor du nu. Familjen lägger snart in fler platser på kartan.', fran: '', ljud: false, bild: null };
+function ktLista() { return PLATSER.length ? PLATSER : [KT_STD]; }
 function platsKlick(id) { if (id !== 'karta') return false; visaKarta(); return true; }
 
 /* Leaflet hämtas först när kartan öppnas */
@@ -81,6 +84,7 @@ function visaKarta() {
   platsHamta();
 }
 function ktRita(allaIBild) {
+  KT.lista = ktLista();
   if (!window.L) return;
   if (!KT.karta) {
     document.getElementById('ktKarta').innerHTML = '';
@@ -90,28 +94,28 @@ function ktRita(allaIBild) {
   }
   setTimeout(function () { KT.karta.invalidateSize(); }, 50);
   KT.markorer.forEach(function (m) { m.remove(); }); KT.markorer = [];
-  PLATSER.forEach(function (p, i) {
+  KT.lista.forEach(function (p, i) {
     var ik = L.divIcon({ className: 'ktIkon', html: '<div class="ktMark" data-i="' + i + '"><div class="ik">' + esc(p.ikon || '📍') + '</div><div class="spets"></div><b>' + esc(p.namn) + '</b></div>', iconSize: [0, 0] });
     var m = L.marker([p.lat, p.lng], { icon: ik, riseOnHover: true }).addTo(KT.karta);
     m.on('click', function (e) { L.DomEvent.stopPropagation(e); ktValj(i); });
     KT.markorer.push(m);
   });
-  document.getElementById('ktLista').innerHTML = PLATSER.map(function (p, i) { return '<button onclick="ktValj(' + i + ')"><span>' + esc(p.ikon || '📍') + '</span>' + esc(p.namn) + '</button>'; }).join('');
+  document.getElementById('ktLista').innerHTML = KT.lista.map(function (p, i) { return '<button onclick="ktValj(' + i + ')"><span>' + esc(p.ikon || '📍') + '</span>' + esc(p.namn) + '</button>'; }).join('');
   if (allaIBild) ktVisaAlla();
 }
 function ktVisaAlla() {
   if (!KT.karta) return;
   ktValj(-1, true);
-  if (!PLATSER.length) { KT.karta.setView([59.9, 18.3], 8); return; }
-  if (PLATSER.length === 1) { KT.karta.setView([PLATSER[0].lat, PLATSER[0].lng], 13); return; }
-  KT.karta.fitBounds(L.latLngBounds(PLATSER.map(function (p) { return [p.lat, p.lng]; })), { padding: [110, 110], maxZoom: 14 });
+  if (!KT.lista.length) { KT.karta.setView([59.9, 18.3], 8); return; }
+  if (KT.lista.length === 1) { KT.karta.setView([KT.lista[0].lat, KT.lista[0].lng], 13); return; }
+  KT.karta.fitBounds(L.latLngBounds(KT.lista.map(function (p) { return [p.lat, p.lng]; })), { padding: [110, 110], maxZoom: 14 });
 }
 function ktZooma(d) { if (KT.karta) KT.karta.setZoom(KT.karta.getZoom() + d); }
 function ktValj(i, tyst) {
   KT.vald = i;
   document.querySelectorAll('.ktMark').forEach(function (e) { e.classList.toggle('vald', Number(e.getAttribute('data-i')) === i); });
   document.querySelectorAll('#ktLista button').forEach(function (b, j) { b.classList.toggle('vald', j === i); });
-  var info = document.getElementById('ktInfo'), p = PLATSER[i];
+  var info = document.getElementById('ktInfo'), p = KT.lista[i];
   if (!p) { info.classList.remove('visa'); ktStoppaLjud(); return; }
   var bild = document.getElementById('ktBild');
   if (p.bild && p.bild.id) { bild.src = bildUrl(p.bild, 800); bild.style.display = ''; } else { bild.removeAttribute('src'); bild.style.display = 'none'; }
@@ -127,10 +131,10 @@ function ktValj(i, tyst) {
   }
   if (!tyst) { prata(p.namn + '. ' + (p.text || '')); try { analys('tryck', 'Kartan', p.namn); } catch (e) {} }
 }
-function ktNara(i) { var p = PLATSER[i]; if (KT.karta && p) KT.karta.flyTo([p.lat, p.lng], Math.max(15, KT.karta.getZoom()), { duration: 1.5 }); }
+function ktNara(i) { var p = KT.lista[i]; if (KT.karta && p) KT.karta.flyTo([p.lat, p.lng], Math.max(15, KT.karta.getZoom()), { duration: 1.5 }); }
 function ktStoppaLjud() { if (KT.spelare) { try { KT.spelare.pause(); } catch (e) {} KT.spelare = null; } }
 function ktSpela(i) {
-  var p = PLATSER[i], k = document.getElementById('ktLjud'); if (!p) return;
+  var p = KT.lista[i], k = document.getElementById('ktLjud'); if (!p) return;
   if (KT.spelare && !KT.spelare.paused) { ktStoppaLjud(); k.textContent = '🔊 Lyssna igen'; return; }
   var spela = function (l) {
     ktStoppaLjud(); var a = new Audio('data:' + l.mime + ';base64,' + l.base64); KT.spelare = a;
