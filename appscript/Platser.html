@@ -1,0 +1,146 @@
+<!-- Platser.html – Ronnys sida: kartan med platser som familjen har lagt in (var de bor, Senneby, Liljegården …).
+     Stor karta (OpenStreetMap via Leaflet, ingen nyckel), stora markörer med namn, tryck för bild, text och röstmeddelande.
+     Kortet "Kartan" syns på startsidan när det finns platser. Ingår i Ronny.html efter Hockey.html. -->
+<style>
+  #karta { padding: 0; background: #cfe3ef; }
+  #ktKarta { position: absolute; inset: 0; z-index: 1; background: #cfe3ef; }
+  #karta .hemknapp { z-index: 1001; }
+  #ktZoom { position: absolute; right: 18px; top: 18px; z-index: 1001; display: flex; flex-direction: column; gap: 12px; }
+  #ktZoom button { width: 84px; height: 84px; border-radius: 24px; background: var(--kort); color: #fff; font-size: 44px; font-weight: 900; box-shadow: var(--skugga); }
+  #ktZoom button.alla { font-size: 34px; }
+  #ktLista { position: absolute; left: 0; right: 0; bottom: 0; z-index: 1001; display: flex; gap: 12px; overflow-x: auto; padding: 14px 18px 18px; background: linear-gradient(transparent, rgba(0,0,0,.35)); }
+  #ktLista button { flex: none; display: flex; align-items: center; gap: 10px; padding: 14px 22px; border-radius: 22px; background: var(--kort); color: #fff; font-size: 26px; font-weight: 800; box-shadow: var(--skugga); white-space: nowrap; }
+  #ktLista button span { font-size: 34px; } #ktLista button.vald { background: var(--gul); color: #2a2622; }
+  .ktMark { display: flex; flex-direction: column; align-items: center; transform: translate(-50%, -100%); width: max-content; pointer-events: auto; }
+  .ktMark .ik { width: 74px; height: 74px; border-radius: 50%; background: #fff; border: 5px solid #e8463a; display: flex; align-items: center; justify-content: center; font-size: 42px; box-shadow: 0 6px 14px rgba(0,0,0,.4); }
+  .ktMark .spets { width: 0; height: 0; border-left: 14px solid transparent; border-right: 14px solid transparent; border-top: 18px solid #e8463a; margin-top: -3px; }
+  .ktMark b { margin-top: 4px; background: rgba(255,255,255,.95); color: #2a2622; font-size: 22px; font-weight: 800; padding: 4px 12px; border-radius: 12px; box-shadow: 0 3px 8px rgba(0,0,0,.3); max-width: 300px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ktMark.vald .ik { border-color: #f2b62e; transform: scale(1.15); } .ktMark.vald .spets { border-top-color: #f2b62e; }
+  .leaflet-div-icon.ktIkon { background: none; border: none; width: 0 !important; height: 0 !important; }
+  #ktInfo { position: absolute; left: 50%; bottom: 104px; transform: translateX(-50%); z-index: 1002; width: min(960px, 94vw); background: var(--panel); color: var(--text, #fff); border-radius: 30px; box-shadow: var(--skugga);
+    display: none; gap: 22px; padding: 22px; align-items: stretch; }
+  #ktInfo.visa { display: flex; }
+  #ktInfo img { width: 280px; max-height: 260px; object-fit: cover; border-radius: 20px; flex: none; }
+  #ktInfo .txt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
+  #ktInfo h2 { margin: 0; font-size: 38px; line-height: 1.15; }
+  #ktInfo p { margin: 0; font-size: 25px; line-height: 1.4; max-height: 150px; overflow-y: auto; }
+  #ktInfo .fran { font-size: 20px; color: var(--mjuk); }
+  #ktInfo .knappar { display: flex; gap: 12px; flex-wrap: wrap; margin-top: auto; }
+  #ktInfo .knappar .stor { margin-top: 0; font-size: 26px; padding: 14px 26px; }
+  #ktStang { position: absolute; top: -18px; right: -12px; width: 64px; height: 64px; border-radius: 50%; background: var(--kort); color: #fff; font-size: 30px; box-shadow: var(--skugga); }
+  #ktLaddar { position: absolute; inset: 0; z-index: 1000; display: flex; align-items: center; justify-content: center; font-size: 32px; font-weight: 800; color: #2a2622; }
+  @media (orientation: portrait) { #ktInfo { flex-direction: column; bottom: 100px; } #ktInfo img { width: 100%; max-height: 220px; } #ktInfo h2 { font-size: 32px; } }
+</style>
+
+<div id="karta" class="lage">
+  <div id="ktKarta"><div id="ktLaddar">🗺️ Kartan laddas …</div></div>
+  <button class="hemknapp" onclick="hem()">🏠 Hem</button>
+  <div id="ktZoom"><button onclick="ktZooma(1)" aria-label="Närmare">＋</button><button onclick="ktZooma(-1)" aria-label="Längre bort">－</button><button class="alla" onclick="ktVisaAlla()" aria-label="Visa alla">🗺️</button></div>
+  <div id="ktInfo"><button id="ktStang" onclick="ktValj(-1)">✕</button><img id="ktBild" alt=""><div class="txt"><h2 id="ktNamn"></h2><p id="ktText"></p><div class="fran" id="ktFran"></div><div class="knappar" id="ktKnappar"></div></div></div>
+  <div id="ktLista"></div>
+</div>
+
+<script>
+/* ================= Kartan ================= */
+var PLATSER = lsLas('rh_platser', []) || [], KT = { karta: null, markorer: [], vald: -1, ljud: {}, spelare: null };
+function platsHamta() {
+  if (!START.r) return;
+  api('apiRonnyPlatser', START.r).then(function (l) {
+    var fore = JSON.stringify(PLATSER); PLATSER = l || []; lsSkriv('rh_platser', PLATSER);
+    if (fore !== JSON.stringify(PLATSER)) {
+      if (document.getElementById('karta').classList.contains('visa')) ktRita(false);
+      else if (!document.querySelector('.lage.visa') && typeof visaKort === 'function') visaKort();
+    }
+  }).catch(function () {});
+}
+setTimeout(platsHamta, 6000); setInterval(platsHamta, 15 * 60000);
+/* Kortet på startsidan (Ronny.html anropar platsKort() i visaKort) */
+function platsKort() {
+  if (inst('karta') === false || !PLATSER.length) return [];
+  return [{ i: 'karta', h: '<button class="kort karta" data-i="karta"><div class="ikon">🗺️</div><div class="titel">Kartan</div><div class="fran">' + (PLATSER.length === 1 ? 'En plats' : PLATSER.length + ' platser') + ' från familjen</div></button>' }];
+}
+function platsKlick(id) { if (id !== 'karta') return false; visaKarta(); return true; }
+
+/* Leaflet hämtas först när kartan öppnas */
+var KT_LEAFLET = null;
+function ktLeaflet() {
+  if (window.L && L.map) return Promise.resolve();
+  if (KT_LEAFLET) return KT_LEAFLET;
+  KT_LEAFLET = new Promise(function (res, rej) {
+    var css = document.createElement('link'); css.rel = 'stylesheet'; css.href = 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css'; document.head.appendChild(css);
+    var s = document.createElement('script'); s.src = 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js';
+    s.onload = function () { res(); }; s.onerror = function () { KT_LEAFLET = null; rej(new Error('Kartan kunde inte hämtas')); };
+    document.head.appendChild(s);
+  });
+  return KT_LEAFLET;
+}
+function visaKarta() {
+  visaLage('karta'); gomBubbla(); ktValj(-1, true);
+  prata('Kartan. Här är platser från familjen. Tryck på en plats.');
+  ktLeaflet().then(function () { ktRita(true); }).catch(function () { document.getElementById('ktLaddar').textContent = '😕 Kartan kunde inte laddas just nu. Försök lite senare.'; });
+  platsHamta();
+}
+function ktRita(allaIBild) {
+  if (!window.L) return;
+  if (!KT.karta) {
+    document.getElementById('ktKarta').innerHTML = '';
+    KT.karta = L.map('ktKarta', { zoomControl: false, attributionControl: true, tap: true, zoomSnap: .5 }).setView([59.9, 18.3], 8);
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap' }).addTo(KT.karta);
+    KT.karta.on('click', function () { ktValj(-1); });
+  }
+  setTimeout(function () { KT.karta.invalidateSize(); }, 50);
+  KT.markorer.forEach(function (m) { m.remove(); }); KT.markorer = [];
+  PLATSER.forEach(function (p, i) {
+    var ik = L.divIcon({ className: 'ktIkon', html: '<div class="ktMark" data-i="' + i + '"><div class="ik">' + esc(p.ikon || '📍') + '</div><div class="spets"></div><b>' + esc(p.namn) + '</b></div>', iconSize: [0, 0] });
+    var m = L.marker([p.lat, p.lng], { icon: ik, riseOnHover: true }).addTo(KT.karta);
+    m.on('click', function (e) { L.DomEvent.stopPropagation(e); ktValj(i); });
+    KT.markorer.push(m);
+  });
+  document.getElementById('ktLista').innerHTML = PLATSER.map(function (p, i) { return '<button onclick="ktValj(' + i + ')"><span>' + esc(p.ikon || '📍') + '</span>' + esc(p.namn) + '</button>'; }).join('');
+  if (allaIBild) ktVisaAlla();
+}
+function ktVisaAlla() {
+  if (!KT.karta) return;
+  ktValj(-1, true);
+  if (!PLATSER.length) { KT.karta.setView([59.9, 18.3], 8); return; }
+  if (PLATSER.length === 1) { KT.karta.setView([PLATSER[0].lat, PLATSER[0].lng], 13); return; }
+  KT.karta.fitBounds(L.latLngBounds(PLATSER.map(function (p) { return [p.lat, p.lng]; })), { padding: [110, 110], maxZoom: 14 });
+}
+function ktZooma(d) { if (KT.karta) KT.karta.setZoom(KT.karta.getZoom() + d); }
+function ktValj(i, tyst) {
+  KT.vald = i;
+  document.querySelectorAll('.ktMark').forEach(function (e) { e.classList.toggle('vald', Number(e.getAttribute('data-i')) === i); });
+  document.querySelectorAll('#ktLista button').forEach(function (b, j) { b.classList.toggle('vald', j === i); });
+  var info = document.getElementById('ktInfo'), p = PLATSER[i];
+  if (!p) { info.classList.remove('visa'); ktStoppaLjud(); return; }
+  var bild = document.getElementById('ktBild');
+  if (p.bild && p.bild.id) { bild.src = bildUrl(p.bild, 800); bild.style.display = ''; } else { bild.removeAttribute('src'); bild.style.display = 'none'; }
+  document.getElementById('ktNamn').textContent = (p.ikon ? p.ikon + ' ' : '') + p.namn;
+  document.getElementById('ktText').textContent = p.text || '';
+  document.getElementById('ktFran').textContent = p.fran ? 'Från ' + p.fran + ' ❤️' : '';
+  document.getElementById('ktKnappar').innerHTML = (p.ljud ? '<button class="stor gul" id="ktLjud" onclick="ktSpela(' + i + ')">🔊 Lyssna' + (p.fran ? ' på ' + esc(p.fran) : '') + '</button>' : '') +
+    '<button class="stor" onclick="ktNara(' + i + ')">🔍 Titta närmare</button>';
+  info.classList.add('visa');
+  if (KT.karta && !tyst) {   // platsen hamnar ovanför rutan med bild och text
+    var z = Math.max(KT.karta.getZoom(), 11), pt = KT.karta.project([p.lat, p.lng], z).add([0, Math.round(info.offsetHeight / 2 + 40)]);
+    KT.karta.setView(KT.karta.unproject(pt, z), z, { animate: true });
+  }
+  if (!tyst) { prata(p.namn + '. ' + (p.text || '')); try { analys('tryck', 'Kartan', p.namn); } catch (e) {} }
+}
+function ktNara(i) { var p = PLATSER[i]; if (KT.karta && p) KT.karta.flyTo([p.lat, p.lng], Math.max(15, KT.karta.getZoom()), { duration: 1.5 }); }
+function ktStoppaLjud() { if (KT.spelare) { try { KT.spelare.pause(); } catch (e) {} KT.spelare = null; } }
+function ktSpela(i) {
+  var p = PLATSER[i], k = document.getElementById('ktLjud'); if (!p) return;
+  if (KT.spelare && !KT.spelare.paused) { ktStoppaLjud(); k.textContent = '🔊 Lyssna igen'; return; }
+  var spela = function (l) {
+    ktStoppaLjud(); var a = new Audio('data:' + l.mime + ';base64,' + l.base64); KT.spelare = a;
+    k.disabled = false; k.textContent = '⏸️ Spelar … tryck för att stoppa';
+    a.onended = function () { if (KT.spelare === a) KT.spelare = null; k.textContent = '🔁 Lyssna igen'; };
+    a.play().catch(function () { k.textContent = '▶️ Tryck igen för att lyssna'; });
+  };
+  try { analys('reakt', 'Kartan', 'Lyssnade: ' + p.namn); } catch (e) {}
+  if (KT.ljud[p.id]) { spela(KT.ljud[p.id]); return; }
+  k.disabled = true; k.textContent = '⏳ Hämtar …';
+  api('apiRonnyPlatsLjud', START.r, p.id).then(function (l) { KT.ljud[p.id] = l; spela(l); }).catch(function () { k.disabled = false; k.textContent = '▶️ Försök igen'; });
+}
+</script>

@@ -429,6 +429,24 @@
   .startKnappar button .si { font-size: 34px; }
   .startKnappar .sQuiz { --ak: var(--gron); } .startKnappar .sAlbum { --ak: var(--bla); } .startKnappar .sBesok { --ak: var(--gul); } .startKnappar .sMedd { --ak: var(--rod); } .startKnappar .sRost { --ak: var(--lila); }
   .startSma.tre { grid-template-columns: repeat(3, 1fr); }
+  /* Platser på kartan */
+  #flik-skapa #platsKort { display: none; }   /* öppnas bara i arket, där kartan startas */
+  #pfKarta { height: 340px; border-radius: 14px; overflow: hidden; margin-top: 10px; border: 1px solid var(--linje); background: #dfeaf2; position: relative; z-index: 0; }
+  .pfSok { display: flex; gap: 8px; margin-top: 10px; } .pfSok input { flex: 1; min-width: 0; }
+  #pfTraffar button { display: block; width: 100%; text-align: left; margin-top: 6px; font-size: 14px; }
+  #pfPunkt { margin-top: 6px; } #pfPunkt.satt { color: var(--gron); font-weight: 600; }
+  .pfIkoner { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+  .pfIkoner button { width: 46px; height: 46px; font-size: 24px; padding: 0; border-radius: 12px; }
+  .pfIkoner button.vald { box-shadow: 0 0 0 3px var(--gul, #f2b62e); background: var(--hover, #f4efe3); }
+  .pfMedia { margin-top: 10px; }
+  #pfBildRuta, #pfLjudRuta { display: flex; align-items: center; gap: 10px; margin-top: 8px; flex-wrap: wrap; } #pfBildRuta.gom, #pfLjudRuta.gom { display: none; }
+  #pfBildVisa { width: 140px; height: 100px; object-fit: cover; border-radius: 10px; }
+  .pfRad { display: flex; gap: 10px; align-items: center; padding: 10px 0; border-top: 1px solid var(--linje); }
+  .pfRad .ik { font-size: 28px; width: 40px; text-align: center; } .pfRad .t { flex: 1; min-width: 0; } .pfRad .t small { display: block; color: var(--mjuk); }
+  .pfRad img { width: 56px; height: 42px; object-fit: cover; border-radius: 8px; }
+  .pfMark { font-size: 30px; line-height: 1; transform: translate(-50%, -100%); width: max-content; filter: drop-shadow(0 2px 3px rgba(0,0,0,.4)); }
+  .pfMark.ny { font-size: 40px; }
+  .leaflet-div-icon.pfIkon { background: none; border: none; }
   .startSma button, .startSma button:hover:not(:disabled) { border-radius: 12px; font-size: 14px; border: 1px solid var(--linje); }
   .startSma button:hover:not(:disabled) { background: var(--hover); }
   /* Mikrofon, inspelning */
@@ -683,8 +701,9 @@
         <button class="sMedd" onclick="startMedd()"><span class="si">💌</span>Skriv till Ronny<small>Syns på hans platta</small></button>
         <button class="sRost" onclick="startRost()"><span class="si">🎙️</span><span>Spela in ett röstmeddelande<small style="display:block">Han hör det i hörapparaten</small></span></button>
       </div>
-      <div class="startSma tre">
+      <div class="startSma">
         <button onclick="startMinne()">💬 Kommer du ihåg …</button>
+        <button onclick="startPlatser()">📍 Platser på kartan</button>
         <button onclick="nytt('veckans')">🔍 Veckans bild</button>
         <button onclick="visaFlik('mitt')">📂 Mitt och allas</button>
       </div>
@@ -729,6 +748,30 @@
           <button id="besokAvbryt" class="gom" onclick="nyttBesok()">Avbryt</button>
         </div>
         <div id="besokLista"></div>
+      </div>
+      <div class="kort" id="platsKort">
+        <b id="pfRubrik">📍 Platser på Ronnys karta</b>
+        <div class="mjuk">Visa Ronny var ni bor och ställen han känner igen: Senneby, Väddö, Liljegården … Sök på en adress eller tryck på kartan, skriv några ord och lägg gärna till en bild eller ett röstmeddelande. Ronny ser platserna på en stor karta under "Kartan".</div>
+        <div class="pfSok"><input type="search" id="pfSok" placeholder="Sök adress eller plats, t.ex. Senneby Väddö" onkeydown="if (event.key === 'Enter') platsSok()"><button onclick="platsSok()">🔍 Sök</button></div>
+        <div id="pfTraffar"></div>
+        <div id="pfKarta"><div class="mjuk" style="padding:20px;text-align:center">Kartan laddas …</div></div>
+        <div class="mjuk" id="pfPunkt">Tryck på kartan där platsen ligger.</div>
+        <label>Vad heter platsen?<input type="text" id="pfNamn" maxlength="60" placeholder="Till exempel: Här bor Niklas och Jessi"></label>
+        <label>Ikon</label>
+        <div class="pfIkoner" id="pfIkoner"></div>
+        <label>Några ord till Ronny (frivilligt)<textarea id="pfText" maxlength="400" style="min-height:70px" placeholder="Här bor vi, nära havet. Kom ihåg när du hjälpte oss med taket?"></textarea></label>
+        <div class="rad pfMedia">
+          <button onclick="platsBild()">🖼️ <span id="pfBildText">Lägg till bild</span></button>
+          <button id="pfRostKnapp" class="mikKnapp" onclick="platsRost()">🎙️ Spela in en hälsning</button>
+        </div>
+        <div id="pfBildRuta" class="gom"><img id="pfBildVisa" alt=""><button class="liten" onclick="PF.bild = null; platsRitaMedia()">🗑️ Ta bort bilden</button></div>
+        <div id="pfLjudRuta" class="gom"><audio id="pfLjudSpela" controls></audio><button class="liten" onclick="PF.ljud = null; PF.behall = false; platsRitaMedia()">🗑️ Ta bort ljudet</button></div>
+        <div id="pfInfo" class="mjuk gom"></div>
+        <div class="rad" style="margin-top:12px">
+          <button class="huvud" id="pfSpara" onclick="platsSpara()">📍 Visa platsen för Ronny</button>
+          <button id="pfAvbryt" class="gom" onclick="platsNy()">Avbryt</button>
+        </div>
+        <div id="pfLista"></div>
       </div>
     </div>
 
@@ -1271,7 +1314,7 @@ var DRA = { oppen: false, y: 0, drar: false, aktiv: false, start: 0, y0: 0, last
 function draBygg() {
   var inre = document.getElementById('mDraInre');
   inre.innerHTML = '<div class="startHej">Vad vill du göra för Ronny idag?</div><div class="startKnappar">' + document.querySelector('#flik-skapa .startKnappar').innerHTML + '</div>' +
-    '<div class="startSma tre">' + document.querySelector('#flik-skapa .startSma').innerHTML + '</div>';
+    '<div class="startSma">' + document.querySelector('#flik-skapa .startSma').innerHTML + '</div>';
   document.getElementById('mDraTxt').innerHTML = ik('plus') + 'Skapa';
   draLinjeRita();
   if (DRA.byggd) { draSatt(DRA.oppen ? 0 : draMax(), false); return; }
@@ -1712,6 +1755,7 @@ var INST_UI = [
     ['kryss', 'dagensFraga', 'Dagens fråga: en lätt fråga om Ronnys liv varje dag. Hans svar syns under Mitt innehåll'],
     ['kryss', 'ordlekar', 'Ordlekar under Spel: Ordspråk (hur slutar det?) och Hitta ordet (stora bokstäver)'],
     ['kryss', 'kameror', 'Kameror: "fönster mot världen" med livebilder från fågelbord, natur och Grisslehamn'],
+    ['kryss', 'karta', 'Kartan: platser som familjen har lagt in (var ni bor, gamla ställen) med bild, text och röst'],
     ['spel'],
     ['kameror']]]
 ];
@@ -2904,6 +2948,7 @@ function rostInfo(t) { var e = document.getElementById('rostInfo'); e.textConten
 function rostKnapp() {
   var k = document.getElementById('rostKnapp');
   if (ROST.spelar) {   // stoppa
+    if (ROST.mal) k = document.getElementById('pfRostKnapp');
     if (MM.ram && ROST.ramFinns) { try { window.top.postMessage({ typ: 'rh-ljud-stopp' }, START.ram); } catch (e) {} } else if (ROST.rec) try { ROST.rec.stop(); } catch (e) {}
     k.textContent = '⏳ Sparar inspelningen …'; return;
   }
@@ -2924,6 +2969,7 @@ function rostKnapp() {
   }).catch(function (e) { rostSvar({ fel: (e && e.name) || 'nekad' }); });
 }
 function rostSvar(d) {
+  if (ROST.mal) { ROST.mal(d); return; }
   var k = document.getElementById('rostKnapp');
   if (d.start) {
     ROST.spelar = true; ROST.t0 = Date.now(); k.classList.add('lyssnar');
@@ -2960,6 +3006,166 @@ function startMedd(popup) { oppnaArk('meddKort', '💌 Skriv till Ronny', popup)
 function startRost() {
   oppnaArk('meddKort', '🎙️ Röstmeddelande till Ronny');
   if (!ROST.spelar && !ROST.ljud) rostKnapp();   // börjar spela in direkt
+}
+/* ---------- Platser på Ronnys karta (Platser.gs) ----------
+ * Kartan är OpenStreetMap via Leaflet (ingen nyckel). Sökningen går till OpenStreetMaps Nominatim direkt från webbläsaren. */
+var PF = { lista: [], ikoner: ['📍', '🏠', '🏡', '🛖', '🏥', '⛪', '🌲', '🌊', '⚓', '🎣', '🚜', '🔨', '🏒', '⛷️', '☕', '❤️', '⭐', '🫎'], id: '', lat: null, lng: null, ikon: '🏠', bild: null, ljud: null, behall: false, karta: null, ny: null, mark: [] };
+var PF_LEAFLET = null;
+function pfLeaflet() {
+  if (window.L && L.map) return Promise.resolve();
+  if (PF_LEAFLET) return PF_LEAFLET;
+  PF_LEAFLET = new Promise(function (res, rej) {
+    var css = document.createElement('link'); css.rel = 'stylesheet'; css.href = 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css'; document.head.appendChild(css);
+    var s = document.createElement('script'); s.src = 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js';
+    s.onload = function () { res(); }; s.onerror = function () { PF_LEAFLET = null; rej(new Error('Kartan kunde inte hämtas.')); };
+    document.head.appendChild(s);
+  });
+  return PF_LEAFLET;
+}
+function startPlatser() {
+  platsNy(); oppnaArk('platsKort', '📍 Platser på Ronnys karta');
+  api('apiPlatser', NYCKEL).then(platsLista).catch(fel);
+  pfLeaflet().then(function () {
+    if (!PF.karta) {
+      document.getElementById('pfKarta').innerHTML = '';
+      PF.karta = L.map('pfKarta', { zoomSnap: .5 }).setView([59.95, 18.2], 8);   // Roslagen: Väddö, Norrtälje och Örsundsbro syns
+      L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap' }).addTo(PF.karta);
+      PF.karta.on('click', function (e) { platsPunkt(e.latlng.lat, e.latlng.lng); });
+    }
+    setTimeout(function () { PF.karta.invalidateSize(); platsRitaKarta(true); }, 80);
+  }).catch(function (e) { document.getElementById('pfKarta').innerHTML = '<div class="mjuk" style="padding:20px">' + esc(e.message) + '</div>'; });
+}
+function platsLista(r) {
+  PF.lista = (r && r.lista) || []; if (r && r.ikoner) PF.ikoner = r.ikoner;
+  document.getElementById('pfLista').innerHTML = PF.lista.length ? '<b style="display:block;margin-top:16px">På kartan nu</b>' + PF.lista.map(function (p) {
+    return '<div class="pfRad"><span class="ik">' + esc(p.ikon) + '</span>' + (p.bild ? '<img src="' + bildUrl(p.bild, 200) + '" alt="">' : '') +
+      '<span class="t"><b>' + esc(p.namn) + '</b><small>' + esc(p.fran || '') + (p.ljud ? ' · 🎙️ röst' : '') + (p.dold ? ' · dold' : '') + '</small></span>' +
+      '<button class="liten" onclick="platsVisa(\'' + p.id + '\')">👀</button>' +
+      (p.min ? '<button class="liten" onclick="platsAndra(\'' + p.id + '\')">✏️</button><button class="liten" onclick="platsTaBort(\'' + p.id + '\')">🗑️</button>' : '') + '</div>';
+  }).join('') : '<div class="mjuk" style="margin-top:14px">Inga platser än. Lägg in den första!</div>';
+  platsRitaKarta(false);
+}
+function platsRitaKarta(passa) {
+  if (!PF.karta || !window.L) return;
+  PF.mark.forEach(function (m) { m.remove(); }); PF.mark = [];
+  PF.lista.forEach(function (p) {
+    if (p.id === PF.id) return;
+    PF.mark.push(L.marker([p.lat, p.lng], { icon: L.divIcon({ className: 'pfIkon', html: '<div class="pfMark" title="' + esc(p.namn) + '">' + esc(p.ikon) + '</div>', iconSize: [0, 0] }) }).addTo(PF.karta).bindTooltip(esc(p.namn)));
+  });
+  if (PF.ny) PF.ny.remove(); PF.ny = null;
+  if (PF.lat !== null) PF.ny = L.marker([PF.lat, PF.lng], { icon: L.divIcon({ className: 'pfIkon', html: '<div class="pfMark ny">' + esc(PF.ikon) + '</div>', iconSize: [0, 0] }), zIndexOffset: 1000 }).addTo(PF.karta);
+  if (passa && PF.lista.length && PF.lat === null) PF.karta.fitBounds(L.latLngBounds(PF.lista.map(function (p) { return [p.lat, p.lng]; })), { padding: [40, 40], maxZoom: 13 });
+}
+function platsPunkt(lat, lng, zooma) {
+  PF.lat = Math.round(lat * 1e6) / 1e6; PF.lng = Math.round(lng * 1e6) / 1e6;
+  var e = document.getElementById('pfPunkt'); e.textContent = '✓ Platsen är vald. Tryck på kartan igen för att flytta den.'; e.classList.add('satt');
+  platsRitaKarta(false);
+  if (zooma && PF.karta) PF.karta.setView([PF.lat, PF.lng], 15);
+}
+function platsSok() {
+  var q = document.getElementById('pfSok').value.trim(), ut = document.getElementById('pfTraffar');
+  if (q.length < 2) return;
+  ut.innerHTML = '<div class="mjuk">Söker …</div>';
+  fetch('https://nominatim.openstreetmap.org/search?format=jsonv2&limit=5&countrycodes=se,no,fi,dk&accept-language=sv&q=' + encodeURIComponent(q))
+    .then(function (r) { return r.json(); }).then(function (l) {
+      PF.traffar = l || [];
+      ut.innerHTML = PF.traffar.length ? PF.traffar.map(function (t, i) { return '<button class="liten" onclick="platsValjTraff(' + i + ')">📍 ' + esc(t.display_name) + '</button>'; }).join('')
+        : '<div class="mjuk">Hittade inget. Prova med ort, t.ex. "Senneby, Norrtälje", eller tryck direkt på kartan.</div>';
+    }).catch(function () { ut.innerHTML = '<div class="mjuk">Sökningen fungerade inte just nu. Tryck direkt på kartan i stället.</div>'; });
+}
+function platsValjTraff(i) {
+  var t = PF.traffar[i]; if (!t) return;
+  platsPunkt(Number(t.lat), Number(t.lon), true);
+  if (!document.getElementById('pfNamn').value.trim()) document.getElementById('pfNamn').value = String(t.name || t.display_name.split(',')[0] || '').slice(0, 60);
+  document.getElementById('pfTraffar').innerHTML = '';
+}
+function platsIkoner() {
+  document.getElementById('pfIkoner').innerHTML = PF.ikoner.map(function (k) { return '<button class="' + (k === PF.ikon ? 'vald' : '') + '" onclick="PF.ikon = \'' + k + '\'; platsIkoner(); platsRitaKarta(false)">' + k + '</button>'; }).join('');
+}
+function platsNy() {
+  PF.id = ''; PF.lat = null; PF.lng = null; PF.ikon = '🏠'; PF.bild = null; PF.ljud = null; PF.behall = false;
+  ['pfNamn', 'pfText', 'pfSok'].forEach(function (id) { document.getElementById(id).value = ''; });
+  document.getElementById('pfTraffar').innerHTML = '';
+  var e = document.getElementById('pfPunkt'); e.textContent = 'Sök ovan eller tryck på kartan där platsen ligger.'; e.classList.remove('satt');
+  document.getElementById('pfRubrik').textContent = '📍 Platser på Ronnys karta';
+  document.getElementById('pfSpara').textContent = '📍 Visa platsen för Ronny';
+  document.getElementById('pfAvbryt').classList.add('gom');
+  platsInfo(''); platsIkoner(); platsRitaMedia(); platsRitaKarta(false);
+}
+function platsAndra(id) {
+  var p = PF.lista.filter(function (x) { return x.id === id; })[0]; if (!p) return;
+  platsNy();
+  PF.id = p.id; PF.ikon = p.ikon; PF.bild = p.bild; PF.behall = !!p.ljud;
+  document.getElementById('pfNamn').value = p.namn; document.getElementById('pfText').value = p.text || '';
+  document.getElementById('pfRubrik').textContent = '✏️ Ändra ' + p.namn;
+  document.getElementById('pfSpara').textContent = '💾 Spara ändringen';
+  document.getElementById('pfAvbryt').classList.remove('gom');
+  platsIkoner(); platsRitaMedia(); platsPunkt(p.lat, p.lng, true);
+  document.getElementById('ark').scrollTop = 0;
+}
+function platsVisa(id) {
+  var p = PF.lista.filter(function (x) { return x.id === id; })[0]; if (!p || !PF.karta) return;
+  PF.karta.setView([p.lat, p.lng], 14); document.getElementById('pfKarta').scrollIntoView({ behavior: 'smooth', block: 'center' });
+}
+function platsTaBort(id) {
+  var p = PF.lista.filter(function (x) { return x.id === id; })[0]; if (!p) return;
+  fraga('Ta bort "' + p.namn + '" från Ronnys karta?', 'Ta bort', true).then(function (ja) {
+    if (!ja) return;
+    upptagen('Tar bort …');
+    api('apiPlatsTaBort', NYCKEL, id).then(function (r) { upptagen(false); if (PF.id === id) platsNy(); platsLista(r); medd('Platsen är borttagen.'); }).catch(fel);
+  });
+}
+function platsInfo(t) { var e = document.getElementById('pfInfo'); e.textContent = t || ''; e.classList.toggle('gom', !t); }
+function platsRitaMedia() {
+  document.getElementById('pfBildRuta').classList.toggle('gom', !PF.bild);
+  document.getElementById('pfBildText').textContent = PF.bild ? 'Byt bild' : 'Lägg till bild';
+  if (PF.bild) document.getElementById('pfBildVisa').src = PF.bild.forhand || bildUrl(PF.bild, 400);
+  var harLjud = !!(PF.ljud || PF.behall), a = document.getElementById('pfLjudSpela');
+  document.getElementById('pfLjudRuta').classList.toggle('gom', !harLjud);
+  document.getElementById('pfRostKnapp').classList.toggle('gom', harLjud);
+  if (PF.ljud) a.src = 'data:' + (PF.ljud.mime || 'audio/webm') + ';base64,' + PF.ljud.base64;
+  else if (PF.behall && PF.id) { a.removeAttribute('src'); api('apiPlatsLjud', NYCKEL, PF.id).then(function (l) { if (PF.behall) a.src = 'data:' + l.mime + ';base64,' + l.base64; }).catch(function () {}); }
+  else a.removeAttribute('src');
+}
+function platsBild() {
+  var in_ = document.createElement('input'); in_.type = 'file'; in_.accept = 'image/*';
+  in_.onchange = function () {
+    var fil = in_.files[0]; if (!fil) return;
+    upptagen('Laddar upp bilden …');
+    forminska(fil, 1600).then(function (f) { return api('apiLaddaUpp', NYCKEL, { namn: f.namn, mime: f.mime, base64: f.base64 }).then(function (b) { b.forhand = f.forhand; return b; }); })
+      .then(function (b) { upptagen(false); PF.bild = b; platsRitaMedia(); }).catch(fel);
+  };
+  in_.click();
+}
+/* Röst: samma inspelning som röstmeddelandena (ramen spelar in på GitHub Pages), men svaret går till platsen */
+function platsRost() {
+  ROST.mal = function (d) {
+    var k = document.getElementById('pfRostKnapp');
+    if (d.start) {
+      ROST.spelar = true; ROST.t0 = Date.now(); k.classList.add('lyssnar');
+      var tick = function () { k.textContent = '⏹️ Stoppa (' + rostTid((Date.now() - ROST.t0) / 1000) + ' av ' + rostTid(ROST.MAX) + ')'; };
+      tick(); clearInterval(ROST.tick); ROST.tick = setInterval(tick, 500); k.onclick = platsRostStopp;
+      platsInfo('Prata nu! Berätta om platsen. Tryck Stoppa när du är klar.'); return;
+    }
+    clearInterval(ROST.tick); ROST.spelar = false; ROST.mal = null; k.classList.remove('lyssnar'); k.textContent = '🎙️ Spela in en hälsning'; k.onclick = platsRost;
+    if (d.fel) { platsInfo(/NotAllowed|nekad|Security/i.test(d.fel) ? 'Mikrofonen är inte tillåten. Tillåt mikrofonen för sidan och försök igen.' : 'Det gick inte att spela in här. Öppna familjesidan via familjens länk (appen) och försök igen.'); return; }
+    if (d.klar) {
+      if (!d.base64 || d.sek < 1) { platsInfo('Inspelningen blev tom. Försök igen.'); return; }
+      PF.ljud = { base64: d.base64, mime: d.mime, sek: d.sek }; PF.behall = false; platsRitaMedia();
+      platsInfo('Klart! Lyssna gärna. Ronny kan spela upp hälsningen när han trycker på platsen. (' + rostTid(d.sek) + ')');
+    }
+  };
+  rostKnapp();
+}
+function platsRostStopp() { rostKnapp(); document.getElementById('pfRostKnapp').textContent = '⏳ Sparar inspelningen …'; }
+function platsSpara() {
+  var namn = document.getElementById('pfNamn').value.trim();
+  if (PF.lat === null) { platsInfo('Välj först var platsen ligger: sök på en adress eller tryck på kartan.'); return; }
+  if (!namn) { platsInfo('Skriv vad platsen heter.'); document.getElementById('pfNamn').focus(); return; }
+  upptagen(PF.ljud ? 'Sparar platsen och hälsningen …' : 'Sparar platsen …');
+  var bild = PF.bild ? { id: PF.bild.id, kalla: PF.bild.kalla || '' } : null;
+  api('apiPlatsSpara', NYCKEL, { id: PF.id, namn: namn, lat: PF.lat, lng: PF.lng, ikon: PF.ikon, text: document.getElementById('pfText').value, bild: bild, ljud: PF.ljud || (PF.behall ? 'behall' : null) })
+    .then(function (r) { upptagen(false); var var_ = !!PF.id; platsNy(); platsLista(r); medd(var_ ? 'Ändringen är sparad.' : 'Platsen syns nu på Ronnys karta! 📍'); }).catch(fel);
 }
 function startMinne() { nyttMinne(); oppnaArk('minneKort', '💬 Kommer du ihåg …?'); }
 function nyRadHtml(ikon, text, knapp) { return '<div class="rad2"><span>' + ikon + '</span><span class="t">' + text + '</span>' + (knapp || '') + '</div>'; }

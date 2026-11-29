@@ -128,6 +128,7 @@
   .kort .niva.n1 { background: #2f8a4a; color: #fff; } .kort .niva.n2 { background: #e0a21b; color: #2a2000; } .kort .niva.n3 { background: #c8352b; color: #fff; }
   .kort.harNiva { padding-bottom: 22px; }
   .kort.spel { background: linear-gradient(160deg, rgba(120, 50, 140, .95), var(--kortSlut)); }
+  .kort.karta { background: linear-gradient(160deg, rgba(30, 110, 150, .95), var(--kortSlut)); }
   .kort.mat { background: linear-gradient(160deg, rgba(150, 90, 30, .95), var(--kortSlut)); }
   /* Idag-rutan (tryck på klockan) */
   #topp { cursor: pointer; } #topp:active { transform: scale(.98); }
@@ -634,7 +635,7 @@ function visaKort() {
     { i: 'veckans', h: veckansKort() },
     { i: 'fler', h: '<button class="kort fler" data-i="fler"><div class="ikon">📚</div><div class="titel">Quiz</div><div class="fran">' + antalQuiz + ' st att välja på</div></button>' },
     { i: 'bilder', h: antalBilder ? '<button class="kort bilder" data-i="bilder"><div class="kortFoto"></div><div class="ikon">🖼️</div><div class="titel">Bilder</div><div class="fran">' + antalBilder + ' bildspel</div></button>' : '' }
-  ].concat(window.lekKort ? lekKort() : []);
+  ].concat(window.lekKort ? lekKort() : []).concat(window.platsKort ? platsKort() : []);
   var fastHtml = '', nyaFunk = [];
   fasta.forEach(function (f) {
     if (!f.h) return;
@@ -747,6 +748,7 @@ function kortKlick(e) {
   if (b.getAttribute('data-i') === 'spel') { visaSpelMeny(); return; }
   if (b.getAttribute('data-i') === 'veckans') { visaVeckans(); return; }
   if (window.lekKlick && lekKlick(b.getAttribute('data-i'))) return;
+  if (window.platsKlick && platsKlick(b.getAttribute('data-i'))) return;
   var k = DATA.kort[Number(b.getAttribute('data-i'))]; if (k) oppna(k);
 }
 /* ---------- Dagens matmeny (hämtas från Liljegårdens kök en gång om dagen) ---------- */
@@ -1157,7 +1159,7 @@ function visaLage(id) { document.querySelectorAll('.lage').forEach(function (l) 
 var AN_NAMN = { quiz: 'Quiz', bildspel: 'Bildspel', veckans: 'Veckans bild', alla: 'Quizlistan', dag: 'Idag-rutan', meny: 'Maten', avis: 'Aviseringar', slut: 'Quiz', spelMeny: 'Spelmenyn', nivaVal: 'Spelmenyn',
   fyra: '4 i rad', memory: 'Memory', pussel: 'Pussel', femfel: 'Finn fem fel', poker: 'Poker', solitar: 'Solitär', bowling: 'Bowling', lerduvor: 'Lerduvor', biljard: 'Biljard', dart: 'Dart',
   kameror: 'Kameror', dagFraga: 'Dagens fråga', ordsprak: 'Ordspråk', hitta: 'Hitta ordet',
-  luffar: 'Luffarschack', yatzy: 'Yatzy', plump: 'Plump', vandatta: 'Vändåtta', mahjong: 'Mahjong', gamlaord: 'Gamla ord', skidskytte: 'Skidskytte', fia: 'Fia med knuff', hockey: 'Ishockey' };
+  luffar: 'Luffarschack', yatzy: 'Yatzy', plump: 'Plump', vandatta: 'Vändåtta', mahjong: 'Mahjong', gamlaord: 'Gamla ord', karta: 'Kartan', skidskytte: 'Skidskytte', fia: 'Fia med knuff', hockey: 'Ishockey' };
 var AN = { id: '', namn: '', detalj: '', start: 0, senast: Date.now(), nasta: '', ko: lsLas('rh_analys', []) || [], skickar: false };
 function analys(typ, sida, detalj, sek) {
   AN.ko.push({ t: Date.now(), typ: typ, sida: sida || '', detalj: detalj || '', sek: sek || 0 });
@@ -1269,7 +1271,7 @@ setInterval(function () {
 }, 5000);
 
 function hem() {
-  meddStoppa();
+  meddStoppa(); if (window.ktStoppaLjud) ktStoppaLjud();
   if (flyttLage) slutaFlytt();
   if (aktiv) setTimeout(hamta, 800);
   aktiv = null; clearTimeout(bsTimer); visaLage(''); visaKort();
@@ -1526,5 +1528,6 @@ window.addEventListener('resize', visaKort);
 <?!= include('Skidskytte') ?>
 <?!= include('Fia') ?>
 <?!= include('Hockey') ?>
+<?!= include('Platser') ?>
 </body>
 </html>

@@ -45,6 +45,7 @@ var INST_STD = {
   egnaKameror: [],         // [{ namn, url }] – YouTube-länk eller adress till en webbkamerabild
   ordlekar: true,          // ordspråk och hitta ordet i Spel
   dagensFraga: true,       // en fråga om Ronnys liv varje dag
+  karta: true,             // kartan med familjens platser (Platser.gs)
   spelAv: {},              // spel som är dolda i spelmenyn: { id: true }
   spelNy: {}               // när ett spel senast slogs på (ÅÅÅÅ-MM-DD) – visas som Ny! för Ronny; sätts av servern
 };
