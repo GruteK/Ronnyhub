@@ -397,6 +397,7 @@ function svaraOrdsprak(b, ratt) {
   k.innerHTML = sista ? '<button class="stor gul" onclick="startaOrdsprak()">Fler ordspråk</button><button class="stor" onclick="ordsprakMeny()">Byt nivå</button><button class="stor" onclick="hem()">🏠 Hem</button>'
     : '<button class="stor gul" onclick="OS.nr++; visaOrdsprak()">Nästa ›</button>';
   if (sista) {
+    spelKlar('ordsprak', OS.niva);
     document.getElementById('osInfo').textContent = 'Bra jobbat! Du kunde ' + OS.ratt + ' av ' + OS.lista.length + ' på första försöket 🌟';
     setTimeout(function () { prata('Bra jobbat, Ronny! Du kunde ' + OS.ratt + ' av ' + OS.lista.length + ' på första försöket.'); }, 2600);
   }
@@ -488,6 +489,7 @@ function tryckBokstav(k, c) {
   if (HT.pos < HT.ord.length) return;
   hjartan(document.getElementById('htLuckor'));
   var sista = HT.nr >= HT.lista.length - 1, kn = document.getElementById('htKnappar');
+  if (sista) spelKlar('hitta', HT.niva);
   prata('Ja! ' + HT.ord.toLowerCase() + '.' + (sista ? ' Bra jobbat, Ronny! Du hittade alla orden.' : ''));
   document.getElementById('htInfo').textContent = sista ? 'Bra jobbat! Du hittade alla orden 🌟' : 'Rätt! 🎉';
   kn.style.display = 'flex';

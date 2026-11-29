@@ -202,6 +202,7 @@ function pkByt() {
   PK.fas = 'klar';
   var r = pkVardera(PK.ronny), d = pkVardera(PK.dator), j = pkJamfor(r, d);
   if (j > 0) PK.vunnit++; else if (j < 0) PK.forlorat++;
+  spelKlar('poker', PK.niva, j ? j > 0 : null);
   pkRita(j > 0, j < 0);
   var datTxt = 'Datorn bytte ' + (bytte ? bytte + ' kort' : 'inga kort') + ' totalt och fick ' + pkHandNamn(PK.dator).toLowerCase() + '.';
   var info = document.getElementById('pkInfo');

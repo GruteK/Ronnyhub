@@ -79,8 +79,63 @@ function analysData_(dagar) {
     dagar: dagar, antal: rader.length, totalSek: rader.reduce(function (s, h) { return s + (h.typ === 'tid' ? Number(h.sek) || 0 : 0); }, 0),
     forsta: rader.length ? Number(rader[0].tid) : 0,
     sidor: lista(sidor, 40), saker: lista(saker, 40), tryck: lista(tryck, 20), reakt: lista(reakt, 20), klar: lista(klar, 20),
-    timme: timme,
+    timme: timme, spel: spelAnalys_(rader, dagar, nu),
     dag: Object.keys(dag).sort().map(function (k) { return { dag: k, n: dag[k].n, sek: Math.round(dag[k].sek) }; })
+  };
+}
+
+/* ---------- Spelen: hur mycket Ronny spelar och vilka spel och slags spel han tycker om ----------
+ * Bygger bara på Ronnys platta (familjens spel på familjesidan hamnar inte i analysen).
+ * Ett spel räknas som "spelat" när det öppnas, tiden är hur länge spelet var framme och "klart" när en omgång spelades till slut. */
+var SPEL_ANALYS = {
+  fyra: ['4 i rad', 'tanka'], luffar: ['Luffarschack', 'tanka'], mahjong: ['Mahjong', 'tanka'], yatzy: ['Yatzy', 'tanka'], memory: ['Memory', 'tanka'],
+  pussel: ['Pussel', 'tanka'], fia: ['Fia med knuff', 'tanka'],
+  poker: ['Poker', 'kort'], solitar: ['Solitär', 'kort'], plump: ['Plump', 'kort'], vandatta: ['Vändåtta', 'kort'],
+  bowling: ['Bowling', 'sikta'], lerduvor: ['Lerduvor', 'sikta'], biljard: ['Biljard', 'sikta'], dart: ['Dart', 'sikta'], skidskytte: ['Skidskytte', 'sikta'], hockey: ['Ishockey', 'sikta'],
+  femfel: ['Finn fem fel', 'ord'], ordsprak: ['Ordspråk', 'ord'], hitta: ['Hitta ordet', 'ord'], gamlaord: ['Gamla ord', 'ord']
+};
+var SPEL_KAT = { kort: '🃏 Kortspel', tanka: '🧠 Tänka', sikta: '🎯 Sikta', ord: '🔤 Ord och bild' };
+function spelAnalys_(rader, dagar, nu) {
+  var tz = 'Europe/Stockholm', idAv = {}, spel = {}, kat = {}, tid = [], tidIndex = {}, speldag = {};
+  Object.keys(SPEL_ANALYS).forEach(function (id) { idAv[id] = id; idAv[SPEL_ANALYS[id][0]] = id; });
+  idAv['Hockeystraffar'] = 'hockey';
+  // Över tid: per dag upp till 60 dagar, annars per vecka (måndag)
+  var perVecka = dagar > 60, steg = perVecka ? 7 : 1, antal = Math.ceil(Math.min(dagar, 365) / steg);
+  var bucket = function (t) {
+    var d = new Date(t); if (perVecka) d = new Date(t - ((Number(Utilities.formatDate(d, tz, 'u')) - 1) * 864e5));
+    return Utilities.formatDate(d, tz, 'yyyy-MM-dd');
+  };
+  for (var i = antal - 1; i >= 0; i--) { var k = bucket(nu - i * steg * 864e5); if (!tidIndex[k]) { tidIndex[k] = { dag: k, sek: 0, n: 0 }; tid.push(tidIndex[k]); } }
+  var ny = function (id) {
+    return spel[id] || (spel[id] = { id: id, namn: SPEL_ANALYS[id][0], kat: SPEL_ANALYS[id][1], oppnat: 0, sek: 0, klar: 0, vann: 0, forlorade: 0, niva: {}, senast: 0 });
+  };
+  rader.forEach(function (h) {
+    var id = idAv[String(h.sida || '')]; if (!id) return;
+    var t = Number(h.tid), sek = Number(h.sek) || 0, x = ny(id), b = tidIndex[bucket(t)];
+    if (h.typ === 'tid') { x.sek += sek; if (b) b.sek += sek; if (sek >= 20) speldag[Utilities.formatDate(new Date(t), tz, 'yyyy-MM-dd')] = 1; }
+    else if (h.typ === 'oppna') { x.oppnat++; if (b) b.n++; x.senast = Math.max(x.senast, t); speldag[Utilities.formatDate(new Date(t), tz, 'yyyy-MM-dd')] = 1; }
+    else if (h.typ === 'klar') {
+      x.klar++; var d = String(h.detalj || '');
+      var nv = (d.match(/^(Lätt|Mellan|Svår)/) || [])[1]; if (nv) x.niva[nv] = (x.niva[nv] || 0) + 1;
+      if (/vann/.test(d)) x.vann++; else if (/förlorade/.test(d)) x.forlorade++;
+    }
+  });
+  // Hur mycket han verkar tycka om spelet: minuter, gånger och omgångar spelade till slut
+  var lista = Object.keys(spel).map(function (id) { var x = spel[id]; x.sek = Math.round(x.sek); x.poang = Math.round((x.sek / 60 + x.oppnat + 2 * x.klar) * 10) / 10; return x; })
+    .filter(function (x) { return x.oppnat || x.sek || x.klar; })
+    .sort(function (a, b) { return b.poang - a.poang; });
+  lista.forEach(function (x) {
+    var k = kat[x.kat] || (kat[x.kat] = { id: x.kat, namn: SPEL_KAT[x.kat], oppnat: 0, sek: 0, klar: 0, poang: 0, spel: 0 });
+    k.oppnat += x.oppnat; k.sek += x.sek; k.klar += x.klar; k.poang += x.poang; k.spel++;
+  });
+  var spelade = {}; lista.forEach(function (x) { spelade[x.id] = 1; });
+  return {
+    sek: lista.reduce(function (s, x) { return s + x.sek; }, 0), oppnat: lista.reduce(function (s, x) { return s + x.oppnat; }, 0),
+    klar: lista.reduce(function (s, x) { return s + x.klar; }, 0), vann: lista.reduce(function (s, x) { return s + x.vann; }, 0),
+    forlorade: lista.reduce(function (s, x) { return s + x.forlorade; }, 0), dagar: Object.keys(speldag).length,
+    lista: lista, kat: Object.keys(kat).map(function (k) { kat[k].poang = Math.round(kat[k].poang * 10) / 10; return kat[k]; }).sort(function (a, b) { return b.poang - a.poang; }),
+    tid: tid, perVecka: perVecka,
+    ejSpelat: Object.keys(SPEL_ANALYS).filter(function (id) { return !spelade[id]; }).map(function (id) { return SPEL_ANALYS[id][0]; })
   };
 }
 

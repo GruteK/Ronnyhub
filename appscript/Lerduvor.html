@@ -166,6 +166,7 @@ function ldSlut() {
   LD.igang = false; cancelAnimationFrame(LD.raf);
   var t = LD.traff, nyckel = 'rh_lerduvorBast' + LD.niva, bast = lsLas(nyckel, 0), rekord = t > bast;
   if (rekord) lsSkriv(nyckel, t);
+  spelKlar('lerduvor', LD.niva);
   document.getElementById('ldSlutText').innerHTML = (t === 10 ? '🏆 Alla tio! Mästerskytt!' : t >= 7 ? '🎉 ' + t + ' träffar av 10!' : t >= 4 ? '👍 ' + t + ' träffar av 10' : '🎯 ' + t + ' träffar av 10') +
     '<small>' + (rekord && bast > 0 ? 'Nytt rekord på ' + LD_NIVAER[LD.niva].namn + '!' : 'Bästa hittills på ' + LD_NIVAER[LD.niva].namn + ': ' + Math.max(t, bast) + ' av 10') + '</small>';
   document.getElementById('ldSlut').classList.add('visa');

@@ -148,7 +148,7 @@ function ssSerieKlar() {
     k.textContent = 'Nästa: ' + nv.serier[SS.serie + 1].namn + ' ›'; k.onclick = function () { SS.serie++; ssSerie(); };
     return;
   }
-  SS.igang = false; ssRita(performance.now());
+  SS.igang = false; ssRita(performance.now()); spelKlar('skidskytte', SS.niva);
   var max = 5 * nv.serier.length, nyckel = 'rh_skidBast' + SS.niva, bast = lsLas(nyckel, 0), rekord = SS.total > bast;
   if (rekord) lsSkriv(nyckel, SS.total);
   var slut = nv.serier.length > 1 ? t + ' Totalt ' + SS.total + ' av ' + max + '.' : t;

@@ -294,6 +294,12 @@
   .anStaplar div { flex: 1; background: #2f6fd0; border-radius: 4px 4px 0 0; min-height: 2px; position: relative; }
   .anAxel { display: flex; gap: 3px; font-size: 11px; color: var(--mjuk); } .anAxel span { flex: 1; text-align: center; overflow: hidden; }
   .anTips li { margin: 4px 0; }
+  @media (max-width: 600px) { .anRad { grid-template-columns: 1fr auto; gap: 2px 10px; padding: 5px 0; } .anRad .anStapel { grid-column: 1 / -1; grid-row: 2; } }
+  .anDelar button.vald { background: var(--gul, #f2b62e); color: #2a2622; }
+  .anSpelKat { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-top: 8px; }
+  .anSpelKat div { border-radius: 14px; padding: 10px 14px; background: var(--kort2, rgba(0,0,0,.04)); }
+  .anSpelKat div b { display: block; font-size: 17px; } .anSpelKat div.topp { box-shadow: inset 0 0 0 3px var(--gul, #f2b62e); }
+  .anSpelKat .procent { font-size: 26px; font-weight: 800; }
   /* Förhandsvisning i mobil-/plattstorlek (Inställningar → Visa på skärm) */
   #skarmVy { position: fixed; inset: 0; z-index: 70; background: #15181d; display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 10px; }
   #skarmVy .rad { justify-content: center; flex-wrap: wrap; gap: 8px; }
@@ -751,6 +757,7 @@
         <div class="mjuk">Här syns vad Ronny öppnar, hur länge han håller på, vad han trycker på och reagerar på, och när på dygnet han är aktiv. Använd det för att se vad som är värt att göra mer av.</div>
         <div class="rad anPeriod" style="margin-top:10px"><button data-d="7">7 dagar</button><button data-d="30" class="vald">30 dagar</button><button data-d="90">90 dagar</button><button data-d="365">Ett år</button>
           <button onclick="laddaAnalys()">🔄 Uppdatera</button></div>
+        <div class="rad anDelar" style="margin-top:8px"><button data-del="allt" class="vald">📊 Allt</button><button data-del="spel">🎲 Spel</button></div>
       </div>
       <div id="anInnehall"><div class="mjuk" style="text-align:center;padding:20px">Hämtar …</div></div>
       <div class="kort">
@@ -1857,7 +1864,60 @@ function anLista(rubrik, lista, farg, tal, tom) {
 function laddaAnalys() {
   var box = document.getElementById('anInnehall');
   box.innerHTML = '<div class="mjuk" style="text-align:center;padding:20px">Hämtar …</div>';
-  Promise.all([api('apiAnalys', NYCKEL, AN_DAGAR), api('apiMittInnehall', NYCKEL).catch(function () { return { lista: [] }; })]).then(function (r) { ritaAnalys(r[0], r[1].lista || []); }).catch(fel);
+  Promise.all([api('apiAnalys', NYCKEL, AN_DAGAR), api('apiMittInnehall', NYCKEL).catch(function () { return { lista: [] }; })]).then(function (r) { AN_SENAST = r; anRita(); }).catch(fel);
+}
+/* Två delar: allt Ronny gör, eller bara spelen */
+var AN_DEL = 'allt', AN_SENAST = null;
+document.addEventListener('click', function (e) {
+  var b = e.target.closest && e.target.closest('.anDelar button[data-del]'); if (!b) return;
+  AN_DEL = b.getAttribute('data-del');
+  document.querySelectorAll('.anDelar button').forEach(function (x) { x.classList.toggle('vald', x === b); });
+  anRita();
+});
+function anRita() {
+  if (!AN_SENAST) return;
+  if (AN_DEL === 'spel') ritaSpelAnalys(AN_SENAST[0]); else ritaAnalys(AN_SENAST[0], AN_SENAST[1].lista || []);
+}
+function ritaSpelAnalys(a) {
+  var s = a.spel, h = '', box = document.getElementById('anInnehall');
+  if (!s) { box.innerHTML = '<div class="kort mjuk">Spelanalysen kommer när servern har fått den nya versionen.</div>'; return; }
+  var snitt = s.dagar ? s.sek / s.dagar : 0, motDator = s.vann + s.forlorade;
+  h += '<div class="kort"><b>🎲 Hur mycket Ronny spelar</b><div class="mjuk">Senaste ' + (a.dagar === 365 ? 'året' : a.dagar + ' dagarna') + '. Bara spel på Ronnys platta räknas, inte familjens egna spel på familjesidan.</div>' +
+    '<div class="anSiffror" style="margin-top:10px"><div><b>' + anTid(s.sek) + '</b>total speltid</div><div><b>' + s.oppnat + '</b>gånger spelat</div><div><b>' + s.klar + '</b>omgångar spelade klart</div>' +
+    '<div><b>' + s.dagar + '</b>dagar med spel</div><div><b>' + anTid(snitt) + '</b>per speldag i snitt</div>' +
+    (motDator ? '<div><b>' + s.vann + ' av ' + motDator + '</b>vinster mot datorn</div>' : '') + '</div>' +
+    (s.lista.length ? '' : '<div class="mjuk" style="margin-top:8px">Inga spel under perioden än.</div>') + '</div>';
+  if (s.lista.length) {
+    // Tips: vad han uppskattar mest
+    var topp = s.lista.slice(0, 3).map(function (x) { return x.namn; }), tips = [];
+    tips.push('Mest uppskattat: <b>' + esc(topp.join(', ')) + '</b>.');
+    if (s.kat[0] && s.oppnat >= 3) tips.push('Han spelar helst <b>' + esc(s.kat[0].namn.replace(/^\S+ /, '').toLowerCase()) + '</b> (' + Math.round(s.kat[0].poang / Math.max(1, s.kat.reduce(function (t, k) { return t + k.poang; }, 0)) * 100) + ' %).');
+    var langst = s.lista.filter(function (x) { return x.oppnat; }).sort(function (x, y) { return y.sek / y.oppnat - x.sek / x.oppnat; })[0];
+    if (langst && langst.sek >= 120) tips.push('Längst stunder i <b>' + esc(langst.namn) + '</b>, ungefär ' + anTid(langst.sek / langst.oppnat) + ' åt gången.');
+    var svart = s.lista.filter(function (x) { return x.oppnat >= 3 && x.klar / x.oppnat < .3 && !/Pussel|Solitär/.test(x.namn); })[0];
+    if (svart) tips.push('<b>' + esc(svart.namn) + '</b> öppnas ofta men spelas sällan klart. Kanske är en lättare nivå bättre där.');
+    var nivaer = {}; s.lista.forEach(function (x) { Object.keys(x.niva).forEach(function (n) { nivaer[n] = (nivaer[n] || 0) + x.niva[n]; }); });
+    var nv = Object.keys(nivaer).sort(function (x, y) { return nivaer[y] - nivaer[x]; })[0], nvSum = Object.keys(nivaer).reduce(function (t, n) { return t + nivaer[n]; }, 0);
+    if (nv && nvSum >= 3) tips.push('Han väljer oftast nivån <b>' + nv + '</b> (' + Math.round(nivaer[nv] / nvSum * 100) + ' % av omgångarna).');
+    if (motDator >= 4) tips.push('Mot datorn vinner han ' + Math.round(s.vann / motDator * 100) + ' % av gångerna.' + (s.vann / motDator < .3 ? ' Lite för svårt kanske?' : s.vann / motDator > .8 ? ' Han kan nog klara en svårare nivå.' : ''));
+    h += '<div class="kort anTips"><b>💡 Det här uppskattar han</b><ul>' + tips.map(function (t) { return '<li>' + t + '</li>'; }).join('') + '</ul></div>';
+    // Slags spel
+    var katSum = s.kat.reduce(function (t, k) { return t + k.poang; }, 0) || 1;
+    h += '<div class="kort"><b>🗂️ Vilka slags spel</b><div class="mjuk">Andel av allt spelande, räknat på tid, antal gånger och omgångar spelade klart</div><div class="anSpelKat">' +
+      s.kat.map(function (k, i) { return '<div class="' + (i === 0 ? 'topp' : '') + '"><b>' + esc(k.namn) + '</b><span class="procent">' + Math.round(k.poang / katSum * 100) + ' %</span><div class="mjuk">' + anTid(k.sek) + ' · ' + k.oppnat + ' ggr · ' + k.spel + (k.spel === 1 ? ' spel' : ' spel') + '</div></div>'; }).join('') + '</div></div>';
+    // Favoritspel
+    h += anLista('🏆 Favoritspel', s.lista.map(function (x) { return { namn: x.namn, varde: x.poang, x: x }; }), 'gul', function (y) {
+      var x = y.x; return anTid(x.sek) + ' · ' + x.oppnat + ' ggr' + (x.klar ? ' · ' + x.klar + ' klara' : '') + (x.vann + x.forlorade ? ' · vann ' + x.vann + '/' + (x.vann + x.forlorade) : ''); });
+    h += anLista('✅ Spelar klart', s.lista.filter(function (x) { return x.oppnat; }).map(function (x) { return { namn: x.namn, varde: Math.min(1, x.klar / x.oppnat), x: x }; }).sort(function (p, q) { return q.varde - p.varde; }), '', function (y) {
+      return Math.round(y.varde * 100) + ' %' + (Object.keys(y.x.niva).length ? ' · ' + Object.keys(y.x.niva).map(function (n) { return n.toLowerCase() + ' ' + y.x.niva[n]; }).join(', ') : ''); });
+    // Över tid
+    var max = Math.max.apply(null, s.tid.map(function (d) { return d.sek; })) || 1, steg = Math.ceil(s.tid.length / 8);
+    h += '<div class="kort"><b>📈 Speltid över tid</b><div class="mjuk">Minuter ' + (s.perVecka ? 'per vecka' : 'per dag') + '</div><div class="anStaplar">' + s.tid.map(function (d) {
+      return '<div title="' + (s.perVecka ? 'Veckan från ' : '') + d.dag + ' · ' + anTid(d.sek) + ' · ' + d.n + ' ggr" style="background:#e0a21b;height:' + Math.round(d.sek / max * 100) + '%"></div>'; }).join('') + '</div>' +
+      '<div class="anAxel">' + s.tid.map(function (d, i) { return '<span>' + (i % steg === 0 ? Number(d.dag.slice(8)) + '/' + Number(d.dag.slice(5, 7)) : '') + '</span>'; }).join('') + '</div></div>';
+  }
+  if (s.ejSpelat.length) h += '<div class="kort"><b>💤 Inte spelat under perioden</b><div class="mjuk" style="margin-top:6px">' + esc(s.ejSpelat.join(', ')) + '</div></div>';
+  box.innerHTML = h;
 }
 function ritaAnalys(a, innehall) {
   var h = '', aktivaDagar = a.dag.filter(function (d) { return d.n || d.sek; }).length;

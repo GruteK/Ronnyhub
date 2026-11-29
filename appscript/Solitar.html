@@ -158,7 +158,7 @@ function slEfter() {
   var klara = SL.upp.reduce(function (s, u) { return s + u.length; }, 0);
   document.getElementById('slInfo').textContent = klara === 52 ? '🎉 Du klarade patiensen, Ronny!' : '';
   slRita();
-  if (klara === 52) { prata('Du klarade patiensen, Ronny! Bra gjort!'); hjartan(document.getElementById('slTopp')); }
+  if (klara === 52) { spelKlar('solitar', SL.niva); prata('Du klarade patiensen, Ronny! Bra gjort!'); hjartan(document.getElementById('slTopp')); }
 }
 function slAngra() { var h = SL.historik.pop(); if (!h) return; var s = JSON.parse(h); SL.lek = s.lek; SL.hog = s.hog; SL.upp = s.upp; SL.rader = s.rader; document.getElementById('slInfo').textContent = ''; slRita(); }
 

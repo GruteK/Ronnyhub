@@ -215,6 +215,7 @@ function bjSlut() {
     if (rekord) lsSkriv(nyckel, BJ.stotar);
     t = 'Alla nere på ' + BJ.stotar + (BJ.stotar === 1 ? ' stöt' : ' stötar') + '! 🎉' + (rekord && bast ? ' Nytt rekord!' : '');
   }
+  spelKlar('biljard', BJ.niva);
   bjInfo(t); bjText(BJ.spelare.length > 1 ? t.split('!')[0] + '!' : 'Alla nere! 🎉');
   BJ.igang = false; bjRita(performance.now());
   document.getElementById('bjStot').textContent = '🔁 Spela igen'; document.getElementById('bjStot').onclick = function () { bjStart(BJ.tva); };

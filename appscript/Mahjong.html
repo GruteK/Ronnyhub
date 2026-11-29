@@ -123,7 +123,7 @@ function mjPar() {
 }
 function mjEfter() {
   if (!MJ.kvar) {
-    mjInfo('Alla brickor är borta – bra gjort! 🎉'); mjKnappar(true);
+    mjInfo('Alla brickor är borta – bra gjort! 🎉'); mjKnappar(true); spelKlar('mahjong', MJ.niva);
     prata('Bra gjort Ronny! Alla brickor är borta.'); return;
   }
   if (!mjPar()) { mjInfo('Inga fria par just nu. Tryck på Blanda om.'); prata('Det finns inga fria par. Tryck på blanda om.'); return; }

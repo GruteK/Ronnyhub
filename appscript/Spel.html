@@ -143,6 +143,14 @@
 </div>
 
 <script>
+/* Ett spel spelades klart: sparas i analysen (sida = spelets namn, detalj = nivå och om Ronny vann). Familjens spel på familjesidan räknas inte. */
+var SPEL_NIVANAMN = ['Lätt', 'Mellan', 'Svår'];
+function spelKlar(id, niva, vann) {
+  if (typeof analys !== 'function') return;
+  var d = (typeof niva === 'number' && SPEL_NIVANAMN[niva]) || '';
+  if (vann === true || vann === false) d += (d ? ' · ' : '') + (vann ? 'vann' : 'förlorade');
+  try { analys('klar', (typeof AN_NAMN === 'object' && AN_NAMN[id]) || id, d); } catch (e) {}
+}
 function visaSpelMeny() { gomBubbla(); spelKat(); visaLage('spelMeny'); }
 /* Kategorierna i spelmenyn. Bara kategorier med minst ett påslaget spel visas. */
 function spelKat(k) {
@@ -246,6 +254,7 @@ function fyLagg(k, farg) {
 function fyFull() { for (var k = 0; k < FY_K; k++) if (fyLedig(k) >= 0) return false; return true; }
 function fySlut(text, tal, vinnRad) {
   FY.slut = true;
+  spelKlar('fyra', FY.tva ? null : FY.niva, FY.tva || /Oavgjort/.test(text) ? null : /Du vann/.test(text));
   if (vinnRad) vinnRad.forEach(function (p) { document.querySelector('#firaBrade .hal[data-r="' + p[0] + '"][data-k="' + p[1] + '"]').classList.add('vinst'); });
   document.getElementById('fyraInfo').textContent = text;
   document.getElementById('fyraKnappar').style.display = 'flex';
@@ -357,7 +366,7 @@ document.getElementById('memBrade').addEventListener('click', function (e) {
       a.classList.add('hittad'); c.classList.add('hittad'); MEM.vanda = []; MEM.last = false; MEM.hittade++;
       if (MEM.hittade === MEM.par) {
         document.getElementById('memInfo').textContent = '🎉 Alla par hittade på ' + MEM.drag + ' drag! Bra jobbat, Ronny!';
-        document.getElementById('memKnappar').style.display = 'flex';
+        document.getElementById('memKnappar').style.display = 'flex'; spelKlar('memory', MEM.niva);
         hjartan(document.getElementById('memBrade')); prata('Bra jobbat, Ronny! Du hittade alla paren.');
       } else document.getElementById('memInfo').textContent = 'Ett par! 👍 ' + MEM.hittade + ' av ' + MEM.par;
     }, 450);
@@ -446,7 +455,7 @@ document.getElementById('pusselBrade').addEventListener('click', function (e) {
   document.getElementById('pusselInfo').textContent = '🎉 Klart! Bra jobbat, Ronny!';
   document.getElementById('pusselText').textContent = PU.bild.text || '';
   document.getElementById('pusselKnappar').style.display = 'flex';
-  hjartan(document.getElementById('pusselBrade'));
+  hjartan(document.getElementById('pusselBrade')); spelKlar('pussel');
   prata('Klart! Bra jobbat, Ronny! ' + (PU.bild.text || ''));
 });
 </script>

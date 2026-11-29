@@ -266,7 +266,7 @@ function bwSlut() {
     if (poang[0] > bast) lsSkriv(nyckel, poang[0]);
     t = '🎳 ' + poang[0] + ' poäng!' + (poang[0] > bast && bast > 0 ? ' Nytt rekord!' : '');
   }
-  document.getElementById('bwInfo').textContent = t;
+  document.getElementById('bwInfo').textContent = t; spelKlar('bowling', BW.niva);
   document.getElementById('bwKastKnapp').style.visibility = 'visible';
   document.getElementById('bwKastKnapp').textContent = '🔁 Spela igen';
   document.getElementById('bwKastKnapp').onclick = function () { bwStart(BW.tva); };

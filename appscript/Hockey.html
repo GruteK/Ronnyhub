@@ -193,6 +193,7 @@ function hkText(t) { var e = document.getElementById('hkText'); e.textContent = 
 function hkSlut() {
   var mal = HK.skott.filter(function (s) { return s; }).length, nyckel = 'rh_hockeyBast' + HK.niva, bast = lsLas(nyckel, 0), rekord = mal > bast;
   if (rekord) lsSkriv(nyckel, mal);
+  spelKlar('hockey', HK.niva);
   var t = mal + ' mål av ' + HK_ANTAL + '! ' + (mal >= 4 ? '🏆 Riktigt bra!' : mal >= 2 ? '🏒 Bra skjutet!' : 'Målvakten var het idag.') + (rekord && bast ? ' Nytt rekord!' : '');
   HK.igang = false; HK.vantar = false; hkRita(performance.now()); hkInfo(t); prata(t.replace(/[🏆🏒]/g, ''));
   var k = document.getElementById('hkKnapp'); k.textContent = '🔁 Fem straffar till'; k.onclick = hkStart;

@@ -174,6 +174,7 @@ function plGivKlar() {
   document.getElementById('plHand').innerHTML = '';
   if (sista) {
     var max = Math.max.apply(null, PL.sp.map(function (s) { return s.poang; })), vinn = PL.sp.filter(function (s) { return s.poang === max; });
+    spelKlar('plump', PL.niva, vinn[0] === PL.sp[0]);
     var slut = vinn[0] === PL.sp[0] ? 'Du vann med ' + max + ' poäng! 🏆' : vinn[0].namn + ' vann med ' + max + ' poäng. Du fick ' + PL.sp[0].poang + '.';
     plInfo(text + ' ' + slut); setTimeout(function () { prata(slut); }, 2500);
   }

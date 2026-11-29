@@ -129,6 +129,7 @@ function svaraGamlaOrd(b, ratt) {
   k.innerHTML = sista ? '<button class="stor gul" onclick="startaGamlaOrd()">Fler ord</button><button class="stor" onclick="gamlaOrdMeny()">Byt nivå</button><button class="stor" onclick="hem()">🏠 Hem</button>'
     : '<button class="stor gul" onclick="GO.nr++; visaGamlaOrd()">Nästa ›</button>';
   if (sista) {
+    spelKlar('gamlaord', GO.niva);
     document.getElementById('goInfo').textContent = 'Bra jobbat! Du kunde ' + GO.ratt + ' av ' + GO.lista.length + ' på första försöket 🌟';
     setTimeout(function () { prata('Bra jobbat, Ronny! Du kunde ' + GO.ratt + ' av ' + GO.lista.length + ' på första försöket.'); }, 3200);
   } else document.getElementById('goInfo').textContent = 'Ord ' + (GO.nr + 1) + ' av ' + GO.lista.length;

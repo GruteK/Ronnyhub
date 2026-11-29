@@ -217,6 +217,8 @@ function fiFlytta(d) {
 function fiNasta(text) { var m = fiMed(); FI.tur = m[(m.indexOf(FI.tur) + 1) % m.length]; fiNyTur(text); }
 function fiVinst(f) {
   FI.fas = 'slut';
+  var manniskor = FI.typ.filter(function (t) { return t === 'm'; }).length;
+  spelKlar('fia', FI.niva, manniskor === 1 ? FI.typ[f] === 'm' : null);
   var t = FI_EMOJI[f] + ' ' + FI_NAMN[f] + ' vann! 🎉', tur = document.getElementById('fiTur');
   tur.textContent = t; tur.style.background = FI_FARG[f];
   document.getElementById('fiInfo').textContent = FI.typ[f] === 'd' ? 'Datorn hann först den här gången.' : 'Grattis! Alla pjäser i mål.';

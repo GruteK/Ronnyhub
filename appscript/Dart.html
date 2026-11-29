@@ -161,7 +161,7 @@ function dtTraff(p) {
 }
 function dtText(t) { var e = document.getElementById('dtText'); e.textContent = t; e.classList.add('visa'); clearTimeout(e._t); e._t = setTimeout(function () { e.classList.remove('visa'); }, 1500); }
 function dtSlut() {
-  var t;
+  var t; spelKlar('dart', DT.niva);
   if (DT.spelare.length > 1) { var a = DT.spelare[0].poang, b = DT.spelare[1].poang; t = a === b ? 'Oavgjort, ' + a + ' mot ' + b + '!' : (a > b ? 'Ronny vann! 🏆 ' : 'Gästen vann! ') + a + ' mot ' + b; }
   else {
     var nyckel = 'rh_dartBast' + DT.niva, bast = lsLas(nyckel, 0), p = DT.spelare[0].poang, rekord = p > bast;

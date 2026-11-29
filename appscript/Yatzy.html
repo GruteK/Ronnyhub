@@ -192,6 +192,7 @@ function ytSlut() {
     text = 'Du fick ' + tot[0] + ' poäng!' + (ny ? ' Nytt rekord! 🏆' : rek ? ' (rekord ' + rek + ')' : '');
   } else if (tot[0] === tot[1]) text = 'Oavgjort, ' + tot[0] + ' poäng var!';
   else { var v = tot[0] > tot[1] ? 0 : 1; text = (v === 0 ? 'Du vann' : YT.spelare[1].dator ? 'Datorn vann' : YT.spelare[1].namn + ' vann') + ' med ' + tot[v] + ' mot ' + tot[1 - v] + '! ' + (v === 0 ? '🎉' : ''); }
+  spelKlar('yatzy', YT.niva, YT.spelare.length > 1 && YT.spelare[1].dator && tot[0] !== tot[1] ? tot[0] > tot[1] : null);
   document.getElementById('ytInfo').textContent = text; prata(text);
 }
 

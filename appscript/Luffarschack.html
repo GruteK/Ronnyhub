@@ -109,7 +109,7 @@ function lfKlar(r, k, t) {
   if (LF.drag >= LF.n * LF.n) { lfSlut('Brädet är fullt – oavgjort!', 'Oavgjort!'); return true; }
   return false;
 }
-function lfSlut(text, tal) { LF.slut = true; document.getElementById('lfInfo').textContent = text; document.getElementById('lfKnappar').style.display = 'flex'; prata(tal); }
+function lfSlut(text, tal) { LF.slut = true; spelKlar('luffar', LF.tva ? null : LF.niva, LF.tva || /oavgjort/.test(text) ? null : /Du vann/.test(text)); document.getElementById('lfInfo').textContent = text; document.getElementById('lfKnappar').style.display = 'flex'; prata(tal); }
 
 /* ---------- Datorn ----------
  * Värdet av en rad genom rutan: hur många egna i följd (räknat med rutan) och hur många öppna ändar. */

@@ -166,6 +166,7 @@ function vaDatorTur() {
 function vaSlut(vem) {
   VA.slut = true; VA.last = false;
   if (vem === 0) VA.vann++; else VA.forlorade++;
+  spelKlar('vandatta', VA.niva, vem === 0);
   vaRita();
   var text = vem === 0 ? 'Du blev av med alla kort – du vann! 🎉' : VA.spelare[vem].namn + ' blev av med korten först.';
   vaInfo(text); prata(vem === 0 ? 'Grattis Ronny, du vann!' : text);
