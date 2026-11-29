@@ -8,6 +8,7 @@
   #ktZoom { position: absolute; right: 18px; top: 18px; z-index: 1001; display: flex; flex-direction: column; gap: 12px; }
   #ktZoom button { width: 84px; height: 84px; border-radius: 24px; background: var(--kort); color: #fff; font-size: 44px; font-weight: 900; box-shadow: var(--skugga); }
   #ktZoom button.alla { font-size: 34px; }
+  #ktZoom button.lage2 { height: auto; padding: 8px 0 10px; font-size: 34px; line-height: 1.1; } #ktZoom button.lage2 small { display: block; font-size: 15px; font-weight: 800; }
   #ktLista { position: absolute; left: 0; right: 0; bottom: 0; z-index: 1001; display: flex; gap: 12px; overflow-x: auto; padding: 14px 18px 18px; background: linear-gradient(transparent, rgba(0,0,0,.35)); }
   #ktLista button { flex: none; display: flex; align-items: center; gap: 10px; padding: 14px 22px; border-radius: 22px; background: var(--kort); color: #fff; font-size: 26px; font-weight: 800; box-shadow: var(--skugga); white-space: nowrap; }
   #ktLista button span { font-size: 34px; } #ktLista button.vald { background: var(--gul); color: #2a2622; }
@@ -35,7 +36,7 @@
 <div id="karta" class="lage">
   <div id="ktKarta"><div id="ktLaddar">🗺️ Kartan laddas …</div></div>
   <button class="hemknapp" onclick="hem()">🏠 Hem</button>
-  <div id="ktZoom"><button onclick="ktZooma(1)" aria-label="Närmare">＋</button><button onclick="ktZooma(-1)" aria-label="Längre bort">－</button><button class="alla" onclick="ktVisaAlla()" aria-label="Visa alla">🗺️</button></div>
+  <div id="ktZoom"><button onclick="ktZooma(1)" aria-label="Närmare">＋</button><button onclick="ktZooma(-1)" aria-label="Längre bort">－</button><button class="alla" onclick="ktVisaAlla()" aria-label="Visa alla">🎯</button><button class="lage2" id="ktLageKnapp" onclick="ktByt()"></button></div>
   <div id="ktInfo"><button id="ktStang" onclick="ktValj(-1)">✕</button><img id="ktBild" alt=""><div class="txt"><h2 id="ktNamn"></h2><p id="ktText"></p><div class="fran" id="ktFran"></div><div class="knappar" id="ktKnappar"></div></div></div>
   <div id="ktLista"></div>
 </div>
@@ -65,6 +66,16 @@ function ktLista() { return PLATSER.length ? PLATSER : [KT_STD]; }
 function platsKlick(id) { if (id !== 'karta') return false; visaKarta(); return true; }
 
 /* Leaflet hämtas först när kartan öppnas */
+/* Kartläge eller satellitbild (Esri World Imagery med ortnamn ovanpå, ingen nyckel) */
+function KARTLAGER(L) {
+  return {
+    karta: L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap' }),
+    satellit: L.layerGroup([
+      L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19, maxNativeZoom: 18, attribution: 'Bild © Esri, Maxar, Earthstar Geographics' }),
+      L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19, maxNativeZoom: 18 })
+    ])
+  };
+}
 var KT_LEAFLET = null;
 function ktLeaflet() {
   if (window.L && L.map) return Promise.resolve();
@@ -89,7 +100,8 @@ function ktRita(allaIBild) {
   if (!KT.karta) {
     document.getElementById('ktKarta').innerHTML = '';
     KT.karta = L.map('ktKarta', { zoomControl: false, attributionControl: true, tap: true, zoomSnap: .5 }).setView([59.9, 18.3], 8);
-    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap' }).addTo(KT.karta);
+    KT.lager = KARTLAGER(L); KT.lage = lsLas('rh_kartLage', 'karta') === 'satellit' ? 'satellit' : 'karta';
+    KT.lager[KT.lage].addTo(KT.karta); ktLageKnapp();
     KT.karta.on('click', function () { ktValj(-1); });
   }
   setTimeout(function () { KT.karta.invalidateSize(); }, 50);
@@ -109,6 +121,15 @@ function ktVisaAlla() {
   if (!KT.lista.length) { KT.karta.setView([59.9, 18.3], 8); return; }
   if (KT.lista.length === 1) { KT.karta.setView([KT.lista[0].lat, KT.lista[0].lng], 13); return; }
   KT.karta.fitBounds(L.latLngBounds(KT.lista.map(function (p) { return [p.lat, p.lng]; })), { padding: [110, 110], maxZoom: 14 });
+}
+function ktLageKnapp() {   // knappen visar det man byter TILL
+  document.getElementById('ktLageKnapp').innerHTML = KT.lage === 'karta' ? '🛰️<small>Satellit</small>' : '🗺️<small>Karta</small>';
+}
+function ktByt() {
+  if (!KT.karta) return;
+  KT.karta.removeLayer(KT.lager[KT.lage]); KT.lage = KT.lage === 'karta' ? 'satellit' : 'karta';
+  KT.lager[KT.lage].addTo(KT.karta); lsSkriv('rh_kartLage', KT.lage); ktLageKnapp();
+  prata(KT.lage === 'satellit' ? 'Satellitbild.' : 'Karta.');
 }
 function ktZooma(d) { if (KT.karta) KT.karta.setZoom(KT.karta.getZoom() + d); }
 function ktValj(i, tyst) {

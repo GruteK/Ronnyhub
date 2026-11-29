@@ -432,6 +432,7 @@
   /* Platser på kartan */
   #flik-skapa #platsKort { display: none; }   /* öppnas bara i arket, där kartan startas */
   #pfKarta { height: 340px; border-radius: 14px; overflow: hidden; margin-top: 10px; border: 1px solid var(--linje); background: #dfeaf2; position: relative; z-index: 0; }
+  .pfKartRam { position: relative; } #pfLageKnapp { position: absolute; top: 10px; right: 10px; z-index: 500; box-shadow: 0 2px 8px rgba(0,0,0,.3); background: var(--yta, #fff); }
   .pfSok { display: flex; gap: 8px; margin-top: 10px; } .pfSok input { flex: 1; min-width: 0; }
   #pfTraffar button { display: block; width: 100%; text-align: left; margin-top: 6px; font-size: 14px; }
   #pfPunkt { margin-top: 6px; } #pfPunkt.satt { color: var(--gron); font-weight: 600; }
@@ -754,7 +755,7 @@
         <div class="mjuk">Visa Ronny var ni bor och ställen han känner igen: Senneby, Väddö, Liljegården … Sök på en adress eller tryck på kartan, skriv några ord och lägg gärna till en bild eller ett röstmeddelande. Ronny ser platserna på en stor karta under "Kartan".</div>
         <div class="pfSok"><input type="search" id="pfSok" placeholder="Sök adress eller plats, t.ex. Senneby Väddö" onkeydown="if (event.key === 'Enter') platsSok()"><button onclick="platsSok()">🔍 Sök</button></div>
         <div id="pfTraffar"></div>
-        <div id="pfKarta"><div class="mjuk" style="padding:20px;text-align:center">Kartan laddas …</div></div>
+        <div class="pfKartRam"><div id="pfKarta"><div class="mjuk" style="padding:20px;text-align:center">Kartan laddas …</div></div><button id="pfLageKnapp" class="liten" onclick="platsByt()">🛰️ Satellit</button></div>
         <div class="mjuk" id="pfPunkt">Tryck på kartan där platsen ligger.</div>
         <label>Vad heter platsen?<input type="text" id="pfNamn" maxlength="60" placeholder="Till exempel: Här bor Niklas och Jessi"></label>
         <label>Ikon</label>
@@ -3010,6 +3011,16 @@ function startRost() {
 /* ---------- Platser på Ronnys karta (Platser.gs) ----------
  * Kartan är OpenStreetMap via Leaflet (ingen nyckel). Sökningen går till OpenStreetMaps Nominatim direkt från webbläsaren. */
 var PF = { lista: [], ikoner: ['📍', '🏠', '🏡', '🛖', '🏥', '⛪', '🌲', '🌊', '⚓', '🎣', '🚜', '🔨', '🏒', '⛷️', '☕', '❤️', '⭐', '🫎'], id: '', lat: null, lng: null, ikon: '🏠', bild: null, ljud: null, behall: false, karta: null, ny: null, mark: [] };
+/* Kartläge eller satellitbild (Esri World Imagery med ortnamn ovanpå, ingen nyckel) */
+function KARTLAGER(L) {
+  return {
+    karta: L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap' }),
+    satellit: L.layerGroup([
+      L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19, maxNativeZoom: 18, attribution: 'Bild © Esri, Maxar, Earthstar Geographics' }),
+      L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19, maxNativeZoom: 18 })
+    ])
+  };
+}
 var PF_LEAFLET = null;
 function pfLeaflet() {
   if (window.L && L.map) return Promise.resolve();
@@ -3029,11 +3040,16 @@ function startPlatser() {
     if (!PF.karta) {
       document.getElementById('pfKarta').innerHTML = '';
       PF.karta = L.map('pfKarta', { zoomSnap: .5 }).setView([59.95, 18.2], 8);   // Roslagen: Väddö, Norrtälje och Örsundsbro syns
-      L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap' }).addTo(PF.karta);
+      PF.lager = KARTLAGER(L); PF.lage = 'karta'; PF.lager.karta.addTo(PF.karta);
       PF.karta.on('click', function (e) { platsPunkt(e.latlng.lat, e.latlng.lng); });
     }
     setTimeout(function () { PF.karta.invalidateSize(); platsRitaKarta(true); }, 80);
   }).catch(function (e) { document.getElementById('pfKarta').innerHTML = '<div class="mjuk" style="padding:20px">' + esc(e.message) + '</div>'; });
+}
+function platsByt() {
+  if (!PF.karta) return;
+  PF.karta.removeLayer(PF.lager[PF.lage]); PF.lage = PF.lage === 'karta' ? 'satellit' : 'karta'; PF.lager[PF.lage].addTo(PF.karta);
+  document.getElementById('pfLageKnapp').textContent = PF.lage === 'karta' ? '🛰️ Satellit' : '🗺️ Karta';
 }
 function platsLista(r) {
   PF.lista = (r && r.lista) || []; if (r && r.ikoner) PF.ikoner = r.ikoner;
