@@ -131,10 +131,19 @@
     }
     var B, H, platser = [], faglar = [], ivag = false;
     function tradY(x) { var u = 2 * x / B - 1; return H * .58 + H * .07 * (1 - u * u); }
-    function ritaTrad() {
-      B = window.innerWidth; H = window.innerHeight;
+    // Appen på hemskärmen kan starta innan fönstret har fått sin storlek (innerWidth/innerHeight = 0).
+    // Då hamnade ledningen högst upp utanför bild och inga fåglar fick plats. Därför andra källor som reserv, och omritning vid resize.
+    function matt() {
+      var de = document.documentElement;
+      B = window.innerWidth || de.clientWidth || (window.screen && screen.width) || 0;
+      H = window.innerHeight || de.clientHeight || (window.screen && screen.height) || 0;
+    }
+    function ritaLedning() {
       var d = 'M -10 ' + tradY(-10); for (var x = 0; x <= B + 10; x += 20) d += ' L ' + x + ' ' + tradY(x).toFixed(1);
       trad.setAttribute('d', d); document.getElementById('snoTrad').setAttribute('d', d);
+    }
+    function ritaTrad() {
+      matt(); ritaLedning();
       // Platser på ledningen, ungefär var 56:e pixel, i slumpad ordning
       // (smal mobilskärm: tätare, så att det blir några fåglar även där)
       var steg = B < 600 ? 46 : 64;
@@ -219,6 +228,20 @@
     // På mobilen laddar sidan fort, så där kommer fåglarna tätare så att de hinner landa
     var tid = setInterval(function () { if (platser.length) nyFagel(); else clearInterval(tid); }, B < 600 ? 220 : 380);
     nyFagel(); nyFagel(); setTimeout(flock, 1200);
+    // Fick fönstret sin rätta storlek först efter start (eller vreds plattan): rita om ledningen och låt fåglarna landa på nytt
+    function storlekKoll() {
+      if (ivag) return;
+      var gB = B, gH = H; matt();
+      if (!B || !H || (Math.abs(B - gB) < 2 && Math.abs(H - gH) < 2)) return;
+      if (gB < 100 || gH < 100 || Math.abs(B - gB) > 40) {
+        faglar.forEach(function (f) { f.el.remove(); }); faglar = [];
+        ritaTrad(); clearInterval(tid);
+        tid = setInterval(function () { if (platser.length) nyFagel(); else clearInterval(tid); }, B < 600 ? 220 : 380);
+        nyFagel(); nyFagel();
+      } else ritaLedning();   // bara höjden ändrades lite (t.ex. adressfältet): flytta ledningen
+    }
+    window.addEventListener('resize', storlekKoll);
+    if (!B || !H) { var forsok = 0; (function vanta0() { storlekKoll(); if ((!B || !H) && ++forsok < 60) requestAnimationFrame(vanta0); })(); }
     window.laddStart = Date.now();
     /* En uggla: större, brun med örontofsar, stora gula ögon och klor */
     function ugglaSvg() {
@@ -272,7 +295,7 @@
 <script src="config.js"></script>
 <script>
   // Ramens version – höj den tillsammans med CACHE i sw.js.
-  var RAM_VERSION = 16;
+  var RAM_VERSION = 17;
   // Senaste versionen varje gång: service workern kollas direkt (aldrig från webbläsarens cache),
   // och tar en ny över medan laddskärmen syns laddas sidan om en gång.
   if ('serviceWorker' in navigator) {
