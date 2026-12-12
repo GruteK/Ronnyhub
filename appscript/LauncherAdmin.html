@@ -177,7 +177,11 @@
       '<label>Lägsta ljudvolym (det som går till hörapparaten): <b id="lnVolymV">' + (i.volymMin > 0 ? i.volymMin + ' %' : 'av') + '</b></label><input type="range" min="0" max="100" step="5" data-falt="volymMin" value="' + i.volymMin + '" style="max-width:320px">' +
       '<label for="lnLage">Skärmläge</label><select id="lnLage" data-falt="lage" style="max-width:220px">' + [['auto', 'Vrids med plattan'], ['liggande', 'Alltid liggande'], ['staende', 'Alltid stående']].map(function (o) { return '<option value="' + o[0] + '"' + (i.lage === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select>' +
       '<h4>🔒 Hemliga menyn på plattan</h4><div class="mjuk">Tryck på ⚙️ Inställningar sist i app-lådan (eller 5 gånger snabbt i övre vänstra hörnet) och skriv koden. Försöken syns i dagsloggen, och efter 10 fel i rad får Ronny en varning från "IT Avdelningen" i Meddelanden. Menyn är till för den som hjälper Ronny på plats.</div>' +
-      '<label for="lnPin">PIN-kod (4–8 siffror)</label><input type="text" id="lnPin" inputmode="numeric" maxlength="8" data-falt="pin" value="' + esc(i.pin || '0050') + '" style="max-width:140px">') +
+      '<label for="lnPin">PIN-kod (4–8 siffror)</label><input type="text" id="lnPin" inputmode="numeric" maxlength="8" data-falt="pin" value="' + esc(i.pin || '0050') + '" style="max-width:140px">' +
+      '<label class="kryss"><input type="checkbox" data-falt="pinByt"' + (i.pinByt !== false ? ' checked' : '') + '> Byt koden automatiskt en gång i veckan (familjen ser alltid den aktuella koden på kortet i appen)</label>' +
+      '<div class="rad" style="gap:10px;align-items:center;flex-wrap:wrap">Natten mot <select data-falt="pinDag" style="max-width:160px">' + ['måndag', 'tisdag', 'onsdag', 'torsdag', 'fredag', 'lördag', 'söndag'].map(function (d, n) { return '<option value="' + (n + 1) + '"' + ((i.pinDag || 1) === n + 1 ? ' selected' : '') + '>' + d + '</option>'; }).join('') + '</select>' +
+      (i.pinT ? '<span class="mjuk">Senast bytt automatiskt ' + esc(lnNar(i.pinT)) + '</span>' : '') + '</div>' +
+      '<div class="mjuk">Admin-koden i appen fungerar alltid, även när veckokoden har bytts.</div>') +
       '<h4>🔄 Omladdning varje natt</h4>' +
       '<label class="kryss"><input type="checkbox" data-falt="nattOm"' + (i.nattOm !== false ? ' checked' : '') + '> Ladda om Ronnys sida en gång per natt (väntar om någon använder plattan)</label>' +
       '<div class="rad" style="gap:10px;align-items:center;flex-wrap:wrap">Klockan <input type="time" data-falt="nattOmTid" value="' + esc(i.nattOmTid || '03:00') + '"></div>' +
@@ -298,6 +302,8 @@
     if (f === 'knapp' || f === 'skarmPa' || f === 'helskarm' || f === 'avisDock') i[f] = t.checked;
     else if (f === 'knappNamn') i.knappNamn = t.value;
     else if (f === 'pin') i.pin = t.value.replace(/\D/g, '');
+    else if (f === 'pinByt') i.pinByt = t.checked;
+    else if (f === 'pinDag') i.pinDag = Number(t.value) || 1;
     else if (f === 'natt' || f === 'nattSlack') i[f] = t.checked;
     else if (f === 'nattFran' || f === 'nattTill' || f === 'lage' || f === 'nattOmTid') i[f] = t.value;
     else if (f === 'nattOm') i.nattOm = t.checked;
