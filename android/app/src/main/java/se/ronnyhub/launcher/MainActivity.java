@@ -747,6 +747,7 @@ public class MainActivity extends Activity {
         View[] rutor = {
                 menyRuta("🔄", "Ladda om Ronnys sida", "Om något har fastnat eller ser konstigt ut", "#1b1b1b", () -> { stangMeny(); if (web != null) web.reload(); else startaWebb(); }),
                 menyRuta("📱", "Alla appar", "Öppna vilken app som helst på plattan", "#1b1b1b", this::visaAllaAppar),
+                menyRuta("🗂️", "Välj appar och mappar", "Vilka appar Ronny ser, i dockan, i app-lådan eller i en mapp", "#1b1b1b", () -> { lokal = null; visaValjAppar(); }),
                 menyRuta("📶", "Wi-Fi och internet", "Om Ronnys sida inte kommer fram", "#1b1b1b", () -> { stangMeny(); try { startActivity(new Intent(Settings.ACTION_WIFI_SETTINGS)); } catch (Exception e) { try { startActivity(new Intent(Settings.ACTION_WIRELESS_SETTINGS)); } catch (Exception ignored) {} } }),
                 menyRuta("🔊", "Ljud och Bluetooth", "Hörapparaten och volymen", "#1b1b1b", () -> { stangMeny(); try { startActivity(new Intent(Settings.ACTION_BLUETOOTH_SETTINGS)); } catch (Exception ignored) {} }),
                 menyRuta("⚙️", "Androids inställningar", "Allt annat på plattan", "#1b1b1b", () -> { stangMeny(); try { startActivity(new Intent(Settings.ACTION_SETTINGS)); } catch (Exception ignored) {} }),
@@ -909,6 +910,238 @@ public class MainActivity extends Activity {
         ScrollView sv = new ScrollView(this);
         sv.addView(l);
         visaMenyVy(sv);
+    }
+
+    /* ---------------- Välj appar och mappar direkt på plattan ----------------
+     * Samma val som under Inställningar → Launcher på familjesidan, ifall nätet bråkar. Sparas direkt i appen och skickas
+     * sedan via Ronnys sida till servern (rhLauncherLokal i index.html), så att familjesidan ser samma sak. */
+    JSONObject lokal;
+    boolean lokalSys = false;
+    static final String[] MAPP_IKONER = {"📁", "📺", "🎵", "🎮", "📷", "💬", "📰", "⭐", "🏒", "🎬"};
+
+    JSONArray lokArr(String k) { JSONArray a = lokal.optJSONArray(k); if (a == null) { a = new JSONArray(); try { lokal.put(k, a); } catch (Exception ignored) {} } return a; }
+
+    JSONObject lokApp(String pkg) {
+        JSONArray a = lokArr("appar");
+        for (int i = 0; i < a.length(); i++) { JSONObject o = a.optJSONObject(i); if (o != null && pkg.equals(o.optString("pkg"))) return o; }
+        return null;
+    }
+
+    String lokPlats(String pkg) {
+        JSONObject o = lokApp(pkg);
+        if (o == null) return "Visas inte";
+        if (o.optBoolean("dock")) return "I dockan";
+        String m = o.optString("mapp", "");
+        if (!m.isEmpty()) { JSONObject mp = lokMapp(m); if (mp != null) return mp.optString("ikon", "📁") + " " + mp.optString("namn", "Mapp"); }
+        return "App-lådan";
+    }
+
+    JSONObject lokMapp(String id) {
+        JSONArray a = lokArr("mappar");
+        for (int i = 0; i < a.length(); i++) { JSONObject o = a.optJSONObject(i); if (o != null && id.equals(o.optString("id"))) return o; }
+        return null;
+    }
+
+    /** plats: "" = visas inte, "lada", "dock" eller en mapps id */
+    void lokSattPlats(String pkg, String plats) {
+        try {
+            JSONArray a = lokArr("appar");
+            if (plats.isEmpty()) {
+                JSONArray ny = new JSONArray();
+                for (int i = 0; i < a.length(); i++) { JSONObject o = a.optJSONObject(i); if (o != null && !pkg.equals(o.optString("pkg"))) ny.put(o); }
+                lokal.put("appar", ny);
+                return;
+            }
+            JSONObject o = lokApp(pkg);
+            if (o == null) { o = new JSONObject().put("pkg", pkg).put("namn", ""); a.put(o); }
+            o.put("dock", "dock".equals(plats));
+            o.put("mapp", "dock".equals(plats) || "lada".equals(plats) ? "" : plats);
+        } catch (Exception ignored) {}
+    }
+
+    AlertDialog.Builder dialog() { menyAktiv(); return new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert); }
+
+    void visaValjAppar() {
+        if (lokal == null) lokal = inst();
+        LinearLayout l = new LinearLayout(this);
+        l.setOrientation(LinearLayout.VERTICAL);
+        l.setPadding(dp(28), dp(28), dp(28), dp(40));
+        LinearLayout topp = new LinearLayout(this);
+        topp.setGravity(Gravity.CENTER_VERTICAL);
+        TextView tillbaka = text("←  Tillbaka", 18, true);
+        tillbaka.setPadding(dp(20), dp(12), dp(20), dp(12));
+        tillbaka.setBackground(ruta("#2a2a2a", 14));
+        tillbaka.setOnClickListener(v -> { lokal = null; visaMenyval(); });
+        topp.addView(tillbaka);
+        TextView rub = text("   Välj appar och mappar", 26, true);
+        topp.addView(rub, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+        TextView spara = text("💾  Spara", 18, true);
+        spara.setPadding(dp(24), dp(12), dp(24), dp(12));
+        spara.setBackground(ruta("#2f8a4a", 14));
+        spara.setOnClickListener(v -> lokalSpara());
+        topp.addView(spara);
+        l.addView(topp);
+        TextView info = text("Tryck på en app för att välja var den ska synas. Det sparas på plattan direkt och skickas till familjesidan när nätet fungerar.", 16, false);
+        info.setTextColor(Color.parseColor("#b4b4b4"));
+        info.setPadding(0, dp(10), 0, dp(8));
+        l.addView(info);
+
+        // Mappar
+        l.addView(rubrik("Mappar i dockan"));
+        JSONArray mappar = lokArr("mappar");
+        LinearLayout mRad = new LinearLayout(this);
+        mRad.setOrientation(LinearLayout.HORIZONTAL);
+        for (int i = 0; i < mappar.length(); i++) {
+            JSONObject m = mappar.optJSONObject(i); if (m == null) continue;
+            TextView t = text(m.optString("ikon", "📁") + "  " + m.optString("namn", "Mapp"), 18, true);
+            t.setPadding(dp(20), dp(14), dp(20), dp(14));
+            t.setBackground(ruta("#1b1b1b", 16));
+            t.setOnClickListener(v -> mappMeny(m));
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            lp.rightMargin = dp(10);
+            mRad.addView(t, lp);
+        }
+        TextView ny = text("＋  Ny mapp", 18, true);
+        ny.setPadding(dp(20), dp(14), dp(20), dp(14));
+        ny.setBackground(ruta("#24405a", 16));
+        ny.setOnClickListener(v -> mappNamn(null));
+        mRad.addView(ny);
+        android.widget.HorizontalScrollView hs = new android.widget.HorizontalScrollView(this);
+        hs.addView(mRad);
+        l.addView(hs);
+
+        // Apparna
+        l.addView(rubrik("Appar på plattan"));
+        TextView sys = text(lokalSys ? "☑  Visar systemappar" : "☐  Visa systemappar", 16, false);
+        sys.setPadding(0, dp(4), 0, dp(10));
+        sys.setOnClickListener(v -> { lokalSys = !lokalSys; visaValjAppar(); });
+        l.addView(sys);
+        for (String[] a : allaAppar()) {
+            if ("1".equals(a[2]) && !lokalSys && lokApp(a[0]) == null) continue;
+            LinearLayout rad = new LinearLayout(this);
+            rad.setGravity(Gravity.CENTER_VERTICAL);
+            rad.setPadding(dp(16), dp(10), dp(16), dp(10));
+            rad.setBackground(ruta(lokApp(a[0]) != null ? "#1f2a36" : "#1b1b1b", 16));
+            ImageView iv = new ImageView(this);
+            try { iv.setImageDrawable(getPackageManager().getApplicationIcon(a[0])); } catch (Exception ignored) {}
+            rad.addView(iv, new LinearLayout.LayoutParams(dp(48), dp(48)));
+            TextView n = text("   " + a[1], 18, true);
+            rad.addView(n, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+            String plats = lokPlats(a[0]);
+            TextView p = text(plats, 16, true);
+            p.setTextColor(Color.parseColor("Visas inte".equals(plats) ? "#8a8a8a" : "#9fd0ff"));
+            p.setPadding(dp(16), dp(8), dp(16), dp(8));
+            p.setBackground(ruta("#2a2a2a", 12));
+            rad.addView(p);
+            rad.setOnClickListener(v -> valjPlats(a[0], a[1]));
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            lp.topMargin = dp(8);
+            l.addView(rad, lp);
+        }
+        ScrollView sv = new ScrollView(this);
+        sv.addView(l);
+        visaMenyVy(sv);
+    }
+
+    TextView rubrik(String s) {
+        TextView t = text(s, 20, true);
+        t.setPadding(0, dp(22), 0, dp(10));
+        return t;
+    }
+
+    void valjPlats(String pkg, String namn) {
+        JSONArray mappar = lokArr("mappar");
+        List<String> etiketter = new ArrayList<>(), varden = new ArrayList<>();
+        etiketter.add("Visas inte"); varden.add("");
+        etiketter.add("App-lådan"); varden.add("lada");
+        etiketter.add("I dockan (eget kort)"); varden.add("dock");
+        for (int i = 0; i < mappar.length(); i++) {
+            JSONObject m = mappar.optJSONObject(i); if (m == null) continue;
+            etiketter.add("I mappen " + m.optString("ikon", "📁") + " " + m.optString("namn", "Mapp")); varden.add(m.optString("id"));
+        }
+        etiketter.add("＋ I en ny mapp …"); varden.add("+");
+        dialog().setTitle(namn).setItems(etiketter.toArray(new String[0]), (d, i) -> {
+            menyAktiv();
+            String v = varden.get(i);
+            if ("+".equals(v)) { mappNamn(pkg); return; }
+            lokSattPlats(pkg, v);
+            visaValjAppar();
+        }).show();
+    }
+
+    /** Ny mapp (pkg = appen som ska läggas i den, eller null) eller byt namn (finns = mappen) */
+    void mappNamn(String pkg) { mappNamn(pkg, null); }
+
+    void mappNamn(String pkg, JSONObject finns) {
+        android.widget.EditText e = new android.widget.EditText(this);
+        e.setTextSize(TypedValue.COMPLEX_UNIT_SP, 22);
+        e.setSingleLine(true);
+        e.setHint("T.ex. TV");
+        if (finns != null) e.setText(finns.optString("namn"));
+        FrameLayout f = new FrameLayout(this);
+        f.setPadding(dp(24), dp(8), dp(24), 0);
+        f.addView(e);
+        dialog().setTitle(finns == null ? "Namn på den nya mappen" : "Byt namn på mappen").setView(f)
+                .setPositiveButton("OK", (d, w) -> {
+                    menyAktiv();
+                    String namn = e.getText().toString().trim();
+                    if (namn.isEmpty()) return;
+                    if (namn.length() > 24) namn = namn.substring(0, 24);
+                    try {
+                        if (finns != null) { finns.put("namn", namn); visaValjAppar(); return; }
+                        JSONArray mappar = lokArr("mappar");
+                        if (mappar.length() >= 10) return;
+                        String id = "m" + Long.toString(System.currentTimeMillis(), 36);
+                        JSONObject m = new JSONObject().put("id", id).put("namn", namn).put("ikon", namn.toLowerCase().contains("tv") ? "📺" : "📁");
+                        mappar.put(m);
+                        if (pkg != null) lokSattPlats(pkg, id);
+                        mappIkon(m);
+                    } catch (Exception ignored) {}
+                })
+                .setNegativeButton("Avbryt", null).show();
+    }
+
+    void mappIkon(JSONObject m) {
+        dialog().setTitle("Ikon för " + m.optString("namn")).setItems(MAPP_IKONER, (d, i) -> {
+            menyAktiv();
+            try { m.put("ikon", MAPP_IKONER[i]); } catch (Exception ignored) {}
+            visaValjAppar();
+        }).setOnCancelListener(d -> visaValjAppar()).show();
+    }
+
+    void mappMeny(JSONObject m) {
+        String[] val = {"Byt namn", "Byt ikon", "Ta bort mappen (apparna flyttas till app-lådan)"};
+        dialog().setTitle(m.optString("ikon", "📁") + " " + m.optString("namn")).setItems(val, (d, i) -> {
+            menyAktiv();
+            if (i == 0) mappNamn(null, m);
+            else if (i == 1) mappIkon(m);
+            else {
+                try {
+                    String id = m.optString("id");
+                    JSONArray mappar = lokArr("mappar"), ny = new JSONArray();
+                    for (int k = 0; k < mappar.length(); k++) { JSONObject o = mappar.optJSONObject(k); if (o != null && !id.equals(o.optString("id"))) ny.put(o); }
+                    lokal.put("mappar", ny);
+                    JSONArray a = lokArr("appar");
+                    for (int k = 0; k < a.length(); k++) { JSONObject o = a.optJSONObject(k); if (o != null && id.equals(o.optString("mapp"))) o.put("mapp", ""); }
+                } catch (Exception ignored) {}
+                visaValjAppar();
+            }
+        }).show();
+    }
+
+    void lokalSpara() {
+        try {
+            JSONObject x = inst();
+            x.put("appar", lokArr("appar"));
+            x.put("mappar", lokArr("mappar"));
+            sp.edit().putString("inst", x.toString()).apply();
+            JSONObject skicka = new JSONObject().put("appar", lokArr("appar")).put("mappar", lokArr("mappar"));
+            js("window.rhLauncherLokal&&rhLauncherLokal(" + JSONObject.quote(skicka.toString()) + ")");
+            if (reserv != null) visaReserv();
+        } catch (Exception ignored) {}
+        lokal = null;
+        stangMeny();
+        android.widget.Toast.makeText(this, "Sparat. Ronnys sida visar det nu.", android.widget.Toast.LENGTH_LONG).show();
     }
 
     /* ---------------- Hjälp ---------------- */

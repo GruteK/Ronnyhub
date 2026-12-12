@@ -68,6 +68,17 @@
       var nyckel = JSON.stringify([L.avis, Object.keys(L.finns || {}).length, Object.keys(ny).sort()]);
       if (andrat || nyckel !== L.senastDock) { L.senastDock = nyckel; omrita(); }
     }
+    else if (d.typ === 'rh-launcher-lokal-inst') { if (d.inst && typeof d.inst === 'object') { L.inst = d.inst; lsSkriv('rh_launcherInst', d.inst); omrita(); } }
+    else if (d.typ === 'rh-launcher-lokal') {
+      // Appar och mappar valda direkt på plattan (PIN-menyn): sparas på servern, så att familjesidan ser samma sak
+      api('apiLauncherLokal', START.r, d.lokal || {}).then(function (inst) {
+        if (!inst) return;
+        L.inst = inst; lsSkriv('rh_launcherInst', inst);
+        tillRam({ typ: 'rh-launcher-lokal-ok', id: d.id });
+        tillRam({ typ: 'rh-launcher-inst', inst: inst });
+        omrita();
+      }).catch(function () {});   // försöker igen nästa gång sidan laddas (ramen sparar ändringen tills den gått fram)
+    }
     else if (d.typ === 'rh-launcher-batteri') { L.batteri = typeof d.batteri === 'number' ? d.batteri : null; L.laddar = !!d.laddar; }
     else if (d.typ === 'rh-hem' || d.typ === 'rh-tillbaka') { if (document.body.getAttribute('data-lage') && typeof hem === 'function') hem(); }
     else if (d.typ === 'rh-app-oppnad') { if (typeof analys === 'function') analys('reakt', 'Appar', 'Öppnade ' + String(d.namn || '').slice(0, 40)); }
