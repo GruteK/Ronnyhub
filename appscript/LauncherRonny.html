@@ -56,13 +56,11 @@
     }
     return ut;
   };
-  /* Appar-kortet står mitt i dockan: flyttas dit varje gång dockan ritas om – om inte familjen själv bestämt dockans ordning (Inställningar → Startsidan) */
+  /* Appar-kortet står längst till vänster i dockan: flyttas dit varje gång dockan ritas om – om inte familjen själv bestämt dockans ordning (Inställningar → Startsidan) */
   function tillMitten() {
     var o = typeof inst === 'function' ? inst('dockOrdning') : null; if (o && o.length) return;
     var d = document.getElementById('dock'), k = d && d.querySelector('.kort[data-i="appar"]'); if (!k) return;
-    var ovriga = Array.prototype.filter.call(d.children, function (x) { return x !== k; });
-    var mitt = ovriga[Math.floor(ovriga.length / 2)] || null;
-    if (k.nextSibling !== mitt) d.insertBefore(k, mitt);
+    if (d.firstElementChild !== k) d.insertBefore(k, d.firstElementChild);
   }
   if (typeof visaKort === 'function') {
     var gammalVisa = visaKort;
