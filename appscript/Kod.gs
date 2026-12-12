@@ -365,7 +365,7 @@ function ordna_(lista) {
 }
 
 function namnKarta_() {
-  var m = { claude: 'Claude (startquiz)' };
+  var m = { claude: 'Claude (startquiz)', it: 'IT Avdelningen' };   // it = launcherns PIN-varning (Launcher.gs)
   anvAlla_().forEach(function (a) { m[a.id] = a.namn; });
   return m;
 }

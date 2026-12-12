@@ -146,6 +146,7 @@
       if (!inst) return;
       var fore = JSON.stringify(L.inst);
       L.inst = inst; lsSkriv('rh_launcherInst', inst);
+      omKv(inst.kv);
       tillRam({ typ: 'rh-launcher-inst', inst: inst });
       if (JSON.stringify(inst) !== fore) omrita();
     }).catch(function () { L.hamtar = false; });
@@ -192,12 +193,51 @@
         kortKlick({ target: el });
       }
     }
+    else if (d.typ === 'rh-ram-svar') { if (d.ny) OM.ramNy = true; }
     else if (d.typ === 'rh-launcher-batteri') { L.batteri = typeof d.batteri === 'number' ? d.batteri : null; L.laddar = !!d.laddar; }
     else if (d.typ === 'rh-hem' || d.typ === 'rh-tillbaka') { if (document.body.getAttribute('data-lage') && typeof hem === 'function') hem(); }
     else if (d.typ === 'rh-app-oppnad') { if (typeof analys === 'function') analys('reakt', 'Appar', 'Öppnade ' + String(d.namn || '').slice(0, 40)); }
   });
   tillRam({ typ: 'rh-launcher-fraga' });
   document.addEventListener('visibilitychange', function () { if (!document.hidden) { hamta(); hamtaWebb(); } });
+  /* Automatisk omladdning när plattan står orörd (5 min utan tryck, inget spel/quiz/film öppet):
+   *  - ny version av sidan på servern (kv från apiLauncher) eller av ramen (sw.js), i både launchern och webbläget
+   *  - varje natt vid nattOmTid i webbläget (launchern laddar om på natten själv, även om sidan hängt sig) */
+  var OM = { rord: Date.now(), kv0: null, kvNy: false, ramNy: false };
+  ['pointerdown', 'touchstart', 'keydown'].forEach(function (t) { document.addEventListener(t, function () { OM.rord = Date.now(); }, { capture: true, passive: true }); });
+  function omKv(kv) {
+    if (!kv) return;
+    if (OM.kv0 === null) OM.kv0 = String(kv); else if (String(kv) !== OM.kv0) OM.kvNy = true;
+  }
+  function upptagen() {
+    if (Date.now() - OM.rord < 5 * 60000) return true;
+    if (document.body.getAttribute('data-lage')) return true;   // något är öppet (spel, quiz, bilder …)
+    var m = document.querySelectorAll('video,audio');
+    for (var i = 0; i < m.length; i++) if (!m[i].paused && !m[i].ended) return true;
+    return false;
+  }
+  function laddaOmNu(varfor) {
+    try { if (typeof analys === 'function') analys('reakt', 'Launcher', 'Laddade om sidan (' + varfor + ')'); } catch (e) {}
+    if (RAM) { tillRam({ typ: 'rh-ladda-om' }); setTimeout(function () { location.reload(); }, 3000); }
+    else location.reload();
+  }
+  function nattDags() {
+    var i = L.inst || {};
+    if (L.ja || !L.webb || i.nattOm === false) return false;
+    var m = /^(\d{1,2}):(\d{2})$/.exec(i.nattOmTid || '03:00'); if (!m) return false;
+    var mal = new Date(); mal.setHours(Number(m[1]), Number(m[2]), 0, 0);
+    if (mal.getTime() > Date.now()) mal.setDate(mal.getDate() - 1);
+    if (Date.now() - mal.getTime() > 4 * 3600000) return false;
+    return (Number(lsLas('rh_nattOm', 0)) || 0) < mal.getTime();
+  }
+  setInterval(function () {
+    if (RAM) tillRam({ typ: 'rh-ram-fraga' });
+    var natt = nattDags();
+    if (!(OM.kvNy || OM.ramNy || natt) || upptagen()) return;
+    if (natt) lsSkriv('rh_nattOm', Date.now());
+    laddaOmNu(OM.kvNy ? 'ny version' : OM.ramNy ? 'ny ram' : 'natt');
+  }, 5 * 60000);
+
   /* Webbläget: svarar inte launchern (ramen i en vanlig webbläsare svarar inte alls) gäller sidans egna inställningar */
   function hamtaWebb() {
     if (!L.webb || L.ja || L.hamtar) return;
@@ -207,6 +247,7 @@
       if (!inst || L.ja) return;
       var fore = JSON.stringify(L.inst);
       L.inst = inst; lsSkriv('rh_launcherWebb', inst);
+      omKv(inst.kv);
       // "Ladda om Ronnys sida" från familjesidan gäller också webbläget (en gång per tryck)
       var lo = Number(inst.laddaOm) || 0, sett = Number(lsLas('rh_webbLaddaOm', 0)) || 0;
       if (lo > sett) { lsSkriv('rh_webbLaddaOm', lo); if (sett) { location.reload(); return; } }

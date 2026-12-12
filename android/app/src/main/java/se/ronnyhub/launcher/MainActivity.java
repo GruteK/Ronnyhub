@@ -142,6 +142,7 @@ public class MainActivity extends Activity {
         f.addAction(Intent.ACTION_PACKAGE_ADDED); f.addAction(Intent.ACTION_PACKAGE_REMOVED); f.addAction(Intent.ACTION_PACKAGE_CHANGED);
         f.addDataScheme("package");
         registerReceiver(appAndring, f);
+        h.postDelayed(nattKoll, 5 * 60000);
         // Appar med aviseringar: Ronnys sida får veta direkt när en avisering kommer eller försvinner
         Aviseringar.vidAndring = () -> js("window.rhAvisAndrade&&rhAvisAndrade()");
     }
@@ -149,6 +150,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onDestroy() {
         Aviseringar.vidAndring = null;
+        h.removeCallbacks(nattKoll);
         try { unregisterReceiver(appAndring); } catch (Exception ignored) {}
         try { if (installSvar != null) unregisterReceiver(installSvar); } catch (Exception ignored) {}
         if (tal != null) tal.destroy();
@@ -156,6 +158,41 @@ public class MainActivity extends Activity {
     }
 
     String lank() { return sp.getString("lank", ""); }
+
+    /* ---------------- Omladdning varje natt ----------------
+     * Ronnys sida laddas om en gång per dygn (standard 03:00, ändras under Inställningar → Launcher) så att
+     * inget blir hängande eller gammalt. Väntar om någon har rört plattan de senaste 10 minuterna, eller om
+     * menyn är öppen, och försöker igen var femte minut i upp till 4 timmar efter tiden. */
+    long senastRord = System.currentTimeMillis();
+
+    @Override
+    public boolean dispatchTouchEvent(MotionEvent e) {
+        senastRord = System.currentTimeMillis();
+        return super.dispatchTouchEvent(e);
+    }
+
+    final Runnable nattKoll = new Runnable() {
+        @Override public void run() {
+            h.removeCallbacks(this);
+            h.postDelayed(this, 5 * 60000);
+            try {
+                JSONObject i = inst();
+                if (!i.optBoolean("nattOm", true)) return;
+                int tid = minuter(i.optString("nattOmTid", "03:00"), 3 * 60);
+                Calendar c = Calendar.getInstance();
+                c.set(Calendar.HOUR_OF_DAY, tid / 60); c.set(Calendar.MINUTE, tid % 60); c.set(Calendar.SECOND, 0); c.set(Calendar.MILLISECOND, 0);
+                long nu = System.currentTimeMillis();
+                if (c.getTimeInMillis() > nu) c.add(Calendar.DAY_OF_MONTH, -1);   // senaste tillfället som passerats
+                long mal = c.getTimeInMillis();
+                if (nu - mal > 4 * 3600000L) return;                    // för långt efter tiden: vänta till nästa natt
+                if (sp.getLong("nattOmSenast", 0) >= mal) return;       // redan gjort för det här tillfället
+                if (nu - senastRord < 10 * 60000 || menyVy != null) return;   // någon använder plattan: försök igen om 5 min
+                sp.edit().putLong("nattOmSenast", nu).apply();
+                stangWebb();
+                if (web != null) web.reload(); else startaWebb();
+            } catch (Exception ignored) {}
+        }
+    };
 
     /* ---------------- Inställningar från sidan ---------------- */
 
@@ -709,6 +746,10 @@ public class MainActivity extends Activity {
     int felPin; long lastTill;
     // PIN-försök loggas i dagsloggen (via Ronnys sida): antal fel, om det blev rätt och varifrån menyn öppnades
     int pinForsok; boolean pinPagar; String pinFran = "";
+    // Fel i rad (över spärrarna); vid 10 skickas en varning från "IT Avdelningen" till Ronnys Meddelanden, en gång per omgång.
+    // Nollas vid rätt kod eller efter 30 minuter utan försök. Plattan låser sig inte (bara den vanliga minuten).
+    int pinFelRad; long pinFelTid;
+    static final String PIN_VARNING = "Sluta tryck in pinkoden, ett misslyckat försök till så låser sig systemet";
     final Runnable menyTimeout = this::stangMeny;
 
     String pin() {
@@ -828,8 +869,18 @@ public class MainActivity extends Activity {
 
     void provaPin(String kod) {
         if (System.currentTimeMillis() < lastTill) { visaPin("Fel kod för många gånger. Vänta en stund."); return; }
-        if (kod.equals(pin())) { felPin = 0; if (pinPagar) pinLogg("rätt"); pinPagar = false; visaMenyval(); return; }
+        if (kod.equals(pin())) { felPin = 0; pinFelRad = 0; if (pinPagar) pinLogg("rätt"); pinPagar = false; visaMenyval(); return; }
         pinForsok++;
+        long nuF = System.currentTimeMillis();
+        if (nuF - pinFelTid > 30 * 60000) pinFelRad = 0;
+        pinFelTid = nuF;
+        if (++pinFelRad == 10) {
+            pinLogg("varning");
+            felPin = 0; pinPagar = false; pinForsok = 0;
+            lastTill = nuF + 60000;
+            visaPin(PIN_VARNING);
+            return;
+        }
         if (++felPin >= 5) { felPin = 0; lastTill = System.currentTimeMillis() + 60000; pinLogg("låst"); pinPagar = false; pinForsok = 0; visaPin("Fel kod för många gånger. Vänta en minut."); return; }
         visaPin("Fel kod, försök igen.");
     }
