@@ -246,7 +246,8 @@ public class MainActivity extends Activity {
     @Override
     protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
-        // Hem-knappen när Ronnys sida redan syns: stäng app-lådan och gå till startsidan
+        // Hem-knappen när Ronnys sida redan syns: stäng menyn och app-lådan och gå till startsidan
+        stangMeny();
         js("window.rhHem&&rhHem()");
     }
 
@@ -254,6 +255,7 @@ public class MainActivity extends Activity {
     @Override
     public void onBackPressed() {
         // Ronnys hemskärm ska aldrig stängas med Tillbaka. Sidan får frågan (t.ex. stänga app-lådan).
+        if (menyVy != null) { stangMeny(); return; }
         js("window.rhTillbaka&&rhTillbaka()");
     }
 
@@ -453,27 +455,222 @@ public class MainActivity extends Activity {
         if (++hornTryck >= 5) { hornTryck = 0; visaMeny(); }
     }
 
+    /* PIN-kod först (standard 0050, kan ändras under Inställningar → Launcher), sedan en egen menyskärm i appen */
+    View menyVy;
+    int felPin; long lastTill;
+    final Runnable menyTimeout = this::stangMeny;
+
+    String pin() {
+        String p = inst().optString("pin", "");
+        return p.matches("\\d{4,8}") ? p : "0050";
+    }
+
+    void stangMeny() {
+        h.removeCallbacks(menyTimeout);
+        if (menyVy != null) { rot.removeView(menyVy); menyVy = null; }
+        helskarm(inst().optBoolean("helskarm", true));
+    }
+
+    /** Stänger menyn av sig själv efter en minut utan tryck, så att Ronny aldrig blir kvar i den */
+    void menyAktiv() { h.removeCallbacks(menyTimeout); h.postDelayed(menyTimeout, 60000); }
+
+    void visaMenyVy(View innehall) {
+        if (menyVy != null) rot.removeView(menyVy);
+        FrameLayout f = new FrameLayout(this);
+        f.setBackgroundColor(Color.parseColor("#0f0f0f"));
+        f.setClickable(true);
+        f.setOnTouchListener((v, e) -> { menyAktiv(); return false; });
+        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
+        f.addView(innehall, lp);
+        menyVy = f;
+        rot.addView(menyVy, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        menyAktiv();
+    }
+
+    GradientDrawable ruta(String farg, int radie) {
+        GradientDrawable g = new GradientDrawable();
+        g.setColor(Color.parseColor(farg));
+        g.setCornerRadius(dp(radie));
+        return g;
+    }
+
+    TextView stangKnapp() {
+        TextView x = text("✕  Stäng", 18, true);
+        x.setPadding(dp(20), dp(12), dp(20), dp(12));
+        x.setBackground(ruta("#2a2a2a", 14));
+        x.setOnClickListener(v -> stangMeny());
+        return x;
+    }
+
     void visaMeny() {
-        String[] val = {"Ladda om Ronnys sida", "Alla appar på plattan", "Androids inställningar", "Välj hemskärm", "Ändra Ronnys länk / testläge", "Om launchern"};
-        new AlertDialog.Builder(this, android.R.style.Theme_Material_Dialog_Alert)
-                .setTitle("Launcher-menyn")
-                .setItems(val, (d, i) -> {
-                    if (i == 0) { if (web != null) web.reload(); }
-                    else if (i == 1) visaAllaAppar();
-                    else if (i == 2) { try { startActivity(new Intent(Settings.ACTION_SETTINGS)); } catch (Exception ignored) {} }
-                    else if (i == 3) oppnaHemInstallning();
-                    else if (i == 4) { web = null; visaUppstart(); }
-                    else new AlertDialog.Builder(this).setTitle("Ronnys launcher").setMessage("Version " + version() + "\nLäge: " + (arTest() ? "testplatta (beta)" : "Ronnys platta (live)") + "\nHemskärm: " + (arHem() ? "ja" : "nej") + "\nSida: " + BAS + lank()).setPositiveButton("OK", null).show();
-                })
-                .setNegativeButton("Stäng", null)
-                .show();
+        if (System.currentTimeMillis() < lastTill) { visaPin("Fel kod för många gånger. Vänta en stund."); return; }
+        visaPin(null);
+    }
+
+    void visaPin(String meddelande) {
+        LinearLayout l = new LinearLayout(this);
+        l.setOrientation(LinearLayout.VERTICAL);
+        l.setGravity(Gravity.CENTER);
+        l.setPadding(dp(24), dp(24), dp(24), dp(24));
+        TextView rub = text("🔒  Launcher-menyn", 26, true);
+        rub.setGravity(Gravity.CENTER);
+        l.addView(rub);
+        TextView info = text(meddelande != null ? meddelande : "Skriv PIN-koden", 17, false);
+        info.setTextColor(Color.parseColor(meddelande != null ? "#ff8a80" : "#b4b4b4"));
+        info.setGravity(Gravity.CENTER);
+        info.setPadding(0, dp(8), 0, dp(18));
+        l.addView(info);
+        final StringBuilder kod = new StringBuilder();
+        final TextView prickar = text("", 34, true);
+        prickar.setGravity(Gravity.CENTER);
+        prickar.setLetterSpacing(0.4f);
+        prickar.setMinHeight(dp(48));
+        l.addView(prickar);
+        Runnable rita = () -> {
+            StringBuilder p = new StringBuilder();
+            for (int i = 0; i < Math.max(4, kod.length()); i++) p.append(i < kod.length() ? "●" : "○");
+            prickar.setText(p);
+        };
+        rita.run();
+        GridLayout g = new GridLayout(this);
+        g.setColumnCount(3);
+        String[] tangenter = {"1", "2", "3", "4", "5", "6", "7", "8", "9", "⌫", "0", "OK"};
+        for (String t : tangenter) {
+            TextView k = text(t, t.length() == 1 && Character.isDigit(t.charAt(0)) ? 30 : 22, true);
+            k.setGravity(Gravity.CENTER);
+            k.setBackground(ruta(t.equals("OK") ? "#3d3d3d" : "#1b1b1b", 20));
+            GridLayout.LayoutParams gp = new GridLayout.LayoutParams();
+            gp.width = dp(92); gp.height = dp(76);
+            gp.setMargins(dp(7), dp(7), dp(7), dp(7));
+            k.setLayoutParams(gp);
+            k.setOnClickListener(v -> {
+                if (t.equals("⌫")) { if (kod.length() > 0) kod.setLength(kod.length() - 1); }
+                else if (t.equals("OK")) { provaPin(kod.toString()); return; }
+                else if (kod.length() < 8) kod.append(t);
+                rita.run();
+                if (kod.length() == pin().length() && kod.toString().equals(pin())) provaPin(kod.toString());
+            });
+            g.addView(k);
+        }
+        LinearLayout.LayoutParams glp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        glp.topMargin = dp(12);
+        l.addView(g, glp);
+        LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        slp.topMargin = dp(22);
+        l.addView(stangKnapp(), slp);
+        ScrollView sv = new ScrollView(this);
+        sv.setFillViewport(true);
+        sv.addView(l);
+        visaMenyVy(sv);
+    }
+
+    void provaPin(String kod) {
+        if (System.currentTimeMillis() < lastTill) { visaPin("Fel kod för många gånger. Vänta en stund."); return; }
+        if (kod.equals(pin())) { felPin = 0; visaMenyval(); return; }
+        if (++felPin >= 5) { felPin = 0; lastTill = System.currentTimeMillis() + 60000; visaPin("Fel kod för många gånger. Vänta en minut."); return; }
+        visaPin("Fel kod, försök igen.");
+    }
+
+    void visaMenyval() {
+        LinearLayout l = new LinearLayout(this);
+        l.setOrientation(LinearLayout.VERTICAL);
+        l.setPadding(dp(28), dp(28), dp(28), dp(28));
+        LinearLayout topp = new LinearLayout(this);
+        topp.setGravity(Gravity.CENTER_VERTICAL);
+        TextView rub = text("Launcher-menyn", 28, true);
+        topp.addView(rub, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+        topp.addView(stangKnapp());
+        l.addView(topp);
+        TextView status = text("Version " + version() + "   ·   " + (arTest() ? "Testplatta (beta)" : "Ronnys platta (live)") + "   ·   Hemskärm: " + (arHem() ? "ja" : "nej"), 16, false);
+        status.setTextColor(Color.parseColor("#b4b4b4"));
+        status.setPadding(0, dp(6), 0, dp(22));
+        l.addView(status);
+        GridLayout g = new GridLayout(this);
+        boolean liggande = getResources().getConfiguration().orientation == 2;
+        g.setColumnCount(liggande ? 3 : 2);
+        int bredd = (getResources().getDisplayMetrics().widthPixels - dp(56) - dp(16) * (liggande ? 3 : 2)) / (liggande ? 3 : 2);
+        Object[][] val = {
+                {"🔄", "Ladda om Ronnys sida", (Runnable) () -> { stangMeny(); if (web != null) web.reload(); else startaWebb(); }},
+                {"📱", "Alla appar på plattan", (Runnable) this::visaAllaAppar},
+                {"⚙️", "Androids inställningar", (Runnable) () -> { stangMeny(); try { startActivity(new Intent(Settings.ACTION_SETTINGS)); } catch (Exception ignored) {} }},
+                {"🏠", "Välj hemskärm", (Runnable) () -> { stangMeny(); oppnaHemInstallning(); }},
+                {"🔗", "Ändra länk / testläge", (Runnable) () -> { stangMeny(); web = null; visaUppstart(); }},
+                {"📶", "Wi-Fi och nätverk", (Runnable) () -> { stangMeny(); try { startActivity(new Intent(Settings.ACTION_WIRELESS_SETTINGS)); } catch (Exception ignored) {} }},
+        };
+        for (Object[] v : val) {
+            LinearLayout k = new LinearLayout(this);
+            k.setOrientation(LinearLayout.VERTICAL);
+            k.setGravity(Gravity.CENTER);
+            k.setPadding(dp(12), dp(20), dp(12), dp(20));
+            k.setBackground(ruta("#1b1b1b", 22));
+            TextView ik = text((String) v[0], 40, false);
+            ik.setGravity(Gravity.CENTER);
+            k.addView(ik);
+            TextView n = text((String) v[1], 18, true);
+            n.setGravity(Gravity.CENTER);
+            n.setPadding(0, dp(8), 0, 0);
+            k.addView(n);
+            Runnable r = (Runnable) v[2];
+            k.setOnClickListener(x -> r.run());
+            GridLayout.LayoutParams gp = new GridLayout.LayoutParams();
+            gp.width = bredd;
+            gp.setMargins(dp(8), dp(8), dp(8), dp(8));
+            g.addView(k, gp);
+        }
+        l.addView(g);
+        TextView sida = text("Sida: " + BAS + lank().replaceAll("r=([\\w-]{4})[\\w-]+", "r=$1…"), 14, false);
+        sida.setTextColor(Color.parseColor("#7a7a7a"));
+        sida.setPadding(0, dp(22), 0, 0);
+        l.addView(sida);
+        ScrollView sv = new ScrollView(this);
+        sv.addView(l);
+        visaMenyVy(sv);
     }
 
     void visaAllaAppar() {
-        List<String[]> alla = allaAppar();
-        String[] namn = new String[alla.size()];
-        for (int i = 0; i < namn.length; i++) namn[i] = alla.get(i)[1];
-        new AlertDialog.Builder(this).setTitle("Alla appar").setItems(namn, (d, i) -> startaApp(alla.get(i)[0])).setNegativeButton("Stäng", null).show();
+        LinearLayout l = new LinearLayout(this);
+        l.setOrientation(LinearLayout.VERTICAL);
+        l.setPadding(dp(28), dp(28), dp(28), dp(28));
+        LinearLayout topp = new LinearLayout(this);
+        topp.setGravity(Gravity.CENTER_VERTICAL);
+        TextView tillbaka = text("←  Tillbaka", 18, true);
+        tillbaka.setPadding(dp(20), dp(12), dp(20), dp(12));
+        tillbaka.setBackground(ruta("#2a2a2a", 14));
+        tillbaka.setOnClickListener(v -> visaMenyval());
+        topp.addView(tillbaka);
+        TextView rub = text("   Alla appar", 26, true);
+        topp.addView(rub, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+        topp.addView(stangKnapp());
+        l.addView(topp);
+        GridLayout g = new GridLayout(this);
+        int kol = Math.max(3, getResources().getDisplayMetrics().widthPixels / dp(150));
+        g.setColumnCount(kol);
+        int bredd = (getResources().getDisplayMetrics().widthPixels - dp(56)) / kol - dp(8);
+        for (String[] a : allaAppar()) {
+            LinearLayout k = new LinearLayout(this);
+            k.setOrientation(LinearLayout.VERTICAL);
+            k.setGravity(Gravity.CENTER_HORIZONTAL);
+            k.setPadding(dp(6), dp(14), dp(6), dp(14));
+            ImageView iv = new ImageView(this);
+            try { iv.setImageDrawable(getPackageManager().getApplicationIcon(a[0])); } catch (Exception ignored) {}
+            k.addView(iv, new LinearLayout.LayoutParams(dp(64), dp(64)));
+            TextView n = text(a[1], 15, false);
+            n.setGravity(Gravity.CENTER);
+            n.setMaxLines(2);
+            n.setPadding(0, dp(6), 0, 0);
+            k.addView(n);
+            k.setOnClickListener(x -> { stangMeny(); startaApp(a[0]); });
+            GridLayout.LayoutParams gp = new GridLayout.LayoutParams();
+            gp.width = bredd;
+            gp.setMargins(dp(4), dp(4), dp(4), dp(4));
+            g.addView(k, gp);
+        }
+        LinearLayout.LayoutParams glp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        glp.topMargin = dp(20);
+        l.addView(g, glp);
+        ScrollView sv = new ScrollView(this);
+        sv.addView(l);
+        visaMenyVy(sv);
     }
 
     /* ---------------- Hjälp ---------------- */
