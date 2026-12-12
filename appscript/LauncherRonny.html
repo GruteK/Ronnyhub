@@ -99,7 +99,7 @@
     else if (d.typ === 'rh-launcher-lokal-inst') { if (d.inst && typeof d.inst === 'object') { L.inst = d.inst; lsSkriv('rh_launcherInst', d.inst); omrita(); } }
     else if (d.typ === 'rh-launcher-lokal') {
       // Appar och mappar valda direkt på plattan (PIN-menyn): sparas på servern, så att familjesidan ser samma sak
-      api('apiLauncherLokal', START.r, d.lokal || {}).then(function (inst) {
+      api('apiLauncherLokal', START.r, d.lokal || {}, L.rapport || null).then(function (inst) {
         if (!inst) return;
         L.inst = inst; lsSkriv('rh_launcherInst', inst);
         tillRam({ typ: 'rh-launcher-lokal-ok', id: d.id });

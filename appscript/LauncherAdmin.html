@@ -19,7 +19,8 @@
 <script>
 /* LauncherAdmin.html – Inställningar → Launcher (bara superadmin). Inkluderas efter BetaVy i Familj.html.
  * Lägger sig själv som en flik bland Inställningar, så att Familj.html bara behöver include-raden.
- * Data: apiLauncherAdmin / apiLauncherSpara / apiLauncherLaddaOm i Launcher.gs. */
+ * Data: apiLauncherAdmin / apiLauncherSpara / apiLauncherLaddaOm i Launcher.gs.
+ * Inställningarna gäller den valda enheten och är gemensamma för beta och live, så "Ändra i: Live/Beta" (BetaVy) rör dem inte. */
 (function () {
   var LN = { inst: null, rapport: null, enheter: [], enhet: '', nu: 0, sok: '', visaSys: false, laddar: false };
   var APK = 'https://github.com/GruteK/Ronnyhub/releases/latest/download/RonnysLauncher.apk';
@@ -52,12 +53,12 @@
 
   function lnHamta() {
     if (LN.laddar) return; LN.laddar = true;
-    api('apiLauncherAdmin', NYCKEL).then(function (r) { LN.laddar = false; lnIn(r); }).catch(function (e) { LN.laddar = false; fel(e); });
+    api('apiLauncherAdmin', NYCKEL, LN.enhet || '').then(function (r) { LN.laddar = false; lnIn(r); }).catch(function (e) { LN.laddar = false; fel(e); });
   }
   function lnIn(r) {
     LN.inst = r.inst; LN.enheter = r.enheter || (r.rapport ? [r.rapport] : []);
-    LN.rapport = LN.enheter.filter(function (e) { return e.k === LN.enhet; })[0] || LN.enheter[0] || null;
-    LN.enhet = LN.rapport ? LN.rapport.k : ''; LN.nu = r.nu || Date.now(); LN.beta = !!r.beta; LN.andrat = false; lnRita(); }
+    LN.rapport = r.rapport || LN.enheter.filter(function (e) { return e.k === (r.k || LN.enhet); })[0] || LN.enheter[0] || null;
+    LN.enhet = LN.rapport ? LN.rapport.k : ''; LN.nu = r.nu || Date.now(); LN.beta = !!r.beta; LN.sidor = r.sidor || null; LN.andrat = false; lnRita(); }
   function lnSida(b) { return b ? 'beta (testplatta)' : 'live (Ronnys platta)'; }
 
   function lnNar(t) {
@@ -76,18 +77,23 @@
       return '<option value="' + esc(e.k) + '"' + (e.k === LN.enhet ? ' selected' : '') + '>' + esc(enhNamn(e)) + (typeof e.beta === 'boolean' ? (e.beta ? ' (beta)' : ' (live)') : '') + ' – ' + esc(lnNar(e.tid)) + '</option>'; }).join('') + '</select>' : '<b>' + esc(enhNamn(r)) + '</b>') +
       '<input type="text" id="lnEnhNamn" maxlength="40" placeholder="Döp enheten, t.ex. Ronnys platta" value="' + esc(r.namn || '') + '" style="max-width:230px"><button class="liten" data-g="enhNamn">Spara namn</button>' +
       (LN.enheter.length > 1 ? '<button class="liten" data-g="enhGlom" title="Ta bort enheten ur listan (den kommer tillbaka om den hör av sig igen)">Glöm</button>' : '') + '</span>' : '';
-    // Plattan kör den andra sidan (beta/live): inställningarna här når den inte
-    var annan = r && typeof r.beta === 'boolean' && r.beta !== LN.beta;
+    // Vilken enhet inställningarna gäller (oavsett beta/live). Har den inga egna än: vad den använder nu, och möjlighet att ta det som sparades på andra sidan
+    var enhNu = r ? enhNamn(r) : '', sidaNu = r && typeof r.beta === 'boolean' ? (r.beta ? 'beta' : 'live') : '';
+    var andraSidan = sidaNu === 'beta' ? 'live' : 'beta', sid = LN.sidor && LN.sidor[andraSidan];
+    var olika = sid && JSON.stringify([sid.appar, sid.mappar, sid.genvagar, sid.knapp]) !== JSON.stringify([i.appar, i.mappar, i.genvagar, i.knapp]);
+    var galler = r ? '<span style="flex-basis:100%;padding:8px 10px;border-radius:10px;border:2px solid #2b9a48;background:rgba(43,154,72,.08)">✏️ Du ändrar <b>' + esc(enhNu) + '</b>' +
+      (sidaNu ? ' (den kör ' + (sidaNu === 'beta' ? '🧪 betasidan' : 'livesidan') + ')' : '') + '. Det du sparar här gäller bara den enheten och når den inom 2 minuter, ' +
+      'oavsett om du är på beta eller live och oavsett "Ändra i: Live/Beta".' +
+      (i.egen === false ? '<br>Enheten har inga egna inställningar än och använder det som sparats på ' + (sidaNu || 'den här') + 'sidan.' +
+        (olika ? ' <button class="liten" data-g="taSida">Använd i stället det som sparades på ' + andraSidan + 'sidan</button>' : '') : '') + '</span>' : '';
     if (!r) s.innerHTML = '<span><span class="lnPrick"></span>Launchern har inte hört av sig än. Installera den på Ronnys platta och starta den.</span>';
     else {
       var min = (LN.nu - (r.tid || 0)) / 60000;
-      s.innerHTML = (val ? '<span style="flex-basis:100%">' + val + '</span>' : '') + '<span><span class="lnPrick ' + (min < 15 ? 'ok' : min < 120 ? 'gul' : '') + '"></span>Senast kontakt: <b>' + esc(lnNar(r.tid)) + '</b></span>' +
+      s.innerHTML = (val ? '<span style="flex-basis:100%">' + val + '</span>' : '') + galler + '<span><span class="lnPrick ' + (min < 15 ? 'ok' : min < 120 ? 'gul' : '') + '"></span>Senast kontakt: <b>' + esc(lnNar(r.tid)) + '</b></span>' +
         '<span>Version <b>' + esc(r.version || '?') + '</b></span><span>' + esc(r.modell || '') + ', Android ' + esc(r.android || '?') + '</span>' +
         '<span>Hemskärm: <b>' + (r.hem ? 'ja' : 'nej – välj den under Androids inställningar → Hemskärm') + '</b></span>' +
         (r.batteri != null ? '<span' + (r.batteri < 20 && !r.laddar ? ' style="color:#e5484d;font-weight:700"' : '') + '>🔋 ' + r.batteri + ' %' + (r.laddar ? ' (laddar)' : r.batteri < 20 ? ' – sätt plattan på laddning!' : '') + '</span>' : '') +
         (r.wifi != null ? '<span>📶 Wifi ' + (r.wifi >= -60 ? 'bra' : r.wifi >= -72 ? 'ok' : 'svag') + ' (' + r.wifi + ' dBm)</span>' : '') +
-        (annan ? '<span style="color:#e5484d;font-weight:700;flex-basis:100%">⚠️ Den här plattan kör ' + lnSida(r.beta) + ', men du är på ' + (LN.beta ? 'betasidan' : 'livesidan') +
-          '. Det du sparar här når inte plattan. Öppna Inställningar → Launcher på ' + (r.beta ? 'betasidan (🧪 Beta-knappen)' : 'livesidan') + ' för att ställa in den, eller byt läge i plattans PIN-meny.</span>' : '') +
         (r.fps ? '<span' + (r.fps < 40 ? ' style="color:#e5484d"' : '') + ' title="Bilder per sekund när plattan ritar Ronnys sida (60 = helt flytande)">🎞️ Flyt ' + r.fps + ' bilder/s' + (r.fps < 40 ? ' – seg' : '') + '</span>' : '') +
         (r.webview ? '<span title="Android System WebView – uppdateras i Play Butik">WebView ' + esc(String(r.webview).split(' ')[0]) + '</span>' : '') +
         (r.avis === false ? '<span style="color:#e5484d">🔔 Aviseringar är inte påslagna på plattan (PIN-menyn → Slå på aviseringar i dockan)</span>' : r.avis ? '<span>🔔 Aviseringar på</span>' : '');
@@ -106,7 +112,7 @@
         '<small style="white-space:nowrap">' + st + ' st</small><button class="liten" data-g="mUpp">↑</button><button class="liten" data-g="mNer">↓</button><button class="liten" data-g="mBort" title="Ta bort mappen (apparna flyttas till app-lådan)">✕</button></div>';
     }).join('') || '<div class="mjuk">Inga mappar.</div>';
     // Sidans egna kort (Meddelanden, Spel …) kan också läggas i en mapp
-    var SIDKORT = [['spel', '🎲 Spel'], ['medd', '💌 Meddelanden'], ['positiva', '❤️ Fina ord'], ['veckans', '🔍 Veckans bild'], ['fler', '📚 Quiz'], ['bilder', '🖼️ Bilder'], ['kameror', '📹 Kameror'], ['dagfraga', '❓ Dagens fråga'], ['karta', '🗺️ Kartan']];
+    var SIDKORT = [['spel', '🎲 Spel'], ['medd', '💌 Meddelanden'], ['fbk', '🏒 Färjestad'], ['positiva', '❤️ Fina ord'], ['veckans', '🔍 Veckans bild'], ['fler', '📚 Quiz'], ['bilder', '🖼️ Bilder'], ['kameror', '📹 Kameror'], ['dagfraga', '❓ Dagens fråga'], ['karta', '🗺️ Kartan']];
     var iMapp = function (k) { var m = i.mappar.filter(function (x) { return (x.kort || []).indexOf(k) >= 0; })[0]; return m ? m.id : ''; };
     var sidkort = i.mappar.length ? '<h4>Sidans egna kort i mapparna</h4><div class="mjuk">T.ex. Meddelanden i en mapp tillsammans med appen Messages. Kortet försvinner då från dockan och ligger i mappen.</div><div class="lnLista">' +
       SIDKORT.map(function (k) {
@@ -166,15 +172,22 @@
     else if (g === 'mBort') { var bort = i.mappar[n] && i.mappar[n].id; i.mappar.splice(n, 1); i.appar.forEach(function (a) { if (a.mapp === bort) a.mapp = ''; }); }
     else if (g === 'spara') {
       upptagen('Sparar …');
-      api('apiLauncherSpara', NYCKEL, i).then(function (r) { upptagen(false); lnIn(r); medd('Sparat. Plattan får det inom 2 minuter.'); }).catch(fel);
+      var till = LN.rapport ? (LN.rapport.namn || LN.rapport.modell || 'plattan') : 'plattan';
+      api('apiLauncherSpara', NYCKEL, i, LN.enhet || '').then(function (r) { upptagen(false); lnIn(r); medd('Sparat för ' + till + '. Den får det inom 2 minuter.'); }).catch(function (e) { upptagen(false); fel(e); });
       return;
     }
     else if (g === 'laddaOm') {
       if (LN.andrat && !confirm('Du har ändringar som inte är sparade. Ladda om ändå (ändringarna sparas inte)?')) return;
-      api('apiLauncherLaddaOm', NYCKEL).then(function (r) { lnIn(r); medd('Ronnys sida laddas om inom 2 minuter.'); }).catch(fel);
+      api('apiLauncherLaddaOm', NYCKEL, LN.enhet || '').then(function (r) { lnIn(r); medd('Ronnys sida laddas om inom 2 minuter.'); }).catch(fel);
       return;
     }
     else if (g === 'uppdatera') { lnHamta(); return; }
+    else if (g === 'taSida') {
+      var sd = LN.sidor && LN.sidor[LN.rapport && LN.rapport.beta ? 'live' : 'beta']; if (!sd) return;
+      LN.inst = JSON.parse(JSON.stringify(sd)); LN.inst.egen = true; LN.sidor = null; LN.andrat = true; lnRita();
+      medd('Hämtat. Tryck 💾 Spara längst ner för att skicka det till plattan.');
+      return;
+    }
     else if (g === 'enhNamn') {
       var nn = (document.getElementById('lnEnhNamn') || {}).value || '';
       api('apiLauncherNamn', NYCKEL, LN.enhet, nn).then(function (x) { lnIn(x); medd(nn ? 'Enheten heter nu ' + nn + '.' : 'Namnet borttaget.'); }).catch(fel);
@@ -199,7 +212,13 @@
     if (!f) return;
     var rad = t.closest('.lnRad'), n = rad ? Number(rad.getAttribute('data-n')) : -1;
     if (f === 'sok') { if (e.type !== 'input') return; LN.sok = t.value; var box = document.getElementById('lnInst'); var ny = document.createElement('div'); ny.innerHTML = lnInstLista(); box.innerHTML = ny.querySelector('#lnInst').innerHTML; return; }
-    if (f === 'enhet') { if (e.type !== 'change') return; LN.enhet = t.value; LN.rapport = LN.enheter.filter(function (x) { return x.k === t.value; })[0] || LN.rapport; lnRita(); return; }
+    if (f === 'enhet') {
+      if (e.type !== 'change') return;
+      if (LN.andrat && !confirm('Du har ändringar som inte är sparade för den här enheten. Byta enhet ändå (ändringarna sparas inte)?')) { t.value = LN.enhet; return; }
+      LN.enhet = t.value; LN.rapport = LN.enheter.filter(function (x) { return x.k === t.value; })[0] || LN.rapport;
+      document.getElementById('lnInnehall').innerHTML = '<div class="mjuk">Hämtar inställningarna för enheten …</div>'; LN.inst = null;
+      lnHamta(); return;
+    }
     if (f === 'visaSys') { LN.visaSys = t.checked; lnRita(); return; }
     if (f === 'knapp' || f === 'skarmPa' || f === 'helskarm' || f === 'avisDock') i[f] = t.checked;
     else if (f === 'knappNamn') i.knappNamn = t.value;
