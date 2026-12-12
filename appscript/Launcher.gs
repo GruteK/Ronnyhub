@@ -135,13 +135,50 @@ function launcherKodVersion_() {
   return v;
 }
 
+/* Bakgrunden från launcherns meny (PIN-skyddad på plattan). Samma nycklar och värden som Installningar.gs
+ * (Inställningar → Bakgrund och landskapet), sparas i sidans egna INSTALLNINGAR (beta och live var för sig). */
+var LAUNCHER_BG = {
+  bakgrundTyp: ['animerad', 'levande', 'bild'], miljo: ['auto', 'dag', 'norrtalje', 'hav', 'skog', 'bergigt', 'stockholm', 'norge'],
+  djur: ['aldrig', 'sallan', 'ibland', 'ofta'], ronnyRorelser: ['aldrig', 'sallan', 'ibland', 'ofta', 'jamt'],
+  norrsken: ['aldrig', 'sallan', 'ibland', 'ofta', 'alltid'],
+  vaderBakgrund: 'bool', hogtider: 'bool', gardsfolk: 'bool', batar: 'bool', faglarMat: 'bool', bakgrundMork: 'tal'
+};
+function launcherBg_() {
+  var i = inst_(), ut = {};
+  Object.keys(LAUNCHER_BG).forEach(function (k) { if (i[k] !== undefined) ut[k] = i[k]; });
+  return ut;
+}
+function apiLauncherBakgrund(r, x, rapport) {
+  ronnyKrav_(r);
+  x = x || {};
+  return las_(function () {
+    var s = {}; try { s = JSON.parse(prop_('INSTALLNINGAR') || '{}') || {}; } catch (e) {}
+    var fore = launcherBg_(), andrat = [];
+    Object.keys(LAUNCHER_BG).forEach(function (k) {
+      var regel = LAUNCHER_BG[k], v = x[k];
+      if (v === undefined) return;
+      if (regel === 'bool') v = !!v;
+      else if (regel === 'tal') { v = Math.round(Number(v)); if (isNaN(v)) return; v = Math.max(0, Math.min(80, v)); }
+      else if (regel.indexOf(v) < 0) return;
+      if (JSON.stringify(v) !== JSON.stringify(fore[k])) andrat.push(k);
+      s[k] = v;
+    });
+    if (!andrat.length) return launcherBg_();
+    setProp_('INSTALLNINGAR', JSON.stringify(s));
+    var k = launcherNyckelAv_(rapport);
+    try { logg_(k ? launcherEnhetNamn_(k) : 'Ronnys platta', 'Ändrade bakgrunden i launcherns meny', andrat.join(', ')); } catch (e) {}
+    return launcherBg_();
+  });
+}
+
 /** Ronnys sida (i launchern) frågar efter inställningarna och lämnar enhetens rapport. */
 function apiLauncher(r, rapport) {
   ronnyKrav_(r);
   var enhet = launcherNyckelAv_(rapport);
   // Utan rapport (webbläget, ingen launcher): sidans inställningar för Ronnys sida utan launcher
   var ut = enhet ? launcherInstFor_(enhet, launcherArBeta_()) : launcherWebb_();
-  try { ut.kv = launcherKodVersion_(); } catch (e) {}   // versionen som körs nu: sidan laddar om sig när den ändras
+  try { ut.kv = launcherKodVersion_(); } catch (e) {}
+  try { if (enhet) ut.bg = launcherBg_(); } catch (e) {}   // bakgrunden, så att launcherns meny visar det som gäller nu   // versionen som körs nu: sidan laddar om sig när den ändras
   if (rapport && typeof rapport === 'object') {
     var txt = function (s, n) { return String(s == null ? '' : s).slice(0, n); };
     var appar = (Array.isArray(rapport.appar) ? rapport.appar : []).filter(function (a) { return a && /^[\w.]+$/.test(String(a.pkg || '')); })
