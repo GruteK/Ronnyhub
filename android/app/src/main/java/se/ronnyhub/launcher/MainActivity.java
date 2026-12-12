@@ -701,12 +701,14 @@ public class MainActivity extends Activity {
         long nu = System.currentTimeMillis();
         if (nu - hornTid > 3000) hornTryck = 0;
         hornTid = nu;
-        if (++hornTryck >= 5) { hornTryck = 0; visaMeny(); }
+        if (++hornTryck >= 5) { hornTryck = 0; visaMeny("hörnet"); }
     }
 
     /* PIN-kod först (standard 0050, kan ändras under Inställningar → Launcher), sedan en egen menyskärm i appen */
     View menyVy;
     int felPin; long lastTill;
+    // PIN-försök loggas i dagsloggen (via Ronnys sida): antal fel, om det blev rätt och varifrån menyn öppnades
+    int pinForsok; boolean pinPagar; String pinFran = "";
     final Runnable menyTimeout = this::stangMeny;
 
     String pin() {
@@ -716,6 +718,8 @@ public class MainActivity extends Activity {
 
     void stangMeny() {
         h.removeCallbacks(menyTimeout);
+        if (pinPagar && pinForsok > 0) pinLogg("avbröt");
+        pinPagar = false;
         if (menyVy != null) { rot.removeView(menyVy); menyVy = null; }
         helskarm(inst().optBoolean("helskarm", true));
     }
@@ -751,9 +755,18 @@ public class MainActivity extends Activity {
         return x;
     }
 
-    void visaMeny() {
-        if (System.currentTimeMillis() < lastTill) { visaPin("Fel kod för många gånger. Vänta en stund."); return; }
+    void visaMeny(String fran) {
+        pinFran = fran; pinForsok = 0;
+        if (System.currentTimeMillis() < lastTill) { pinPagar = false; pinLogg("spärrad"); visaPin("Fel kod för många gånger. Vänta en stund."); return; }
+        pinPagar = true;
         visaPin(null);
+    }
+
+    void pinLogg(String utfall) {
+        try {
+            JSONObject o = new JSONObject().put("utfall", utfall).put("fel", pinForsok).put("fran", pinFran);
+            js("window.rhLauncherPin&&rhLauncherPin(" + JSONObject.quote(o.toString()) + ")");
+        } catch (Exception ignored) {}
     }
 
     void visaPin(String meddelande) {
@@ -815,8 +828,9 @@ public class MainActivity extends Activity {
 
     void provaPin(String kod) {
         if (System.currentTimeMillis() < lastTill) { visaPin("Fel kod för många gånger. Vänta en stund."); return; }
-        if (kod.equals(pin())) { felPin = 0; visaMenyval(); return; }
-        if (++felPin >= 5) { felPin = 0; lastTill = System.currentTimeMillis() + 60000; visaPin("Fel kod för många gånger. Vänta en minut."); return; }
+        if (kod.equals(pin())) { felPin = 0; if (pinPagar) pinLogg("rätt"); pinPagar = false; visaMenyval(); return; }
+        pinForsok++;
+        if (++felPin >= 5) { felPin = 0; lastTill = System.currentTimeMillis() + 60000; pinLogg("låst"); pinPagar = false; pinForsok = 0; visaPin("Fel kod för många gånger. Vänta en minut."); return; }
         visaPin("Fel kod, försök igen.");
     }
 
@@ -1612,7 +1626,9 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface public void talStopp() { h.post(() -> { if (tal != null) tal.stopListening(); }); }
 
-        @JavascriptInterface public void meny() { if (sidanOk) h.post(MainActivity.this::visaMeny); }
+        @JavascriptInterface public void meny() { if (sidanOk) h.post(() -> visaMeny("sidan")); }
+        /** Inställningar-rutan i app-lådan: öppnar PIN-rutan */
+        @JavascriptInterface public void installningar() { if (sidanOk) h.post(() -> { stangWebb(); visaMeny("Inställningar i app-lådan"); }); }
 
         @JavascriptInterface public void hemInstallning() { if (sidanOk) h.post(MainActivity.this::oppnaHemInstallning); }
 
