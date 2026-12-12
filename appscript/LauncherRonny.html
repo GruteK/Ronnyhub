@@ -79,7 +79,19 @@
   var IKONER = lsLas('rh_launcherIkoner', {});
   /* En app i lådan som har en avisering (t.ex. Facebook) syns också i dockan tills aviseringen är borta (går att slå av: avisDock) */
   function dockAppar() { var i = L.inst || {}; return (i.appar || []).filter(function (a) { return (a.dock || (!a.mapp && i.avisDock !== false && L.avis[a.pkg] > 0)) && (!L.finns || L.finns[a.pkg]); }); }
-  function omrita() { if (window.DATA && typeof visaKort === 'function' && !document.body.getAttribute('data-lage')) try { visaKort(); } catch (e) {} }
+  /* För andra delar av Ronnys sida (t.ex. Färjestad-sidans "📺 TV4 Play"): paketnamnet på en app som matchar re (på namn eller paket),
+   finns på plattan och får öppnas, annars ''. Launchern öppnar bara appar som superadmin valt (inst.appar: app-lådan, dockan eller en mapp).
+   Öppna med tillRam/postMessage {typ:'rh-app-oppna', pkg}. Händelsen 'rhlauncher' på window skickas när inställningarna kommit eller ändrats. */
+  window.rhLauncherApp = function (re) {
+    if (!L.ja || !re || typeof re.test !== 'function') return '';
+    var hit = ((L.inst || {}).appar || []).filter(function (a) {
+      if (L.finns && !L.finns[a.pkg]) return false;
+      return re.test(a.pkg) || re.test(a.namn || '') || re.test((L.finns && L.finns[a.pkg]) || '');
+    })[0];
+    return hit ? hit.pkg : '';
+  };
+  function meddela() { try { window.dispatchEvent(new Event('rhlauncher')); } catch (e) {} }
+  function omrita() { meddela(); if (window.DATA && typeof visaKort === 'function' && !document.body.getAttribute('data-lage')) try { visaKort(); } catch (e) {} }
   function hamta() {
     if (!L.ja || L.hamtar) return;
     L.hamtar = true;
