@@ -45,12 +45,14 @@
   document.addEventListener('visibilitychange', function () { if (!document.hidden) hamta(); });
 
   /* Appar-kortet i dockan (sist bland de fasta korten). Hakas på platsKort, som visaKort() redan frågar efter. */
+  // App-lådans ikon: blå ruta med nio vita prickar
+  var APP_IKON = '<svg viewBox="0 0 48 48" width="1.1em" height="1.1em" style="display:block;margin:0 auto" aria-hidden="true"><rect width="48" height="48" rx="11" fill="#2196f3"/><g fill="#fff"><circle cx="13" cy="13" r="4.6"/><circle cx="24" cy="13" r="4.6"/><circle cx="35" cy="13" r="4.6"/><circle cx="13" cy="24" r="4.6"/><circle cx="24" cy="24" r="4.6"/><circle cx="35" cy="24" r="4.6"/><circle cx="13" cy="35" r="4.6"/><circle cx="24" cy="35" r="4.6"/><circle cx="35" cy="35" r="4.6"/></g></svg>';
   var tidigare = window.platsKort;
   window.platsKort = function () {
     var ut = typeof tidigare === 'function' ? tidigare() : [];
     var i = L.inst || {};
     if (L.ja && i.knapp !== false && antal()) {
-      ut = ut.concat([{ i: 'appar', h: '<button class="kort appar" data-i="appar"><div class="ikon">📱</div><div class="titel">' + esc(i.knappNamn || 'Appar') + '</div><div class="fran">' + antal() + ' st</div></button>' }]);
+      ut = ut.concat([{ i: 'appar', h: '<button class="kort appar" data-i="appar"><div class="ikon">' + APP_IKON + '</div><div class="titel">' + esc(i.knappNamn || 'Appar') + '</div><div class="fran">' + antal() + ' st</div></button>' }]);
     }
     return ut;
   };
