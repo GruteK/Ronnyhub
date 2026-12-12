@@ -13,7 +13,7 @@
  *   LAUNCHER_R_<k>    en enhets rapport med apparna (JSON, max ~8 kB)
  */
 
-var LAUNCHER_STD = { knapp: true, knappNamn: 'Appar', appar: [], genvagar: [], skarmPa: true, helskarm: true, laddaOm: 0, pin: '0050',
+var LAUNCHER_STD = { knapp: true, knappNamn: 'Appar', appar: [], genvagar: [], skarmPa: true, helskarm: true, avisDock: true, laddaOm: 0, pin: '0050',
   volymMin: 0, ljus: -1, natt: false, nattFran: '22:00', nattTill: '07:00', nattLjus: 10, nattSlack: false, lage: 'auto' };
 
 function launcherJson_(k) {
@@ -52,6 +52,7 @@ function launcherTvatta_(x) {
     appar: appar,
     genvagar: genvagar,
     skarmPa: x.skarmPa !== false,
+    avisDock: x.avisDock !== false,
     helskarm: x.helskarm !== false,
     laddaOm: Number(launcherInst_().laddaOm) || 0,
     pin: /^\d{4,8}$/.test(String(x.pin || '')) ? String(x.pin) : launcherInst_().pin,   // PIN-koden till launcherns hemliga meny
@@ -79,7 +80,8 @@ function apiLauncher(r, rapport) {
       .map(function (a) { return { pkg: txt(a.pkg, 120), namn: txt(a.namn, 40), sys: !!a.sys }; });
     var ny = { version: txt(rapport.version, 20), modell: txt(rapport.modell, 60), android: txt(rapport.android, 10), hem: !!rapport.hem,
       batteri: isFinite(Number(rapport.batteri)) && rapport.batteri !== null && rapport.batteri !== undefined ? Math.round(Number(rapport.batteri)) : null, laddar: !!rapport.laddar,
-      wifi: isFinite(Number(rapport.wifi)) && rapport.wifi !== null && rapport.wifi !== undefined ? Math.round(Number(rapport.wifi)) : null, appar: appar };
+      wifi: isFinite(Number(rapport.wifi)) && rapport.wifi !== null && rapport.wifi !== undefined ? Math.round(Number(rapport.wifi)) : null,
+      avis: rapport.avis === true ? true : rapport.avis === false ? false : null, appar: appar };
     // Får inte bli för stort för en property (9 kB): systemappar tas bort först, sedan klipps listan
     var json = function () { return JSON.stringify(ny); };
     if (json().length > 8000) ny.appar = appar.filter(function (a) { return !a.sys; }).concat(appar.filter(function (a) { return a.sys; }));

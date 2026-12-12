@@ -78,7 +78,8 @@
         '<span>Version <b>' + esc(r.version || '?') + '</b></span><span>' + esc(r.modell || '') + ', Android ' + esc(r.android || '?') + '</span>' +
         '<span>Hemskärm: <b>' + (r.hem ? 'ja' : 'nej – välj den under Androids inställningar → Hemskärm') + '</b></span>' +
         (r.batteri != null ? '<span' + (r.batteri < 20 && !r.laddar ? ' style="color:#e5484d;font-weight:700"' : '') + '>🔋 ' + r.batteri + ' %' + (r.laddar ? ' (laddar)' : r.batteri < 20 ? ' – sätt plattan på laddning!' : '') + '</span>' : '') +
-        (r.wifi != null ? '<span>📶 Wifi ' + (r.wifi >= -60 ? 'bra' : r.wifi >= -72 ? 'ok' : 'svag') + ' (' + r.wifi + ' dBm)</span>' : '') + (val ? '<span>' + val + '</span>' : '');
+        (r.wifi != null ? '<span>📶 Wifi ' + (r.wifi >= -60 ? 'bra' : r.wifi >= -72 ? 'ok' : 'svag') + ' (' + r.wifi + ' dBm)</span>' : '') +
+        (r.avis === false ? '<span style="color:#e5484d">🔔 Aviseringar är inte påslagna på plattan (PIN-menyn → Slå på aviseringar i dockan)</span>' : r.avis ? '<span>🔔 Aviseringar på</span>' : '') + (val ? '<span>' + val + '</span>' : '');
     }
     var valda = i.appar.map(function (a, n) {
       var finns = !r || !r.appar || r.appar.some(function (x) { return x.pkg === a.pkg; });
@@ -94,6 +95,7 @@
       '<label class="kryss"><input type="checkbox" data-falt="knapp"' + (i.knapp ? ' checked' : '') + '> Visa knappen för app-lådan i Ronnys docka</label>' +
       '<label for="lnKnappNamn">Knappens namn</label><input type="text" id="lnKnappNamn" data-falt="knappNamn" value="' + esc(i.knappNamn) + '" style="max-width:260px">' +
       '<h4>Appar Ronny ser (i den här ordningen)</h4><div class="mjuk">Namnet kan du ändra (tomt = appens eget namn). "I dockan" ger appen ett eget kort i Ronnys docka; övriga ligger i app-lådan.</div><div class="lnLista">' + valda + '</div>' +
+      '<label class="kryss"><input type="checkbox" data-falt="avisDock"' + (i.avisDock !== false ? ' checked' : '') + '> En app i app-lådan som får en avisering (t.ex. Facebook) syns i dockan tills aviseringen är borta</label>' +
       '<h4>Genvägar till webbsidor</h4><div class="lnLista">' + genv + '</div><div class="rad" style="margin-top:6px"><button class="liten" data-g="gNy">＋ Ny genväg</button></div>' +
       '<h4>Installerade appar på plattan</h4>' + lnInstLista() +
       '<h4>Plattan</h4>' +
@@ -157,7 +159,7 @@
     if (f === 'sok') { if (e.type !== 'input') return; LN.sok = t.value; var box = document.getElementById('lnInst'); var ny = document.createElement('div'); ny.innerHTML = lnInstLista(); box.innerHTML = ny.querySelector('#lnInst').innerHTML; return; }
     if (f === 'enhet') { if (e.type !== 'change') return; LN.enhet = t.value; LN.rapport = LN.enheter.filter(function (x) { return x.k === t.value; })[0] || LN.rapport; lnRita(); return; }
     if (f === 'visaSys') { LN.visaSys = t.checked; lnRita(); return; }
-    if (f === 'knapp' || f === 'skarmPa' || f === 'helskarm') i[f] = t.checked;
+    if (f === 'knapp' || f === 'skarmPa' || f === 'helskarm' || f === 'avisDock') i[f] = t.checked;
     else if (f === 'knappNamn') i.knappNamn = t.value;
     else if (f === 'pin') i.pin = t.value.replace(/\D/g, '');
     else if (f === 'natt' || f === 'nattSlack') i[f] = t.checked;

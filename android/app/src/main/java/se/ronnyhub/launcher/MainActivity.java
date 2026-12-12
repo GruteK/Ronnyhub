@@ -12,6 +12,7 @@ import android.net.wifi.WifiManager;
 import android.os.BatteryManager;
 import android.content.BroadcastReceiver;
 import android.content.ClipData;
+import android.content.ComponentName;
 import android.content.ClipboardManager;
 import android.content.Context;
 import android.content.Intent;
@@ -125,10 +126,13 @@ public class MainActivity extends Activity {
         f.addAction(Intent.ACTION_PACKAGE_ADDED); f.addAction(Intent.ACTION_PACKAGE_REMOVED); f.addAction(Intent.ACTION_PACKAGE_CHANGED);
         f.addDataScheme("package");
         registerReceiver(appAndring, f);
+        // Appar med aviseringar: Ronnys sida får veta direkt när en avisering kommer eller försvinner
+        Aviseringar.vidAndring = () -> js("window.rhAvisAndrade&&rhAvisAndrade()");
     }
 
     @Override
     protected void onDestroy() {
+        Aviseringar.vidAndring = null;
         try { unregisterReceiver(appAndring); } catch (Exception ignored) {}
         try { if (installSvar != null) unregisterReceiver(installSvar); } catch (Exception ignored) {}
         if (tal != null) tal.destroy();
@@ -705,7 +709,8 @@ public class MainActivity extends Activity {
                 "Version " + version(),
                 arTest() ? "Testplatta (beta)" : "Ronnys platta",
                 arHem() ? "Hemskärm ✓" : "Inte hemskärm",
-                st.has("batteri") ? "🔋 " + st.optInt("batteri") + " %" + (st.optBoolean("laddar") ? " laddar" : "") : null
+                st.has("batteri") ? "🔋 " + st.optInt("batteri") + " %" + (st.optBoolean("laddar") ? " laddar" : "") : null,
+                avisPa() ? "Aviseringar ✓" : "Aviseringar av"
         };
         for (String c : cs) {
             if (c == null) continue;
@@ -736,6 +741,10 @@ public class MainActivity extends Activity {
                 menyRuta("🔊", "Ljud och Bluetooth", "Hörapparaten och volymen", "#1b1b1b", () -> { stangMeny(); try { startActivity(new Intent(Settings.ACTION_BLUETOOTH_SETTINGS)); } catch (Exception ignored) {} }),
                 menyRuta("⚙️", "Androids inställningar", "Allt annat på plattan", "#1b1b1b", () -> { stangMeny(); try { startActivity(new Intent(Settings.ACTION_SETTINGS)); } catch (Exception ignored) {} }),
                 menyRuta("🏠", "Välj hemskärm", "Om Hem-knappen inte leder till Ronnys sida", "#1b1b1b", () -> { stangMeny(); oppnaHemInstallning(); }),
+                menyRuta("🔔", avisPa() ? "Aviseringar i dockan – på" : "Slå på aviseringar i dockan",
+                        avisPa() ? "En app med avisering (t.ex. Facebook) syns i dockan tills aviseringen är borta" :
+                                "Slå på \"Ronnys Hub\". Går det inte: Appinfo för Ronnys Hub → ⋮ → Tillåt begränsade inställningar",
+                        avisPa() ? "#1b1b1b" : "#24405a", () -> { stangMeny(); oppnaAvisInstallning(); }),
                 menyRuta("🔗", "Ronnys länk och testläge", "Byt länk, eller växla mellan Ronnys platta och testplatta", "#1b1b1b", () -> { stangMeny(); web = null; visaUppstart(); }),
         };
         for (View k : rutor) {
@@ -936,6 +945,24 @@ public class MainActivity extends Activity {
         } catch (Exception e) { return "?"; }
     }
 
+    /** Har launchern fått "Åtkomst till aviseringar"? */
+    boolean avisPa() {
+        try {
+            String s = Settings.Secure.getString(getContentResolver(), "enabled_notification_listeners");
+            return s != null && s.contains(new ComponentName(this, Aviseringar.class).flattenToString());
+        } catch (Exception e) { return false; }
+    }
+
+    void oppnaAvisInstallning() {
+        Intent i = null;
+        if (Build.VERSION.SDK_INT >= 30) {
+            i = new Intent(Settings.ACTION_NOTIFICATION_LISTENER_DETAIL_SETTINGS);
+            i.putExtra(Settings.EXTRA_NOTIFICATION_LISTENER_COMPONENT_NAME, new ComponentName(this, Aviseringar.class).flattenToString());
+        }
+        try { if (i != null) { startActivity(i); return; } } catch (Exception ignored) {}
+        try { startActivity(new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)); } catch (Exception ignored) {}
+    }
+
     boolean arHem() {
         Intent i = new Intent(Intent.ACTION_MAIN);
         i.addCategory(Intent.CATEGORY_HOME);
@@ -1027,10 +1054,19 @@ public class MainActivity extends Activity {
                         .put("modell", Build.MANUFACTURER + " " + Build.MODEL)
                         .put("android", Build.VERSION.RELEASE)
                         .put("hem", arHem())
-                        .put("talFinns", SpeechRecognizer.isRecognitionAvailable(MainActivity.this));
+                        .put("talFinns", SpeechRecognizer.isRecognitionAvailable(MainActivity.this))
+                        .put("avis", avisPa());
                 plattStatus(o);
                 return o.toString();
             } catch (Exception e) { return "{}"; }
+        }
+
+        /** Appar som har aviseringar just nu: {pkg: antal}. Bara vilken app, aldrig vad det står. */
+        @JavascriptInterface public String aviseringar() {
+            if (!sidanOk) return "{}";
+            JSONObject o = new JSONObject();
+            try { for (Map.Entry<String, Integer> e : Aviseringar.kopia().entrySet()) o.put(e.getKey(), e.getValue()); } catch (Exception ignored) {}
+            return o.toString();
         }
 
         /** Alla appar som går att starta: [{pkg, namn, sys}] */

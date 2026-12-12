@@ -1,5 +1,9 @@
 <style>
   /* Lågt batteri i klockrutan: tydligt rött så att den som är hos Ronny ser det */
+  /* Röd siffra på en app i dockan som har aviseringar */
+  .kort.appDock { position: relative; }
+  .kort.appDock .appAvis { position: absolute; top: .35em; right: .45em; min-width: 1.5em; height: 1.5em; padding: 0 .35em; box-sizing: border-box; border-radius: .75em;
+    background: #e5484d; color: #fff; font-size: .7em; font-weight: 800; line-height: 1.5em; text-align: center; box-shadow: 0 0 0 2px rgba(255,255,255,.85); }
   #topp.avisBatteri { background: rgba(196, 43, 43, .88) !important; border-color: rgba(255,255,255,.5) !important; }
 </style>
 <script>
@@ -11,12 +15,13 @@
  *  - Hem- och Tillbaka-knappen på plattan tar Ronny tillbaka till startsidan. */
 (function () {
   if (!window.START || !START.r || !START.ram || window.top === window) return;
-  var L = { ja: false, rapport: null, inst: lsLas('rh_launcherInst', null), hamtar: false };
+  var L = { ja: false, rapport: null, inst: lsLas('rh_launcherInst', null), hamtar: false, avis: {} };
   function tillRam(m) { try { window.top.postMessage(m, START.ram); } catch (e) {} }
   function antal() { var i = L.inst || {}; return (i.appar || []).filter(function (a) { return !a.dock; }).length + (i.genvagar || []).length; }
   /* Appar med "I dockan": egna kort i dockan. Ikonerna kommer från ramen och sparas, så att korten ritas direkt nästa gång. */
   var IKONER = lsLas('rh_launcherIkoner', {});
-  function dockAppar() { var i = L.inst || {}; return (i.appar || []).filter(function (a) { return a.dock && (!L.finns || L.finns[a.pkg]); }); }
+  /* En app i lådan som har en avisering (t.ex. Facebook) syns också i dockan tills aviseringen är borta (går att slå av: avisDock) */
+  function dockAppar() { var i = L.inst || {}; return (i.appar || []).filter(function (a) { return (a.dock || (i.avisDock !== false && L.avis[a.pkg] > 0)) && (!L.finns || L.finns[a.pkg]); }); }
   function omrita() { if (window.DATA && typeof visaKort === 'function' && !document.body.getAttribute('data-lage')) try { visaKort(); } catch (e) {} }
   function hamta() {
     if (!L.ja || L.hamtar) return;
@@ -41,7 +46,7 @@
     }
     else if (d.typ === 'rh-launcher-appar') { L.rapport = d.rapport || null; hamta(); }
     else if (d.typ === 'rh-launcher-ikoner') {
-      L.finns = d.finns || null;
+      L.finns = d.finns || null; L.avis = d.avis || {};
       var ny = d.ikoner || {}, andrat = false;
       Object.keys(ny).forEach(function (k) { if (ny[k] && IKONER[k] !== ny[k]) { IKONER[k] = ny[k]; andrat = true; } });
       if (andrat) lsSkriv('rh_launcherIkoner', IKONER);
@@ -62,9 +67,10 @@
     var ut = typeof tidigare === 'function' ? tidigare() : [];
     var i = L.inst || {};
     if (L.ja) dockAppar().forEach(function (a) {
-      var namn = a.namn || (L.finns && L.finns[a.pkg]) || a.pkg;
+      var namn = a.namn || (L.finns && L.finns[a.pkg]) || a.pkg, n = L.avis[a.pkg] || 0;
       ut = ut.concat([{ i: 'app:' + a.pkg, h: '<button class="kort appDock" data-i="app:' + esc(a.pkg) + '" data-pkg="' + esc(a.pkg) + '"><div class="ikon">' +
-        (IKONER[a.pkg] ? '<img alt="" src="' + IKONER[a.pkg] + '" style="width:1.15em;height:1.15em;display:block;margin:0 auto">' : '📱') + '</div><div class="titel">' + esc(namn) + '</div><div class="fran">App</div></button>' }]);
+        (IKONER[a.pkg] ? '<img alt="" src="' + IKONER[a.pkg] + '" style="width:1.15em;height:1.15em;display:block;margin:0 auto">' : '📱') + '</div><div class="titel">' + esc(namn) + '</div><div class="fran">' + (n ? 'Ny avisering' : 'App') + '</div>' +
+        (n ? '<span class="appAvis">' + (n > 9 ? '9+' : n) + '</span>' : '') + '</button>' }]);
     });
     if (L.ja && i.knapp !== false && antal()) {
       ut = ut.concat([{ i: 'appar', h: '<button class="kort appar" data-i="appar"><div class="ikon">' + APP_IKON + '</div><div class="titel">' + esc(i.knappNamn || 'Appar') + '</div><div class="fran">' + antal() + ' st</div></button>' }]);

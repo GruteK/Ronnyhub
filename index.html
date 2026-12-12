@@ -323,11 +323,14 @@
     window.rhLauncherInfo = info;
     document.documentElement.className += ' launcher';
     var inst = {}; try { inst = JSON.parse(N.inst() || '{}') || {}; } catch (e) {}
-    var installerade = [], inre = null, ikoner = {};
+    var installerade = [], inre = null, ikoner = {}, avis = {};
+    // Appar med aviseringar just nu ({pkg: antal}); bara i launcher 1.0.6 och senare
+    function lasAvis() { try { avis = N.aviseringar ? JSON.parse(N.aviseringar() || '{}') || {} : {}; } catch (e) { avis = {}; } }
+    lasAvis();
     function lasAppar() { try { installerade = JSON.parse(N.appar() || '[]'); } catch (e) { installerade = []; } }
     lasAppar();
     function tillInre(m) { if (inre) try { inre.k.postMessage(m, inre.o); } catch (e) {} }
-    function rapport() { return { version: info.version, modell: info.modell, android: info.android, hem: !!info.hem, batteri: info.batteri, laddar: info.laddar, wifi: info.wifi, appar: installerade.map(function (a) { return { pkg: a.pkg, namn: a.namn, sys: !!a.sys }; }) }; }
+    function rapport() { return { version: info.version, modell: info.modell, android: info.android, hem: !!info.hem, batteri: info.batteri, laddar: info.laddar, wifi: info.wifi, avis: info.avis, appar: installerade.map(function (a) { return { pkg: a.pkg, namn: a.namn, sys: !!a.sys }; }) }; }
     function escH(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
 
     var APPIK = '<svg viewBox="0 0 48 48" width="1em" height="1em" style="vertical-align:-.12em;margin-right:.35em" aria-hidden="true"><rect width="48" height="48" rx="11" fill="#2196f3"/><g fill="#fff"><circle cx="13" cy="13" r="4.6"/><circle cx="24" cy="13" r="4.6"/><circle cx="35" cy="13" r="4.6"/><circle cx="13" cy="24" r="4.6"/><circle cx="24" cy="24" r="4.6"/><circle cx="35" cy="24" r="4.6"/><circle cx="13" cy="35" r="4.6"/><circle cx="24" cy="35" r="4.6"/><circle cx="35" cy="35" r="4.6"/></g></svg>';   // blå ruta med nio vita prickar, samma som Appar-kortet i dockan
@@ -372,12 +375,13 @@
       var finns = {}; installerade.forEach(function (a) { finns[a.pkg] = a.namn; });
       var ik = {};
       (inst.appar || []).forEach(function (a) {
-        if (!a || !a.dock || !finns[a.pkg]) return;
+        if (!a || !(a.dock || avis[a.pkg]) || !finns[a.pkg]) return;   // också appar med avisering, som lyfts upp i dockan
         if (!(a.pkg in ikoner)) { try { ikoner[a.pkg] = N.ikon(a.pkg) || ''; } catch (e) { ikoner[a.pkg] = ''; } }
         ik[a.pkg] = ikoner[a.pkg];
       });
-      tillInre({ typ: 'rh-launcher-ikoner', ikoner: ik, finns: finns });
+      tillInre({ typ: 'rh-launcher-ikoner', ikoner: ik, finns: finns, avis: avis, avisFinns: !!N.aviseringar });
     }
+    window.rhAvisAndrade = function () { lasAvis(); skickaIkoner(); };
     function nyInst(ny) {
       if (!ny || typeof ny !== 'object') return;
       inst = ny;
@@ -404,7 +408,9 @@
     function apparKoll() {
       var fore = JSON.stringify(installerade); lasAppar();
       try { info = JSON.parse(N.info() || '{}'); window.rhLauncherInfo = info; } catch (e) {}
+      var foreAvis = JSON.stringify(avis); lasAvis();
       if (JSON.stringify(installerade) !== fore) { rita(); skickaIkoner(); tillInre({ typ: 'rh-launcher-appar', rapport: rapport() }); }
+      else if (JSON.stringify(avis) !== foreAvis) skickaIkoner();
     }
     window.rhAter = apparKoll;
     // Batteri och wifi: skickas med igen när batteriet ändrats 5 % eller laddningen slagits av/på (kollas varje minut)
@@ -422,7 +428,7 @@
 <script src="config.js"></script>
 <script>
   // Ramens version – höj den tillsammans med CACHE i sw.js.
-  var RAM_VERSION = 21;
+  var RAM_VERSION = 22;
   // Senaste versionen varje gång: service workern kollas direkt (aldrig från webbläsarens cache),
   // och tar en ny över medan laddskärmen syns laddas sidan om en gång.
   if ('serviceWorker' in navigator) {
