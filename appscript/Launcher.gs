@@ -17,7 +17,7 @@
  */
 
 var LAUNCHER_STD = { knapp: true, knappNamn: 'Appar', appar: [], mappar: [], genvagar: [], skarmPa: true, helskarm: true, avisDock: true, laddaOm: 0, pin: '0050',
-  volymMin: 0, ljus: -1, natt: false, nattFran: '22:00', nattTill: '07:00', nattLjus: 10, nattSlack: false, lage: 'auto' };
+  volymMin: 0, ljus: -1, natt: false, nattFran: '22:00', nattTill: '07:00', nattLjus: 10, nattSlack: false, lage: 'auto', t: 0 };
 
 function launcherJson_(k, delad) {
   try { var v = JSON.parse((delad ? launcherProps_().getProperty(k) : prop_(k)) || 'null'); return v && typeof v === 'object' ? v : null; } catch (e) { return null; }
@@ -35,9 +35,11 @@ function launcherFyll_(s) {
 function launcherInst_() { return launcherFyll_(launcherJson_('LAUNCHER_INST')); }
 /* De gamla inställningarna för en viss sida, oavsett var koden körs (beta: egna om de finns, annars lives) */
 function launcherSidaInst_(beta) {
-  var P = launcherProps_(), v = beta ? P.getProperty('BETA__LAUNCHER_INST') : null;
-  if (v === null || v === '') v = P.getProperty('LAUNCHER_INST');
-  try { return launcherFyll_(JSON.parse(v || 'null')); } catch (e) { return launcherFyll_(null); }
+  var P = launcherProps_(), las = function (k) { try { var v = JSON.parse(P.getProperty(k) || 'null'); return v && typeof v === 'object' ? v : null; } catch (e) { return null; } };
+  var live = las('LAUNCHER_INST'), b = beta ? las('BETA__LAUNCHER_INST') : null;
+  // En betaplatta tar det som sparades senast på beta eller live (t = när det sparades; lika eller okänt: live). Live tar aldrig betans.
+  if (b && live && (Number(live.t) || 0) >= (Number(b.t) || 0)) b = null;
+  return launcherFyll_(b || live);
 }
 /* En enhets inställningar: egna om de finns, annars de gamla för sidan enheten kör. egen: om enheten har egna. */
 function launcherInstFor_(k, beta) {
@@ -46,7 +48,7 @@ function launcherInstFor_(k, beta) {
   ut.egen = !!egen;
   return ut;
 }
-function launcherSparaFor_(k, x) { delete x.egen; launcherProps_().setProperty('LAUNCHER_INST_' + k, JSON.stringify(x)); }
+function launcherSparaFor_(k, x) { delete x.egen; x.t = Date.now(); launcherProps_().setProperty('LAUNCHER_INST_' + k, JSON.stringify(x)); }
 function launcherK_(k) { return String(k || '').replace(/[^\w]/g, '').slice(0, 50); }
 
 /** Tvättar det superadmin skickar: bara kända fält, rimliga längder. */
@@ -118,6 +120,7 @@ function launcherEnheter_() { var l = launcherJson_('LAUNCHER_ENHETER', true); r
 function apiLauncher(r, rapport) {
   ronnyKrav_(r);
   var enhet = launcherNyckelAv_(rapport);
+  var ut = enhet ? launcherInstFor_(enhet, launcherArBeta_()) : launcherInst_();
   if (rapport && typeof rapport === 'object') {
     var txt = function (s, n) { return String(s == null ? '' : s).slice(0, n); };
     var appar = (Array.isArray(rapport.appar) ? rapport.appar : []).filter(function (a) { return a && /^[\w.]+$/.test(String(a.pkg || '')); })
@@ -126,7 +129,8 @@ function apiLauncher(r, rapport) {
       batteri: isFinite(Number(rapport.batteri)) && rapport.batteri !== null && rapport.batteri !== undefined ? Math.round(Number(rapport.batteri)) : null, laddar: !!rapport.laddar,
       wifi: isFinite(Number(rapport.wifi)) && rapport.wifi !== null && rapport.wifi !== undefined ? Math.round(Number(rapport.wifi)) : null,
       avis: rapport.avis === true ? true : rapport.avis === false ? false : null,
-      beta: launcherArBeta_(), webview: txt(rapport.webview, 30), fps: isFinite(Number(rapport.fps)) && rapport.fps ? Math.max(0, Math.min(240, Math.round(Number(rapport.fps)))) : null, appar: appar };
+      beta: launcherArBeta_(), webview: txt(rapport.webview, 30), fps: isFinite(Number(rapport.fps)) && rapport.fps ? Math.max(0, Math.min(240, Math.round(Number(rapport.fps)))) : null, appar: appar,
+      fick: { appar: ut.appar.length, mappar: ut.mappar.length, egen: !!ut.egen, t: Number(ut.t) || 0 } };   // vad plattan fick (syns i admin)
     // Får inte bli för stort för en property (9 kB): systemappar tas bort först, sedan klipps listan
     var json = function () { return JSON.stringify(ny); };
     if (json().length > 8000) ny.appar = appar.filter(function (a) { return !a.sys; }).concat(appar.filter(function (a) { return a.sys; }));
@@ -147,7 +151,7 @@ function apiLauncher(r, rapport) {
       P.setProperty('LAUNCHER_ENHETER', JSON.stringify(l.slice(0, 6)));
     }
   }
-  return enhet ? launcherInstFor_(enhet, launcherArBeta_()) : launcherInst_();
+  return ut;
 }
 
 /** Superadmin: inställningarna och rapporterna från enheterna (senaste först). */
@@ -180,7 +184,7 @@ function apiLauncherSpara(nyckel, inst, k) {
   var a = superKrav_(nyckel);
   k = launcherK_(k);
   if (!k) {   // äldre familjesida utan enhetsval
-    var g = launcherTvatta_(inst);
+    var g = launcherTvatta_(inst); g.t = Date.now();
     setProp_('LAUNCHER_INST', JSON.stringify(g));
     try { logg_(a.namn, 'Ändrade launcherns inställningar', g.appar.length + ' appar, ' + g.genvagar.length + ' genvägar'); } catch (e) {}
     return apiLauncherAdmin(nyckel);
@@ -220,7 +224,7 @@ function apiLauncherLokal(r, lokal, rapport) {
   if (Array.isArray(lokal.appar)) x.appar = lokal.appar;
   if (Array.isArray(lokal.mappar)) x.mappar = lokal.mappar;
   var t = launcherTvatta_(x, bas);
-  if (k) launcherSparaFor_(k, t); else setProp_('LAUNCHER_INST', JSON.stringify(t));
+  if (k) launcherSparaFor_(k, t); else { t.t = Date.now(); setProp_('LAUNCHER_INST', JSON.stringify(t)); }
   try { logg_(k ? launcherEnhetNamn_(k) : 'Ronnys platta', 'Ändrade appar på plattan', t.appar.length + ' appar, ' + t.mappar.length + ' mappar'); } catch (e) {}
   return k ? launcherInstFor_(k, launcherArBeta_()) : launcherInst_();
 }
