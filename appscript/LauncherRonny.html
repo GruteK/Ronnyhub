@@ -1,3 +1,7 @@
+<style>
+  /* Lågt batteri i klockrutan: tydligt rött så att den som är hos Ronny ser det */
+  #topp.avisBatteri { background: rgba(196, 43, 43, .88) !important; border-color: rgba(255,255,255,.5) !important; }
+</style>
 <script>
 /* LauncherRonny.html – Ronnys sida i Android-launchern (hemskärmsappen på Ronnys platta).
  * Inkluderas sist i Ronny.html. Gör ingenting om sidan inte körs i launchern.
@@ -29,9 +33,11 @@
     var d = e.data || {};
     if (d.typ === 'rh-launcher' && d.ja) {
       var forst = !L.ja; L.ja = true; L.rapport = d.rapport || null;
+      if (L.rapport && typeof L.rapport.batteri === 'number') { L.batteri = L.rapport.batteri; L.laddar = !!L.rapport.laddar; }
       if (forst) { omrita(); hamta(); setInterval(function () { if (!document.hidden) hamta(); }, 2 * 60000); }
     }
     else if (d.typ === 'rh-launcher-appar') { L.rapport = d.rapport || null; hamta(); }
+    else if (d.typ === 'rh-launcher-batteri') { L.batteri = typeof d.batteri === 'number' ? d.batteri : null; L.laddar = !!d.laddar; }
     else if (d.typ === 'rh-hem' || d.typ === 'rh-tillbaka') { if (document.body.getAttribute('data-lage') && typeof hem === 'function') hem(); }
     else if (d.typ === 'rh-app-oppnad') { if (typeof analys === 'function') analys('reakt', 'Appar', 'Öppnade ' + String(d.namn || '').slice(0, 40)); }
   });
@@ -48,8 +54,9 @@
     }
     return ut;
   };
-  /* Appar-kortet står mitt i dockan: flyttas dit varje gång dockan ritas om */
+  /* Appar-kortet står mitt i dockan: flyttas dit varje gång dockan ritas om – om inte familjen själv bestämt dockans ordning (Inställningar → Startsidan) */
   function tillMitten() {
+    var o = typeof inst === 'function' ? inst('dockOrdning') : null; if (o && o.length) return;
     var d = document.getElementById('dock'), k = d && d.querySelector('.kort[data-i="appar"]'); if (!k) return;
     var ovriga = Array.prototype.filter.call(d.children, function (x) { return x !== k; });
     var mitt = ovriga[Math.floor(ovriga.length / 2)] || null;
@@ -58,6 +65,24 @@
   if (typeof visaKort === 'function') {
     var gammalVisa = visaKort;
     visaKort = function () { var r = gammalVisa.apply(this, arguments); try { tillMitten(); } catch (e) {} return r; };
+  }
+  /* Lågt batteri (10 % eller mindre och plattan laddar inte): ett meddelande i klockrutan, varannan gång med klockan */
+  if (typeof aviseringar === 'function') {
+    var gammalAvis = aviseringar;
+    aviseringar = function (del) {
+      var ut = gammalAvis.apply(this, arguments);
+      if (L.ja && del !== 'mat' && typeof L.batteri === 'number' && L.batteri <= 10 && !L.laddar)
+        ut = [{ typ: 'Batteri', ikon: '🔋', rubrik: 'Batteriet är snart slut', text: 'Bara ' + L.batteri + ' % kvar. Dags att sätta plattan på laddning!' }].concat(ut);
+      return ut;
+    };
+  }
+  if (typeof klockVaxla === 'function') {
+    var gammalKlocka = klockVaxla;
+    klockVaxla = function () {
+      var r = gammalKlocka.apply(this, arguments);
+      setTimeout(function () { var t = document.getElementById('topp'); if (t && !(window.klockAvisNu && klockAvisNu.typ === 'Batteri')) t.classList.remove('avisBatteri'); }, 700);
+      return r;
+    };
   }
   document.addEventListener('click', function (e) {
     var b = e.target.closest && e.target.closest('.kort[data-i="appar"]'); if (!b) return;

@@ -393,12 +393,13 @@
       if (JSON.stringify(installerade) !== fore) { rita(); tillInre({ typ: 'rh-launcher-appar', rapport: rapport() }); }
     }
     window.rhAter = apparKoll;
-    // Batteri och wifi: skickas med igen när batteriet ändrats 5 % eller laddningen slagits av/på (kollas var 5:e minut)
+    // Batteri och wifi: skickas med igen när batteriet ändrats 5 % eller laddningen slagits av/på (kollas varje minut)
     var senastBatt = info.batteri, senastLadd = info.laddar;
     setInterval(function () {
       try { info = JSON.parse(N.info() || '{}'); window.rhLauncherInfo = info; } catch (e) { return; }
+      tillInre({ typ: 'rh-launcher-batteri', batteri: info.batteri, laddar: !!info.laddar });   // klockrutan varnar vid lågt batteri
       if (Math.abs((info.batteri || 0) - (senastBatt || 0)) >= 5 || info.laddar !== senastLadd) { senastBatt = info.batteri; senastLadd = info.laddar; tillInre({ typ: 'rh-launcher-appar', rapport: rapport() }); }
-    }, 5 * 60000);
+    }, 60000);
     window.rhApparAndrade = apparKoll;
     // Laddar inte Ronnys sida (t.ex. dåligt internet): Appar-knappen syns på laddskärmen efter en stund
     setTimeout(function () { var v = document.getElementById('vanta'); if (v && v.style.display !== 'none' && !v.classList.contains('klar')) vantaKnapp.classList.add('visa'); }, 10000);
