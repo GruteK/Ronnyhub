@@ -1,0 +1,151 @@
+<style>
+  /* Inställningar → Launcher (bara superadmin) */
+  #launcherKort .lnStatus { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 8px 0 4px; }
+  #launcherKort .lnStatus b { font-weight: 600; }
+  #launcherKort .lnPrick { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; background: #c33; vertical-align: 1px; }
+  #launcherKort .lnPrick.ok { background: #2b9a48; } #launcherKort .lnPrick.gul { background: #d9a200; }
+  #launcherKort .lnLista { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
+  #launcherKort .lnRad { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-radius: 10px; background: rgba(127,127,127,.1); }
+  #launcherKort .lnRad .lnNamn { flex: 1; min-width: 0; }
+  #launcherKort .lnRad .lnNamn small { display: block; opacity: .6; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #launcherKort .lnRad input[type=text] { flex: 1; min-width: 80px; }
+  #launcherKort .lnRad input.lnEmoji { flex: 0 0 52px; min-width: 0; text-align: center; }
+  #launcherKort .lnRad button { padding: 4px 10px; }
+  #launcherKort .lnInst { max-height: 360px; overflow: auto; margin-top: 8px; }
+  #launcherKort .lnInst label { display: flex; align-items: center; gap: 8px; padding: 5px 4px; margin: 0; font-weight: 400; }
+  #launcherKort .lnInst label small { opacity: .55; }
+  #launcherKort h4 { margin: 18px 0 2px; }
+</style>
+<script>
+/* LauncherAdmin.html – Inställningar → Launcher (bara superadmin). Inkluderas efter BetaVy i Familj.html.
+ * Lägger sig själv som en flik bland Inställningar, så att Familj.html bara behöver include-raden.
+ * Data: apiLauncherAdmin / apiLauncherSpara / apiLauncherLaddaOm i Launcher.gs. */
+(function () {
+  var LN = { inst: null, rapport: null, nu: 0, sok: '', visaSys: false, laddar: false };
+  var APK = 'https://github.com/GruteK/Ronnyhub/releases/latest/download/RonnysLauncher.apk';
+
+  function koppla() {
+    if (typeof INST_FLIKAR === 'undefined' || !document.getElementById('skriptInnehall')) return;
+    if (!INST_FLIKAR.some(function (x) { return x[0] === 'launcher'; })) {
+      var plats = -1; INST_FLIKAR.forEach(function (x, i) { if (x[0] === 'verktyg') plats = i; });
+      INST_FLIKAR.splice(plats >= 0 ? plats : INST_FLIKAR.length, 0, ['launcher', 'Launcher', 'mobil', 'super']);
+    }
+    var gOk = instKatOk;
+    instKatOk = function (k) { return k === 'launcher' ? arSuper() : gOk(k); };
+    var gFilt = instFiltrera;
+    instFiltrera = function () { gFilt.apply(this, arguments); if (INST_KAT === 'launcher' && !(document.getElementById('instSok').value || '').trim()) lnHamta(); };
+    var kort = document.createElement('div');
+    kort.className = 'kort gomKat'; kort.id = 'launcherKort'; kort.setAttribute('data-kat', 'launcher');
+    kort.innerHTML = '<b>📱 Ronnys launcher (hemskärmen på plattan)</b> <span class="mjuk">(bara superadmin)</span>' +
+      '<div class="mjuk">Launchern är en app som gör Ronnys sida till plattans hemskärm. Den frågar sidan efter de här inställningarna var 2:a minut, så du kan styra den härifrån. ' +
+      'Ladda ner appen: <a href="' + APK + '" target="_blank" rel="noopener">RonnysLauncher.apk</a></div>' +
+      '<div id="lnStatus" class="lnStatus mjuk">Laddar …</div><div id="lnInnehall"></div>';
+    var skript = document.getElementById('skriptInnehall');
+    skript.parentNode.insertBefore(kort, skript);
+    kort.addEventListener('click', lnKlick);
+    kort.addEventListener('input', lnInmatning);
+    kort.addEventListener('change', lnInmatning);
+    // Fliken ritas när man loggat in; har det redan hänt ritas den om här
+    try { if (window.JAG && document.getElementById('instKat').children.length) { ritaInstFlikar(); instFiltrera(); } } catch (e) {}
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', koppla); else setTimeout(koppla, 0);
+
+  function lnHamta() {
+    if (LN.laddar) return; LN.laddar = true;
+    api('apiLauncherAdmin', NYCKEL).then(function (r) { LN.laddar = false; lnIn(r); }).catch(function (e) { LN.laddar = false; fel(e); });
+  }
+  function lnIn(r) { LN.inst = r.inst; LN.rapport = r.rapport; LN.nu = r.nu || Date.now(); LN.andrat = false; lnRita(); }
+
+  function lnNar(t) {
+    if (!t) return 'aldrig';
+    var m = Math.round((LN.nu - t) / 60000);
+    if (m < 1) return 'nyss'; if (m < 60) return m + ' min sedan';
+    var d = new Date(t); return d.toLocaleDateString('sv-SE', { day: 'numeric', month: 'short' }) + ' ' + d.toLocaleTimeString('sv-SE', { hour: '2-digit', minute: '2-digit' });
+  }
+  function lnAppNamn(pkg) { var a = ((LN.rapport && LN.rapport.appar) || []).filter(function (x) { return x.pkg === pkg; })[0]; return a ? a.namn : ''; }
+
+  function lnRita() {
+    var r = LN.rapport, i = LN.inst, s = document.getElementById('lnStatus');
+    if (!r) s.innerHTML = '<span><span class="lnPrick"></span>Launchern har inte hört av sig än. Installera den på Ronnys platta och starta den.</span>';
+    else {
+      var min = (LN.nu - (r.tid || 0)) / 60000;
+      s.innerHTML = '<span><span class="lnPrick ' + (min < 15 ? 'ok' : min < 120 ? 'gul' : '') + '"></span>Senast kontakt: <b>' + esc(lnNar(r.tid)) + '</b></span>' +
+        '<span>Version <b>' + esc(r.version || '?') + '</b></span><span>' + esc(r.modell || '') + ', Android ' + esc(r.android || '?') + '</span>' +
+        '<span>Hemskärm: <b>' + (r.hem ? 'ja' : 'nej – välj den under Androids inställningar → Hemskärm') + '</b></span>';
+    }
+    var valda = i.appar.map(function (a, n) {
+      var finns = !r || !r.appar || r.appar.some(function (x) { return x.pkg === a.pkg; });
+      return '<div class="lnRad" data-n="' + n + '"><div class="lnNamn"><input type="text" data-falt="appNamn" value="' + esc(a.namn) + '" placeholder="' + esc(lnAppNamn(a.pkg) || a.pkg) + '"><small>' + esc(a.pkg) + (finns ? '' : ' – finns inte på plattan just nu') + '</small></div>' +
+        '<button class="liten" data-g="appUpp" title="Flytta upp">↑</button><button class="liten" data-g="appNer" title="Flytta ner">↓</button><button class="liten" data-g="appBort" title="Ta bort">✕</button></div>';
+    }).join('') || '<div class="mjuk">Inga appar valda. Kryssa i appar i listan nedanför.</div>';
+    var genv = i.genvagar.map(function (g, n) {
+      return '<div class="lnRad" data-n="' + n + '"><input type="text" class="lnEmoji" data-falt="gIkon" value="' + esc(g.ikon) + '" title="Ikon (emoji)"><input type="text" data-falt="gNamn" value="' + esc(g.namn) + '" placeholder="Namn">' +
+        '<input type="text" data-falt="gUrl" value="' + esc(g.url) + '" placeholder="https://…"><button class="liten" data-g="gUpp">↑</button><button class="liten" data-g="gNer">↓</button><button class="liten" data-g="gBort">✕</button></div>';
+    }).join('') || '<div class="mjuk">Inga genvägar.</div>';
+    document.getElementById('lnInnehall').innerHTML =
+      '<label class="kryss"><input type="checkbox" data-falt="knapp"' + (i.knapp ? ' checked' : '') + '> Visa knappen för app-lådan i Ronnys docka</label>' +
+      '<label for="lnKnappNamn">Knappens namn</label><input type="text" id="lnKnappNamn" data-falt="knappNamn" value="' + esc(i.knappNamn) + '" style="max-width:260px">' +
+      '<h4>Appar Ronny ser (i den här ordningen)</h4><div class="mjuk">Namnet kan du ändra (tomt = appens eget namn).</div><div class="lnLista">' + valda + '</div>' +
+      '<h4>Genvägar till webbsidor</h4><div class="lnLista">' + genv + '</div><div class="rad" style="margin-top:6px"><button class="liten" data-g="gNy">＋ Ny genväg</button></div>' +
+      '<h4>Installerade appar på plattan</h4>' + lnInstLista() +
+      '<h4>Plattan</h4>' +
+      '<label class="kryss"><input type="checkbox" data-falt="skarmPa"' + (i.skarmPa ? ' checked' : '') + '> Skärmen släcks aldrig medan Ronnys sida syns</label>' +
+      '<label class="kryss"><input type="checkbox" data-falt="helskarm"' + (i.helskarm ? ' checked' : '') + '> Helskärm (dölj Androids rader upptill och nertill; svep från kanten tar fram dem)</label>' +
+      '<div class="rad" style="margin-top:14px;gap:8px;flex-wrap:wrap"><button class="huvud" data-g="spara">💾 Spara</button><button data-g="laddaOm">🔄 Ladda om Ronnys sida på plattan</button><button class="liten" data-g="uppdatera">↻ Hämta igen</button></div>' +
+      '<div class="mjuk" style="margin-top:8px">Ändringarna når plattan inom 2 minuter. Hemlig meny på plattan: tryck 5 gånger snabbt i övre vänstra hörnet.</div>';
+  }
+  function lnInstLista() {
+    var r = LN.rapport;
+    if (!r || !r.appar) return '<div class="mjuk">Listan kommer när launchern har hört av sig.</div>';
+    var q = LN.sok.toLowerCase(), valda = {};
+    LN.inst.appar.forEach(function (a) { valda[a.pkg] = 1; });
+    var l = r.appar.filter(function (a) { return (LN.visaSys || !a.sys || valda[a.pkg]) && (!q || (a.namn + ' ' + a.pkg).toLowerCase().indexOf(q) >= 0); });
+    return '<div class="rad" style="gap:10px;align-items:center;flex-wrap:wrap"><input type="text" id="lnSok" data-falt="sok" placeholder="Sök app …" value="' + esc(LN.sok) + '" style="max-width:240px">' +
+      '<label class="kryss" style="margin:0"><input type="checkbox" data-falt="visaSys"' + (LN.visaSys ? ' checked' : '') + '> Visa systemappar</label></div>' +
+      '<div class="lnInst" id="lnInst">' + (l.map(function (a) {
+        return '<label><input type="checkbox" data-app="' + esc(a.pkg) + '"' + (valda[a.pkg] ? ' checked' : '') + '> ' + esc(a.namn) + ' <small>' + esc(a.pkg) + '</small></label>';
+      }).join('') || '<div class="mjuk">Inga appar matchar.</div>') + '</div>';
+  }
+
+  function flytta(l, n, d) { var m = n + d; if (m < 0 || m >= l.length) return; var t = l[n]; l[n] = l[m]; l[m] = t; }
+  function lnKlick(e) {
+    var b = e.target.closest('button[data-g]'); if (!b || !LN.inst) return;
+    var g = b.getAttribute('data-g'), rad = b.closest('.lnRad'), n = rad ? Number(rad.getAttribute('data-n')) : -1, i = LN.inst;
+    if (g === 'appUpp') flytta(i.appar, n, -1); else if (g === 'appNer') flytta(i.appar, n, 1); else if (g === 'appBort') i.appar.splice(n, 1);
+    else if (g === 'gUpp') flytta(i.genvagar, n, -1); else if (g === 'gNer') flytta(i.genvagar, n, 1); else if (g === 'gBort') i.genvagar.splice(n, 1);
+    else if (g === 'gNy') i.genvagar.push({ ikon: '🔗', namn: '', url: 'https://' });
+    else if (g === 'spara') {
+      upptagen(true);
+      api('apiLauncherSpara', NYCKEL, i).then(function (r) { upptagen(false); lnIn(r); medd('Sparat. Plattan får det inom 2 minuter.'); }).catch(fel);
+      return;
+    }
+    else if (g === 'laddaOm') {
+      if (LN.andrat && !confirm('Du har ändringar som inte är sparade. Ladda om ändå (ändringarna sparas inte)?')) return;
+      api('apiLauncherLaddaOm', NYCKEL).then(function (r) { lnIn(r); medd('Ronnys sida laddas om inom 2 minuter.'); }).catch(fel);
+      return;
+    }
+    else if (g === 'uppdatera') { lnHamta(); return; }
+    LN.andrat = true; lnRita();
+  }
+  function lnInmatning(e) {
+    var t = e.target, f = t.getAttribute('data-falt'), i = LN.inst; if (!i) return;
+    var app = t.getAttribute('data-app');
+    if (app && e.type === 'change') {
+      if (t.checked) { if (!i.appar.some(function (a) { return a.pkg === app; })) i.appar.push({ pkg: app, namn: '' }); }
+      else i.appar = i.appar.filter(function (a) { return a.pkg !== app; });
+      LN.andrat = true; lnRita(); return;
+    }
+    if (!f) return;
+    var rad = t.closest('.lnRad'), n = rad ? Number(rad.getAttribute('data-n')) : -1;
+    if (f === 'sok') { if (e.type !== 'input') return; LN.sok = t.value; var box = document.getElementById('lnInst'); var ny = document.createElement('div'); ny.innerHTML = lnInstLista(); box.innerHTML = ny.querySelector('#lnInst').innerHTML; return; }
+    if (f === 'visaSys') { LN.visaSys = t.checked; lnRita(); return; }
+    if (f === 'knapp' || f === 'skarmPa' || f === 'helskarm') i[f] = t.checked;
+    else if (f === 'knappNamn') i.knappNamn = t.value;
+    else if (f === 'appNamn') i.appar[n].namn = t.value;
+    else if (f === 'gIkon') i.genvagar[n].ikon = t.value;
+    else if (f === 'gNamn') i.genvagar[n].namn = t.value;
+    else if (f === 'gUrl') i.genvagar[n].url = t.value.trim();
+    LN.andrat = true;
+  }
+})();
+</script>

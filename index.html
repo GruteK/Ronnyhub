@@ -292,10 +292,116 @@
     };
   })();
 </script>
+<style>
+  /* Ronnys launcher (Android-appen): app-lådan med de få appar superadmin har valt. Öppnas direkt, utan animation. */
+  #rhLada { position: fixed; inset: 0; z-index: 10; display: none; align-items: center; justify-content: center; padding: 24px;
+    background: rgba(8, 16, 28, .55); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); font-family: "Segoe UI", Roboto, Arial, sans-serif; }
+  #rhLada.visa { display: flex; }
+  #rhLada .panel { position: relative; max-width: 1100px; width: 100%; max-height: 100%; overflow: auto; box-sizing: border-box; padding: 26px 28px 30px;
+    background: rgba(22, 34, 50, .9); border: 1px solid rgba(255,255,255,.18); border-radius: 30px; box-shadow: 0 20px 60px rgba(0,0,0,.45); color: #fff; }
+  #rhLada h2 { margin: 0 0 20px; font-size: 34px; font-weight: 800; }
+  #rhLada .stang { position: absolute; top: 18px; right: 18px; font-size: 24px; font-weight: 700; line-height: 1; font-family: inherit; color: #fff; background: rgba(255,255,255,.14); border: 0; border-radius: 18px; padding: 16px 24px; }
+  #rhLada .stang:active { background: rgba(255,255,255,.3); }
+  #rhLada .rutnat { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 16px; }
+  #rhLada .app { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 18px 10px 16px; border: 0; border-radius: 24px; background: rgba(255,255,255,.08); color: #fff; font-size: 22px; font-weight: 700; line-height: 1.2; font-family: inherit; }
+  #rhLada .app:active { background: rgba(255,255,255,.25); }
+  #rhLada .app img { width: 104px; height: 104px; }
+  #rhLada .app .emoji { width: 104px; height: 104px; border-radius: 28px; background: #3b74c4; display: flex; align-items: center; justify-content: center; font-size: 60px; }
+  #rhLada .tomt { font-size: 22px; opacity: .85; }
+  #rhVantaAppar { position: absolute; left: 24px; bottom: 24px; z-index: 4; display: none; font: 700 26px/1 "Segoe UI", Roboto, Arial, sans-serif; color: #fff;
+    background: rgba(22, 34, 50, .85); border: 0; border-radius: 22px; padding: 20px 28px; }
+  #rhVantaAppar.visa { display: block; }
+</style>
+<script>
+  /* ---------- Ronnys launcher (Android-appen som är hemskärm på Ronnys platta) ----------
+   * Appen lägger in window.RonnyLauncher. Inställningarna (vilka appar och genvägar som syns, ordningen m.m.) ställs in av
+   * superadmin på familjesidan och kommer via Ronnys sida (apiLauncher), som lämnar dem hit (rh-launcher-inst).
+   * Ronnys sida får veta att den körs i launchern (rh-launcher) och visar då en Appar-knapp i dockan (rh-appar-visa). */
+  (function () {
+    var N = window.RonnyLauncher; if (!N) return;
+    var info = {}; try { info = JSON.parse(N.info() || '{}'); } catch (e) {}
+    window.rhLauncherInfo = info;
+    document.documentElement.className += ' launcher';
+    var inst = {}; try { inst = JSON.parse(N.inst() || '{}') || {}; } catch (e) {}
+    var installerade = [], inre = null, ikoner = {};
+    function lasAppar() { try { installerade = JSON.parse(N.appar() || '[]'); } catch (e) { installerade = []; } }
+    lasAppar();
+    function tillInre(m) { if (inre) try { inre.k.postMessage(m, inre.o); } catch (e) {} }
+    function rapport() { return { version: info.version, modell: info.modell, android: info.android, hem: !!info.hem, appar: installerade.map(function (a) { return { pkg: a.pkg, namn: a.namn, sys: !!a.sys }; }) }; }
+    function escH(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+
+    var lada = document.createElement('div'); lada.id = 'rhLada';
+    lada.innerHTML = '<div class="panel" role="dialog" aria-label="Appar"><button class="stang">✕ Stäng</button><h2 id="rhLadaRubrik">📱 Appar</h2><div class="rutnat" id="rhLadaRutnat"></div></div>';
+    document.body.appendChild(lada);
+    var vantaKnapp = document.createElement('button'); vantaKnapp.id = 'rhVantaAppar'; vantaKnapp.textContent = '📱 Appar';
+    var vanta = document.getElementById('vanta'); if (vanta) vanta.appendChild(vantaKnapp);
+    vantaKnapp.onclick = function () { visa(); };
+
+    /* Rutorna byggs i förväg (när inställningarna kommer), så att lådan öppnas direkt när Ronny trycker */
+    function rita() {
+      var finns = {}; installerade.forEach(function (a) { finns[a.pkg] = a; });
+      var rutor = [];
+      (inst.appar || []).forEach(function (a) {
+        if (!a || !finns[a.pkg]) return;
+        if (!(a.pkg in ikoner)) { try { ikoner[a.pkg] = N.ikon(a.pkg) || ''; } catch (e) { ikoner[a.pkg] = ''; } }
+        rutor.push('<button class="app" data-pkg="' + escH(a.pkg) + '">' + (ikoner[a.pkg] ? '<img alt="" src="' + ikoner[a.pkg] + '">' : '<span class="emoji">📱</span>') + '<span>' + escH(a.namn || finns[a.pkg].namn) + '</span></button>');
+      });
+      (inst.genvagar || []).forEach(function (g, i) {
+        if (!g || !/^https:\/\//.test(g.url || '')) return;
+        rutor.push('<button class="app" data-genvag="' + i + '"><span class="emoji"' + (g.farg ? ' style="background:' + escH(g.farg) + '"' : '') + '>' + escH(g.ikon || '🔗') + '</span><span>' + escH(g.namn || 'Genväg') + '</span></button>');
+      });
+      document.getElementById('rhLadaRutnat').innerHTML = rutor.join('') || '<div class="tomt">Inga appar är valda än.</div>';
+      document.getElementById('rhLadaRubrik').textContent = '📱 ' + (inst.knappNamn || 'Appar');
+      vantaKnapp.textContent = '📱 ' + (inst.knappNamn || 'Appar');
+    }
+    rita();
+    function visa() { lada.classList.add('visa'); }
+    function stang() { lada.classList.remove('visa'); }
+    lada.addEventListener('click', function (e) {
+      if (e.target === lada || e.target.closest('.stang')) { stang(); return; }
+      var b = e.target.closest('.app'); if (!b) return;
+      var pkg = b.getAttribute('data-pkg'), gi = b.getAttribute('data-genvag'), namn = b.textContent, ok = false;
+      if (pkg) ok = N.oppna(pkg);
+      else if (gi != null) { var g = (inst.genvagar || [])[Number(gi)]; ok = !!g && N.oppnaLank(g.url); }
+      if (ok) { stang(); tillInre({ typ: 'rh-app-oppnad', namn: namn }); }
+    });
+
+    function nyInst(ny) {
+      if (!ny || typeof ny !== 'object') return;
+      inst = ny;
+      try { N.sparaInst(JSON.stringify(ny)); } catch (e) {}
+      // "Ladda om Ronnys sida" från superadmin: laddas om en gång när ett nyare tryck kommer
+      var lo = Number(ny.laddaOm) || 0, sett = 0; try { sett = Number(localStorage.getItem('rh_laddaOm')) || 0; } catch (e) {}
+      if (lo > sett) { try { localStorage.setItem('rh_laddaOm', String(lo)); } catch (e) {} if (sett) { location.reload(); return; } }
+      rita();
+    }
+
+    window.rhLauncherMedd = function (d, e) {
+      if (d.typ === 'rh-launcher-fraga') {
+        inre = { k: e.source, o: e.origin };
+        tillInre({ typ: 'rh-launcher', ja: true, version: info.version, rapport: rapport(), inst: inst });
+      }
+      else if (d.typ === 'rh-launcher-inst') nyInst(d.inst);
+      else if (d.typ === 'rh-appar-visa') visa();
+      else if (d.typ === 'rh-launcher-meny') { try { N.meny(); } catch (x) {} }
+    };
+    window.rhHem = function () { stang(); tillInre({ typ: 'rh-hem' }); };
+    window.rhTillbaka = function () { if (lada.classList.contains('visa')) stang(); else tillInre({ typ: 'rh-tillbaka' }); };
+    function apparKoll() {
+      var fore = JSON.stringify(installerade); lasAppar();
+      try { info = JSON.parse(N.info() || '{}'); window.rhLauncherInfo = info; } catch (e) {}
+      if (JSON.stringify(installerade) !== fore) { rita(); tillInre({ typ: 'rh-launcher-appar', rapport: rapport() }); }
+    }
+    window.rhAter = apparKoll;
+    window.rhApparAndrade = apparKoll;
+    // Laddar inte Ronnys sida (t.ex. dåligt internet): Appar-knappen syns på laddskärmen efter en stund
+    setTimeout(function () { var v = document.getElementById('vanta'); if (v && v.style.display !== 'none' && !v.classList.contains('klar')) vantaKnapp.classList.add('visa'); }, 10000);
+  })();
+</script>
 <script src="config.js"></script>
 <script>
   // Ramens version – höj den tillsammans med CACHE i sw.js.
-  var RAM_VERSION = 17;
+  var RAM_VERSION = 18;
   // Senaste versionen varje gång: service workern kollas direkt (aldrig från webbläsarens cache),
   // och tar en ny över medan laddskärmen syns laddas sidan om en gång.
   if ('serviceWorker' in navigator) {
@@ -328,9 +434,16 @@
     // Taligenkänning för Dagens fråga körs här i ramen: Googles inre ramar släpper inte igenom mikrofonen,
     // så sidan inuti ber ramen lyssna och får texten tillbaka.
     var TAL = window.SpeechRecognition || window.webkitSpeechRecognition, mik = null;
+    var LN = window.rhLauncherInfo || null;   // satt av launcher-delen nedan när sidan körs i Ronnys Android-app
     function mikStart(kalla, urspr) {
       function svara(m) { try { m.typ = 'rh-mik'; kalla.postMessage(m, urspr); } catch (x) {} }
       if (mik) { try { mik.abort(); } catch (x) {} mik = null; }
+      if (!TAL && LN && LN.talFinns) {   // Ronnys launcher (Android-appen): webbvyn saknar taligenkänning, appen lyssnar åt sidan
+        window.rhTal = function (m) { if (m && m.slut) mik = null; svara(m || {}); };
+        mik = { abort: function () { try { RonnyLauncher.talStopp(); } catch (x) {} }, stop: function () { try { RonnyLauncher.talStopp(); } catch (x) {} } };
+        try { RonnyLauncher.talStart(); } catch (x) { mik = null; svara({ fel: 'start' }); }
+        return;
+      }
       if (!TAL) { svara({ fel: 'saknas' }); return; }
       try {
         var r = new TAL(); mik = r;
@@ -378,7 +491,8 @@
         }
         else if (d.typ === 'rh-ronny') { var r = localStorage.getItem('ronnyhub_sok'); if (r) f.src = bas + r; }   // dolt tryck på "Ronnys Hub"
         else if (d.typ === 'rh-hamta') e.source.postMessage({ typ: 'rh-nyckel', nyckel: localStorage.getItem('ronnyhub_inlogg') || '' }, e.origin);
-        else if (d.typ === 'rh-mik-fraga') e.source.postMessage({ typ: 'rh-mik-finns', ja: !!TAL }, e.origin);
+        else if (d.typ === 'rh-mik-fraga') e.source.postMessage({ typ: 'rh-mik-finns', ja: !!TAL || !!(LN && LN.talFinns) }, e.origin);
+        else if (/^rh-(launcher|app)/.test(d.typ)) { if (window.rhLauncherMedd) rhLauncherMedd(d, e); }
         else if (d.typ === 'rh-mik-start') mikStart(e.source, e.origin);
         else if (d.typ === 'rh-mik-stopp') { if (mik) mik.stop(); }
         else if (d.typ === 'rh-ljud-fraga') e.source.postMessage({ typ: 'rh-ljud-finns', ja: !!(navigator.mediaDevices && window.MediaRecorder) }, e.origin);
@@ -393,6 +507,7 @@
     var f = document.createElement('iframe');
     f.src = bas + sok;
     f.allow = 'autoplay; fullscreen; camera; microphone';
+    window.rhRamIframe = f;
     // Laddskärmen visas minst ett par sekunder, så att fåglarna hinner landa även när sidan laddar fort (t.ex. på mobilen)
     f.onload = function () { var vanta = Math.max(400, 2800 - (Date.now() - (window.laddStart || 0))); setTimeout(function () { if (window.faglarFlygIvag) faglarFlygIvag(); else document.getElementById('vanta').style.display = 'none'; }, vanta); };
     document.body.appendChild(f);

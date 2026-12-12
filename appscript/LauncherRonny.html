@@ -1,0 +1,58 @@
+<script>
+/* LauncherRonny.html – Ronnys sida i Android-launchern (hemskärmsappen på Ronnys platta).
+ * Inkluderas sist i Ronny.html. Gör ingenting om sidan inte körs i launchern.
+ *  - Frågar ramen (index.html på GitHub) om den är launchern (rh-launcher-fraga → rh-launcher).
+ *  - Hämtar launcherns inställningar från servern (apiLauncher, med plattans rapport) och lämnar dem till ramen (rh-launcher-inst).
+ *  - Lägger ett Appar-kort i dockan som öppnar app-lådan i ramen (rh-appar-visa). Lådan visar bara apparna superadmin har valt.
+ *  - Hem- och Tillbaka-knappen på plattan tar Ronny tillbaka till startsidan. */
+(function () {
+  if (!window.START || !START.r || !START.ram || window.top === window) return;
+  var L = { ja: false, rapport: null, inst: lsLas('rh_launcherInst', null), hamtar: false };
+  function tillRam(m) { try { window.top.postMessage(m, START.ram); } catch (e) {} }
+  function antal() { var i = L.inst || {}; return (i.appar || []).length + (i.genvagar || []).length; }
+  function omrita() { if (window.DATA && typeof visaKort === 'function' && !document.body.getAttribute('data-lage')) try { visaKort(); } catch (e) {} }
+  function hamta() {
+    if (!L.ja || L.hamtar) return;
+    L.hamtar = true;
+    // Plattans rapport följer med varje gång; servern sparar den bara när något ändrats eller för "senast kontakt"
+    api('apiLauncher', START.r, L.rapport).then(function (inst) {
+      L.hamtar = false;
+      if (!inst) return;
+      var fore = JSON.stringify(L.inst);
+      L.inst = inst; lsSkriv('rh_launcherInst', inst);
+      tillRam({ typ: 'rh-launcher-inst', inst: inst });
+      if (JSON.stringify(inst) !== fore) omrita();
+    }).catch(function () { L.hamtar = false; });
+  }
+  window.addEventListener('message', function (e) {
+    if (e.origin !== START.ram) return;
+    var d = e.data || {};
+    if (d.typ === 'rh-launcher' && d.ja) {
+      var forst = !L.ja; L.ja = true; L.rapport = d.rapport || null;
+      if (forst) { omrita(); hamta(); setInterval(function () { if (!document.hidden) hamta(); }, 2 * 60000); }
+    }
+    else if (d.typ === 'rh-launcher-appar') { L.rapport = d.rapport || null; hamta(); }
+    else if (d.typ === 'rh-hem' || d.typ === 'rh-tillbaka') { if (document.body.getAttribute('data-lage') && typeof hem === 'function') hem(); }
+    else if (d.typ === 'rh-app-oppnad') { if (typeof analys === 'function') analys('reakt', 'Appar', 'Öppnade ' + String(d.namn || '').slice(0, 40)); }
+  });
+  tillRam({ typ: 'rh-launcher-fraga' });
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) hamta(); });
+
+  /* Appar-kortet i dockan (sist bland de fasta korten). Hakas på platsKort, som visaKort() redan frågar efter. */
+  var tidigare = window.platsKort;
+  window.platsKort = function () {
+    var ut = typeof tidigare === 'function' ? tidigare() : [];
+    var i = L.inst || {};
+    if (L.ja && i.knapp !== false && antal()) {
+      ut = ut.concat([{ i: 'appar', h: '<button class="kort appar" data-i="appar"><div class="ikon">📱</div><div class="titel">' + esc(i.knappNamn || 'Appar') + '</div><div class="fran">' + antal() + ' st</div></button>' }]);
+    }
+    return ut;
+  };
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('.kort[data-i="appar"]'); if (!b) return;
+    e.stopImmediatePropagation(); e.preventDefault();
+    tillRam({ typ: 'rh-appar-visa' });
+    if (typeof analys === 'function') analys('reakt', 'Appar', 'Öppnade app-lådan');
+  }, true);
+})();
+</script>
