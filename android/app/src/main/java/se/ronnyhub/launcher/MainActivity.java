@@ -64,6 +64,7 @@ import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
+import android.widget.Toast;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -346,6 +347,7 @@ public class MainActivity extends Activity {
         super.onNewIntent(intent);
         // Hem-knappen när Ronnys sida redan syns: stäng menyn och app-lådan och gå till startsidan
         stangMeny();
+        stangWebb();
         js("window.rhHem&&rhHem()");
     }
 
@@ -354,6 +356,10 @@ public class MainActivity extends Activity {
     public void onBackPressed() {
         // Ronnys hemskärm ska aldrig stängas med Tillbaka. Sidan får frågan (t.ex. stänga app-lådan).
         if (menyVy != null) { stangMeny(); return; }
+        if (webbVy != null) {
+            if (webbW != null && webbW.canGoBack()) webbW.goBack(); else stangWebb();
+            return;
+        }
         js("window.rhTillbaka&&rhTillbaka()");
     }
 
@@ -362,6 +368,151 @@ public class MainActivity extends Activity {
         super.onResume();
         tillampaInst();
         js("window.rhAter&&rhAter()");
+    }
+
+    /* ---------------- Kontrollerad webbvy för genvägar ----------------
+     * Webbgenvägar öppnas här i stället för i en vanlig webbläsare. Ronny kan röra sig fritt
+     * på genvägens egen webbplats (t.ex. allt på svt.se och dess underdomäner), men länkar till
+     * andra webbplatser (reklam o.d.), popup-fönster, appar (intent:, market:) och nedladdningar
+     * stoppas. Bara själva sidbytena begränsas, inte bilder/filmer som sidan hämtar från andra ställen. */
+
+    View webbVy;
+    WebView webbW;
+    String webbBas;
+    long webbStopp;
+
+    /** Webbplatsens grunddomän: www.svt.se → svt.se, play.svt.se → svt.se, bbc.co.uk → bbc.co.uk */
+    static String basDoman(String url) {
+        try {
+            String host = Uri.parse(url).getHost();
+            if (host == null) return null;
+            host = host.toLowerCase(java.util.Locale.ROOT);
+            if (host.endsWith(".")) host = host.substring(0, host.length() - 1);
+            if (host.matches("[0-9.]+") || host.indexOf('.') < 0) return host;
+            String[] d = host.split("\\.");
+            int n = d.length;
+            if (n >= 3 && d[n - 2].matches("co|com|org|net|gov|ac|edu|or|ne")) return d[n - 3] + "." + d[n - 2] + "." + d[n - 1];
+            return d[n - 2] + "." + d[n - 1];
+        } catch (Exception e) { return null; }
+    }
+
+    boolean webbTillaten(Uri u) {
+        if (u == null || webbBas == null) return false;
+        String sch = u.getScheme(), host = u.getHost();
+        if (sch == null || host == null) return false;
+        if (!sch.equals("https") && !sch.equals("http")) return false;
+        host = host.toLowerCase(java.util.Locale.ROOT);
+        return host.equals(webbBas) || host.endsWith("." + webbBas);
+    }
+
+    void webbStoppad() {
+        long nu = System.currentTimeMillis();
+        if (nu - webbStopp < 2500) return;
+        webbStopp = nu;
+        Toast.makeText(this, "Den länken går till en annan webbplats och öppnas inte här.", Toast.LENGTH_SHORT).show();
+    }
+
+    @SuppressLint("SetJavaScriptEnabled")
+    void visaWebb(String url, String bas) {
+        stangWebb();
+        webbBas = bas;
+        LinearLayout l = new LinearLayout(this);
+        l.setOrientation(LinearLayout.VERTICAL);
+        l.setBackgroundColor(Color.parseColor("#0f0f0f"));
+        l.setClickable(true);
+
+        LinearLayout list = new LinearLayout(this);
+        list.setOrientation(LinearLayout.HORIZONTAL);
+        list.setGravity(Gravity.CENTER_VERTICAL);
+        list.setPadding(dp(14), dp(10), dp(14), dp(10));
+        list.setBackgroundColor(Color.parseColor("#1b1b1b"));
+
+        Button hem = new Button(this);
+        hem.setText("🏠  Hem");
+        hem.setAllCaps(false);
+        hem.setTextSize(TypedValue.COMPLEX_UNIT_SP, 26);
+        hem.setTypeface(Typeface.DEFAULT_BOLD);
+        hem.setTextColor(Color.WHITE);
+        GradientDrawable bg = new GradientDrawable();
+        bg.setColor(Color.parseColor("#2e7d32"));
+        bg.setCornerRadius(dp(18));
+        hem.setBackground(bg);
+        hem.setPadding(dp(28), dp(12), dp(28), dp(12));
+        hem.setOnClickListener(v -> stangWebb());
+        list.addView(hem, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(76)));
+
+        Button bak = new Button(this);
+        bak.setText("◀  Tillbaka");
+        bak.setAllCaps(false);
+        bak.setTextSize(TypedValue.COMPLEX_UNIT_SP, 22);
+        bak.setTextColor(Color.WHITE);
+        GradientDrawable bg2 = new GradientDrawable();
+        bg2.setColor(Color.parseColor("#333333"));
+        bg2.setCornerRadius(dp(18));
+        bak.setBackground(bg2);
+        bak.setPadding(dp(22), dp(10), dp(22), dp(10));
+        bak.setOnClickListener(v -> { if (webbW != null && webbW.canGoBack()) webbW.goBack(); else stangWebb(); });
+        LinearLayout.LayoutParams lb = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(68));
+        lb.leftMargin = dp(14);
+        list.addView(bak, lb);
+
+        TextView namn = new TextView(this);
+        namn.setText(bas);
+        namn.setTextColor(Color.parseColor("#bdbdbd"));
+        namn.setTextSize(TypedValue.COMPLEX_UNIT_SP, 20);
+        namn.setGravity(Gravity.END | Gravity.CENTER_VERTICAL);
+        namn.setSingleLine(true);
+        list.addView(namn, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        l.addView(list, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        WebView w = new WebView(this);
+        WebSettings s = w.getSettings();
+        s.setJavaScriptEnabled(true);
+        s.setDomStorageEnabled(true);
+        s.setSupportMultipleWindows(false);              // target=_blank laddas i samma vy (och kontrolleras)
+        s.setJavaScriptCanOpenWindowsAutomatically(false); // inga popup-fönster
+        s.setAllowFileAccess(false);
+        s.setAllowContentAccess(false);
+        s.setGeolocationEnabled(false);
+        s.setTextZoom(100);
+        s.setMediaPlaybackRequiresUserGesture(true);
+        w.setWebViewClient(new WebViewClient() {
+            @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
+                Uri u = r.getUrl();
+                if (webbTillaten(u)) {
+                    if ("http".equals(u.getScheme())) { v.loadUrl(u.buildUpon().scheme("https").build().toString()); return true; }
+                    return false;
+                }
+                if (r.isForMainFrame() && r.hasGesture()) webbStoppad();
+                return true; // allt annat stoppas
+            }
+        });
+        w.setWebChromeClient(new WebChromeClient() {
+            @Override public boolean onCreateWindow(WebView v, boolean dialog, boolean gest, android.os.Message m) { return false; }
+            @Override public void onPermissionRequest(PermissionRequest r) { r.deny(); }
+            @Override public void onReceivedTitle(WebView v, String t) { if (t != null && !t.isEmpty() && webbW == v) namn.setText(t); }
+        });
+        w.setDownloadListener((u, a, c, m, len) -> webbStoppad());
+        l.addView(w, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+
+        webbVy = l;
+        webbW = w;
+        rot.addView(l, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        if (menyVy != null) menyVy.bringToFront();
+        w.loadUrl(url);
+    }
+
+    void stangWebb() {
+        if (webbVy == null) return;
+        View v = webbVy;
+        WebView w = webbW;
+        webbVy = null;
+        webbW = null;
+        webbBas = null;
+        rot.removeView(v);
+        if (w != null) {
+            try { w.stopLoading(); w.loadUrl("about:blank"); w.removeAllViews(); w.destroy(); } catch (Exception ignored) {}
+        }
     }
 
     /* ---------------- När sidan inte går att nå ---------------- */
@@ -1441,12 +1592,10 @@ public class MainActivity extends Activity {
         /** Genvägar: bara webbadresser (https) */
         @JavascriptInterface public boolean oppnaLank(String url) {
             if (!sidanOk || url == null || !url.startsWith("https://")) return false;
-            try {
-                Intent i = new Intent(Intent.ACTION_VIEW, Uri.parse(url));
-                i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-                startActivity(i);
-                return true;
-            } catch (Exception e) { return false; }
+            String bas = basDoman(url);
+            if (bas == null) return false;
+            h.post(() -> visaWebb(url, bas));
+            return true;
         }
 
         /** Sidan lämnar över inställningarna från servern; sparas så att de gäller även utan internet. */
