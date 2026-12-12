@@ -13,7 +13,7 @@ och vilka appar som syns styrs från familjesidan (Inställningar → Launcher, 
 1. Öppna länken ovan i Chrome på plattan och ladda ner `RonnysLauncher.apk`.
 2. Tryck på filen när den laddats ner. Första gången frågar Android om Chrome får installera okända appar: tryck **Inställningar**, slå på **Tillåt från den här källan**, gå tillbaka och tryck **Installera**.
    (Play Protect kan säga att appen är okänd: tryck **Installera ändå**.)
-3. Öppna appen. Klistra in Ronnys länk (Admin → Användare på familjesidan, den som börjar med `https://grutek.github.io/Ronnyhub/?r=`) och tryck **Spara och starta**.
+3. Öppna appen. Klistra in Ronnys länk (Admin → Användare på familjesidan, den som börjar med `https://grutek.github.io/Ronnyhub/?r=`) och tryck **Ronnys platta – starta**. På en testplatta trycker du i stället **Testplatta (beta) – starta**: den kör betasidan med egna data, så Ronnys statistik och hans launcher påverkas inte.
    Har du kopierat länken innan fylls den i av sig själv.
 4. Gör den till hemskärm: tryck på Hem-knappen och välj **Ronnys Hub** → **Alltid**. Eller: Inställningar → Appar → Standardappar → Hemapp → **Ronnys Hub**.
 5. Tillåt mikrofonen första gången Ronny spelar in eller säger ett svar.

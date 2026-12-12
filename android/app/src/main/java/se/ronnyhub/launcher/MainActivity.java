@@ -389,16 +389,20 @@ public class MainActivity extends Activity {
         TextView fel = text("", 18, false);
         fel.setTextColor(Color.parseColor("#ffb4a8"));
         l.addView(fel);
-        Button spara = knapp("Spara och starta");
-        spara.setOnClickListener(v -> {
-            String q = tolkaLank(String.valueOf(in.getText()));
-            if (q == null) { fel.setText("Det där ser inte ut som Ronnys länk."); return; }
-            sp.edit().putString("lank", q).apply();
-            startaWebb();
-        });
+        Button spara = knapp("Ronnys platta – starta");
+        spara.setOnClickListener(v -> sparaLank(String.valueOf(in.getText()), false, fel));
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         lp.topMargin = dp(18);
         l.addView(spara, lp);
+        // Testläge: samma länk men på beta, som har egna data. Inget av det man gör syns i Ronnys statistik eller ändrar hans launcher.
+        Button test = knapp("Testplatta (beta) – starta");
+        test.setOnClickListener(v -> sparaLank(String.valueOf(in.getText()), true, fel));
+        LinearLayout.LayoutParams lpT = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        lpT.topMargin = dp(12);
+        l.addView(test, lpT);
+        TextView testInfo = text("Testplattan kör betasidan. Den har egna data och egna launcher-inställningar, så Ronnys statistik och hans platta påverkas inte.", 16, false);
+        testInfo.setPadding(0, dp(6), 0, 0);
+        l.addView(testInfo);
         Button hem = knapp("Gör till hemskärm …");
         hem.setOnClickListener(v -> oppnaHemInstallning());
         LinearLayout.LayoutParams lp2 = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -408,6 +412,17 @@ public class MainActivity extends Activity {
         sv.addView(l);
         rot.addView(sv);
     }
+
+    void sparaLank(String text, boolean beta, TextView fel) {
+        String q = tolkaLank(text);
+        if (q == null) { fel.setText("Det där ser inte ut som Ronnys länk."); return; }
+        q = q.replaceAll("&beta=1(?=&|$)", "");
+        if (beta) q += "&beta=1";
+        sp.edit().putString("lank", q).apply();
+        startaWebb();
+    }
+
+    boolean arTest() { return lank().matches(".*[?&]beta=1(&.*)?"); }
 
     /** "https://grutek.github.io/Ronnyhub/?r=abc&beta=1" → "?r=abc&beta=1". Bara nyckeln → "?r=nyckel". */
     static String tolkaLank(String s) {
@@ -439,7 +454,7 @@ public class MainActivity extends Activity {
     }
 
     void visaMeny() {
-        String[] val = {"Ladda om Ronnys sida", "Alla appar på plattan", "Androids inställningar", "Välj hemskärm", "Ändra Ronnys länk", "Om launchern"};
+        String[] val = {"Ladda om Ronnys sida", "Alla appar på plattan", "Androids inställningar", "Välj hemskärm", "Ändra Ronnys länk / testläge", "Om launchern"};
         new AlertDialog.Builder(this, android.R.style.Theme_Material_Dialog_Alert)
                 .setTitle("Launcher-menyn")
                 .setItems(val, (d, i) -> {
@@ -448,7 +463,7 @@ public class MainActivity extends Activity {
                     else if (i == 2) { try { startActivity(new Intent(Settings.ACTION_SETTINGS)); } catch (Exception ignored) {} }
                     else if (i == 3) oppnaHemInstallning();
                     else if (i == 4) { web = null; visaUppstart(); }
-                    else new AlertDialog.Builder(this).setTitle("Ronnys launcher").setMessage("Version " + version() + "\nHemskärm: " + (arHem() ? "ja" : "nej") + "\nSida: " + BAS + lank()).setPositiveButton("OK", null).show();
+                    else new AlertDialog.Builder(this).setTitle("Ronnys launcher").setMessage("Version " + version() + "\nLäge: " + (arTest() ? "testplatta (beta)" : "Ronnys platta (live)") + "\nHemskärm: " + (arHem() ? "ja" : "nej") + "\nSida: " + BAS + lank()).setPositiveButton("OK", null).show();
                 })
                 .setNegativeButton("Stäng", null)
                 .show();
