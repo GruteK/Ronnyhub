@@ -22,7 +22,7 @@ och vilka appar som syns styrs från familjesidan (Inställningar → Launcher, 
 
 - **Appar-knappen** i Ronnys docka öppnar app-lådan med bara de appar och genvägar du har valt. Knappen syns bara i launchern, och bara när något är valt.
 - **Hem-knappen** tar alltid tillbaka till Ronnys startsida. **Tillbaka** stänger bara app-lådan eller det som är öppet.
-- **Hemlig meny:** tryck 5 gånger snabbt i övre vänstra hörnet. Där finns Ladda om, Alla appar, Androids inställningar, Välj hemskärm och Ändra Ronnys länk.
+- **Hemlig meny:** tryck 5 gånger snabbt i övre vänstra hörnet och skriv PIN-koden (standard 0050, ändras under Inställningar → Launcher). Där finns Ladda om, Alla appar, Androids inställningar, Välj hemskärm och Ändra Ronnys länk.
 - Utan internet visar appen de valda apparna som stora knappar och försöker igen var 20:e sekund.
 
 ## Fjärrstyrning

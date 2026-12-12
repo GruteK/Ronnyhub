@@ -6,6 +6,10 @@
     <!-- Röstmeddelanden och "säg svaret" på Ronnys sida -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
+    <!-- Wifi-signalen i rapporten till familjesidan -->
+    <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
+    <!-- Självuppdatering från PIN-menyn -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
 
     <!-- Android 11+: för att se vilka appar som finns på plattan (bara appar som går att starta) -->
     <queries>
@@ -52,5 +56,16 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <!-- Vilka appar som har aviseringar: en app i app-lådan visas i dockan så länge den har en avisering -->
+        <service
+            android:name=".Aviseringar"
+            android:label="Ronnys Hub – appar med aviseringar"
+            android:exported="true"
+            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+            <intent-filter>
+                <action android:name="android.service.notification.NotificationListenerService" />
+            </intent-filter>
+        </service>
     </application>
 </manifest>

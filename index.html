@@ -297,14 +297,15 @@
   #rhLada { position: fixed; inset: 0; z-index: 10; display: none; align-items: center; justify-content: center; padding: 24px;
     background: rgba(8, 16, 28, .55); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); font-family: "Segoe UI", Roboto, Arial, sans-serif; }
   #rhLada.visa { display: flex; }
+  /* App-lådan får Ronnys sidas färger och typsnitt (skickas med rh-appar-visa), så att den ser ut som hans kort */
   #rhLada .panel { position: relative; max-width: 1100px; width: 100%; max-height: 100%; overflow: auto; box-sizing: border-box; padding: 26px 28px 30px;
-    background: rgba(22, 34, 50, .9); border: 1px solid rgba(255,255,255,.18); border-radius: 30px; box-shadow: 0 20px 60px rgba(0,0,0,.45); color: #fff; }
+    background: var(--rhPanel, #1e2128); border-radius: 26px; box-shadow: var(--rhSkugga, 0 10px 30px rgba(0,0,0,.4)); color: var(--rhText, #f3efe8); font-family: var(--rhFont, inherit); }
   #rhLada h2 { margin: 0 0 20px; font-size: 34px; font-weight: 800; }
-  #rhLada .stang { position: absolute; top: 18px; right: 18px; font-size: 24px; font-weight: 700; line-height: 1; font-family: inherit; color: #fff; background: rgba(255,255,255,.14); border: 0; border-radius: 18px; padding: 16px 24px; }
+  #rhLada .stang { position: absolute; top: 18px; right: 18px; font-size: 24px; font-weight: 700; line-height: 1; font-family: inherit; color: inherit; background: var(--rhKort, rgba(255,255,255,.14)); border: 0; border-radius: 18px; padding: 16px 24px; }
   #rhLada .stang:active { background: rgba(255,255,255,.3); }
   #rhLada .rutnat { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 16px; }
-  #rhLada .app { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 16px 8px 14px; border: 0; border-radius: 22px; background: rgba(255,255,255,.08); color: #fff; font-size: 20px; font-weight: 700; line-height: 1.2; font-family: inherit; }
-  #rhLada .app:active { background: rgba(255,255,255,.25); }
+  #rhLada .app { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 16px 8px 14px; border: 0; border-radius: 20px; background: var(--rhKortBild, none), var(--rhKort, rgba(30, 33, 40, .93)); box-shadow: var(--rhSkugga, none); color: inherit; font-size: 20px; font-weight: 700; line-height: 1.2; font-family: inherit; }
+  #rhLada .app:active { transform: scale(.96); }
   #rhLada .app img { width: 80px; height: 80px; }
   #rhLada .app .emoji { width: 80px; height: 80px; border-radius: 22px; background: #3b74c4; display: flex; align-items: center; justify-content: center; font-size: 46px; }
   #rhLada .tomt { font-size: 22px; opacity: .85; }
@@ -323,13 +324,17 @@
     window.rhLauncherInfo = info;
     document.documentElement.className += ' launcher';
     var inst = {}; try { inst = JSON.parse(N.inst() || '{}') || {}; } catch (e) {}
-    var installerade = [], inre = null, ikoner = {};
+    var installerade = [], inre = null, ikoner = {}, avis = {};
+    // Appar med aviseringar just nu ({pkg: antal}); bara i launcher 1.0.6 och senare
+    function lasAvis() { try { avis = N.aviseringar ? JSON.parse(N.aviseringar() || '{}') || {} : {}; } catch (e) { avis = {}; } }
+    lasAvis();
     function lasAppar() { try { installerade = JSON.parse(N.appar() || '[]'); } catch (e) { installerade = []; } }
     lasAppar();
     function tillInre(m) { if (inre) try { inre.k.postMessage(m, inre.o); } catch (e) {} }
-    function rapport() { return { version: info.version, modell: info.modell, android: info.android, hem: !!info.hem, appar: installerade.map(function (a) { return { pkg: a.pkg, namn: a.namn, sys: !!a.sys }; }) }; }
+    function rapport() { return { version: info.version, modell: info.modell, android: info.android, hem: !!info.hem, batteri: info.batteri, laddar: info.laddar, wifi: info.wifi, avis: info.avis, appar: installerade.map(function (a) { return { pkg: a.pkg, namn: a.namn, sys: !!a.sys }; }) }; }
     function escH(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
 
+    var APPIK = '<svg viewBox="0 0 48 48" width="1em" height="1em" style="vertical-align:-.12em;margin-right:.35em" aria-hidden="true"><rect width="48" height="48" rx="11" fill="#2196f3"/><g fill="#fff"><circle cx="13" cy="13" r="4.6"/><circle cx="24" cy="13" r="4.6"/><circle cx="35" cy="13" r="4.6"/><circle cx="13" cy="24" r="4.6"/><circle cx="24" cy="24" r="4.6"/><circle cx="35" cy="24" r="4.6"/><circle cx="13" cy="35" r="4.6"/><circle cx="24" cy="35" r="4.6"/><circle cx="35" cy="35" r="4.6"/></g></svg>';   // blå ruta med nio vita prickar, samma som Appar-kortet i dockan
     var lada = document.createElement('div'); lada.id = 'rhLada';
     lada.innerHTML = '<div class="panel" role="dialog" aria-label="Appar"><button class="stang">✕ Stäng</button><h2 id="rhLadaRubrik">📱 Appar</h2><div class="rutnat" id="rhLadaRutnat"></div></div>';
     document.body.appendChild(lada);
@@ -342,7 +347,7 @@
       var finns = {}; installerade.forEach(function (a) { finns[a.pkg] = a; });
       var rutor = [];
       (inst.appar || []).forEach(function (a) {
-        if (!a || !finns[a.pkg]) return;
+        if (!a || !finns[a.pkg] || a.dock || a.mapp) return;   // appar i dockan och i mappar visas av Ronnys sida
         if (!(a.pkg in ikoner)) { try { ikoner[a.pkg] = N.ikon(a.pkg) || ''; } catch (e) { ikoner[a.pkg] = ''; } }
         rutor.push('<button class="app" data-pkg="' + escH(a.pkg) + '">' + (ikoner[a.pkg] ? '<img alt="" src="' + ikoner[a.pkg] + '">' : '<span class="emoji">📱</span>') + '<span>' + escH(a.namn || finns[a.pkg].namn) + '</span></button>');
       });
@@ -351,11 +356,18 @@
         rutor.push('<button class="app" data-genvag="' + i + '"><span class="emoji"' + (g.farg ? ' style="background:' + escH(g.farg) + '"' : '') + '>' + escH(g.ikon || '🔗') + '</span><span>' + escH(g.namn || 'Genväg') + '</span></button>');
       });
       document.getElementById('rhLadaRutnat').innerHTML = rutor.join('') || '<div class="tomt">Inga appar är valda än.</div>';
-      document.getElementById('rhLadaRubrik').textContent = '📱 ' + (inst.knappNamn || 'Appar');
-      vantaKnapp.textContent = '📱 ' + (inst.knappNamn || 'Appar');
+      document.getElementById('rhLadaRubrik').innerHTML = APPIK + escH(inst.knappNamn || 'Appar');
+      vantaKnapp.innerHTML = APPIK + escH(inst.knappNamn || 'Appar');
     }
     rita();
     function visa() { lada.classList.add('visa'); }
+    function stil(st) {
+      if (!st || typeof st !== 'object') return;
+      var ok = function (v) { return typeof v === 'string' && v.length < 400 && !/[;{}<>]|url\(/i.test(v) ? v : ''; };
+      [['panel', '--rhPanel'], ['text', '--rhText'], ['skugga', '--rhSkugga'], ['kort', '--rhKort'], ['kortBild', '--rhKortBild'], ['font', '--rhFont']].forEach(function (p) {
+        var v = ok(st[p[0]]); if (v) lada.style.setProperty(p[1], v); else lada.style.removeProperty(p[1]);
+      });
+    }
     function stang() { lada.classList.remove('visa'); }
     lada.addEventListener('click', function (e) {
       if (e.target === lada || e.target.closest('.stang')) { stang(); return; }
@@ -366,6 +378,18 @@
       if (ok) { stang(); tillInre({ typ: 'rh-app-oppnad', namn: namn }); }
     });
 
+    /* Ikonerna till apparna i dockan skickas till Ronnys sida (som ritar korten) */
+    function skickaIkoner() {
+      var finns = {}; installerade.forEach(function (a) { finns[a.pkg] = a.namn; });
+      var ik = {};
+      (inst.appar || []).forEach(function (a) {
+        if (!a || !(a.dock || a.mapp || avis[a.pkg]) || !finns[a.pkg]) return;   // dockan, mapparna och appar med avisering (lyfts upp i dockan)
+        if (!(a.pkg in ikoner)) { try { ikoner[a.pkg] = N.ikon(a.pkg) || ''; } catch (e) { ikoner[a.pkg] = ''; } }
+        ik[a.pkg] = ikoner[a.pkg];
+      });
+      tillInre({ typ: 'rh-launcher-ikoner', ikoner: ik, finns: finns, avis: avis, avisFinns: !!N.aviseringar });
+    }
+    window.rhAvisAndrade = function () { lasAvis(); skickaIkoner(); };
     function nyInst(ny) {
       if (!ny || typeof ny !== 'object') return;
       inst = ny;
@@ -373,16 +397,18 @@
       // "Ladda om Ronnys sida" från superadmin: laddas om en gång när ett nyare tryck kommer
       var lo = Number(ny.laddaOm) || 0, sett = 0; try { sett = Number(localStorage.getItem('rh_laddaOm')) || 0; } catch (e) {}
       if (lo > sett) { try { localStorage.setItem('rh_laddaOm', String(lo)); } catch (e) {} if (sett) { location.reload(); return; } }
-      rita();
+      rita(); skickaIkoner();
     }
 
     window.rhLauncherMedd = function (d, e) {
       if (d.typ === 'rh-launcher-fraga') {
         inre = { k: e.source, o: e.origin };
         tillInre({ typ: 'rh-launcher', ja: true, version: info.version, rapport: rapport(), inst: inst });
+        skickaIkoner();
       }
       else if (d.typ === 'rh-launcher-inst') nyInst(d.inst);
-      else if (d.typ === 'rh-appar-visa') visa();
+      else if (d.typ === 'rh-appar-visa') { stil(d.stil); visa(); }
+      else if (d.typ === 'rh-app-oppna') { if (d.pkg && N.oppna(String(d.pkg))) stang(); }
       else if (d.typ === 'rh-launcher-meny') { try { N.meny(); } catch (x) {} }
     };
     window.rhHem = function () { stang(); tillInre({ typ: 'rh-hem' }); };
@@ -390,9 +416,18 @@
     function apparKoll() {
       var fore = JSON.stringify(installerade); lasAppar();
       try { info = JSON.parse(N.info() || '{}'); window.rhLauncherInfo = info; } catch (e) {}
-      if (JSON.stringify(installerade) !== fore) { rita(); tillInre({ typ: 'rh-launcher-appar', rapport: rapport() }); }
+      var foreAvis = JSON.stringify(avis); lasAvis();
+      if (JSON.stringify(installerade) !== fore) { rita(); skickaIkoner(); tillInre({ typ: 'rh-launcher-appar', rapport: rapport() }); }
+      else if (JSON.stringify(avis) !== foreAvis) skickaIkoner();
     }
     window.rhAter = apparKoll;
+    // Batteri och wifi: skickas med igen när batteriet ändrats 5 % eller laddningen slagits av/på (kollas varje minut)
+    var senastBatt = info.batteri, senastLadd = info.laddar;
+    setInterval(function () {
+      try { info = JSON.parse(N.info() || '{}'); window.rhLauncherInfo = info; } catch (e) { return; }
+      tillInre({ typ: 'rh-launcher-batteri', batteri: info.batteri, laddar: !!info.laddar });   // klockrutan varnar vid lågt batteri
+      if (Math.abs((info.batteri || 0) - (senastBatt || 0)) >= 5 || info.laddar !== senastLadd) { senastBatt = info.batteri; senastLadd = info.laddar; tillInre({ typ: 'rh-launcher-appar', rapport: rapport() }); }
+    }, 60000);
     window.rhApparAndrade = apparKoll;
     // Laddar inte Ronnys sida (t.ex. dåligt internet): Appar-knappen syns på laddskärmen efter en stund
     setTimeout(function () { var v = document.getElementById('vanta'); if (v && v.style.display !== 'none' && !v.classList.contains('klar')) vantaKnapp.classList.add('visa'); }, 10000);
@@ -401,7 +436,7 @@
 <script src="config.js"></script>
 <script>
   // Ramens version – höj den tillsammans med CACHE i sw.js.
-  var RAM_VERSION = 20;
+  var RAM_VERSION = 22;
   // Senaste versionen varje gång: service workern kollas direkt (aldrig från webbläsarens cache),
   // och tar en ny över medan laddskärmen syns laddas sidan om en gång.
   if ('serviceWorker' in navigator) {
