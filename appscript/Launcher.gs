@@ -13,7 +13,7 @@
  *   LAUNCHER_R_<k>    en enhets rapport med apparna (JSON, max ~8 kB)
  */
 
-var LAUNCHER_STD = { knapp: true, knappNamn: 'Appar', appar: [], genvagar: [], skarmPa: true, helskarm: true, laddaOm: 0 };
+var LAUNCHER_STD = { knapp: true, knappNamn: 'Appar', appar: [], genvagar: [], skarmPa: true, helskarm: true, laddaOm: 0, pin: '0050' };
 
 function launcherJson_(k) {
   try { var v = JSON.parse(prop_(k) || 'null'); return v && typeof v === 'object' ? v : null; } catch (e) { return null; }
@@ -50,7 +50,8 @@ function launcherTvatta_(x) {
     genvagar: genvagar,
     skarmPa: x.skarmPa !== false,
     helskarm: x.helskarm !== false,
-    laddaOm: Number(launcherInst_().laddaOm) || 0
+    laddaOm: Number(launcherInst_().laddaOm) || 0,
+    pin: /^\d{4,8}$/.test(String(x.pin || '')) ? String(x.pin) : launcherInst_().pin   // PIN-koden till launcherns hemliga meny
   };
 }
 

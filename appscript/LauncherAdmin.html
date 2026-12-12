@@ -96,8 +96,9 @@
       '<h4>Plattan</h4>' +
       '<label class="kryss"><input type="checkbox" data-falt="skarmPa"' + (i.skarmPa ? ' checked' : '') + '> Skärmen släcks aldrig medan Ronnys sida syns</label>' +
       '<label class="kryss"><input type="checkbox" data-falt="helskarm"' + (i.helskarm ? ' checked' : '') + '> Helskärm (dölj Androids rader upptill och nertill; svep från kanten tar fram dem)</label>' +
+      '<label for="lnPin">PIN-kod till den hemliga menyn (4–8 siffror)</label><input type="text" id="lnPin" inputmode="numeric" maxlength="8" data-falt="pin" value="' + esc(i.pin || '0050') + '" style="max-width:140px">' +
       '<div class="rad" style="margin-top:14px;gap:8px;flex-wrap:wrap"><button class="huvud" data-g="spara">💾 Spara</button><button data-g="laddaOm">🔄 Ladda om Ronnys sida på plattan</button><button class="liten" data-g="uppdatera">↻ Hämta igen</button></div>' +
-      '<div class="mjuk" style="margin-top:8px">Ändringarna når plattan inom 2 minuter. Hemlig meny på plattan: tryck 5 gånger snabbt i övre vänstra hörnet.</div>';
+      '<div class="mjuk" style="margin-top:8px">Ändringarna når plattan inom 2 minuter. Hemlig meny på plattan: tryck 5 gånger snabbt i övre vänstra hörnet och skriv PIN-koden.</div>';
   }
   function lnInstLista() {
     var r = LN.rapport;
@@ -147,6 +148,7 @@
     if (f === 'visaSys') { LN.visaSys = t.checked; lnRita(); return; }
     if (f === 'knapp' || f === 'skarmPa' || f === 'helskarm') i[f] = t.checked;
     else if (f === 'knappNamn') i.knappNamn = t.value;
+    else if (f === 'pin') i.pin = t.value.replace(/\D/g, '');
     else if (f === 'appNamn') i.appar[n].namn = t.value;
     else if (f === 'gIkon') i.genvagar[n].ikon = t.value;
     else if (f === 'gNamn') i.genvagar[n].namn = t.value;
