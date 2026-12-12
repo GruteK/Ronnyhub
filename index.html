@@ -295,12 +295,12 @@
 <style>
   /* Ronnys launcher (Android-appen): app-lådan med de få appar superadmin har valt. Öppnas direkt, utan animation. */
   #rhLada { position: fixed; inset: 0; z-index: 10; display: none; align-items: center; justify-content: center; padding: 24px;
-    background: rgba(8, 16, 28, .55); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); font-family: "Segoe UI", Roboto, Arial, sans-serif; }
+    background: rgba(12, 16, 22, .45); -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); font-family: "Segoe UI", Roboto, Arial, sans-serif; }   /* exakt som quizens bakgrund (#quiz i Ronny.html) */
   #rhLada.visa { display: flex; }
   /* App-lådan får Ronnys sidas färger och typsnitt (skickas med rh-appar-visa), så att den ser ut som hans kort */
   #rhLada .panel { position: relative; max-width: 1100px; width: 100%; max-height: 100%; overflow: auto; box-sizing: border-box; padding: 26px 28px 30px;
-    background: var(--rhPanel, #1e2128); border-radius: 26px; box-shadow: var(--rhSkugga, 0 10px 30px rgba(0,0,0,.4)); color: var(--rhText, #f3efe8); font-family: var(--rhFont, inherit); }
-  #rhLada h2 { margin: 0 0 20px; font-size: 34px; font-weight: 800; }
+    background: none; color: var(--rhText, #f3efe8); font-family: var(--rhFont, inherit); }   /* ingen egen ruta: korten ligger direkt på bakgrunden, som i quizen */
+  #rhLada h2 { margin: 0 0 20px; font-size: 34px; font-weight: 800; text-shadow: 0 2px 8px rgba(0,0,0,.6); }
   #rhLada .stang { position: absolute; top: 18px; right: 18px; font-size: 24px; font-weight: 700; line-height: 1; font-family: inherit; color: inherit; background: var(--rhKort, rgba(255,255,255,.14)); border: 0; border-radius: 18px; padding: 16px 24px; }
   #rhLada .stang:active { background: rgba(255,255,255,.3); }
   #rhLada .rutnat { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 16px; }
@@ -448,7 +448,7 @@
 <script src="config.js"></script>
 <script>
   // Ramens version – höj den tillsammans med CACHE i sw.js.
-  var RAM_VERSION = 23;
+  var RAM_VERSION = 24;
   // Senaste versionen varje gång: service workern kollas direkt (aldrig från webbläsarens cache),
   // och tar en ny över medan laddskärmen syns laddas sidan om en gång.
   if ('serviceWorker' in navigator) {
