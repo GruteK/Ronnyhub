@@ -1729,13 +1729,13 @@ public class MainActivity extends Activity {
             k.setTextSize(TypedValue.COMPLEX_UNIT_SP, 18 * z / 100f);
             k.setOnClickListener(x -> {
                 sp.edit().putInt("textZoom", z).apply();
-                if (web != null) web.getSettings().setTextZoom(z);
+                if (web != null && z != tz) { web.getSettings().setTextZoom(z); web.reload(); }   // laddas om bakom menyn så storleken slår igenom direkt
                 visaTextLjud();
             });
             tv.add(k);
         }
         l.addView(knappRad(tv.toArray(new View[0])));
-        TextView tinfo = text("Ronnys sida krymper själv rubriker som inte får plats. Syns ändringen bakom menyn när du stänger den.", 15, false);
+        TextView tinfo = text("Ronnys sida laddas om automatiskt när du byter textstorlek, så den nya storleken syns direkt. Sidan krymper själv rubriker som inte får plats.", 15, false);
         tinfo.setTextColor(Color.parseColor("#8a8a8a"));
         tinfo.setPadding(0, dp(8), 0, 0);
         l.addView(tinfo);
