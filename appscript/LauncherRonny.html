@@ -64,7 +64,9 @@
       var ny = d.ikoner || {}, andrat = false;
       Object.keys(ny).forEach(function (k) { if (ny[k] && IKONER[k] !== ny[k]) { IKONER[k] = ny[k]; andrat = true; } });
       if (andrat) lsSkriv('rh_launcherIkoner', IKONER);
-      omrita();
+      // Ritar bara om dockan när något syns annorlunda (annars ryck i animationerna)
+      var nyckel = JSON.stringify([L.avis, Object.keys(L.finns || {}).length, Object.keys(ny).sort()]);
+      if (andrat || nyckel !== L.senastDock) { L.senastDock = nyckel; omrita(); }
     }
     else if (d.typ === 'rh-launcher-batteri') { L.batteri = typeof d.batteri === 'number' ? d.batteri : null; L.laddar = !!d.laddar; }
     else if (d.typ === 'rh-hem' || d.typ === 'rh-tillbaka') { if (document.body.getAttribute('data-lage') && typeof hem === 'function') hem(); }

@@ -79,6 +79,8 @@
         '<span>Hemskärm: <b>' + (r.hem ? 'ja' : 'nej – välj den under Androids inställningar → Hemskärm') + '</b></span>' +
         (r.batteri != null ? '<span' + (r.batteri < 20 && !r.laddar ? ' style="color:#e5484d;font-weight:700"' : '') + '>🔋 ' + r.batteri + ' %' + (r.laddar ? ' (laddar)' : r.batteri < 20 ? ' – sätt plattan på laddning!' : '') + '</span>' : '') +
         (r.wifi != null ? '<span>📶 Wifi ' + (r.wifi >= -60 ? 'bra' : r.wifi >= -72 ? 'ok' : 'svag') + ' (' + r.wifi + ' dBm)</span>' : '') +
+        (r.fps ? '<span' + (r.fps < 40 ? ' style="color:#e5484d"' : '') + ' title="Bilder per sekund när plattan ritar Ronnys sida (60 = helt flytande)">🎞️ Flyt ' + r.fps + ' bilder/s' + (r.fps < 40 ? ' – seg' : '') + '</span>' : '') +
+        (r.webview ? '<span title="Android System WebView – uppdateras i Play Butik">WebView ' + esc(String(r.webview).split(' ')[0]) + '</span>' : '') +
         (r.avis === false ? '<span style="color:#e5484d">🔔 Aviseringar är inte påslagna på plattan (PIN-menyn → Slå på aviseringar i dockan)</span>' : r.avis ? '<span>🔔 Aviseringar på</span>' : '') + (val ? '<span>' + val + '</span>' : '');
     }
     var valda = i.appar.map(function (a, n) {
