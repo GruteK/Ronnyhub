@@ -13,6 +13,10 @@ En lugn och glad startsida för Ronny på hans surfplatta: quiz och bildspel fr�
 - **Beta och live:** import och publicering går först till beta. "Skicka beta till live" lägger samma version på live.
 - **Den här GitHub-sidan** (`index.html`) visar live-sidan i helskärm, utan Googles varningsrad. Live-adressen står i `config.js`.
 
+## Ronnys launcher (Android)
+
+En app som gör Ronnys sida till hemskärm på plattan, med en app-låda som styrs från familjesidan. Se [`android/README.md`](android/README.md).
+
 ## Länkar
 
 - Ronnys platta: `https://grutek.github.io/Ronnyhub/?r=<Ronnys nyckel>`. Den färdiga länken finns under *Admin → Användare*. Sidan kommer ihåg nyckeln, så appen på hemskärmen fortsätter att fungera.

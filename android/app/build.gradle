@@ -1,0 +1,35 @@
+plugins { id 'com.android.application' }
+
+// Versionen räknas upp av GitHub Actions (körningens nummer), så att en ny APK alltid kan installeras över den gamla.
+def kor = (System.getenv('GITHUB_RUN_NUMBER') ?: '1') as int
+
+android {
+    namespace 'se.ronnyhub.launcher'
+    compileSdk 34
+    defaultConfig {
+        applicationId 'se.ronnyhub.launcher'
+        minSdk 26
+        targetSdk 34
+        versionCode kor
+        versionName "1.0.$kor"
+    }
+    signingConfigs {
+        // Samma nyckel varje gång (hemlighet i GitHub), annars vägrar Android installera en uppdatering över den gamla appen.
+        ronny {
+            storeFile file(System.getenv('RH_KEYSTORE') ?: 'saknas.jks')
+            storePassword System.getenv('RH_KEYSTORE_LOSEN') ?: ''
+            keyAlias 'ronny'
+            keyPassword System.getenv('RH_KEYSTORE_LOSEN') ?: ''
+        }
+    }
+    buildTypes {
+        release {
+            minifyEnabled false
+            signingConfig System.getenv('RH_KEYSTORE') ? signingConfigs.ronny : signingConfigs.debug
+        }
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}

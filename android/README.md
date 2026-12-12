@@ -1,0 +1,39 @@
+# Ronnys launcher
+
+En Android-app som gör Ronnys sida till hemskärm på hans platta. Appen är bara en ram: allt innehåll kommer från sidan som vanligt,
+och vilka appar som syns styrs från familjesidan (Inställningar → Launcher, bara superadmin).
+
+## Ladda ner
+
+- Senaste versionen: https://github.com/GruteK/Ronnyhub/releases/latest/download/RonnysLauncher.apk
+- Testversion (byggd från en gren innan den är klar): https://github.com/GruteK/Ronnyhub/releases/download/launcher-test/RonnysLauncher.apk
+
+## Installera på plattan
+
+1. Öppna länken ovan i Chrome på plattan och ladda ner `RonnysLauncher.apk`.
+2. Tryck på filen när den laddats ner. Första gången frågar Android om Chrome får installera okända appar: tryck **Inställningar**, slå på **Tillåt från den här källan**, gå tillbaka och tryck **Installera**.
+   (Play Protect kan säga att appen är okänd: tryck **Installera ändå**.)
+3. Öppna appen. Klistra in Ronnys länk (Admin → Användare på familjesidan, den som börjar med `https://grutek.github.io/Ronnyhub/?r=`) och tryck **Ronnys platta – starta**. På en testplatta trycker du i stället **Testplatta (beta) – starta**: den kör betasidan med egna data, så Ronnys statistik och hans launcher påverkas inte.
+   Har du kopierat länken innan fylls den i av sig själv.
+4. Gör den till hemskärm: tryck på Hem-knappen och välj **Ronnys Hub** → **Alltid**. Eller: Inställningar → Appar → Standardappar → Hemapp → **Ronnys Hub**.
+5. Tillåt mikrofonen första gången Ronny spelar in eller säger ett svar.
+
+## Använda
+
+- **Appar-knappen** i Ronnys docka öppnar app-lådan med bara de appar och genvägar du har valt. Knappen syns bara i launchern, och bara när något är valt.
+- **Hem-knappen** tar alltid tillbaka till Ronnys startsida. **Tillbaka** stänger bara app-lådan eller det som är öppet.
+- **Hemlig meny:** tryck 5 gånger snabbt i övre vänstra hörnet. Där finns Ladda om, Alla appar, Androids inställningar, Välj hemskärm och Ändra Ronnys länk.
+- Utan internet visar appen de valda apparna som stora knappar och försöker igen var 20:e sekund.
+
+## Fjärrstyrning
+
+Ronnys sida frågar servern efter launcherns inställningar var 2:a minut och skickar samtidigt plattans lista över installerade appar.
+Under Inställningar → Launcher ser du när plattan senast hörde av sig, vilken version den kör, och kan välja appar, ordning, namn,
+genvägar till webbsidor, skärmen alltid på, helskärm och "Ladda om Ronnys sida på plattan".
+
+## Bygga
+
+GitHub Actions (`.github/workflows/launcher.yml`) bygger APK:n när något under `android/` ändras. På `main` blir det en ny release.
+För att nya versioner ska kunna installeras över den gamla måste de signeras med samma nyckel: lägg en keystore (alias `ronny`) som
+hemligheterna `RH_KEYSTORE_B64` och `RH_KEYSTORE_LOSEN` under Settings → Secrets and variables → Actions. Utan dem används en
+tillfällig nyckel, och då måste den gamla appen avinstalleras före varje uppdatering.

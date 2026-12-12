@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Samma ljusblå som laddskärmen, så att inget blinkar vitt när appen startar -->
+    <style name="Ram" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/himmel</item>
+        <item name="android:statusBarColor">@color/himmel</item>
+        <item name="android:navigationBarColor">@color/himmel</item>
+        <item name="android:windowNoTitle">true</item>
+        <item name="android:windowShowWallpaper">false</item>
+    </style>
+    <color name="himmel">#7cc0ef</color>
+</resources>
