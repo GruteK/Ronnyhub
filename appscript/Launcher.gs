@@ -92,7 +92,8 @@ function apiLauncher(r, rapport) {
     var ny = { version: txt(rapport.version, 20), modell: txt(rapport.modell, 60), android: txt(rapport.android, 10), hem: !!rapport.hem,
       batteri: isFinite(Number(rapport.batteri)) && rapport.batteri !== null && rapport.batteri !== undefined ? Math.round(Number(rapport.batteri)) : null, laddar: !!rapport.laddar,
       wifi: isFinite(Number(rapport.wifi)) && rapport.wifi !== null && rapport.wifi !== undefined ? Math.round(Number(rapport.wifi)) : null,
-      avis: rapport.avis === true ? true : rapport.avis === false ? false : null, appar: appar };
+      avis: rapport.avis === true ? true : rapport.avis === false ? false : null,
+      webview: txt(rapport.webview, 30), fps: isFinite(Number(rapport.fps)) && rapport.fps ? Math.max(0, Math.min(240, Math.round(Number(rapport.fps)))) : null, appar: appar };
     // Får inte bli för stort för en property (9 kB): systemappar tas bort först, sedan klipps listan
     var json = function () { return JSON.stringify(ny); };
     if (json().length > 8000) ny.appar = appar.filter(function (a) { return !a.sys; }).concat(appar.filter(function (a) { return a.sys; }));

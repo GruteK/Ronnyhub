@@ -211,8 +211,15 @@ public class MainActivity extends Activity {
         } catch (Exception ignored) {}
     }
 
+    Boolean senastHelskarm = null;
+
+    /** Helskärm sätts bara när den faktiskt ändrats: varje omsättning får webbsidan att räkna om hela layouten (ryck i animationerna) */
+    void helskarm(boolean pa) { helskarm(pa, false); }
+
     @SuppressWarnings("deprecation")
-    void helskarm(boolean pa) {
+    void helskarm(boolean pa, boolean tvinga) {
+        if (!tvinga && senastHelskarm != null && senastHelskarm == pa) return;
+        senastHelskarm = pa;
         if (Build.VERSION.SDK_INT >= 30) {
             WindowInsetsController c = getWindow().getInsetsController();
             if (c == null) return;
@@ -231,7 +238,7 @@ public class MainActivity extends Activity {
     @Override
     public void onWindowFocusChanged(boolean hasFocus) {
         super.onWindowFocusChanged(hasFocus);
-        if (hasFocus) helskarm(inst().optBoolean("helskarm", true));
+        if (hasFocus) helskarm(inst().optBoolean("helskarm", true), true);
     }
 
     /* ---------------- Webbvyn ---------------- */
@@ -251,6 +258,9 @@ public class MainActivity extends Activity {
         s.setSupportZoom(false);
         s.setTextZoom(100);   // Ronnys platta har stor systemtext – sidan sköter storleken själv
         s.setCacheMode(WebSettings.LOAD_DEFAULT);
+        // Flyt: webbvyn får högsta prioritet (även när plattan har ont om minne) och ingen överrullningseffekt
+        web.setRendererPriorityPolicy(WebView.RENDERER_PRIORITY_IMPORTANT, false);
+        web.setOverScrollMode(View.OVER_SCROLL_NEVER);
         CookieManager.getInstance().setAcceptCookie(true);
         CookieManager.getInstance().setAcceptThirdPartyCookies(web, true);
         web.addJavascriptInterface(new Brygga(), "RonnyLauncher");
@@ -945,6 +955,11 @@ public class MainActivity extends Activity {
         } catch (Exception e) { return "?"; }
     }
 
+    /** Versionen av Android System WebView (en gammal WebView gör sidan seg; uppdateras i Play Butik) */
+    String webviewVersion() {
+        try { PackageInfo p = WebView.getCurrentWebViewPackage(); return p == null ? "" : p.versionName; } catch (Exception e) { return ""; }
+    }
+
     /** Har launchern fått "Åtkomst till aviseringar"? */
     boolean avisPa() {
         try {
@@ -1055,7 +1070,8 @@ public class MainActivity extends Activity {
                         .put("android", Build.VERSION.RELEASE)
                         .put("hem", arHem())
                         .put("talFinns", SpeechRecognizer.isRecognitionAvailable(MainActivity.this))
-                        .put("avis", avisPa());
+                        .put("avis", avisPa())
+                        .put("webview", webviewVersion());
                 plattStatus(o);
                 return o.toString();
             } catch (Exception e) { return "{}"; }

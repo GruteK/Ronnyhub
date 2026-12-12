@@ -331,7 +331,7 @@
     function lasAppar() { try { installerade = JSON.parse(N.appar() || '[]'); } catch (e) { installerade = []; } }
     lasAppar();
     function tillInre(m) { if (inre) try { inre.k.postMessage(m, inre.o); } catch (e) {} }
-    function rapport() { return { version: info.version, modell: info.modell, android: info.android, hem: !!info.hem, batteri: info.batteri, laddar: info.laddar, wifi: info.wifi, avis: info.avis, appar: installerade.map(function (a) { return { pkg: a.pkg, namn: a.namn, sys: !!a.sys }; }) }; }
+    function rapport() { return { version: info.version, modell: info.modell, android: info.android, hem: !!info.hem, batteri: info.batteri, laddar: info.laddar, wifi: info.wifi, avis: info.avis, webview: info.webview, fps: fps, appar: installerade.map(function (a) { return { pkg: a.pkg, namn: a.namn, sys: !!a.sys }; }) }; }
     function escH(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
 
     var APPIK = '<svg viewBox="0 0 48 48" width="1em" height="1em" style="vertical-align:-.12em;margin-right:.35em" aria-hidden="true"><rect width="48" height="48" rx="11" fill="#2196f3"/><g fill="#fff"><circle cx="13" cy="13" r="4.6"/><circle cx="24" cy="13" r="4.6"/><circle cx="35" cy="13" r="4.6"/><circle cx="13" cy="24" r="4.6"/><circle cx="24" cy="24" r="4.6"/><circle cx="35" cy="24" r="4.6"/><circle cx="13" cy="35" r="4.6"/><circle cx="24" cy="35" r="4.6"/><circle cx="35" cy="35" r="4.6"/></g></svg>';   // blå ruta med nio vita prickar, samma som Appar-kortet i dockan
@@ -379,7 +379,7 @@
     });
 
     /* Ikonerna till apparna i dockan skickas till Ronnys sida (som ritar korten) */
-    function skickaIkoner() {
+    function skickaIkoner(tvinga) {
       var finns = {}; installerade.forEach(function (a) { finns[a.pkg] = a.namn; });
       var ik = {};
       (inst.appar || []).forEach(function (a) {
@@ -387,8 +387,11 @@
         if (!(a.pkg in ikoner)) { try { ikoner[a.pkg] = N.ikon(a.pkg) || ''; } catch (e) { ikoner[a.pkg] = ''; } }
         ik[a.pkg] = ikoner[a.pkg];
       });
-      tillInre({ typ: 'rh-launcher-ikoner', ikoner: ik, finns: finns, avis: avis, avisFinns: !!N.aviseringar });
+      var m = { typ: 'rh-launcher-ikoner', ikoner: ik, finns: finns, avis: avis, avisFinns: !!N.aviseringar }, j = JSON.stringify(m);
+      if (!tvinga && j === senastIkoner) return;   // samma som förra gången: Ronnys sida behöver inte rita om dockan
+      senastIkoner = j; tillInre(m);
     }
+    var senastIkoner = '';
     window.rhAvisAndrade = function () { lasAvis(); skickaIkoner(); };
     function nyInst(ny) {
       if (!ny || typeof ny !== 'object') return;
@@ -404,7 +407,7 @@
       if (d.typ === 'rh-launcher-fraga') {
         inre = { k: e.source, o: e.origin };
         tillInre({ typ: 'rh-launcher', ja: true, version: info.version, rapport: rapport(), inst: inst });
-        skickaIkoner();
+        skickaIkoner(true);
       }
       else if (d.typ === 'rh-launcher-inst') nyInst(d.inst);
       else if (d.typ === 'rh-appar-visa') { stil(d.stil); visa(); }
@@ -429,6 +432,15 @@
       if (Math.abs((info.batteri || 0) - (senastBatt || 0)) >= 5 || info.laddar !== senastLadd) { senastBatt = info.batteri; senastLadd = info.laddar; tillInre({ typ: 'rh-launcher-appar', rapport: rapport() }); }
     }, 60000);
     window.rhApparAndrade = apparKoll;
+    /* Hur flytande plattan ritar (bilder per sekund under 5 s), mätt en stund efter start och sedan var 30:e minut.
+       Visas för superadmin i Inställningar → Launcher, så att man ser om plattan är seg. */
+    var fps = null;
+    function matFps() {
+      if (document.hidden) return;
+      var n = 0, t0 = performance.now();
+      requestAnimationFrame(function steg(t) { n++; if (t - t0 < 5000) requestAnimationFrame(steg); else { fps = Math.round(n * 1000 / (t - t0)); tillInre({ typ: 'rh-launcher-appar', rapport: rapport() }); } });
+    }
+    setTimeout(matFps, 45000); setInterval(matFps, 30 * 60000);
     // Laddar inte Ronnys sida (t.ex. dåligt internet): Appar-knappen syns på laddskärmen efter en stund
     setTimeout(function () { var v = document.getElementById('vanta'); if (v && v.style.display !== 'none' && !v.classList.contains('klar')) vantaKnapp.classList.add('visa'); }, 10000);
   })();
@@ -436,7 +448,7 @@
 <script src="config.js"></script>
 <script>
   // Ramens version – höj den tillsammans med CACHE i sw.js.
-  var RAM_VERSION = 22;
+  var RAM_VERSION = 23;
   // Senaste versionen varje gång: service workern kollas direkt (aldrig från webbläsarens cache),
   // och tar en ny över medan laddskärmen syns laddas sidan om en gång.
   if ('serviceWorker' in navigator) {
