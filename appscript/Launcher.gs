@@ -13,7 +13,7 @@
  *   LAUNCHER_R_<k>    en enhets rapport med apparna (JSON, max ~8 kB)
  */
 
-var LAUNCHER_STD = { knapp: true, knappNamn: 'Appar', appar: [], genvagar: [], skarmPa: true, helskarm: true, avisDock: true, laddaOm: 0, pin: '0050',
+var LAUNCHER_STD = { knapp: true, knappNamn: 'Appar', appar: [], mappar: [], genvagar: [], skarmPa: true, helskarm: true, avisDock: true, laddaOm: 0, pin: '0050',
   volymMin: 0, ljus: -1, natt: false, nattFran: '22:00', nattTill: '07:00', nattLjus: 10, nattSlack: false, lage: 'auto' };
 
 function launcherJson_(k) {
@@ -30,12 +30,22 @@ function launcherInst_() {
 function launcherTvatta_(x) {
   x = x || {};
   var txt = function (s, n) { return String(s == null ? '' : s).replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, n); };
+  // Mappar i Ronnys docka (t.ex. "TV" med alla streamingappar): {id, namn, ikon}
+  var mappar = [], mappId = {};
+  (Array.isArray(x.mappar) ? x.mappar : []).forEach(function (m) {
+    var id = txt(m && m.id, 16);
+    if (!/^m[\w]{1,15}$/.test(id) || mappId[id] || mappar.length >= 10) return;
+    mappId[id] = 1;
+    mappar.push({ id: id, namn: txt(m.namn, 24) || 'Mapp', ikon: txt(m.ikon, 8) || '📁' });
+  });
   var appar = [], sedda = {};
   (Array.isArray(x.appar) ? x.appar : []).forEach(function (a) {
     var pkg = txt(a && a.pkg, 150);
     if (!/^[\w.]+$/.test(pkg) || sedda[pkg] || appar.length >= 40) return;
     sedda[pkg] = 1;
-    appar.push({ pkg: pkg, namn: txt(a.namn, 40), dock: !!a.dock });   // dock: eget kort i Ronnys docka i stället för i app-lådan
+    var mapp = mappId[a.mapp] ? String(a.mapp) : '';
+    // dock: eget kort i Ronnys docka; mapp: ligger i en mapp i dockan; annars i app-lådan
+    appar.push({ pkg: pkg, namn: txt(a.namn, 40), dock: !mapp && !!a.dock, mapp: mapp });
   });
   var tal = function (v, min, max, std) { v = Math.round(Number(v)); return isFinite(v) ? Math.max(min, Math.min(max, v)) : std; };
   var tid = function (v, std) { return /^([01]\d|2[0-3]):[0-5]\d$/.test(String(v || '')) ? String(v) : std; };
@@ -50,6 +60,7 @@ function launcherTvatta_(x) {
     knapp: x.knapp !== false,
     knappNamn: txt(x.knappNamn, 24) || 'Appar',
     appar: appar,
+    mappar: mappar,
     genvagar: genvagar,
     skarmPa: x.skarmPa !== false,
     avisDock: x.avisDock !== false,

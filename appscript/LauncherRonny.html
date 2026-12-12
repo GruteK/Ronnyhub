@@ -4,6 +4,22 @@
   .kort.appDock { position: relative; }
   .kort.appDock .appAvis { position: absolute; top: .35em; right: .45em; min-width: 1.5em; height: 1.5em; padding: 0 .35em; box-sizing: border-box; border-radius: .75em;
     background: #e5484d; color: #fff; font-size: .7em; font-weight: 800; line-height: 1.5em; text-align: center; box-shadow: 0 0 0 2px rgba(255,255,255,.85); }
+  /* Mapp i dockan: bubbla med apparna som växer upp ur mappens kort */
+  #rhMappBubbla { position: fixed; z-index: 9000; display: none; box-sizing: border-box; max-width: calc(100vw - 24px); padding: 18px 18px 14px;
+    background: rgba(22, 34, 50, .96); color: #fff; border: 1px solid rgba(255,255,255,.22); border-radius: 26px; box-shadow: 0 16px 50px rgba(0,0,0,.5);
+    transform-origin: var(--ox, 50%) 100%; }
+  #rhMappBubbla.visa { display: block; animation: rhMappIn .12s ease-out; }
+  @keyframes rhMappIn { from { transform: scale(.85); opacity: .4; } to { transform: none; opacity: 1; } }
+  #rhMappBubbla::after { content: ''; position: absolute; left: var(--ox, 50%); bottom: -13px; margin-left: -13px; border: 13px solid transparent; border-bottom: 0; border-top-color: rgba(22, 34, 50, .96); }
+  #rhMappBubbla h3 { margin: 0 0 12px; font-size: 26px; font-weight: 800; }
+  #rhMappBubbla .rutor { display: grid; grid-template-columns: repeat(var(--kol, 3), 130px); gap: 12px; }
+  #rhMappBubbla button.mApp { position: relative; display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 14px 6px 12px; border: 0; border-radius: 20px;
+    background: rgba(255,255,255,.1); color: #fff; font-size: 19px; font-weight: 700; line-height: 1.2; font-family: inherit; }
+  #rhMappBubbla button.mApp:active { background: rgba(255,255,255,.3); }
+  #rhMappBubbla button.mApp img, #rhMappBubbla button.mApp .e { width: 76px; height: 76px; font-size: 52px; line-height: 76px; }
+  #rhMappBubbla .appAvis { position: absolute; top: 6px; right: 10px; min-width: 28px; height: 28px; border-radius: 14px; background: #e5484d; color: #fff; font-size: 16px; font-weight: 800; line-height: 28px; text-align: center; }
+  #rhMappSkydd { position: fixed; inset: 0; z-index: 8999; display: none; background: rgba(0,0,0,.25); }
+  #rhMappSkydd.visa { display: block; }
   #topp.avisBatteri { background: rgba(196, 43, 43, .88) !important; border-color: rgba(255,255,255,.5) !important; }
 </style>
 <script>
@@ -17,11 +33,16 @@
   if (!window.START || !START.r || !START.ram || window.top === window) return;
   var L = { ja: false, rapport: null, inst: lsLas('rh_launcherInst', null), hamtar: false, avis: {} };
   function tillRam(m) { try { window.top.postMessage(m, START.ram); } catch (e) {} }
-  function antal() { var i = L.inst || {}; return (i.appar || []).filter(function (a) { return !a.dock; }).length + (i.genvagar || []).length; }
+  function antal() { var i = L.inst || {}; return (i.appar || []).filter(function (a) { return !a.dock && !a.mapp; }).length + (i.genvagar || []).length; }
+  /* Mappar i dockan: bara de som har någon app som finns på plattan */
+  function mappAppar(id) { var i = L.inst || {}; return (i.appar || []).filter(function (a) { return a.mapp === id && (!L.finns || L.finns[a.pkg]); }); }
+  function mappar() { var i = L.inst || {}; return (i.mappar || []).filter(function (m) { return mappAppar(m.id).length; }); }
+  function appNamn(a) { return a.namn || (L.finns && L.finns[a.pkg]) || a.pkg; }
+  function ikonHtml(pkg, stil) { return IKONER[pkg] ? '<img alt="" src="' + IKONER[pkg] + '"' + (stil ? ' style="' + stil + '"' : '') + '>' : '<span class="e">📱</span>'; }
   /* Appar med "I dockan": egna kort i dockan. Ikonerna kommer från ramen och sparas, så att korten ritas direkt nästa gång. */
   var IKONER = lsLas('rh_launcherIkoner', {});
   /* En app i lådan som har en avisering (t.ex. Facebook) syns också i dockan tills aviseringen är borta (går att slå av: avisDock) */
-  function dockAppar() { var i = L.inst || {}; return (i.appar || []).filter(function (a) { return (a.dock || (i.avisDock !== false && L.avis[a.pkg] > 0)) && (!L.finns || L.finns[a.pkg]); }); }
+  function dockAppar() { var i = L.inst || {}; return (i.appar || []).filter(function (a) { return (a.dock || (!a.mapp && i.avisDock !== false && L.avis[a.pkg] > 0)) && (!L.finns || L.finns[a.pkg]); }); }
   function omrita() { if (window.DATA && typeof visaKort === 'function' && !document.body.getAttribute('data-lage')) try { visaKort(); } catch (e) {} }
   function hamta() {
     if (!L.ja || L.hamtar) return;
@@ -72,6 +93,11 @@
         (IKONER[a.pkg] ? '<img alt="" src="' + IKONER[a.pkg] + '" style="width:1.15em;height:1.15em;display:block;margin:0 auto">' : '📱') + '</div><div class="titel">' + esc(namn) + '</div><div class="fran">' + (n ? 'Ny avisering' : 'App') + '</div>' +
         (n ? '<span class="appAvis">' + (n > 9 ? '9+' : n) + '</span>' : '') + '</button>' }]);
     });
+    if (L.ja) mappar().forEach(function (m) {
+      var n = 0; mappAppar(m.id).forEach(function (a) { n += L.avis[a.pkg] || 0; });
+      ut = ut.concat([{ i: 'mapp:' + m.id, h: '<button class="kort appDock appMapp" data-i="mapp:' + esc(m.id) + '" data-mapp="' + esc(m.id) + '"><div class="ikon">' + esc(m.ikon || '📁') + '</div><div class="titel">' + esc(m.namn) + '</div><div class="fran">' + mappAppar(m.id).length + ' appar</div>' +
+        (n ? '<span class="appAvis">' + (n > 9 ? '9+' : n) + '</span>' : '') + '</button>' }]);
+    });
     if (L.ja && i.knapp !== false && antal()) {
       ut = ut.concat([{ i: 'appar', h: '<button class="kort appar" data-i="appar"><div class="ikon">' + APP_IKON + '</div><div class="titel">' + esc(i.knappNamn || 'Appar') + '</div><div class="fran">' + antal() + ' st</div></button>' }]);
     }
@@ -105,7 +131,46 @@
       return r;
     };
   }
+  /* Bubblan för en mapp: ritas direkt (ikonerna finns redan), med pilen mot mappens kort */
+  var bubbla = null, skydd = null;
+  function stangMapp() { if (bubbla) { bubbla.classList.remove('visa'); skydd.classList.remove('visa'); } }
+  function visaMapp(kort) {
+    var id = kort.getAttribute('data-mapp'), m = ((L.inst || {}).mappar || []).filter(function (x) { return x.id === id; })[0]; if (!m) return;
+    if (!bubbla) {
+      skydd = document.createElement('div'); skydd.id = 'rhMappSkydd'; document.body.appendChild(skydd);
+      bubbla = document.createElement('div'); bubbla.id = 'rhMappBubbla'; document.body.appendChild(bubbla);
+      skydd.addEventListener('click', stangMapp);
+      bubbla.addEventListener('click', function (e) {
+        var b = e.target.closest('button.mApp'); if (!b) return;
+        tillRam({ typ: 'rh-app-oppna', pkg: b.getAttribute('data-pkg') });
+        if (typeof analys === 'function') analys('reakt', 'Appar', 'Öppnade ' + b.textContent.slice(0, 40) + ' från mappen ' + (bubbla.getAttribute('data-namn') || ''));
+        stangMapp();
+      });
+    }
+    var l = mappAppar(id);
+    bubbla.setAttribute('data-namn', m.namn);
+    bubbla.innerHTML = '<h3>' + esc((m.ikon || '📁') + ' ' + m.namn) + '</h3><div class="rutor">' + l.map(function (a) {
+      var n = L.avis[a.pkg] || 0;
+      return '<button class="mApp" data-pkg="' + esc(a.pkg) + '">' + ikonHtml(a.pkg) + '<span>' + esc(appNamn(a)) + '</span>' + (n ? '<span class="appAvis">' + (n > 9 ? '9+' : n) + '</span>' : '') + '</button>';
+    }).join('') + '</div>';
+    // Ronnys sida kan vara inzoomad (passaSkarm): räkna om skärmens mått till bubblans egna px
+    bubbla.style.left = '0px'; bubbla.style.top = '0px';
+    bubbla.style.setProperty('--kol', String(Math.min(l.length, l.length > 4 ? Math.ceil(Math.sqrt(l.length)) + 1 : 4)));
+    bubbla.classList.remove('visa'); bubbla.style.visibility = 'hidden'; bubbla.style.display = 'block';   // mäts utan animationen
+    var b0 = bubbla.getBoundingClientRect(), sk = (b0.width / bubbla.offsetWidth) || 1, vb = window.innerWidth / sk;
+    var kol = Math.max(1, Math.min(Number(bubbla.style.getPropertyValue('--kol')), Math.floor((vb - 60) / 142)));
+    bubbla.style.setProperty('--kol', String(kol));
+    var r = kort.getBoundingClientRect(), bw = bubbla.offsetWidth, bh = bubbla.offsetHeight;
+    var mitt = (r.left + r.width / 2 - b0.left) / sk, topp = (r.top - b0.top) / sk, x = Math.max(12, Math.min(vb - bw - 12, mitt - bw / 2));
+    bubbla.style.left = x + 'px'; bubbla.style.top = Math.max(12, topp - bh - 18) + 'px';
+    bubbla.style.setProperty('--ox', Math.max(26, Math.min(bw - 26, mitt - x)) + 'px');
+    bubbla.style.visibility = ''; bubbla.style.display = ''; bubbla.classList.add('visa'); skydd.classList.add('visa');
+    if (typeof analys === 'function') analys('reakt', 'Appar', 'Öppnade mappen ' + m.namn);
+  }
+  window.addEventListener('message', function (e) { if (e.origin === START.ram && e.data && (e.data.typ === 'rh-hem' || e.data.typ === 'rh-tillbaka')) stangMapp(); });
   document.addEventListener('click', function (e) {
+    var mk = e.target.closest && e.target.closest('.kort.appMapp[data-mapp]');
+    if (mk) { e.stopImmediatePropagation(); e.preventDefault(); if (bubbla && bubbla.classList.contains('visa')) stangMapp(); else visaMapp(mk); return; }
     var ad = e.target.closest && e.target.closest('.kort.appDock[data-pkg]');
     if (ad) {
       e.stopImmediatePropagation(); e.preventDefault();

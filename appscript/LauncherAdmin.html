@@ -84,9 +84,16 @@
     var valda = i.appar.map(function (a, n) {
       var finns = !r || !r.appar || r.appar.some(function (x) { return x.pkg === a.pkg; });
       return '<div class="lnRad" data-n="' + n + '"><div class="lnNamn"><input type="text" data-falt="appNamn" value="' + esc(a.namn) + '" placeholder="' + esc(lnAppNamn(a.pkg) || a.pkg) + '"><small>' + esc(a.pkg) + (finns ? '' : ' – finns inte på plattan just nu') + '</small></div>' +
-        '<label class="kryss" style="margin:0;white-space:nowrap" title="Eget kort i Ronnys docka i stället för i app-lådan"><input type="checkbox" data-falt="appDock"' + (a.dock ? ' checked' : '') + '> I dockan</label>' +
+        '<select data-falt="appPlats" title="Var appen syns på Ronnys sida" style="max-width:170px"><option value="">App-lådan</option><option value="dock"' + (a.dock ? ' selected' : '') + '>I dockan</option>' +
+          (i.mappar || []).map(function (m) { return '<option value="' + esc(m.id) + '"' + (a.mapp === m.id ? ' selected' : '') + '>' + esc(m.ikon + ' ' + m.namn) + '</option>'; }).join('') + '</select>' +
         '<button class="liten" data-g="appUpp" title="Flytta upp">↑</button><button class="liten" data-g="appNer" title="Flytta ner">↓</button><button class="liten" data-g="appBort" title="Ta bort">✕</button></div>';
     }).join('') || '<div class="mjuk">Inga appar valda. Kryssa i appar i listan nedanför.</div>';
+    i.mappar = i.mappar || [];
+    var mappar = i.mappar.map(function (m, n) {
+      var st = i.appar.filter(function (a) { return a.mapp === m.id; }).length;
+      return '<div class="lnRad" data-n="' + n + '"><input type="text" class="lnEmoji" data-falt="mIkon" value="' + esc(m.ikon) + '" title="Ikon (emoji)"><input type="text" data-falt="mNamn" value="' + esc(m.namn) + '" placeholder="Mappens namn, t.ex. TV" maxlength="24">' +
+        '<small style="white-space:nowrap">' + st + ' app' + (st === 1 ? '' : 'ar') + '</small><button class="liten" data-g="mUpp">↑</button><button class="liten" data-g="mNer">↓</button><button class="liten" data-g="mBort" title="Ta bort mappen (apparna flyttas till app-lådan)">✕</button></div>';
+    }).join('') || '<div class="mjuk">Inga mappar.</div>';
     var genv = i.genvagar.map(function (g, n) {
       return '<div class="lnRad" data-n="' + n + '"><input type="text" class="lnEmoji" data-falt="gIkon" value="' + esc(g.ikon) + '" title="Ikon (emoji)"><input type="text" data-falt="gNamn" value="' + esc(g.namn) + '" placeholder="Namn">' +
         '<input type="text" data-falt="gUrl" value="' + esc(g.url) + '" placeholder="https://…"><button class="liten" data-g="gUpp">↑</button><button class="liten" data-g="gNer">↓</button><button class="liten" data-g="gBort">✕</button></div>';
@@ -94,7 +101,8 @@
     document.getElementById('lnInnehall').innerHTML =
       '<label class="kryss"><input type="checkbox" data-falt="knapp"' + (i.knapp ? ' checked' : '') + '> Visa knappen för app-lådan i Ronnys docka</label>' +
       '<label for="lnKnappNamn">Knappens namn</label><input type="text" id="lnKnappNamn" data-falt="knappNamn" value="' + esc(i.knappNamn) + '" style="max-width:260px">' +
-      '<h4>Appar Ronny ser (i den här ordningen)</h4><div class="mjuk">Namnet kan du ändra (tomt = appens eget namn). "I dockan" ger appen ett eget kort i Ronnys docka; övriga ligger i app-lådan.</div><div class="lnLista">' + valda + '</div>' +
+      '<h4>Mappar i dockan</h4><div class="mjuk">En mapp blir ett eget kort i Ronnys docka, t.ex. "TV" med alla streamingappar. Välj vilka appar som ligger i mappen i listan under. En tom mapp syns inte.</div><div class="lnLista">' + mappar + '</div><div class="rad" style="margin-top:6px"><button class="liten" data-g="mNy">＋ Ny mapp</button></div>' +
+      '<h4>Appar Ronny ser (i den här ordningen)</h4><div class="mjuk">Namnet kan du ändra (tomt = appens eget namn). Välj var appen ska synas: i app-lådan, som eget kort i dockan eller i en mapp.</div><div class="lnLista">' + valda + '</div>' +
       '<label class="kryss"><input type="checkbox" data-falt="avisDock"' + (i.avisDock !== false ? ' checked' : '') + '> En app i app-lådan som får en avisering (t.ex. Facebook) syns i dockan tills aviseringen är borta</label>' +
       '<h4>Genvägar till webbsidor</h4><div class="lnLista">' + genv + '</div><div class="rad" style="margin-top:6px"><button class="liten" data-g="gNy">＋ Ny genväg</button></div>' +
       '<h4>Installerade appar på plattan</h4>' + lnInstLista() +
@@ -133,6 +141,9 @@
     if (g === 'appUpp') flytta(i.appar, n, -1); else if (g === 'appNer') flytta(i.appar, n, 1); else if (g === 'appBort') i.appar.splice(n, 1);
     else if (g === 'gUpp') flytta(i.genvagar, n, -1); else if (g === 'gNer') flytta(i.genvagar, n, 1); else if (g === 'gBort') i.genvagar.splice(n, 1);
     else if (g === 'gNy') i.genvagar.push({ ikon: '🔗', namn: '', url: 'https://' });
+    else if (g === 'mNy') { i.mappar = i.mappar || []; if (i.mappar.length >= 10) return; i.mappar.push({ id: 'm' + Date.now().toString(36), namn: '', ikon: '📺' }); }
+    else if (g === 'mUpp') flytta(i.mappar, n, -1); else if (g === 'mNer') flytta(i.mappar, n, 1);
+    else if (g === 'mBort') { var bort = i.mappar[n] && i.mappar[n].id; i.mappar.splice(n, 1); i.appar.forEach(function (a) { if (a.mapp === bort) a.mapp = ''; }); }
     else if (g === 'spara') {
       upptagen('Sparar …');
       api('apiLauncherSpara', NYCKEL, i).then(function (r) { upptagen(false); lnIn(r); medd('Sparat. Plattan får det inom 2 minuter.'); }).catch(fel);
@@ -170,7 +181,9 @@
       if (v) v.textContent = f === 'volymMin' ? (i[f] > 0 ? i[f] + ' %' : 'av') : (i[f] < 0 ? 'som Android' : i[f] + ' %');
     }
     else if (f === 'appNamn') i.appar[n].namn = t.value;
-    else if (f === 'appDock') { if (e.type !== 'change') return; i.appar[n].dock = t.checked; }
+    else if (f === 'appPlats') { if (e.type !== 'change') return; i.appar[n].dock = t.value === 'dock'; i.appar[n].mapp = t.value && t.value !== 'dock' ? t.value : ''; LN.andrat = true; lnRita(); return; }
+    else if (f === 'mIkon') i.mappar[n].ikon = t.value;
+    else if (f === 'mNamn') i.mappar[n].namn = t.value;
     else if (f === 'gIkon') i.genvagar[n].ikon = t.value;
     else if (f === 'gNamn') i.genvagar[n].namn = t.value;
     else if (f === 'gUrl') i.genvagar[n].url = t.value.trim();

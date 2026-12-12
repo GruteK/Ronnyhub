@@ -346,7 +346,7 @@
       var finns = {}; installerade.forEach(function (a) { finns[a.pkg] = a; });
       var rutor = [];
       (inst.appar || []).forEach(function (a) {
-        if (!a || !finns[a.pkg] || a.dock) return;   // appar i dockan har egna kort på Ronnys sida
+        if (!a || !finns[a.pkg] || a.dock || a.mapp) return;   // appar i dockan och i mappar visas av Ronnys sida
         if (!(a.pkg in ikoner)) { try { ikoner[a.pkg] = N.ikon(a.pkg) || ''; } catch (e) { ikoner[a.pkg] = ''; } }
         rutor.push('<button class="app" data-pkg="' + escH(a.pkg) + '">' + (ikoner[a.pkg] ? '<img alt="" src="' + ikoner[a.pkg] + '">' : '<span class="emoji">📱</span>') + '<span>' + escH(a.namn || finns[a.pkg].namn) + '</span></button>');
       });
@@ -375,7 +375,7 @@
       var finns = {}; installerade.forEach(function (a) { finns[a.pkg] = a.namn; });
       var ik = {};
       (inst.appar || []).forEach(function (a) {
-        if (!a || !(a.dock || avis[a.pkg]) || !finns[a.pkg]) return;   // också appar med avisering, som lyfts upp i dockan
+        if (!a || !(a.dock || a.mapp || avis[a.pkg]) || !finns[a.pkg]) return;   // dockan, mapparna och appar med avisering (lyfts upp i dockan)
         if (!(a.pkg in ikoner)) { try { ikoner[a.pkg] = N.ikon(a.pkg) || ''; } catch (e) { ikoner[a.pkg] = ''; } }
         ik[a.pkg] = ikoner[a.pkg];
       });
