@@ -15,18 +15,19 @@
   #rhMappSkydd.visa { display: block; }
   /* Appar-knappen står för sig själv till vänster om dockan, alltid på samma ställe (rullar inte med dockan).
      Dockan krymps lika mycket på båda sidor så att den står kvar i mitten och knappen får plats. */
-  #dockRam.harAppar { max-width: calc(100% - 300px); }
-  #dockRam.harAppar.rullar { max-width: calc(100% - 340px); }
+  #dockRam.harAppar, #dockRam.harAppar.rullar { align-self: stretch; max-width: none; margin: 0 16px 12px 138px; }
+  #dockRam.harAppar #dock { max-width: none !important; }
+  #dockRam.harAppar.rullar #dock { padding-left: 58px; padding-right: 58px; scroll-padding-inline: 58px; }   /* fast plats för pilarna i kanterna */   /* dockan fyller ut hela vägen till högerkanten */
   #dockRam.harAppar:has(#dock:empty) { display: block; }
-  #dockRam.harAppar .dockPil.vanster { left: -48px; }
-  #rhAppKnapp.kort { position: absolute; right: 100%; bottom: 0; margin: 0 14px 0 0; width: 106px; height: 106px; padding: 6px; border-radius: 26px;
+  /* Pilarna ligger ovanpå dockans egna kanter, så att inget flyttar sig när de syns */
+  #dockRam.harAppar .dockPil.vanster { left: 6px; } #dockRam.harAppar .dockPil.hoger { right: 6px; }
+  #rhAppKnapp.kort { position: absolute; right: 100%; bottom: 1px; margin: 0 12px 0 0; width: 106px; height: 106px; padding: 6px; border-radius: 26px;
     display: flex; flex-direction: column; align-items: center; justify-content: center; }
-  #dockRam.harAppar.merV #rhAppKnapp.kort { margin-right: 64px; }   /* plats för vänsterpilen mellan knappen och dockan */
   #rhAppKnapp.kort .ikon { font-size: 40px; } #rhAppKnapp.kort .titel { font-size: 15px; margin-top: 4px; } #rhAppKnapp.kort .fran { display: none; }
   #rhAppKnapp.kort:active { transform: scale(.95); }
   @media (max-width: 900px), (orientation: portrait) {
-    #dockRam.harAppar { max-width: calc(100% - 260px); } #dockRam.harAppar.rullar { max-width: calc(100% - 300px); }
-    #rhAppKnapp.kort { width: 96px; height: 96px; margin-right: 10px; } #rhAppKnapp.kort .ikon { font-size: 34px; }
+    #dockRam.harAppar, #dockRam.harAppar.rullar { margin: 0 12px 12px 118px; }
+    #rhAppKnapp.kort { width: 96px; height: 96px; margin-right: 10px; bottom: 0; } #rhAppKnapp.kort .ikon { font-size: 34px; }
   }
   #topp.avisBatteri { background: rgba(196, 43, 43, .88) !important; border-color: rgba(255,255,255,.5) !important; }
 </style>
