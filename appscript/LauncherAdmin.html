@@ -21,7 +21,7 @@
  * Lägger sig själv som en flik bland Inställningar, så att Familj.html bara behöver include-raden.
  * Data: apiLauncherAdmin / apiLauncherSpara / apiLauncherLaddaOm i Launcher.gs. */
 (function () {
-  var LN = { inst: null, rapport: null, nu: 0, sok: '', visaSys: false, laddar: false };
+  var LN = { inst: null, rapport: null, enheter: [], enhet: '', nu: 0, sok: '', visaSys: false, laddar: false };
   var APK = 'https://github.com/GruteK/Ronnyhub/releases/latest/download/RonnysLauncher.apk';
 
   function koppla() {
@@ -54,7 +54,10 @@
     if (LN.laddar) return; LN.laddar = true;
     api('apiLauncherAdmin', NYCKEL).then(function (r) { LN.laddar = false; lnIn(r); }).catch(function (e) { LN.laddar = false; fel(e); });
   }
-  function lnIn(r) { LN.inst = r.inst; LN.rapport = r.rapport; LN.nu = r.nu || Date.now(); LN.andrat = false; lnRita(); }
+  function lnIn(r) {
+    LN.inst = r.inst; LN.enheter = r.enheter || (r.rapport ? [r.rapport] : []);
+    LN.rapport = LN.enheter.filter(function (e) { return e.k === LN.enhet; })[0] || LN.enheter[0] || null;
+    LN.enhet = LN.rapport ? LN.rapport.k : ''; LN.nu = r.nu || Date.now(); LN.andrat = false; lnRita(); }
 
   function lnNar(t) {
     if (!t) return 'aldrig';
@@ -66,12 +69,14 @@
 
   function lnRita() {
     var r = LN.rapport, i = LN.inst, s = document.getElementById('lnStatus');
+    var val = LN.enheter.length > 1 ? '<label style="margin:0">Enhet: <select data-falt="enhet">' + LN.enheter.map(function (e) {
+      return '<option value="' + esc(e.k) + '"' + (e.k === LN.enhet ? ' selected' : '') + '>' + esc(e.modell || e.k) + ' – ' + esc(lnNar(e.tid)) + '</option>'; }).join('') + '</select></label>' : '';
     if (!r) s.innerHTML = '<span><span class="lnPrick"></span>Launchern har inte hört av sig än. Installera den på Ronnys platta och starta den.</span>';
     else {
       var min = (LN.nu - (r.tid || 0)) / 60000;
       s.innerHTML = '<span><span class="lnPrick ' + (min < 15 ? 'ok' : min < 120 ? 'gul' : '') + '"></span>Senast kontakt: <b>' + esc(lnNar(r.tid)) + '</b></span>' +
         '<span>Version <b>' + esc(r.version || '?') + '</b></span><span>' + esc(r.modell || '') + ', Android ' + esc(r.android || '?') + '</span>' +
-        '<span>Hemskärm: <b>' + (r.hem ? 'ja' : 'nej – välj den under Androids inställningar → Hemskärm') + '</b></span>';
+        '<span>Hemskärm: <b>' + (r.hem ? 'ja' : 'nej – välj den under Androids inställningar → Hemskärm') + '</b></span>' + (val ? '<span>' + val + '</span>' : '');
     }
     var valda = i.appar.map(function (a, n) {
       var finns = !r || !r.appar || r.appar.some(function (x) { return x.pkg === a.pkg; });
@@ -138,6 +143,7 @@
     if (!f) return;
     var rad = t.closest('.lnRad'), n = rad ? Number(rad.getAttribute('data-n')) : -1;
     if (f === 'sok') { if (e.type !== 'input') return; LN.sok = t.value; var box = document.getElementById('lnInst'); var ny = document.createElement('div'); ny.innerHTML = lnInstLista(); box.innerHTML = ny.querySelector('#lnInst').innerHTML; return; }
+    if (f === 'enhet') { if (e.type !== 'change') return; LN.enhet = t.value; LN.rapport = LN.enheter.filter(function (x) { return x.k === t.value; })[0] || LN.rapport; lnRita(); return; }
     if (f === 'visaSys') { LN.visaSys = t.checked; lnRita(); return; }
     if (f === 'knapp' || f === 'skarmPa' || f === 'helskarm') i[f] = t.checked;
     else if (f === 'knappNamn') i.knappNamn = t.value;
