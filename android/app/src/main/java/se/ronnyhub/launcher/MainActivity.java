@@ -1010,6 +1010,29 @@ public class MainActivity extends Activity {
         hs.addView(mRad);
         l.addView(hs);
 
+        // Sidans egna kort (Meddelanden, Spel …) kan också ligga i en mapp
+        if (lokArr("mappar").length() > 0) {
+            l.addView(rubrik("Sidans egna kort"));
+            for (String[] k : SIDANS_KORT) {
+                LinearLayout rad = new LinearLayout(this);
+                rad.setGravity(Gravity.CENTER_VERTICAL);
+                rad.setPadding(dp(16), dp(14), dp(16), dp(14));
+                String mid = kortMapp(k[0]);
+                rad.setBackground(ruta(mid.isEmpty() ? "#1b1b1b" : "#1f2a36", 16));
+                rad.addView(text(k[1], 18, true), new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+                JSONObject mp = mid.isEmpty() ? null : lokMapp(mid);
+                TextView p = text(mp == null ? "I dockan" : mp.optString("ikon", "📁") + " " + mp.optString("namn", "Mapp"), 16, true);
+                p.setTextColor(Color.parseColor("#9fd0ff"));
+                p.setPadding(dp(16), dp(8), dp(16), dp(8));
+                p.setBackground(ruta("#2a2a2a", 12));
+                rad.addView(p);
+                rad.setOnClickListener(v -> valjKortPlats(k[0], k[1]));
+                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+                lp.topMargin = dp(8);
+                l.addView(rad, lp);
+            }
+        }
+
         // Apparna
         l.addView(rubrik("Appar på plattan"));
         TextView sys = text(lokalSys ? "☑  Visar systemappar" : "☐  Visa systemappar", 16, false);
@@ -1041,6 +1064,48 @@ public class MainActivity extends Activity {
         ScrollView sv = new ScrollView(this);
         sv.addView(l);
         visaMenyVy(sv);
+    }
+
+    static final String[][] SIDANS_KORT = {{"medd", "💌 Meddelanden"}, {"spel", "🎲 Spel"}, {"fler", "📚 Quiz"}, {"bilder", "🖼️ Bilder"},
+            {"positiva", "❤️ Fina ord"}, {"veckans", "🔍 Veckans bild"}, {"kameror", "📹 Kameror"}, {"dagfraga", "❓ Dagens fråga"}, {"karta", "🗺️ Kartan"}};
+
+    /** Mappen som sidans kort ligger i, "" = i dockan */
+    String kortMapp(String k) {
+        JSONArray a = lokArr("mappar");
+        for (int i = 0; i < a.length(); i++) {
+            JSONObject m = a.optJSONObject(i); if (m == null) continue;
+            JSONArray ko = m.optJSONArray("kort");
+            if (ko != null) for (int j = 0; j < ko.length(); j++) if (k.equals(ko.optString(j))) return m.optString("id");
+        }
+        return "";
+    }
+
+    void kortSattMapp(String k, String mid) {
+        try {
+            JSONArray a = lokArr("mappar");
+            for (int i = 0; i < a.length(); i++) {
+                JSONObject m = a.optJSONObject(i); if (m == null) continue;
+                JSONArray ko = m.optJSONArray("kort"), ny = new JSONArray();
+                if (ko != null) for (int j = 0; j < ko.length(); j++) if (!k.equals(ko.optString(j))) ny.put(ko.optString(j));
+                if (mid.equals(m.optString("id"))) ny.put(k);
+                m.put("kort", ny);
+            }
+        } catch (Exception ignored) {}
+    }
+
+    void valjKortPlats(String k, String namn) {
+        JSONArray mappar = lokArr("mappar");
+        List<String> etiketter = new ArrayList<>(), varden = new ArrayList<>();
+        etiketter.add("I dockan som vanligt"); varden.add("");
+        for (int i = 0; i < mappar.length(); i++) {
+            JSONObject m = mappar.optJSONObject(i); if (m == null) continue;
+            etiketter.add("I mappen " + m.optString("ikon", "📁") + " " + m.optString("namn", "Mapp")); varden.add(m.optString("id"));
+        }
+        dialog().setTitle(namn).setItems(etiketter.toArray(new String[0]), (d, i) -> {
+            menyAktiv();
+            kortSattMapp(k, varden.get(i));
+            visaValjAppar();
+        }).show();
     }
 
     TextView rubrik(String s) {
