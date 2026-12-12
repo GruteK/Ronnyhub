@@ -115,7 +115,7 @@
     else if (g === 'gUpp') flytta(i.genvagar, n, -1); else if (g === 'gNer') flytta(i.genvagar, n, 1); else if (g === 'gBort') i.genvagar.splice(n, 1);
     else if (g === 'gNy') i.genvagar.push({ ikon: '🔗', namn: '', url: 'https://' });
     else if (g === 'spara') {
-      upptagen(true);
+      upptagen('Sparar …');
       api('apiLauncherSpara', NYCKEL, i).then(function (r) { upptagen(false); lnIn(r); medd('Sparat. Plattan får det inom 2 minuter.'); }).catch(fel);
       return;
     }
