@@ -154,6 +154,7 @@ public class MainActivity extends Activity {
         try { unregisterReceiver(appAndring); } catch (Exception ignored) {}
         try { if (installSvar != null) unregisterReceiver(installSvar); } catch (Exception ignored) {}
         if (tal != null) tal.destroy();
+        if (tts != null) tts.shutdown();
         super.onDestroy();
     }
 
@@ -309,7 +310,7 @@ public class MainActivity extends Activity {
         s.setLoadWithOverviewMode(true);
         s.setUseWideViewPort(true);
         s.setSupportZoom(false);
-        s.setTextZoom(100);   // Ronnys platta har stor systemtext – sidan sköter storleken själv
+        s.setTextZoom(sp.getInt("textZoom", 100));   // Ronnys platta har stor systemtext – sidan sköter storleken själv (kan ändras i menyn: Text och ljud)
         s.setCacheMode(WebSettings.LOAD_DEFAULT);
         // Flyt: webbvyn får högsta prioritet (även när plattan har ont om minne) och ingen överrullningseffekt
         web.setRendererPriorityPolicy(WebView.RENDERER_PRIORITY_IMPORTANT, false);
@@ -997,6 +998,7 @@ public class MainActivity extends Activity {
         View[] rutor = {
                 menyRuta("🔄", "Ladda om Ronnys sida", "Om något har fastnat eller ser konstigt ut", "#1b1b1b", () -> { stangMeny(); if (web != null) web.reload(); else startaWebb(); }),
                 menyRuta("📱", "Alla appar", "Öppna vilken app som helst på plattan", "#1b1b1b", this::visaAllaAppar),
+                menyRuta("🔠", "Text och ljud", "Testa ljudet i hörapparaten, textstorlek och volym för röstmeddelanden", "#1b1b1b", this::visaTextLjud),
                 menyRuta("🌄", "Bakgrund", "Landskap, gradient eller stillbild, och vad som rör sig i landskapet", "#1b1b1b", () -> { bgUtkast = null; visaBakgrund(); }),
                 menyRuta("🗂️", "Välj appar och mappar", "Vilka appar Ronny ser, i dockan, i app-lådan eller i en mapp", "#1b1b1b", () -> { lokal = null; visaValjAppar(); }),
                 menyRuta("📶", "Wi-Fi och internet", "Om Ronnys sida inte kommer fram", "#1b1b1b", () -> { stangMeny(); try { startActivity(new Intent(Settings.ACTION_WIFI_SETTINGS)); } catch (Exception e) { try { startActivity(new Intent(Settings.ACTION_WIRELESS_SETTINGS)); } catch (Exception ignored) {} } }),
@@ -1583,6 +1585,170 @@ public class MainActivity extends Activity {
         android.widget.Toast.makeText(this, "Sparat. Ronnys bakgrund byts inom en minut.", android.widget.Toast.LENGTH_LONG).show();
     }
 
+    /* ---------------- Text och ljud ----------------
+     * Lokalt på plattan (gäller just den här plattan och hörapparaten): textZoom för Ronnys sida, meddVolym (% av
+     * mediavolymen medan ett röstmeddelande spelas, -1 = rör inte) och ett testljud (svensk talsyntes) i hörapparaten. */
+    android.speech.tts.TextToSpeech tts;
+    int meddVolymFore = -1;
+
+    static final int[][] TEXT_VAL = {{90}, {100}, {115}, {130}, {150}, {175}};
+    static final int[] MEDD_VAL = {-1, 50, 70, 85, 100};
+
+    AudioManager ljud() { return (AudioManager) getSystemService(AUDIO_SERVICE); }
+
+    int mediaProcent() {
+        AudioManager am = ljud();
+        int max = Math.max(1, am.getStreamMaxVolume(AudioManager.STREAM_MUSIC));
+        return Math.round(am.getStreamVolume(AudioManager.STREAM_MUSIC) * 100f / max);
+    }
+
+    String ljudVag() {
+        try {
+            for (android.media.AudioDeviceInfo d : ljud().getDevices(AudioManager.GET_DEVICES_OUTPUTS)) {
+                int t = d.getType();
+                if (t == android.media.AudioDeviceInfo.TYPE_HEARING_AID) return "🦻 Hörapparaten (" + d.getProductName() + ")";
+                if (t == android.media.AudioDeviceInfo.TYPE_BLUETOOTH_A2DP) return "🎧 Bluetooth: " + d.getProductName();
+            }
+        } catch (Exception ignored) {}
+        return "🔈 Plattans högtalare (ingen hörapparat ansluten)";
+    }
+
+    void meddVolymNu(boolean pa) {
+        int mal = sp.getInt("meddVolym", -1);
+        AudioManager am = ljud();
+        int max = am.getStreamMaxVolume(AudioManager.STREAM_MUSIC);
+        try {
+            if (pa && mal > 0) {
+                if (meddVolymFore < 0) meddVolymFore = am.getStreamVolume(AudioManager.STREAM_MUSIC);
+                am.setStreamVolume(AudioManager.STREAM_MUSIC, Math.round(max * mal / 100f), 0);
+            } else if (!pa && meddVolymFore >= 0) {
+                am.setStreamVolume(AudioManager.STREAM_MUSIC, meddVolymFore, 0);
+                meddVolymFore = -1;
+            }
+        } catch (Exception ignored) {}
+    }
+
+    void spelaTestljud(TextView status) {
+        String text = "Hej Ronny! Det här är ett test av ljudet. Hör du mig bra?";
+        status.setText("▶  Spelar: \"" + text + "\"");
+        Runnable spela = () -> {
+            Bundle b = new Bundle();
+            b.putInt(android.speech.tts.TextToSpeech.Engine.KEY_PARAM_STREAM, AudioManager.STREAM_MUSIC);
+            tts.speak(text, android.speech.tts.TextToSpeech.QUEUE_FLUSH, b, "test");
+        };
+        if (tts != null) { spela.run(); return; }
+        tts = new android.speech.tts.TextToSpeech(this, st -> {
+            if (st != android.speech.tts.TextToSpeech.SUCCESS) { h.post(() -> status.setText("Talsyntesen fungerar inte på plattan.")); return; }
+            tts.setLanguage(new java.util.Locale("sv", "SE"));
+            h.post(spela);
+        });
+    }
+
+    TextView valKnapp(String s, boolean vald) {
+        TextView k = text((vald ? "✓  " : "") + s, 18, vald);
+        k.setGravity(Gravity.CENTER);
+        k.setPadding(dp(16), dp(14), dp(16), dp(14));
+        GradientDrawable bg = ruta(vald ? "#2e5e3a" : "#1b1b1b", 16);
+        bg.setStroke(dp(vald ? 2 : 1), Color.parseColor(vald ? "#5fd07f" : "#2a2a2a"));
+        k.setBackground(bg);
+        return k;
+    }
+
+    LinearLayout knappRad(View... v) {
+        LinearLayout r = new LinearLayout(this);
+        r.setOrientation(LinearLayout.HORIZONTAL);
+        for (View x : v) {
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            lp.rightMargin = dp(10);
+            r.addView(x, lp);
+        }
+        android.widget.HorizontalScrollView hs = new android.widget.HorizontalScrollView(this);
+        hs.setHorizontalScrollBarEnabled(false);
+        hs.addView(r);
+        LinearLayout w = new LinearLayout(this);
+        w.addView(hs);
+        return w;
+    }
+
+    void visaTextLjud() {
+        LinearLayout l = new LinearLayout(this);
+        l.setOrientation(LinearLayout.VERTICAL);
+        l.setPadding(dp(28), dp(28), dp(28), dp(40));
+        LinearLayout topp = new LinearLayout(this);
+        topp.setGravity(Gravity.CENTER_VERTICAL);
+        TextView tillbaka = text("←  Tillbaka", 18, true);
+        tillbaka.setPadding(dp(20), dp(12), dp(20), dp(12));
+        tillbaka.setBackground(ruta("#2a2a2a", 14));
+        tillbaka.setOnClickListener(v -> visaMenyval());
+        topp.addView(tillbaka);
+        topp.addView(text("   Text och ljud", 26, true), new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+        l.addView(topp);
+        TextView info = text("Gäller den här plattan och sparas direkt.", 16, false);
+        info.setTextColor(Color.parseColor("#b4b4b4"));
+        info.setPadding(0, dp(10), 0, 0);
+        l.addView(info);
+
+        // Testa ljudet
+        l.addView(rubrik("🦻 Testa ljudet i hörapparaten"));
+        TextView vag = text("Ljudet går till: " + ljudVag(), 17, false);
+        vag.setPadding(0, 0, 0, dp(10));
+        l.addView(vag);
+        TextView status = text("", 16, false);
+        status.setTextColor(Color.parseColor("#b4b4b4"));
+        TextView spela = valKnapp("▶  Spela testljud", false);
+        spela.setBackground(ruta("#2f8a4a", 16));
+        spela.setOnClickListener(v -> { menyAktiv(); vag.setText("Ljudet går till: " + ljudVag()); spelaTestljud(status); });
+        TextView volym = text("Volym nu: " + mediaProcent() + " %", 18, true);
+        volym.setPadding(dp(16), dp(14), dp(8), dp(14));
+        TextView minus = valKnapp("－  Lägre", false), plus = valKnapp("＋  Högre", false);
+        minus.setOnClickListener(v -> { menyAktiv(); ljud().adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_LOWER, 0); volym.setText("Volym nu: " + mediaProcent() + " %"); });
+        plus.setOnClickListener(v -> { menyAktiv(); ljud().adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_RAISE, 0); volym.setText("Volym nu: " + mediaProcent() + " %"); });
+        l.addView(knappRad(spela, minus, plus, volym));
+        status.setPadding(0, dp(8), 0, 0);
+        l.addView(status);
+
+        // Textstorlek
+        l.addView(rubrik("🔠 Textstorlek på Ronnys sida"));
+        int tz = sp.getInt("textZoom", 100);
+        List<View> tv = new ArrayList<>();
+        for (int[] v : TEXT_VAL) {
+            int z = v[0];
+            TextView k = valKnapp(z + " %" + (z == 100 ? " (vanlig)" : ""), z == tz);
+            k.setTextSize(TypedValue.COMPLEX_UNIT_SP, 18 * z / 100f);
+            k.setOnClickListener(x -> {
+                sp.edit().putInt("textZoom", z).apply();
+                if (web != null) web.getSettings().setTextZoom(z);
+                visaTextLjud();
+            });
+            tv.add(k);
+        }
+        l.addView(knappRad(tv.toArray(new View[0])));
+        TextView tinfo = text("Ronnys sida krymper själv rubriker som inte får plats. Syns ändringen bakom menyn när du stänger den.", 15, false);
+        tinfo.setTextColor(Color.parseColor("#8a8a8a"));
+        tinfo.setPadding(0, dp(8), 0, 0);
+        l.addView(tinfo);
+
+        // Volym för röstmeddelanden
+        l.addView(rubrik("🎙️ Volym för röstmeddelanden"));
+        int mv = sp.getInt("meddVolym", -1);
+        List<View> mvv = new ArrayList<>();
+        for (int v : MEDD_VAL) {
+            TextView k = valKnapp(v < 0 ? "Som plattans volym" : v + " %", v == mv);
+            k.setOnClickListener(x -> { sp.edit().putInt("meddVolym", v).apply(); visaTextLjud(); });
+            mvv.add(k);
+        }
+        l.addView(knappRad(mvv.toArray(new View[0])));
+        TextView minfo = text("Medan ett röstmeddelande från familjen spelas sätts volymen till det valda, sedan återgår den.", 15, false);
+        minfo.setTextColor(Color.parseColor("#8a8a8a"));
+        minfo.setPadding(0, dp(8), 0, 0);
+        l.addView(minfo);
+
+        ScrollView sv = new ScrollView(this);
+        sv.setFillViewport(true);
+        sv.addView(l);
+        visaMenyVy(sv);
+    }
+
     /* ---------------- Hjälp ---------------- */
 
     List<String[]> allaAppar() {
@@ -1812,6 +1978,8 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface public void meny() { if (sidanOk) h.post(() -> visaMeny("sidan")); }
         /** Inställningar-rutan i app-lådan: öppnar PIN-rutan */
+        /** Röstmeddelande börjar (på) eller slutar (av) spela: volymen sätts till det som valts i Text och ljud och återställs sedan */
+        @JavascriptInterface public void meddVolym(boolean pa) { if (sidanOk) h.post(() -> meddVolymNu(pa)); }
         @JavascriptInterface public void installningar() { if (sidanOk) h.post(() -> { stangWebb(); visaMeny("Inställningar i app-lådan"); }); }
 
         @JavascriptInterface public void hemInstallning() { if (sidanOk) h.post(MainActivity.this::oppnaHemInstallning); }

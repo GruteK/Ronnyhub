@@ -463,6 +463,7 @@
         visa();
       }
       else if (d.typ === 'rh-app-oppna') { if (d.pkg && N.oppna(String(d.pkg))) stang(); }
+      else if (d.typ === 'rh-launcher-meddvolym') { try { if (N.meddVolym) N.meddVolym(!!d.pa); } catch (x) {} }
       else if (d.typ === 'rh-launcher-meny') { try { N.meny(); } catch (x) {} }
     };
     window.rhHem = function () { stang(); tillInre({ typ: 'rh-hem' }); };

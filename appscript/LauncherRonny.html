@@ -204,6 +204,23 @@
   });
   tillRam({ typ: 'rh-launcher-fraga' });
   document.addEventListener('visibilitychange', function () { if (!document.hidden) { hamta(); hamtaWebb(); } });
+  /* Röstmeddelanden (Ronny.html spelar dem med new Audio('data:audio…')): i launchern sätts volymen till det som valts
+   *  i menyn Text och ljud medan meddelandet spelas, sedan återgår den (ramen → RonnyLauncher.meddVolym). */
+  (function () {
+    var A0 = window.Audio; if (!A0) return;
+    function vol(pa) { if (L.ja) tillRam({ typ: 'rh-launcher-meddvolym', pa: !!pa }); }   // ramen frågar launchern
+    var Ny = function (src) {
+      var a = arguments.length ? new A0(src) : new A0();
+      if (/^data:audio/.test(String(src || ''))) {
+        a.addEventListener('play', function () { vol(true); });
+        ['pause', 'ended', 'error'].forEach(function (t) { a.addEventListener(t, function () { vol(false); }); });
+      }
+      return a;
+    };
+    Ny.prototype = A0.prototype;
+    window.Audio = Ny;
+  })();
+
   /* Automatisk omladdning när plattan står orörd (5 min utan tryck, inget spel/quiz/film öppet):
    *  - ny version av sidan på servern (kv från apiLauncher) eller av ramen (sw.js), i både launchern och webbläget
    *  - varje natt vid nattOmTid i webbläget (launchern laddar om på natten själv, även om sidan hängt sig) */
