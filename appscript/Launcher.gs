@@ -9,7 +9,8 @@
  *
  * Allt sparas med prop_/setProp_, så beta har egna inställningar (se Beta.gs).
  *   LAUNCHER_INST     inställningarna (JSON)
- *   LAUNCHER_RAPPORT  senaste rapporten från plattan (JSON, max ~8 kB)
+ *   LAUNCHER_ENHETER  enheterna som kört launchern [{k, tid}], senaste först
+ *   LAUNCHER_R_<k>    en enhets rapport med apparna (JSON, max ~8 kB)
  */
 
 var LAUNCHER_STD = { knapp: true, knappNamn: 'Appar', appar: [], genvagar: [], skarmPa: true, helskarm: true, laddaOm: 0 };
@@ -53,7 +54,12 @@ function launcherTvatta_(x) {
   };
 }
 
-/** Ronnys sida (i launchern) frågar efter inställningarna och lämnar plattans rapport. */
+/* Varje enhet (platta, telefon) som kör launchern sparar sin rapport för sig: LAUNCHER_ENHETER är listan,
+ * LAUNCHER_R_<nyckel> rapporten med apparna. Nyckeln är modellnamnet. Högst 6 enheter, de äldsta tas bort. */
+function launcherEnhetNyckel_(modell) { return String(modell || 'okand').replace(/[^\w]/g, '').slice(0, 40) || 'okand'; }
+function launcherEnheter_() { var l = launcherJson_('LAUNCHER_ENHETER'); return Array.isArray(l) ? l : []; }
+
+/** Ronnys sida (i launchern) frågar efter inställningarna och lämnar enhetens rapport. */
 function apiLauncher(r, rapport) {
   ronnyKrav_(r);
   if (rapport && typeof rapport === 'object') {
@@ -65,18 +71,28 @@ function apiLauncher(r, rapport) {
     var json = function () { return JSON.stringify(ny); };
     if (json().length > 8000) ny.appar = appar.filter(function (a) { return !a.sys; }).concat(appar.filter(function (a) { return a.sys; }));
     while (json().length > 8000 && ny.appar.length) ny.appar.pop();
-    var gammal = launcherJson_('LAUNCHER_RAPPORT') || {}, nu = Date.now();
+    var nyckel = launcherEnhetNyckel_(ny.modell), pk = 'LAUNCHER_R_' + nyckel;
+    var gammal = launcherJson_(pk) || {}, nu = Date.now();
     var andrat = JSON.stringify(Object.assign({}, gammal, { tid: 0 })) !== JSON.stringify(Object.assign({}, ny, { tid: 0 }));
     // Skrivs när något har ändrats, annars högst var 10:e minut (så att "senast kontakt" stämmer ungefär)
-    if (andrat || !gammal.tid || nu - gammal.tid > 10 * 60e3) { ny.tid = nu; setProp_('LAUNCHER_RAPPORT', JSON.stringify(ny)); }
+    if (andrat || !gammal.tid || nu - gammal.tid > 10 * 60e3) {
+      ny.tid = nu; setProp_(pk, JSON.stringify(ny));
+      var l = launcherEnheter_().filter(function (e) { return e.k !== nyckel; });
+      l.unshift({ k: nyckel, tid: nu });
+      l.slice(6).forEach(function (e) { delProp_('LAUNCHER_R_' + e.k); });
+      setProp_('LAUNCHER_ENHETER', JSON.stringify(l.slice(0, 6)));
+    }
   }
   return launcherInst_();
 }
 
-/** Superadmin: inställningarna och senaste rapporten från plattan. */
+/** Superadmin: inställningarna och rapporterna från enheterna (senaste först). */
 function apiLauncherAdmin(nyckel) {
   superKrav_(nyckel);
-  return { inst: launcherInst_(), rapport: launcherJson_('LAUNCHER_RAPPORT'), nu: Date.now() };
+  var enheter = launcherEnheter_().map(function (e) { var r = launcherJson_('LAUNCHER_R_' + e.k); if (r) r.k = e.k; return r; }).filter(Boolean);
+  if (!enheter.length) { var g = launcherJson_('LAUNCHER_RAPPORT'); if (g) { g.k = launcherEnhetNyckel_(g.modell); enheter.push(g); } }   // från första versionen
+  enheter.sort(function (a, b) { return (b.tid || 0) - (a.tid || 0); });
+  return { inst: launcherInst_(), enheter: enheter, rapport: enheter[0] || null, nu: Date.now() };
 }
 
 function apiLauncherSpara(nyckel, inst) {

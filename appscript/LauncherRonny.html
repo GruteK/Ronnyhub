@@ -48,6 +48,17 @@
     }
     return ut;
   };
+  /* Appar-kortet står mitt i dockan: flyttas dit varje gång dockan ritas om */
+  function tillMitten() {
+    var d = document.getElementById('dock'), k = d && d.querySelector('.kort[data-i="appar"]'); if (!k) return;
+    var ovriga = Array.prototype.filter.call(d.children, function (x) { return x !== k; });
+    var mitt = ovriga[Math.floor(ovriga.length / 2)] || null;
+    if (k.nextSibling !== mitt) d.insertBefore(k, mitt);
+  }
+  if (typeof visaKort === 'function') {
+    var gammalVisa = visaKort;
+    visaKort = function () { var r = gammalVisa.apply(this, arguments); try { tillMitten(); } catch (e) {} return r; };
+  }
   document.addEventListener('click', function (e) {
     var b = e.target.closest && e.target.closest('.kort[data-i="appar"]'); if (!b) return;
     e.stopImmediatePropagation(); e.preventDefault();
