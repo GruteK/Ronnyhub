@@ -13,6 +13,22 @@
   #rhMappBubbla button.kort .ikon img { width: 1.3em; height: 1.3em; display: block; margin: 0 auto; }
   #rhMappSkydd { position: fixed; inset: 0; z-index: 8999; display: none; background: rgba(0,0,0,.25); }
   #rhMappSkydd.visa { display: block; }
+  /* Appar-knappen står för sig själv till vänster om dockan, alltid på samma ställe (rullar inte med dockan).
+     Dockan krymps lika mycket på båda sidor så att den står kvar i mitten och knappen får plats. */
+  #dockRam.harAppar, #dockRam.harAppar.rullar { align-self: stretch; max-width: none; margin: 0 16px 12px 138px; }
+  #dockRam.harAppar #dock { max-width: none !important; }
+  #dockRam.harAppar.rullar #dock { padding-left: 58px; padding-right: 58px; scroll-padding-inline: 58px; }   /* fast plats för pilarna i kanterna */   /* dockan fyller ut hela vägen till högerkanten */
+  #dockRam.harAppar:has(#dock:empty) { display: block; }
+  /* Pilarna ligger ovanpå dockans egna kanter, så att inget flyttar sig när de syns */
+  #dockRam.harAppar .dockPil.vanster { left: 6px; } #dockRam.harAppar .dockPil.hoger { right: 6px; }
+  #rhAppKnapp.kort { position: absolute; right: 100%; bottom: 1px; margin: 0 12px 0 0; width: 106px; height: 106px; padding: 6px; border-radius: 26px;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; }
+  #rhAppKnapp.kort .ikon { font-size: 40px; } #rhAppKnapp.kort .titel { font-size: 15px; margin-top: 4px; } #rhAppKnapp.kort .fran { display: none; }
+  #rhAppKnapp.kort:active { transform: scale(.95); }
+  @media (max-width: 900px), (orientation: portrait) {
+    #dockRam.harAppar, #dockRam.harAppar.rullar { margin: 0 12px 12px 118px; }
+    #rhAppKnapp.kort { width: 96px; height: 96px; margin-right: 10px; bottom: 0; } #rhAppKnapp.kort .ikon { font-size: 34px; }
+  }
   #topp.avisBatteri { background: rgba(196, 43, 43, .88) !important; border-color: rgba(255,255,255,.5) !important; }
 </style>
 <script>
@@ -64,7 +80,19 @@
   var IKONER = lsLas('rh_launcherIkoner', {});
   /* En app i lådan som har en avisering (t.ex. Facebook) syns också i dockan tills aviseringen är borta (går att slå av: avisDock) */
   function dockAppar() { var i = L.inst || {}; return (i.appar || []).filter(function (a) { return (a.dock || (!a.mapp && i.avisDock !== false && L.avis[a.pkg] > 0)) && (!L.finns || L.finns[a.pkg]); }); }
-  function omrita() { if (window.DATA && typeof visaKort === 'function' && !document.body.getAttribute('data-lage')) try { visaKort(); } catch (e) {} }
+  /* För andra delar av Ronnys sida (t.ex. Färjestad-sidans "📺 TV4 Play"): paketnamnet på en app som matchar re (på namn eller paket),
+   finns på plattan och får öppnas, annars ''. Launchern öppnar bara appar som superadmin valt (inst.appar: app-lådan, dockan eller en mapp).
+   Öppna med tillRam/postMessage {typ:'rh-app-oppna', pkg}. Händelsen 'rhlauncher' på window skickas när inställningarna kommit eller ändrats. */
+  window.rhLauncherApp = function (re) {
+    if (!L.ja || !re || typeof re.test !== 'function') return '';
+    var hit = ((L.inst || {}).appar || []).filter(function (a) {
+      if (L.finns && !L.finns[a.pkg]) return false;
+      return re.test(a.pkg) || re.test(a.namn || '') || re.test((L.finns && L.finns[a.pkg]) || '');
+    })[0];
+    return hit ? hit.pkg : '';
+  };
+  function meddela() { try { window.dispatchEvent(new Event('rhlauncher')); } catch (e) {} }
+  function omrita() { meddela(); if (window.DATA && typeof visaKort === 'function' && !document.body.getAttribute('data-lage')) try { visaKort(); } catch (e) {} }
   function hamta() {
     if (!L.ja || L.hamtar) return;
     L.hamtar = true;
@@ -99,7 +127,7 @@
     else if (d.typ === 'rh-launcher-lokal-inst') { if (d.inst && typeof d.inst === 'object') { L.inst = d.inst; lsSkriv('rh_launcherInst', d.inst); omrita(); } }
     else if (d.typ === 'rh-launcher-lokal') {
       // Appar och mappar valda direkt på plattan (PIN-menyn): sparas på servern, så att familjesidan ser samma sak
-      api('apiLauncherLokal', START.r, d.lokal || {}).then(function (inst) {
+      api('apiLauncherLokal', START.r, d.lokal || {}, L.rapport || null).then(function (inst) {
         if (!inst) return;
         L.inst = inst; lsSkriv('rh_launcherInst', inst);
         tillRam({ typ: 'rh-launcher-lokal-ok', id: d.id });
@@ -137,11 +165,17 @@
     }
     return ut;
   };
-  /* Appar-kortet står längst till vänster i dockan: flyttas dit varje gång dockan ritas om – om inte familjen själv bestämt dockans ordning (Inställningar → Startsidan) */
+  /* Appar-kortet ligger inte i dockan utan som en egen knapp till vänster om den (Niklas 2026-12-12), oavsett dockans ordning.
+     Varje gång dockan ritas om flyttas kortet ut ur #dock till #rhAppKnapp i #dockRam. */
   function tillMitten() {
-    var o = typeof inst === 'function' ? inst('dockOrdning') : null; if (o && o.length) return;
-    var d = document.getElementById('dock'), k = d && d.querySelector('.kort[data-i="appar"]'); if (!k) return;
-    if (d.firstElementChild !== k) d.insertBefore(k, d.firstElementChild);
+    var ram = document.getElementById('dockRam'), d = document.getElementById('dock'); if (!ram || !d) return;
+    var k = d.querySelector('.kort[data-i="appar"]'), gammal = document.getElementById('rhAppKnapp');
+    if (!k) { if (gammal) gammal.remove(); ram.classList.remove('harAppar'); return; }   // knappen avslagen eller inga appar
+    k.remove();
+    k.id = 'rhAppKnapp';
+    if (gammal) { if (gammal.innerHTML !== k.innerHTML) gammal.innerHTML = k.innerHTML; }
+    else ram.appendChild(k);
+    ram.classList.add('harAppar');
   }
   if (typeof visaKort === 'function') {
     var gammalVisa = visaKort;

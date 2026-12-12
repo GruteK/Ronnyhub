@@ -109,6 +109,21 @@ public class MainActivity extends Activity {
     // Hemlig meny för Niklas: 5 snabba tryck i övre vänstra hörnet
     int hornTryck; long hornTid;
 
+    /** Androids textstorlek på plattan (Ronnys är mycket större än testplattans). Launcherns egna skärmar (PIN-menyn, väljarna)
+     *  ritas alltid med normal textstorlek, så att de ser likadana ut på båda plattorna. Värdet skickas med i rapporten. */
+    static float systemText = 1f;
+    @Override
+    protected void attachBaseContext(Context bas) {
+        super.attachBaseContext(bas);
+        try {
+            systemText = bas.getResources().getConfiguration().fontScale;
+            // Bara textstorleken skrivs över (allt annat i den tomma konfigurationen är "odefinierat" och följer Android), även efter vridning
+            android.content.res.Configuration k = new android.content.res.Configuration();
+            k.fontScale = 1f;
+            applyOverrideConfiguration(k);
+        } catch (Exception e) {}
+    }
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -1380,7 +1395,9 @@ public class MainActivity extends Activity {
                         .put("id", enhetId())
                         .put("talFinns", SpeechRecognizer.isRecognitionAvailable(MainActivity.this))
                         .put("avis", avisPa())
-                        .put("webview", webviewVersion());
+                        .put("webview", webviewVersion())
+                        .put("text", Math.round(systemText * 100))
+                        .put("dpi", getResources().getDisplayMetrics().densityDpi);
                 plattStatus(o);
                 return o.toString();
             } catch (Exception e) { return "{}"; }
