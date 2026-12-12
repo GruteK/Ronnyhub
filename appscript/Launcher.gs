@@ -239,6 +239,23 @@ function apiLauncherLokal(r, lokal, rapport) {
   return k ? launcherInstFor_(k, launcherArBeta_()) : launcherInst_();
 }
 
+/** PIN-försök i launcherns meny (Inställningar i app-lådan eller 5 tryck i hörnet) → dagsloggen.
+ *  utfall: rätt (öppnade menyn), avbröt (stängde efter fel försök), låst (5 fel, spärrad en minut), spärrad (öppnade under spärren). */
+function apiLauncherPin(r, p, rapport) {
+  ronnyKrav_(r);
+  p = p || {};
+  var k = launcherNyckelAv_(rapport), vem = k ? launcherEnhetNamn_(k) : 'Ronnys platta';
+  var fel = Math.max(0, Math.min(99, Number(p.fel) || 0)), fran = String(p.fran || '').replace(/[<>]/g, '').slice(0, 40);
+  var utfall = String(p.utfall || ''), txt;
+  if (utfall === 'rätt') txt = fel ? 'Rätt PIN efter ' + fel + ' fel försök' : 'Rätt PIN på första försöket';
+  else if (utfall === 'låst') txt = fel + ' fel PIN-försök, spärrad en minut';
+  else if (utfall === 'avbröt') txt = 'Stängde efter ' + fel + ' fel PIN-försök';
+  else if (utfall === 'spärrad') txt = 'Försökte öppna under spärren';
+  else return false;
+  try { logg_(vem, utfall === 'rätt' ? 'Öppnade launcherns meny' : 'Fel PIN-kod i launchern', txt + (fran ? ' (' + fran + ')' : '')); } catch (e) {}
+  return true;
+}
+
 /** Superadmin: eget namn på en enhet (t.ex. "Ronnys platta", "Niklas testplatta"). Gemensamt för beta och live. */
 function apiLauncherNamn(nyckel, k, namn) {
   superKrav_(nyckel);

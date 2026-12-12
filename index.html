@@ -370,7 +370,9 @@
         if (!g || !/^https:\/\//.test(g.url || '')) return;
         rutor.push('<button class="app" data-genvag="' + i + '"><span class="emoji"' + (g.farg ? ' style="background:' + escH(g.farg) + '"' : '') + '>' + escH(g.ikon || '🔗') + '</span><span>' + escH(g.namn || 'Genväg') + '</span></button>');
       });
-      document.getElementById('rhLadaRutnat').innerHTML = rutor.join('') || '<div class="tomt">Inga appar är valda än.</div>';
+      // Inställningar (sist): öppnar launcherns PIN-ruta, sedan menyn för familjen
+      rutor.push('<button class="app" data-meny="1"><span class="emoji" style="background:#4a4a4a">⚙️</span><span>Inställningar</span></button>');
+      document.getElementById('rhLadaRutnat').innerHTML = rutor.join('');
       document.getElementById('rhLadaRubrik').innerHTML = APPIK + escH(inst.knappNamn || 'Appar');
       vantaKnapp.innerHTML = APPIK + escH(inst.knappNamn || 'Appar');
     }
@@ -389,6 +391,7 @@
     lada.addEventListener('click', function (e) {
       if (e.target === lada || e.target.closest('.stang')) { stang(); return; }
       var b = e.target.closest('.app'); if (!b) return;
+      if (b.hasAttribute('data-meny')) { stang(); try { if (N.installningar) N.installningar(); else N.meny(); } catch (x) {} return; }
       var kk = b.getAttribute('data-kort');
       if (kk) { stang(); tillInre({ typ: 'rh-kort-oppna', i: kk }); return; }
       var pkg = b.getAttribute('data-pkg'), gi = b.getAttribute('data-genvag'), namn = b.textContent, ok = false;
@@ -421,6 +424,8 @@
       return x;
     }
     function skickaLokal() { var l = lokalVantar(); if (l) tillInre({ typ: 'rh-launcher-lokal', lokal: { appar: l.appar, mappar: l.mappar, ladKort: l.ladKort }, id: l.id }); }
+    /* PIN-försök i launchern: loggas i dagsloggen via Ronnys sida */
+    window.rhLauncherPin = function (json) { var d; try { d = JSON.parse(json); } catch (x) { return; } tillInre({ typ: 'rh-launcher-pin', pin: d, rapport: rapport() }); };
     window.rhLauncherLokal = function (json) {
       var l; try { l = typeof json === 'string' ? JSON.parse(json) : json; } catch (e) { return; }
       if (!l || typeof l !== 'object') return;
@@ -492,7 +497,7 @@
 <script src="config.js"></script>
 <script>
   // Ramens version – höj den tillsammans med CACHE i sw.js.
-  var RAM_VERSION = 28;
+  var RAM_VERSION = 29;
   // Senaste versionen varje gång: service workern kollas direkt (aldrig från webbläsarens cache),
   // och tar en ny över medan laddskärmen syns laddas sidan om en gång.
   if ('serviceWorker' in navigator) {

@@ -180,6 +180,10 @@
         omrita();
       }).catch(function () {});   // försöker igen nästa gång sidan laddas (ramen sparar ändringen tills den gått fram)
     }
+    else if (d.typ === 'rh-launcher-pin') {
+      // PIN-försök i launchern (Inställningar i app-lådan eller hörnet) → dagsloggen
+      api('apiLauncherPin', START.r, d.pin || {}, d.rapport || L.rapport || null).catch(function () {});
+    }
     else if (d.typ === 'rh-kort-oppna') {
       // Ett av sidans kort i app-lådan: öppnas som om det låg i dockan
       var el = LAD && LAD.querySelector('.kort[data-i="' + String(d.i || '').replace(/[^\w-]/g, '') + '"]');
