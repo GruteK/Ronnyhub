@@ -914,6 +914,25 @@ public class MainActivity extends Activity {
         return k;
     }
 
+    /** Rödmarkerad ruta (hela knappen): för val som inte bör ändras */
+    LinearLayout farligRuta(LinearLayout k) {
+        GradientDrawable g = ruta("#4a1212", 22);
+        g.setStroke(dp(3), Color.parseColor("#e5484d"));
+        k.setBackground(g);
+        return k;
+    }
+
+    /** Ronnys länk och testläge: en extra fråga innan uppstartsskärmen visas, så att ingen byter länk av misstag */
+    void bekraftaLank() {
+        menyAktiv();
+        new AlertDialog.Builder(this)
+                .setTitle("⚠️ Ändra inte om du inte är säker")
+                .setMessage("Här byts länken till Ronnys sida, eller plattan växlas mellan Ronnys platta och testplatta. Blir det fel ser Ronny inte sin sida.\n\nVill du verkligen fortsätta?")
+                .setNegativeButton("Nej, tillbaka", null)
+                .setPositiveButton("Ja, ändra", (d, w) -> { stangMeny(); web = null; visaUppstart(); })
+                .show();
+    }
+
     TextView chip(String s) {
         TextView c = text(s, 15, false);
         c.setTextColor(Color.parseColor("#e6e6e6"));
@@ -987,7 +1006,7 @@ public class MainActivity extends Activity {
                         avisPa() ? "En app med avisering (t.ex. Facebook) syns i dockan tills aviseringen är borta" :
                                 "Slå på \"Ronnys Hub\". Går det inte: Appinfo för Ronnys Hub → ⋮ → Tillåt begränsade inställningar",
                         avisPa() ? "#1b1b1b" : "#24405a", () -> { stangMeny(); oppnaAvisInstallning(); }),
-                menyRuta("🔗", "Ronnys länk och testläge", "Byt länk, eller växla mellan Ronnys platta och testplatta", "#1b1b1b", () -> { stangMeny(); web = null; visaUppstart(); }),
+                farligRuta(menyRuta("🔗", "Ronnys länk och testläge", "⚠️ Bör inte ändras! Byt bara länk eller växla mellan Ronnys platta och testplatta om du vet vad du gör.", "#4a1212", () -> bekraftaLank())),
         };
         for (View k : rutor) {
             GridLayout.LayoutParams gp = new GridLayout.LayoutParams();
