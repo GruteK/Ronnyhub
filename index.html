@@ -327,7 +327,7 @@
     function lasAppar() { try { installerade = JSON.parse(N.appar() || '[]'); } catch (e) { installerade = []; } }
     lasAppar();
     function tillInre(m) { if (inre) try { inre.k.postMessage(m, inre.o); } catch (e) {} }
-    function rapport() { return { version: info.version, modell: info.modell, android: info.android, hem: !!info.hem, appar: installerade.map(function (a) { return { pkg: a.pkg, namn: a.namn, sys: !!a.sys }; }) }; }
+    function rapport() { return { version: info.version, modell: info.modell, android: info.android, hem: !!info.hem, batteri: info.batteri, laddar: info.laddar, wifi: info.wifi, appar: installerade.map(function (a) { return { pkg: a.pkg, namn: a.namn, sys: !!a.sys }; }) }; }
     function escH(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
 
     var lada = document.createElement('div'); lada.id = 'rhLada';
@@ -393,6 +393,12 @@
       if (JSON.stringify(installerade) !== fore) { rita(); tillInre({ typ: 'rh-launcher-appar', rapport: rapport() }); }
     }
     window.rhAter = apparKoll;
+    // Batteri och wifi: skickas med igen när batteriet ändrats 5 % eller laddningen slagits av/på (kollas var 5:e minut)
+    var senastBatt = info.batteri, senastLadd = info.laddar;
+    setInterval(function () {
+      try { info = JSON.parse(N.info() || '{}'); window.rhLauncherInfo = info; } catch (e) { return; }
+      if (Math.abs((info.batteri || 0) - (senastBatt || 0)) >= 5 || info.laddar !== senastLadd) { senastBatt = info.batteri; senastLadd = info.laddar; tillInre({ typ: 'rh-launcher-appar', rapport: rapport() }); }
+    }, 5 * 60000);
     window.rhApparAndrade = apparKoll;
     // Laddar inte Ronnys sida (t.ex. dåligt internet): Appar-knappen syns på laddskärmen efter en stund
     setTimeout(function () { var v = document.getElementById('vanta'); if (v && v.style.display !== 'none' && !v.classList.contains('klar')) vantaKnapp.classList.add('visa'); }, 10000);
@@ -401,7 +407,7 @@
 <script src="config.js"></script>
 <script>
   // Ramens version – höj den tillsammans med CACHE i sw.js.
-  var RAM_VERSION = 20;
+  var RAM_VERSION = 21;
   // Senaste versionen varje gång: service workern kollas direkt (aldrig från webbläsarens cache),
   // och tar en ny över medan laddskärmen syns laddas sidan om en gång.
   if ('serviceWorker' in navigator) {

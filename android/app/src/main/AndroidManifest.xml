@@ -6,6 +6,10 @@
     <!-- Röstmeddelanden och "säg svaret" på Ronnys sida -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
+    <!-- Wifi-signalen i rapporten till familjesidan -->
+    <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
+    <!-- Självuppdatering från PIN-menyn -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
 
     <!-- Android 11+: för att se vilka appar som finns på plattan (bara appar som går att starta) -->
     <queries>

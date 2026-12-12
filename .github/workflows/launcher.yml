@@ -32,7 +32,7 @@ jobs:
           NYCKEL_B64: ${{ secrets.RH_KEYSTORE_B64 }}
         run: |
           if [ -n "$NYCKEL_B64" ]; then
-            echo "$NYCKEL_B64" | base64 -d > "$RUNNER_TEMP/ronny.jks"
+            printf '%s' "$NYCKEL_B64" | tr -d ' \r\n' | base64 -d > "$RUNNER_TEMP/ronny.jks"
             echo "RH_KEYSTORE=$RUNNER_TEMP/ronny.jks" >> "$GITHUB_ENV"
           else
             echo "::warning::RH_KEYSTORE_B64 saknas – APK:n signeras med en tillfällig nyckel."
@@ -41,6 +41,7 @@ jobs:
         env:
           RH_KEYSTORE_LOSEN: ${{ secrets.RH_KEYSTORE_LOSEN }}
         run: |
+          export RH_KEYSTORE_LOSEN="$(printf '%s' "$RH_KEYSTORE_LOSEN" | tr -d ' \r\n')"
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
           gradle -p android --no-daemon assembleRelease
           cp android/app/build/outputs/apk/release/app-release.apk RonnysLauncher.apk

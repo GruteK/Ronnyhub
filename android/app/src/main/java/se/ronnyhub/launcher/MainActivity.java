@@ -4,6 +4,12 @@ import android.Manifest;
 import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.app.AlertDialog;
+import android.app.PendingIntent;
+import android.content.pm.PackageInstaller;
+import android.content.pm.ActivityInfo;
+import android.media.AudioManager;
+import android.net.wifi.WifiManager;
+import android.os.BatteryManager;
 import android.content.BroadcastReceiver;
 import android.content.ClipData;
 import android.content.ClipboardManager;
@@ -62,6 +68,11 @@ import org.json.JSONArray;
 import org.json.JSONObject;
 
 import java.io.ByteArrayOutputStream;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.util.Calendar;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
@@ -119,6 +130,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onDestroy() {
         try { unregisterReceiver(appAndring); } catch (Exception ignored) {}
+        try { if (installSvar != null) unregisterReceiver(installSvar); } catch (Exception ignored) {}
         if (tal != null) tal.destroy();
         super.onDestroy();
     }
@@ -133,9 +145,66 @@ public class MainActivity extends Activity {
 
     void tillampaInst() {
         JSONObject i = inst();
-        if (i.optBoolean("skarmPa", true)) getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        boolean natt = arNatt(i);
+        // Natt med "släck skärmen": skärmen får slockna som vanligt (Androids skärmtidsgräns)
+        boolean pa = i.optBoolean("skarmPa", true) && !(natt && i.optBoolean("nattSlack", false));
+        if (pa) getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         else getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         helskarm(i.optBoolean("helskarm", true));
+        // Ljusstyrka: -1 = som Android säger, annars 1–100 % (gäller medan launchern syns)
+        int ljus = natt ? i.optInt("nattLjus", -1) : i.optInt("ljus", -1);
+        WindowManager.LayoutParams lp = getWindow().getAttributes();
+        float nytt = ljus < 0 ? WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE : Math.max(0.01f, Math.min(1f, ljus / 100f));
+        if (lp.screenBrightness != nytt) { lp.screenBrightness = nytt; getWindow().setAttributes(lp); }
+        // Skärmläge
+        String lage = i.optString("lage", "auto");
+        int o = "liggande".equals(lage) ? ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE : "staende".equals(lage) ? ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT : ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED;
+        if (getRequestedOrientation() != o) setRequestedOrientation(o);
+        // Lägsta volym på media (det som går till hörapparaten): höjs om den står lägre
+        int min = i.optInt("volymMin", 0);
+        if (min > 0) {
+            try {
+                AudioManager am = (AudioManager) getSystemService(AUDIO_SERVICE);
+                int max = am.getStreamMaxVolume(AudioManager.STREAM_MUSIC);
+                int mal = Math.round(max * Math.min(100, min) / 100f);
+                if (am.getStreamVolume(AudioManager.STREAM_MUSIC) < mal) am.setStreamVolume(AudioManager.STREAM_MUSIC, mal, 0);
+            } catch (Exception ignored) {}
+        }
+        h.removeCallbacks(minutKoll);
+        h.postDelayed(minutKoll, 60000);
+    }
+
+    /** Varje minut: nattläget börjar/slutar och volymen hålls uppe */
+    final Runnable minutKoll = this::tillampaInst;
+
+    static int minuter(String hhmm, int std) {
+        try { String[] d = hhmm.split(":"); return Integer.parseInt(d[0]) * 60 + Integer.parseInt(d[1]); } catch (Exception e) { return std; }
+    }
+
+    boolean arNatt(JSONObject i) {
+        if (!i.optBoolean("natt", false)) return false;
+        Calendar c = Calendar.getInstance();
+        int nu = c.get(Calendar.HOUR_OF_DAY) * 60 + c.get(Calendar.MINUTE);
+        int fran = minuter(i.optString("nattFran", "22:00"), 22 * 60), till = minuter(i.optString("nattTill", "07:00"), 7 * 60);
+        return fran <= till ? nu >= fran && nu < till : nu >= fran || nu < till;
+    }
+
+    /** Batteri och wifi till rapporten på familjesidan */
+    void plattStatus(JSONObject o) {
+        try {
+            Intent b = registerReceiver(null, new IntentFilter(Intent.ACTION_BATTERY_CHANGED));
+            if (b != null) {
+                int niva = b.getIntExtra(BatteryManager.EXTRA_LEVEL, -1), skala = b.getIntExtra(BatteryManager.EXTRA_SCALE, 100);
+                if (niva >= 0 && skala > 0) o.put("batteri", Math.round(niva * 100f / skala));
+                int st = b.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0);
+                o.put("laddar", st != 0);
+            }
+        } catch (Exception ignored) {}
+        try {
+            WifiManager w = (WifiManager) getApplicationContext().getSystemService(WIFI_SERVICE);
+            @SuppressWarnings("deprecation") int rssi = w.getConnectionInfo().getRssi();
+            if (rssi > -127 && rssi < 0) o.put("wifi", rssi);
+        } catch (Exception ignored) {}
     }
 
     @SuppressWarnings("deprecation")
@@ -512,10 +581,10 @@ public class MainActivity extends Activity {
         l.setOrientation(LinearLayout.VERTICAL);
         l.setGravity(Gravity.CENTER);
         l.setPadding(dp(24), dp(24), dp(24), dp(24));
-        TextView rub = text("🔒  Launcher-menyn", 26, true);
+        TextView rub = text("🔒  Hjälp Ronny med plattan", 30, true);
         rub.setGravity(Gravity.CENTER);
         l.addView(rub);
-        TextView info = text(meddelande != null ? meddelande : "Skriv PIN-koden", 17, false);
+        TextView info = text(meddelande != null ? meddelande : "Skriv PIN-koden för att öppna menyn", 18, false);
         info.setTextColor(Color.parseColor(meddelande != null ? "#ff8a80" : "#b4b4b4"));
         info.setGravity(Gravity.CENTER);
         info.setPadding(0, dp(8), 0, dp(18));
@@ -536,11 +605,11 @@ public class MainActivity extends Activity {
         g.setColumnCount(3);
         String[] tangenter = {"1", "2", "3", "4", "5", "6", "7", "8", "9", "⌫", "0", "OK"};
         for (String t : tangenter) {
-            TextView k = text(t, t.length() == 1 && Character.isDigit(t.charAt(0)) ? 30 : 22, true);
+            TextView k = text(t, t.length() == 1 && Character.isDigit(t.charAt(0)) ? 34 : 24, true);
             k.setGravity(Gravity.CENTER);
             k.setBackground(ruta(t.equals("OK") ? "#3d3d3d" : "#1b1b1b", 20));
             GridLayout.LayoutParams gp = new GridLayout.LayoutParams();
-            gp.width = dp(92); gp.height = dp(76);
+            gp.width = dp(110); gp.height = dp(88);
             gp.setMargins(dp(7), dp(7), dp(7), dp(7));
             k.setLayoutParams(gp);
             k.setOnClickListener(v -> {
@@ -571,47 +640,105 @@ public class MainActivity extends Activity {
         visaPin("Fel kod, försök igen.");
     }
 
+    /* Menyn är till för familjen på plats som hjälper Ronny: stora rutor, en kort förklaring på varje,
+     * familjesidans mörkgrå utseende (#0f0f0f, kort #1b1b1b, ljus text, grå hjälptext). */
+    LinearLayout menyRuta(String ikon, String rubrik, String forklaring, String bakgrund, Runnable r) {
+        LinearLayout k = new LinearLayout(this);
+        k.setOrientation(LinearLayout.HORIZONTAL);
+        k.setGravity(Gravity.CENTER_VERTICAL);
+        k.setPadding(dp(22), dp(22), dp(22), dp(22));
+        GradientDrawable g = ruta(bakgrund, 22);
+        g.setStroke(dp(1), Color.parseColor("#2a2a2a"));
+        k.setBackground(g);
+        k.setMinimumHeight(dp(116));
+        TextView ik = text(ikon, 38, false);
+        ik.setGravity(Gravity.CENTER);
+        k.addView(ik, new LinearLayout.LayoutParams(dp(64), ViewGroup.LayoutParams.WRAP_CONTENT));
+        LinearLayout t = new LinearLayout(this);
+        t.setOrientation(LinearLayout.VERTICAL);
+        t.setPadding(dp(16), 0, 0, 0);
+        TextView n = text(rubrik, 21, true);
+        n.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
+        t.addView(n);
+        TextView f = text(forklaring, 15, false);
+        f.setTextColor(Color.parseColor("#b4b4b4"));
+        f.setPadding(0, dp(4), 0, 0);
+        t.addView(f);
+        k.addView(t, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+        k.setOnClickListener(x -> r.run());
+        return k;
+    }
+
+    TextView chip(String s) {
+        TextView c = text(s, 15, false);
+        c.setTextColor(Color.parseColor("#e6e6e6"));
+        c.setPadding(dp(14), dp(7), dp(14), dp(7));
+        c.setBackground(ruta("#1b1b1b", 999));
+        return c;
+    }
+
     void visaMenyval() {
         LinearLayout l = new LinearLayout(this);
         l.setOrientation(LinearLayout.VERTICAL);
-        l.setPadding(dp(28), dp(28), dp(28), dp(28));
+        l.setPadding(dp(36), dp(32), dp(36), dp(36));
         LinearLayout topp = new LinearLayout(this);
         topp.setGravity(Gravity.CENTER_VERTICAL);
-        TextView rub = text("Launcher-menyn", 28, true);
-        topp.addView(rub, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+        LinearLayout rubriker = new LinearLayout(this);
+        rubriker.setOrientation(LinearLayout.VERTICAL);
+        TextView rub = text("Hjälp Ronny med plattan", 30, true);
+        rub.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
+        rubriker.addView(rub);
+        TextView under = text("Tryck på det du vill göra. Menyn stängs av sig själv efter en minut.", 16, false);
+        under.setTextColor(Color.parseColor("#b4b4b4"));
+        under.setPadding(0, dp(4), 0, 0);
+        rubriker.addView(under);
+        topp.addView(rubriker, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
         topp.addView(stangKnapp());
         l.addView(topp);
-        TextView status = text("Version " + version() + "   ·   " + (arTest() ? "Testplatta (beta)" : "Ronnys platta (live)") + "   ·   Hemskärm: " + (arHem() ? "ja" : "nej"), 16, false);
-        status.setTextColor(Color.parseColor("#b4b4b4"));
-        status.setPadding(0, dp(6), 0, dp(22));
-        l.addView(status);
+
+        // Läget just nu
+        LinearLayout chips = new LinearLayout(this);
+        chips.setPadding(0, dp(18), 0, dp(24));
+        JSONObject st = new JSONObject();
+        plattStatus(st);
+        String[] cs = {
+                "Version " + version(),
+                arTest() ? "Testplatta (beta)" : "Ronnys platta",
+                arHem() ? "Hemskärm ✓" : "Inte hemskärm",
+                st.has("batteri") ? "🔋 " + st.optInt("batteri") + " %" + (st.optBoolean("laddar") ? " laddar" : "") : null
+        };
+        for (String c : cs) {
+            if (c == null) continue;
+            LinearLayout.LayoutParams cp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            cp.rightMargin = dp(10);
+            chips.addView(chip(c), cp);
+        }
+        android.widget.HorizontalScrollView hs = new android.widget.HorizontalScrollView(this);
+        hs.setHorizontalScrollBarEnabled(false);
+        hs.addView(chips);
+        l.addView(hs);
+
+        // Uppdatering: syns överst när en nyare version finns
+        LinearLayout uppd = new LinearLayout(this);
+        uppd.setOrientation(LinearLayout.VERTICAL);
+        l.addView(uppd);
+        sokUppdatering(uppd);
+
         GridLayout g = new GridLayout(this);
         boolean liggande = getResources().getConfiguration().orientation == 2;
-        g.setColumnCount(liggande ? 3 : 2);
-        int bredd = (getResources().getDisplayMetrics().widthPixels - dp(56) - dp(16) * (liggande ? 3 : 2)) / (liggande ? 3 : 2);
-        Object[][] val = {
-                {"🔄", "Ladda om Ronnys sida", (Runnable) () -> { stangMeny(); if (web != null) web.reload(); else startaWebb(); }},
-                {"📱", "Alla appar på plattan", (Runnable) this::visaAllaAppar},
-                {"⚙️", "Androids inställningar", (Runnable) () -> { stangMeny(); try { startActivity(new Intent(Settings.ACTION_SETTINGS)); } catch (Exception ignored) {} }},
-                {"🏠", "Välj hemskärm", (Runnable) () -> { stangMeny(); oppnaHemInstallning(); }},
-                {"🔗", "Ändra länk / testläge", (Runnable) () -> { stangMeny(); web = null; visaUppstart(); }},
-                {"📶", "Wi-Fi och nätverk", (Runnable) () -> { stangMeny(); try { startActivity(new Intent(Settings.ACTION_WIRELESS_SETTINGS)); } catch (Exception ignored) {} }},
+        int kol = liggande ? 2 : 1;
+        g.setColumnCount(kol);
+        int bredd = (getResources().getDisplayMetrics().widthPixels - dp(72) - dp(16) * kol) / kol;
+        View[] rutor = {
+                menyRuta("🔄", "Ladda om Ronnys sida", "Om något har fastnat eller ser konstigt ut", "#1b1b1b", () -> { stangMeny(); if (web != null) web.reload(); else startaWebb(); }),
+                menyRuta("📱", "Alla appar", "Öppna vilken app som helst på plattan", "#1b1b1b", this::visaAllaAppar),
+                menyRuta("📶", "Wi-Fi och internet", "Om Ronnys sida inte kommer fram", "#1b1b1b", () -> { stangMeny(); try { startActivity(new Intent(Settings.ACTION_WIFI_SETTINGS)); } catch (Exception e) { try { startActivity(new Intent(Settings.ACTION_WIRELESS_SETTINGS)); } catch (Exception ignored) {} } }),
+                menyRuta("🔊", "Ljud och Bluetooth", "Hörapparaten och volymen", "#1b1b1b", () -> { stangMeny(); try { startActivity(new Intent(Settings.ACTION_BLUETOOTH_SETTINGS)); } catch (Exception ignored) {} }),
+                menyRuta("⚙️", "Androids inställningar", "Allt annat på plattan", "#1b1b1b", () -> { stangMeny(); try { startActivity(new Intent(Settings.ACTION_SETTINGS)); } catch (Exception ignored) {} }),
+                menyRuta("🏠", "Välj hemskärm", "Om Hem-knappen inte leder till Ronnys sida", "#1b1b1b", () -> { stangMeny(); oppnaHemInstallning(); }),
+                menyRuta("🔗", "Ronnys länk och testläge", "Byt länk, eller växla mellan Ronnys platta och testplatta", "#1b1b1b", () -> { stangMeny(); web = null; visaUppstart(); }),
         };
-        for (Object[] v : val) {
-            LinearLayout k = new LinearLayout(this);
-            k.setOrientation(LinearLayout.VERTICAL);
-            k.setGravity(Gravity.CENTER);
-            k.setPadding(dp(12), dp(20), dp(12), dp(20));
-            k.setBackground(ruta("#1b1b1b", 22));
-            TextView ik = text((String) v[0], 40, false);
-            ik.setGravity(Gravity.CENTER);
-            k.addView(ik);
-            TextView n = text((String) v[1], 18, true);
-            n.setGravity(Gravity.CENTER);
-            n.setPadding(0, dp(8), 0, 0);
-            k.addView(n);
-            Runnable r = (Runnable) v[2];
-            k.setOnClickListener(x -> r.run());
+        for (View k : rutor) {
             GridLayout.LayoutParams gp = new GridLayout.LayoutParams();
             gp.width = bredd;
             gp.setMargins(dp(8), dp(8), dp(8), dp(8));
@@ -620,11 +747,103 @@ public class MainActivity extends Activity {
         l.addView(g);
         TextView sida = text("Sida: " + BAS + lank().replaceAll("r=([\\w-]{4})[\\w-]+", "r=$1…"), 14, false);
         sida.setTextColor(Color.parseColor("#7a7a7a"));
-        sida.setPadding(0, dp(22), 0, 0);
+        sida.setPadding(dp(8), dp(22), 0, 0);
         l.addView(sida);
         ScrollView sv = new ScrollView(this);
         sv.addView(l);
         visaMenyVy(sv);
+    }
+
+    /* ---------------- Självuppdatering ----------------
+     * Ronnys platta: senaste releasen på main. Testplattan: testreleasen. Versionen står i releasens namn eller text ("1.0.N").
+     * Installeras med Androids paketinstallerare; Android frågar en gång om launchern får installera appar. */
+    static final String REL_API = "https://api.github.com/repos/GruteK/Ronnyhub/releases/";
+
+    int versionKod() {
+        try { return (int) getPackageManager().getPackageInfo(getPackageName(), 0).getLongVersionCode(); } catch (Exception e) { return 0; }
+    }
+
+    void sokUppdatering(LinearLayout plats) {
+        new Thread(() -> {
+            try {
+                HttpURLConnection c = (HttpURLConnection) new URL(REL_API + (arTest() ? "tags/launcher-test" : "latest")).openConnection();
+                c.setRequestProperty("Accept", "application/vnd.github+json");
+                c.setConnectTimeout(8000); c.setReadTimeout(8000);
+                StringBuilder sb = new StringBuilder();
+                try (InputStream in = c.getInputStream()) { byte[] b = new byte[8192]; int n; while ((n = in.read(b)) > 0) sb.append(new String(b, 0, n, "UTF-8")); }
+                JSONObject r = new JSONObject(sb.toString());
+                java.util.regex.Matcher m = java.util.regex.Pattern.compile("1\\.0\\.(\\d+)").matcher(r.optString("name") + " " + r.optString("body"));
+                if (!m.find()) return;
+                int ny = Integer.parseInt(m.group(1));
+                String url = null;
+                JSONArray as = r.optJSONArray("assets");
+                for (int i = 0; as != null && i < as.length(); i++) if (as.getJSONObject(i).optString("name").endsWith(".apk")) url = as.getJSONObject(i).optString("browser_download_url");
+                if (ny <= versionKod() || url == null) return;
+                final String u = url;
+                h.post(() -> {
+                    if (menyVy == null) return;
+                    LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+                    lp.setMargins(dp(8), 0, dp(8), dp(16));
+                    plats.addView(menyRuta("⬇️", "Uppdatera launchern till 1.0." + ny, "En ny version finns. Tryck och sedan Installera.", "#24405a", () -> installera(u, plats)), lp);
+                });
+            } catch (Exception ignored) {}
+        }).start();
+    }
+
+    static final String INSTALL_KLAR = "se.ronnyhub.launcher.INSTALL_KLAR";
+    BroadcastReceiver installSvar;
+
+    void installera(String url, LinearLayout plats) {
+        if (!getPackageManager().canRequestPackageInstalls()) {
+            // Första gången: Android vill att man tillåter att launchern installerar appar
+            try { startActivity(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + getPackageName()))); } catch (Exception ignored) {}
+            return;
+        }
+        plats.removeAllViews();
+        TextView t = text("Laddar ner den nya versionen …", 18, true);
+        t.setPadding(dp(8), 0, 0, dp(16));
+        plats.addView(t);
+        if (installSvar == null) {
+            installSvar = new BroadcastReceiver() {
+                @Override public void onReceive(Context c, Intent i) {
+                    int st = i.getIntExtra(PackageInstaller.EXTRA_STATUS, -99);
+                    if (st == PackageInstaller.STATUS_PENDING_USER_ACTION) {
+                        @SuppressWarnings("deprecation") Intent fraga = (Intent) i.getParcelableExtra(Intent.EXTRA_INTENT);
+                        if (fraga != null) { fraga.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK); startActivity(fraga); }
+                    } else if (st != PackageInstaller.STATUS_SUCCESS) {
+                        String m = i.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE);
+                        t.setText("Uppdateringen gick inte: " + (m != null ? m : st) + (st == PackageInstaller.STATUS_FAILURE_CONFLICT || st == PackageInstaller.STATUS_FAILURE_INCOMPATIBLE ? "\nDen gamla appen är signerad med en annan nyckel: avinstallera den och installera den nya från Drive." : ""));
+                    }
+                }
+            };
+            IntentFilter f = new IntentFilter(INSTALL_KLAR);
+            if (Build.VERSION.SDK_INT >= 33) registerReceiver(installSvar, f, Context.RECEIVER_NOT_EXPORTED);
+            else registerReceiver(installSvar, f);
+        }
+        new Thread(() -> {
+            try {
+                PackageInstaller pi = getPackageManager().getPackageInstaller();
+                PackageInstaller.SessionParams sp2 = new PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL);
+                sp2.setAppPackageName(getPackageName());
+                int id = pi.createSession(sp2);
+                try (PackageInstaller.Session s = pi.openSession(id)) {
+                    HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
+                    c.setInstanceFollowRedirects(true);
+                    c.setConnectTimeout(15000); c.setReadTimeout(30000);
+                    try (InputStream in = c.getInputStream(); OutputStream ut = s.openWrite("launcher.apk", 0, -1)) {
+                        byte[] b = new byte[65536]; int n;
+                        while ((n = in.read(b)) > 0) ut.write(b, 0, n);
+                        s.fsync(ut);
+                    }
+                    Intent i = new Intent(INSTALL_KLAR).setPackage(getPackageName());
+                    PendingIntent pend = PendingIntent.getBroadcast(this, id, i, PendingIntent.FLAG_UPDATE_CURRENT | (Build.VERSION.SDK_INT >= 31 ? PendingIntent.FLAG_MUTABLE : 0));
+                    s.commit(pend.getIntentSender());
+                }
+                h.post(() -> t.setText("Tryck Uppdatera/Installera i rutan som kommer upp."));
+            } catch (Exception e) {
+                h.post(() -> t.setText("Kunde inte ladda ner uppdateringen: " + e.getMessage()));
+            }
+        }).start();
     }
 
     void visaAllaAppar() {
@@ -803,13 +1022,14 @@ public class MainActivity extends Activity {
         @JavascriptInterface public String info() {
             if (!sidanOk) return "{}";
             try {
-                return new JSONObject()
+                JSONObject o = new JSONObject()
                         .put("version", version())
                         .put("modell", Build.MANUFACTURER + " " + Build.MODEL)
                         .put("android", Build.VERSION.RELEASE)
                         .put("hem", arHem())
-                        .put("talFinns", SpeechRecognizer.isRecognitionAvailable(MainActivity.this))
-                        .toString();
+                        .put("talFinns", SpeechRecognizer.isRecognitionAvailable(MainActivity.this));
+                plattStatus(o);
+                return o.toString();
             } catch (Exception e) { return "{}"; }
         }
 
