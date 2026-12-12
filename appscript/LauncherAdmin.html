@@ -16,6 +16,9 @@
   #launcherKort .lnInst label { display: flex; align-items: center; gap: 8px; padding: 5px 4px; margin: 0; font-weight: 400; }
   #launcherKort .lnInst label small { opacity: .55; }
   #launcherKort h4 { margin: 18px 0 2px; }
+  #launcherKort .lnEnheter { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0 8px; }
+  #launcherKort .lnEnheter button { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 8px 14px; text-align: left; }
+  #launcherKort .lnEnheter button small { font-weight: 400; opacity: .7; font-size: 12px; }
 </style>
 <script>
 /* LauncherAdmin.html – Inställningar → Launcher (bara superadmin). Inkluderas efter BetaVy i Familj.html.
@@ -75,8 +78,11 @@
     var W = !!(r && r.webb);   // Ronnys sida utan launcher: bara sidans kort, mappar och Appar-knappen
     // Enheterna med egna namn (t.ex. "Ronnys platta"), så att man ser vilken man ändrar
     var enhNamn = function (e) { return e.namn || (e.modell || e.k) + (e.id ? '' : ' (äldre version)'); };
-    var val = r ? '<span style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">Enhet: ' + (LN.enheter.length > 1 ? '<select data-falt="enhet">' + LN.enheter.map(function (e) {
-      return '<option value="' + esc(e.k) + '"' + (e.k === LN.enhet ? ' selected' : '') + '>' + esc(enhNamn(e)) + (typeof e.beta === 'boolean' ? (e.beta ? ' (beta)' : ' (live)') : '') + ' – ' + esc(lnNar(e.tid)) + '</option>'; }).join('') + '</select>' : '<b>' + esc(enhNamn(r)) + '</b>') +
+    // Alla enheter som knappar (alltid synliga), sist "Ronnys sida utan launcher"
+    var val = r ? '<div class="lnEnheter">' + LN.enheter.map(function (e) {
+      return '<button type="button" class="' + (e.k === LN.enhet ? 'huvud' : '') + '" data-g="enhVal" data-k="' + esc(e.k) + '">' + (e.webb ? '' : '📱 ') + esc(enhNamn(e)) +
+        (e.webb ? '' : '<small>' + (typeof e.beta === 'boolean' ? (e.beta ? 'kör beta' : 'kör live') + ' · ' : '') + esc(lnNar(e.tid)) + '</small>') + '</button>'; }).join('') + '</div>' +
+      '<span style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">' +
       (r.webb ? '' : '<input type="text" id="lnEnhNamn" maxlength="40" placeholder="Döp enheten, t.ex. Ronnys platta" value="' + esc(r.namn || '') + '" style="max-width:230px"><button class="liten" data-g="enhNamn">Spara namn</button>') +
       (LN.enheter.length > 1 && !r.webb ? '<button class="liten" data-g="enhGlom" title="Ta bort enheten ur listan (den kommer tillbaka om den hör av sig igen)">Glöm</button>' : '') + '</span>' : '';
     // Vilken enhet inställningarna gäller (oavsett beta/live). Har den inga egna än: vad den använder nu, och möjlighet att ta det som sparades på andra sidan
@@ -215,6 +221,13 @@
       LN.inst = JSON.parse(JSON.stringify(sd)); LN.inst.egen = true; LN.sidor = null; LN.andrat = true; lnRita();
       medd('Hämtat. Tryck 💾 Spara längst ner för att skicka det till plattan.');
       return;
+    }
+    else if (g === 'enhVal') {
+      var nk = b.getAttribute('data-k'); if (nk === LN.enhet) return;
+      if (LN.andrat && !confirm('Du har ändringar som inte är sparade. Byta ändå (ändringarna sparas inte)?')) return;
+      LN.enhet = nk; LN.rapport = LN.enheter.filter(function (x) { return x.k === nk; })[0] || LN.rapport;
+      document.getElementById('lnInnehall').innerHTML = '<div class="mjuk">Hämtar inställningarna …</div>'; LN.inst = null;
+      lnHamta(); return;
     }
     else if (g === 'enhNamn') {
       var nn = (document.getElementById('lnEnhNamn') || {}).value || '';
