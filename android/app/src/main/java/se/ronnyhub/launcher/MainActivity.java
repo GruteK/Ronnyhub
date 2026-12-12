@@ -1258,6 +1258,16 @@ public class MainActivity extends Activity {
         try { PackageInfo p = WebView.getCurrentWebViewPackage(); return p == null ? "" : p.versionName; } catch (Exception e) { return ""; }
     }
 
+    /** Eget id för just den här installationen: två likadana plattor (Ronnys och testplattan) hålls isär på familjesidan */
+    String enhetId() {
+        String id = sp.getString("enhetId", "");
+        if (id.isEmpty()) {
+            id = java.util.UUID.randomUUID().toString().replace("-", "").substring(0, 12);
+            sp.edit().putString("enhetId", id).apply();
+        }
+        return id;
+    }
+
     /** Har launchern fått "Åtkomst till aviseringar"? */
     boolean avisPa() {
         try {
@@ -1367,6 +1377,7 @@ public class MainActivity extends Activity {
                         .put("modell", Build.MANUFACTURER + " " + Build.MODEL)
                         .put("android", Build.VERSION.RELEASE)
                         .put("hem", arHem())
+                        .put("id", enhetId())
                         .put("talFinns", SpeechRecognizer.isRecognitionAvailable(MainActivity.this))
                         .put("avis", avisPa())
                         .put("webview", webviewVersion());

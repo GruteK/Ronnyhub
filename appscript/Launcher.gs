@@ -106,7 +106,10 @@ function apiLauncher(r, rapport) {
     var json = function () { return JSON.stringify(ny); };
     if (json().length > 8000) ny.appar = appar.filter(function (a) { return !a.sys; }).concat(appar.filter(function (a) { return a.sys; }));
     while (json().length > 8000 && ny.appar.length) ny.appar.pop();
-    var nyckel = launcherEnhetNyckel_(ny.modell), pk = 'LAUNCHER_R_' + nyckel;
+    // Nyckeln är installationens eget id (från 1.0.15), så att två likadana plattor hålls isär; äldre versioner: modellnamnet
+    var id = /^[0-9a-f]{8,40}$/.test(String(rapport.id || '')) ? String(rapport.id) : '';
+    if (id) ny.id = id;
+    var nyckel = id ? 'i' + id : launcherEnhetNyckel_(ny.modell), pk = 'LAUNCHER_R_' + nyckel;
     var gammal = launcherJson_(pk, true) || {}, nu = Date.now();
     var andrat = JSON.stringify(Object.assign({}, gammal, { tid: 0 })) !== JSON.stringify(Object.assign({}, ny, { tid: 0 }));
     // Skrivs när något har ändrats, annars högst var 10:e minut (så att "senast kontakt" stämmer ungefär)
@@ -134,6 +137,8 @@ function apiLauncherAdmin(nyckel) {
   });
   if (!enheter.length) { var g = launcherJson_('LAUNCHER_RAPPORT'); if (g) { g.k = launcherEnhetNyckel_(g.modell); enheter.push(g); } }   // från första versionen
   enheter.sort(function (a, b) { return (b.tid || 0) - (a.tid || 0); });
+  var namn = launcherJson_('LAUNCHER_NAMN', true) || {};
+  enheter.forEach(function (e) { e.namn = namn[e.k] || ''; });
   return { inst: launcherInst_(), enheter: enheter, rapport: enheter[0] || null, nu: Date.now(), beta: launcherArBeta_() };
 }
 
@@ -167,4 +172,29 @@ function apiLauncherLokal(r, lokal) {
   setProp_('LAUNCHER_INST', JSON.stringify(t));
   try { logg_('Ronnys platta', 'Ändrade appar på plattan', t.appar.length + ' appar, ' + t.mappar.length + ' mappar'); } catch (e) {}
   return launcherInst_();
+}
+
+/** Superadmin: eget namn på en enhet (t.ex. "Ronnys platta", "Niklas testplatta"). Gemensamt för beta och live. */
+function apiLauncherNamn(nyckel, k, namn) {
+  superKrav_(nyckel);
+  k = String(k || '').replace(/[^\w]/g, '').slice(0, 50);
+  if (!k) throw new Error('Ingen enhet vald.');
+  var l = launcherJson_('LAUNCHER_NAMN', true) || {};
+  namn = String(namn == null ? '' : namn).replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, 40);
+  if (namn) l[k] = namn; else delete l[k];
+  launcherProps_().setProperty('LAUNCHER_NAMN', JSON.stringify(l));
+  return apiLauncherAdmin(nyckel);
+}
+
+/** Superadmin: glöm en enhet (t.ex. en gammal post från innan plattorna fick eget id). Hör den av sig igen kommer den tillbaka. */
+function apiLauncherGlom(nyckel, k) {
+  superKrav_(nyckel);
+  k = String(k || '').replace(/[^\w]/g, '').slice(0, 50);
+  var P = launcherProps_();
+  P.deleteProperty('LAUNCHER_R_' + k);
+  P.setProperty('LAUNCHER_ENHETER', JSON.stringify(launcherEnheter_().filter(function (e) { return e.k !== k; })));
+  try { delProp_('LAUNCHER_R_' + k); } catch (e) {}
+  var gl = launcherJson_('LAUNCHER_ENHETER');
+  if (Array.isArray(gl)) setProp_('LAUNCHER_ENHETER', JSON.stringify(gl.filter(function (e) { return e.k !== k; })));
+  return apiLauncherAdmin(nyckel);
 }

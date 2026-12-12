@@ -70,14 +70,18 @@
 
   function lnRita() {
     var r = LN.rapport, i = LN.inst, s = document.getElementById('lnStatus');
-    var val = LN.enheter.length > 1 ? '<label style="margin:0">Enhet: <select data-falt="enhet">' + LN.enheter.map(function (e) {
-      return '<option value="' + esc(e.k) + '"' + (e.k === LN.enhet ? ' selected' : '') + '>' + esc(e.modell || e.k) + (typeof e.beta === 'boolean' ? (e.beta ? ' (beta)' : ' (live)') : '') + ' – ' + esc(lnNar(e.tid)) + '</option>'; }).join('') + '</select></label>' : '';
+    // Enheterna med egna namn (t.ex. "Ronnys platta"), så att man ser vilken man ändrar
+    var enhNamn = function (e) { return e.namn || (e.modell || e.k) + (e.id ? '' : ' (äldre version)'); };
+    var val = r ? '<span style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">Enhet: ' + (LN.enheter.length > 1 ? '<select data-falt="enhet">' + LN.enheter.map(function (e) {
+      return '<option value="' + esc(e.k) + '"' + (e.k === LN.enhet ? ' selected' : '') + '>' + esc(enhNamn(e)) + (typeof e.beta === 'boolean' ? (e.beta ? ' (beta)' : ' (live)') : '') + ' – ' + esc(lnNar(e.tid)) + '</option>'; }).join('') + '</select>' : '<b>' + esc(enhNamn(r)) + '</b>') +
+      '<input type="text" id="lnEnhNamn" maxlength="40" placeholder="Döp enheten, t.ex. Ronnys platta" value="' + esc(r.namn || '') + '" style="max-width:230px"><button class="liten" data-g="enhNamn">Spara namn</button>' +
+      (LN.enheter.length > 1 ? '<button class="liten" data-g="enhGlom" title="Ta bort enheten ur listan (den kommer tillbaka om den hör av sig igen)">Glöm</button>' : '') + '</span>' : '';
     // Plattan kör den andra sidan (beta/live): inställningarna här når den inte
     var annan = r && typeof r.beta === 'boolean' && r.beta !== LN.beta;
     if (!r) s.innerHTML = '<span><span class="lnPrick"></span>Launchern har inte hört av sig än. Installera den på Ronnys platta och starta den.</span>';
     else {
       var min = (LN.nu - (r.tid || 0)) / 60000;
-      s.innerHTML = '<span><span class="lnPrick ' + (min < 15 ? 'ok' : min < 120 ? 'gul' : '') + '"></span>Senast kontakt: <b>' + esc(lnNar(r.tid)) + '</b></span>' +
+      s.innerHTML = (val ? '<span style="flex-basis:100%">' + val + '</span>' : '') + '<span><span class="lnPrick ' + (min < 15 ? 'ok' : min < 120 ? 'gul' : '') + '"></span>Senast kontakt: <b>' + esc(lnNar(r.tid)) + '</b></span>' +
         '<span>Version <b>' + esc(r.version || '?') + '</b></span><span>' + esc(r.modell || '') + ', Android ' + esc(r.android || '?') + '</span>' +
         '<span>Hemskärm: <b>' + (r.hem ? 'ja' : 'nej – välj den under Androids inställningar → Hemskärm') + '</b></span>' +
         (r.batteri != null ? '<span' + (r.batteri < 20 && !r.laddar ? ' style="color:#e5484d;font-weight:700"' : '') + '>🔋 ' + r.batteri + ' %' + (r.laddar ? ' (laddar)' : r.batteri < 20 ? ' – sätt plattan på laddning!' : '') + '</span>' : '') +
@@ -86,7 +90,7 @@
           '. Det du sparar här når inte plattan. Öppna Inställningar → Launcher på ' + (r.beta ? 'betasidan (🧪 Beta-knappen)' : 'livesidan') + ' för att ställa in den, eller byt läge i plattans PIN-meny.</span>' : '') +
         (r.fps ? '<span' + (r.fps < 40 ? ' style="color:#e5484d"' : '') + ' title="Bilder per sekund när plattan ritar Ronnys sida (60 = helt flytande)">🎞️ Flyt ' + r.fps + ' bilder/s' + (r.fps < 40 ? ' – seg' : '') + '</span>' : '') +
         (r.webview ? '<span title="Android System WebView – uppdateras i Play Butik">WebView ' + esc(String(r.webview).split(' ')[0]) + '</span>' : '') +
-        (r.avis === false ? '<span style="color:#e5484d">🔔 Aviseringar är inte påslagna på plattan (PIN-menyn → Slå på aviseringar i dockan)</span>' : r.avis ? '<span>🔔 Aviseringar på</span>' : '') + (val ? '<span>' + val + '</span>' : '');
+        (r.avis === false ? '<span style="color:#e5484d">🔔 Aviseringar är inte påslagna på plattan (PIN-menyn → Slå på aviseringar i dockan)</span>' : r.avis ? '<span>🔔 Aviseringar på</span>' : '');
     }
     var valda = i.appar.map(function (a, n) {
       var finns = !r || !r.appar || r.appar.some(function (x) { return x.pkg === a.pkg; });
@@ -171,6 +175,17 @@
       return;
     }
     else if (g === 'uppdatera') { lnHamta(); return; }
+    else if (g === 'enhNamn') {
+      var nn = (document.getElementById('lnEnhNamn') || {}).value || '';
+      api('apiLauncherNamn', NYCKEL, LN.enhet, nn).then(function (x) { lnIn(x); medd(nn ? 'Enheten heter nu ' + nn + '.' : 'Namnet borttaget.'); }).catch(fel);
+      return;
+    }
+    else if (g === 'enhGlom') {
+      if (!confirm('Glöm ' + (LN.rapport && (LN.rapport.namn || LN.rapport.modell) || 'enheten') + '? Den kommer tillbaka om den hör av sig igen.')) return;
+      var gk = LN.enhet; LN.enhet = '';
+      api('apiLauncherGlom', NYCKEL, gk).then(function (x) { lnIn(x); }).catch(fel);
+      return;
+    }
     LN.andrat = true; lnRita();
   }
   function lnInmatning(e) {
