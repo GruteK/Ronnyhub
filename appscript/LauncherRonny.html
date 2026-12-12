@@ -13,7 +13,10 @@
   if (!window.START || !START.r || !START.ram || window.top === window) return;
   var L = { ja: false, rapport: null, inst: lsLas('rh_launcherInst', null), hamtar: false };
   function tillRam(m) { try { window.top.postMessage(m, START.ram); } catch (e) {} }
-  function antal() { var i = L.inst || {}; return (i.appar || []).length + (i.genvagar || []).length; }
+  function antal() { var i = L.inst || {}; return (i.appar || []).filter(function (a) { return !a.dock; }).length + (i.genvagar || []).length; }
+  /* Appar med "I dockan": egna kort i dockan. Ikonerna kommer från ramen och sparas, så att korten ritas direkt nästa gång. */
+  var IKONER = lsLas('rh_launcherIkoner', {});
+  function dockAppar() { var i = L.inst || {}; return (i.appar || []).filter(function (a) { return a.dock && (!L.finns || L.finns[a.pkg]); }); }
   function omrita() { if (window.DATA && typeof visaKort === 'function' && !document.body.getAttribute('data-lage')) try { visaKort(); } catch (e) {} }
   function hamta() {
     if (!L.ja || L.hamtar) return;
@@ -37,6 +40,13 @@
       if (forst) { omrita(); hamta(); setInterval(function () { if (!document.hidden) hamta(); }, 2 * 60000); }
     }
     else if (d.typ === 'rh-launcher-appar') { L.rapport = d.rapport || null; hamta(); }
+    else if (d.typ === 'rh-launcher-ikoner') {
+      L.finns = d.finns || null;
+      var ny = d.ikoner || {}, andrat = false;
+      Object.keys(ny).forEach(function (k) { if (ny[k] && IKONER[k] !== ny[k]) { IKONER[k] = ny[k]; andrat = true; } });
+      if (andrat) lsSkriv('rh_launcherIkoner', IKONER);
+      omrita();
+    }
     else if (d.typ === 'rh-launcher-batteri') { L.batteri = typeof d.batteri === 'number' ? d.batteri : null; L.laddar = !!d.laddar; }
     else if (d.typ === 'rh-hem' || d.typ === 'rh-tillbaka') { if (document.body.getAttribute('data-lage') && typeof hem === 'function') hem(); }
     else if (d.typ === 'rh-app-oppnad') { if (typeof analys === 'function') analys('reakt', 'Appar', 'Öppnade ' + String(d.namn || '').slice(0, 40)); }
@@ -51,6 +61,11 @@
   window.platsKort = function () {
     var ut = typeof tidigare === 'function' ? tidigare() : [];
     var i = L.inst || {};
+    if (L.ja) dockAppar().forEach(function (a) {
+      var namn = a.namn || (L.finns && L.finns[a.pkg]) || a.pkg;
+      ut = ut.concat([{ i: 'app:' + a.pkg, h: '<button class="kort appDock" data-i="app:' + esc(a.pkg) + '" data-pkg="' + esc(a.pkg) + '"><div class="ikon">' +
+        (IKONER[a.pkg] ? '<img alt="" src="' + IKONER[a.pkg] + '" style="width:1.15em;height:1.15em;display:block;margin:0 auto">' : '📱') + '</div><div class="titel">' + esc(namn) + '</div><div class="fran">App</div></button>' }]);
+    });
     if (L.ja && i.knapp !== false && antal()) {
       ut = ut.concat([{ i: 'appar', h: '<button class="kort appar" data-i="appar"><div class="ikon">' + APP_IKON + '</div><div class="titel">' + esc(i.knappNamn || 'Appar') + '</div><div class="fran">' + antal() + ' st</div></button>' }]);
     }
@@ -85,6 +100,13 @@
     };
   }
   document.addEventListener('click', function (e) {
+    var ad = e.target.closest && e.target.closest('.kort.appDock[data-pkg]');
+    if (ad) {
+      e.stopImmediatePropagation(); e.preventDefault();
+      tillRam({ typ: 'rh-app-oppna', pkg: ad.getAttribute('data-pkg') });
+      if (typeof analys === 'function') analys('reakt', 'Appar', 'Öppnade ' + (ad.querySelector('.titel') || ad).textContent.slice(0, 40) + ' från dockan');
+      return;
+    }
     var b = e.target.closest && e.target.closest('.kort[data-i="appar"]'); if (!b) return;
     e.stopImmediatePropagation(); e.preventDefault();
     tillRam({ typ: 'rh-appar-visa' });

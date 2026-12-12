@@ -83,6 +83,7 @@
     var valda = i.appar.map(function (a, n) {
       var finns = !r || !r.appar || r.appar.some(function (x) { return x.pkg === a.pkg; });
       return '<div class="lnRad" data-n="' + n + '"><div class="lnNamn"><input type="text" data-falt="appNamn" value="' + esc(a.namn) + '" placeholder="' + esc(lnAppNamn(a.pkg) || a.pkg) + '"><small>' + esc(a.pkg) + (finns ? '' : ' – finns inte på plattan just nu') + '</small></div>' +
+        '<label class="kryss" style="margin:0;white-space:nowrap" title="Eget kort i Ronnys docka i stället för i app-lådan"><input type="checkbox" data-falt="appDock"' + (a.dock ? ' checked' : '') + '> I dockan</label>' +
         '<button class="liten" data-g="appUpp" title="Flytta upp">↑</button><button class="liten" data-g="appNer" title="Flytta ner">↓</button><button class="liten" data-g="appBort" title="Ta bort">✕</button></div>';
     }).join('') || '<div class="mjuk">Inga appar valda. Kryssa i appar i listan nedanför.</div>';
     var genv = i.genvagar.map(function (g, n) {
@@ -92,7 +93,7 @@
     document.getElementById('lnInnehall').innerHTML =
       '<label class="kryss"><input type="checkbox" data-falt="knapp"' + (i.knapp ? ' checked' : '') + '> Visa knappen för app-lådan i Ronnys docka</label>' +
       '<label for="lnKnappNamn">Knappens namn</label><input type="text" id="lnKnappNamn" data-falt="knappNamn" value="' + esc(i.knappNamn) + '" style="max-width:260px">' +
-      '<h4>Appar Ronny ser (i den här ordningen)</h4><div class="mjuk">Namnet kan du ändra (tomt = appens eget namn).</div><div class="lnLista">' + valda + '</div>' +
+      '<h4>Appar Ronny ser (i den här ordningen)</h4><div class="mjuk">Namnet kan du ändra (tomt = appens eget namn). "I dockan" ger appen ett eget kort i Ronnys docka; övriga ligger i app-lådan.</div><div class="lnLista">' + valda + '</div>' +
       '<h4>Genvägar till webbsidor</h4><div class="lnLista">' + genv + '</div><div class="rad" style="margin-top:6px"><button class="liten" data-g="gNy">＋ Ny genväg</button></div>' +
       '<h4>Installerade appar på plattan</h4>' + lnInstLista() +
       '<h4>Plattan</h4>' +
@@ -167,6 +168,7 @@
       if (v) v.textContent = f === 'volymMin' ? (i[f] > 0 ? i[f] + ' %' : 'av') : (i[f] < 0 ? 'som Android' : i[f] + ' %');
     }
     else if (f === 'appNamn') i.appar[n].namn = t.value;
+    else if (f === 'appDock') { if (e.type !== 'change') return; i.appar[n].dock = t.checked; }
     else if (f === 'gIkon') i.genvagar[n].ikon = t.value;
     else if (f === 'gNamn') i.genvagar[n].namn = t.value;
     else if (f === 'gUrl') i.genvagar[n].url = t.value.trim();

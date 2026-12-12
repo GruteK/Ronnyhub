@@ -35,7 +35,7 @@ function launcherTvatta_(x) {
     var pkg = txt(a && a.pkg, 150);
     if (!/^[\w.]+$/.test(pkg) || sedda[pkg] || appar.length >= 40) return;
     sedda[pkg] = 1;
-    appar.push({ pkg: pkg, namn: txt(a.namn, 40) });
+    appar.push({ pkg: pkg, namn: txt(a.namn, 40), dock: !!a.dock });   // dock: eget kort i Ronnys docka i stället för i app-lådan
   });
   var tal = function (v, min, max, std) { v = Math.round(Number(v)); return isFinite(v) ? Math.max(min, Math.min(max, v)) : std; };
   var tid = function (v, std) { return /^([01]\d|2[0-3]):[0-5]\d$/.test(String(v || '')) ? String(v) : std; };

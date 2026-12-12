@@ -343,7 +343,7 @@
       var finns = {}; installerade.forEach(function (a) { finns[a.pkg] = a; });
       var rutor = [];
       (inst.appar || []).forEach(function (a) {
-        if (!a || !finns[a.pkg]) return;
+        if (!a || !finns[a.pkg] || a.dock) return;   // appar i dockan har egna kort på Ronnys sida
         if (!(a.pkg in ikoner)) { try { ikoner[a.pkg] = N.ikon(a.pkg) || ''; } catch (e) { ikoner[a.pkg] = ''; } }
         rutor.push('<button class="app" data-pkg="' + escH(a.pkg) + '">' + (ikoner[a.pkg] ? '<img alt="" src="' + ikoner[a.pkg] + '">' : '<span class="emoji">📱</span>') + '<span>' + escH(a.namn || finns[a.pkg].namn) + '</span></button>');
       });
@@ -367,6 +367,17 @@
       if (ok) { stang(); tillInre({ typ: 'rh-app-oppnad', namn: namn }); }
     });
 
+    /* Ikonerna till apparna i dockan skickas till Ronnys sida (som ritar korten) */
+    function skickaIkoner() {
+      var finns = {}; installerade.forEach(function (a) { finns[a.pkg] = a.namn; });
+      var ik = {};
+      (inst.appar || []).forEach(function (a) {
+        if (!a || !a.dock || !finns[a.pkg]) return;
+        if (!(a.pkg in ikoner)) { try { ikoner[a.pkg] = N.ikon(a.pkg) || ''; } catch (e) { ikoner[a.pkg] = ''; } }
+        ik[a.pkg] = ikoner[a.pkg];
+      });
+      tillInre({ typ: 'rh-launcher-ikoner', ikoner: ik, finns: finns });
+    }
     function nyInst(ny) {
       if (!ny || typeof ny !== 'object') return;
       inst = ny;
@@ -374,16 +385,18 @@
       // "Ladda om Ronnys sida" från superadmin: laddas om en gång när ett nyare tryck kommer
       var lo = Number(ny.laddaOm) || 0, sett = 0; try { sett = Number(localStorage.getItem('rh_laddaOm')) || 0; } catch (e) {}
       if (lo > sett) { try { localStorage.setItem('rh_laddaOm', String(lo)); } catch (e) {} if (sett) { location.reload(); return; } }
-      rita();
+      rita(); skickaIkoner();
     }
 
     window.rhLauncherMedd = function (d, e) {
       if (d.typ === 'rh-launcher-fraga') {
         inre = { k: e.source, o: e.origin };
         tillInre({ typ: 'rh-launcher', ja: true, version: info.version, rapport: rapport(), inst: inst });
+        skickaIkoner();
       }
       else if (d.typ === 'rh-launcher-inst') nyInst(d.inst);
       else if (d.typ === 'rh-appar-visa') visa();
+      else if (d.typ === 'rh-app-oppna') { if (d.pkg && N.oppna(String(d.pkg))) stang(); }
       else if (d.typ === 'rh-launcher-meny') { try { N.meny(); } catch (x) {} }
     };
     window.rhHem = function () { stang(); tillInre({ typ: 'rh-hem' }); };
@@ -391,7 +404,7 @@
     function apparKoll() {
       var fore = JSON.stringify(installerade); lasAppar();
       try { info = JSON.parse(N.info() || '{}'); window.rhLauncherInfo = info; } catch (e) {}
-      if (JSON.stringify(installerade) !== fore) { rita(); tillInre({ typ: 'rh-launcher-appar', rapport: rapport() }); }
+      if (JSON.stringify(installerade) !== fore) { rita(); skickaIkoner(); tillInre({ typ: 'rh-launcher-appar', rapport: rapport() }); }
     }
     window.rhAter = apparKoll;
     // Batteri och wifi: skickas med igen när batteriet ändrats 5 % eller laddningen slagits av/på (kollas varje minut)
