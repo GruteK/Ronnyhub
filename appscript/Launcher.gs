@@ -174,10 +174,13 @@ function apiLauncherAdmin(nyckel, k) {
   // Inställningarna för den valda enheten (först i listan om ingen är vald). Har den inga egna än används de gamla för
   // sidan den kör, och båda sidornas gamla skickas med så att superadmin kan välja det som sparades på andra sidan.
   k = launcherK_(k);
+  // "Ronnys sida utan launcher" (webbläget): sidans egna inställningar för den sida familjesidan är på (beta/live)
+  var webb = { k: 'webb', webb: true, beta: launcherArBeta_(), namn: '🌐 Ronnys sida utan launcher (' + (launcherArBeta_() ? 'beta' : 'live') + ')' };
+  enheter.push(webb);
   var vald = enheter.filter(function (e) { return e.k === k; })[0] || enheter[0] || null;
-  var inst = vald ? launcherInstFor_(vald.k, vald.beta === true) : launcherInst_();
+  var inst = vald && !vald.webb ? launcherInstFor_(vald.k, vald.beta === true) : launcherInst_();
   var ut = { inst: inst, k: vald ? vald.k : '', enheter: enheter, rapport: vald, nu: Date.now(), beta: launcherArBeta_() };
-  if (vald && !inst.egen) ut.sidor = { live: launcherSidaInst_(false), beta: launcherSidaInst_(true) };
+  if (vald && !vald.webb && !inst.egen) ut.sidor = { live: launcherSidaInst_(false), beta: launcherSidaInst_(true) };
   return ut;
 }
 function launcherEnhetNamn_(k) { var n = (launcherJson_('LAUNCHER_NAMN', true) || {})[k]; return n || k; }
@@ -186,11 +189,11 @@ function launcherEnhetNamn_(k) { var n = (launcherJson_('LAUNCHER_NAMN', true) |
 function apiLauncherSpara(nyckel, inst, k) {
   var a = superKrav_(nyckel);
   k = launcherK_(k);
-  if (!k) {   // äldre familjesida utan enhetsval
+  if (!k || k === 'webb') {   // Ronnys sida utan launcher (och äldre familjesida utan enhetsval): sidans egna inställningar
     var g = launcherTvatta_(inst); g.t = Date.now();
     setProp_('LAUNCHER_INST', JSON.stringify(g));
-    try { logg_(a.namn, 'Ändrade launcherns inställningar', g.appar.length + ' appar, ' + g.genvagar.length + ' genvägar'); } catch (e) {}
-    return apiLauncherAdmin(nyckel);
+    try { logg_(a.namn, 'Ändrade launcherns inställningar', (k ? 'Ronnys sida utan launcher (' + (launcherArBeta_() ? 'beta' : 'live') + '): ' : '') + g.appar.length + ' appar, ' + g.ladKort.length + ' kort i app-lådan, ' + g.mappar.length + ' mappar'); } catch (e) {}
+    return apiLauncherAdmin(nyckel, k);
   }
   var bas = launcherInstFor_(k, launcherArBeta_());
   var x = launcherTvatta_(inst, bas);
@@ -203,11 +206,11 @@ function apiLauncherSpara(nyckel, inst, k) {
 function apiLauncherLaddaOm(nyckel, k) {
   var a = superKrav_(nyckel);
   k = launcherK_(k);
-  if (!k) {
+  if (!k || k === 'webb') {
     var g = launcherInst_(); g.laddaOm = Date.now();
     setProp_('LAUNCHER_INST', JSON.stringify(g));
-    try { logg_(a.namn, 'Bad launchern ladda om Ronnys sida', ''); } catch (e) {}
-    return apiLauncherAdmin(nyckel);
+    try { logg_(a.namn, 'Bad launchern ladda om Ronnys sida', k ? 'Ronnys sida utan launcher' : ''); } catch (e) {}
+    return apiLauncherAdmin(nyckel, k);
   }
   var r = launcherJson_('LAUNCHER_R_' + k, true) || {};
   var x = launcherInstFor_(k, r.beta === true);

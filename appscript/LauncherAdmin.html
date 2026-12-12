@@ -72,12 +72,13 @@
 
   function lnRita() {
     var r = LN.rapport, i = LN.inst, s = document.getElementById('lnStatus');
+    var W = !!(r && r.webb);   // Ronnys sida utan launcher: bara sidans kort, mappar och Appar-knappen
     // Enheterna med egna namn (t.ex. "Ronnys platta"), så att man ser vilken man ändrar
     var enhNamn = function (e) { return e.namn || (e.modell || e.k) + (e.id ? '' : ' (äldre version)'); };
     var val = r ? '<span style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">Enhet: ' + (LN.enheter.length > 1 ? '<select data-falt="enhet">' + LN.enheter.map(function (e) {
       return '<option value="' + esc(e.k) + '"' + (e.k === LN.enhet ? ' selected' : '') + '>' + esc(enhNamn(e)) + (typeof e.beta === 'boolean' ? (e.beta ? ' (beta)' : ' (live)') : '') + ' – ' + esc(lnNar(e.tid)) + '</option>'; }).join('') + '</select>' : '<b>' + esc(enhNamn(r)) + '</b>') +
-      '<input type="text" id="lnEnhNamn" maxlength="40" placeholder="Döp enheten, t.ex. Ronnys platta" value="' + esc(r.namn || '') + '" style="max-width:230px"><button class="liten" data-g="enhNamn">Spara namn</button>' +
-      (LN.enheter.length > 1 ? '<button class="liten" data-g="enhGlom" title="Ta bort enheten ur listan (den kommer tillbaka om den hör av sig igen)">Glöm</button>' : '') + '</span>' : '';
+      (r.webb ? '' : '<input type="text" id="lnEnhNamn" maxlength="40" placeholder="Döp enheten, t.ex. Ronnys platta" value="' + esc(r.namn || '') + '" style="max-width:230px"><button class="liten" data-g="enhNamn">Spara namn</button>') +
+      (LN.enheter.length > 1 && !r.webb ? '<button class="liten" data-g="enhGlom" title="Ta bort enheten ur listan (den kommer tillbaka om den hör av sig igen)">Glöm</button>' : '') + '</span>' : '';
     // Vilken enhet inställningarna gäller (oavsett beta/live). Har den inga egna än: vad den använder nu, och möjlighet att ta det som sparades på andra sidan
     var enhNu = r ? enhNamn(r) : '', sidaNu = r && typeof r.beta === 'boolean' ? (r.beta ? 'beta' : 'live') : '';
     var andraSidan = sidaNu === 'beta' ? 'live' : 'beta', sid = LN.sidor && LN.sidor[andraSidan];
@@ -88,6 +89,10 @@
       (i.egen === false ? '<br>Enheten har inga egna inställningar än och använder det som sparats på ' + (sidaNu || 'den här') + 'sidan.' +
         (olika ? ' <button class="liten" data-g="taSida">Använd i stället det som sparades på ' + andraSidan + 'sidan</button>' : '') : '') + '</span>' : '';
     if (!r) s.innerHTML = '<span><span class="lnPrick"></span>Launchern har inte hört av sig än. Installera den på Ronnys platta och starta den.</span>';
+    else if (r.webb) s.innerHTML = (val ? '<span style="flex-basis:100%">' + val + '</span>' : '') +
+      '<span style="flex-basis:100%;padding:8px 10px;border-radius:10px;border:2px solid #2b9a48;background:rgba(43,154,72,.08)">✏️ Du ändrar <b>Ronnys sida utan launcher</b> på ' + (r.beta ? '🧪 betasidan' : 'livesidan') +
+      ', alltså i en vanlig webbläsare, som på Ronnys nuvarande platta. Här gäller sidans egna kort (dockan, app-lådan eller en mapp), mapparna och Appar-knappen. ' +
+      'Appar och plattans inställningar gäller bara i launchern. ' + (r.beta ? 'Live får det du sparar här först när du sparar samma sak på livesidan.' : 'Ronny ser ändringen inom 2 minuter.') + '</span>';
     else {
       var min = (LN.nu - (r.tid || 0)) / 60000;
       s.innerHTML = (val ? '<span style="flex-basis:100%">' + val + '</span>' : '') + galler + '<span><span class="lnPrick ' + (min < 15 ? 'ok' : min < 120 ? 'gul' : '') + '"></span>Senast kontakt: <b>' + esc(lnNar(r.tid)) + '</b></span>' +
@@ -133,10 +138,10 @@
       '<label class="kryss"><input type="checkbox" data-falt="knapp"' + (i.knapp ? ' checked' : '') + '> Visa knappen för app-lådan i Ronnys docka</label>' +
       '<label for="lnKnappNamn">Knappens namn</label><input type="text" id="lnKnappNamn" data-falt="knappNamn" value="' + esc(i.knappNamn) + '" style="max-width:260px">' +
       '<h4>Mappar i dockan</h4><div class="mjuk">En mapp blir ett eget kort i Ronnys docka, t.ex. "TV" med alla streamingappar. Välj vilka appar som ligger i mappen i listan under. En tom mapp syns inte.</div><div class="lnLista">' + mappar + '</div><div class="rad" style="margin-top:6px"><button class="liten" data-g="mNy">＋ Ny mapp</button></div>' +
-      '<h4>Appar Ronny ser (i den här ordningen)</h4><div class="mjuk">Namnet kan du ändra (tomt = appens eget namn). Välj var appen ska synas: i app-lådan, som eget kort i dockan eller i en mapp.</div><div class="lnLista">' + valda + '</div>' +
+      (W ? '' : '<h4>Appar Ronny ser (i den här ordningen)</h4><div class="mjuk">Namnet kan du ändra (tomt = appens eget namn). Välj var appen ska synas: i app-lådan, som eget kort i dockan eller i en mapp.</div><div class="lnLista">' + valda + '</div>') +
       sidkort +
       '<label class="kryss"><input type="checkbox" data-falt="avisDock"' + (i.avisDock !== false ? ' checked' : '') + '> En app i app-lådan som får en avisering (t.ex. Facebook) syns i dockan tills aviseringen är borta</label>' +
-      '<h4>Genvägar till webbsidor</h4><div class="lnLista">' + genv + '</div><div class="rad" style="margin-top:6px"><button class="liten" data-g="gNy">＋ Ny genväg</button></div>' +
+      (W ? '' : '<h4>Genvägar till webbsidor</h4><div class="lnLista">' + genv + '</div><div class="rad" style="margin-top:6px"><button class="liten" data-g="gNy">＋ Ny genväg</button></div>' +
       '<h4>Installerade appar på plattan</h4>' + lnInstLista() +
       '<h4>Plattan</h4>' +
       '<label class="kryss"><input type="checkbox" data-falt="skarmPa"' + (i.skarmPa ? ' checked' : '') + '> Skärmen släcks aldrig medan Ronnys sida syns</label>' +
@@ -149,7 +154,7 @@
       '<label>Lägsta ljudvolym (det som går till hörapparaten): <b id="lnVolymV">' + (i.volymMin > 0 ? i.volymMin + ' %' : 'av') + '</b></label><input type="range" min="0" max="100" step="5" data-falt="volymMin" value="' + i.volymMin + '" style="max-width:320px">' +
       '<label for="lnLage">Skärmläge</label><select id="lnLage" data-falt="lage" style="max-width:220px">' + [['auto', 'Vrids med plattan'], ['liggande', 'Alltid liggande'], ['staende', 'Alltid stående']].map(function (o) { return '<option value="' + o[0] + '"' + (i.lage === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select>' +
       '<h4>🔒 Hemliga menyn på plattan</h4><div class="mjuk">Tryck 5 gånger snabbt i övre vänstra hörnet på plattan och skriv koden. Menyn är till för den som hjälper Ronny på plats.</div>' +
-      '<label for="lnPin">PIN-kod (4–8 siffror)</label><input type="text" id="lnPin" inputmode="numeric" maxlength="8" data-falt="pin" value="' + esc(i.pin || '0050') + '" style="max-width:140px">' +
+      '<label for="lnPin">PIN-kod (4–8 siffror)</label><input type="text" id="lnPin" inputmode="numeric" maxlength="8" data-falt="pin" value="' + esc(i.pin || '0050') + '" style="max-width:140px">') +
       '<div class="rad" style="margin-top:14px;gap:8px;flex-wrap:wrap"><button class="huvud" data-g="spara">💾 Spara</button><button data-g="laddaOm">🔄 Ladda om Ronnys sida på plattan</button><button class="liten" data-g="uppdatera">↻ Hämta igen</button></div>' +
       '<div class="mjuk" style="margin-top:8px">Ändringarna når plattan inom 2 minuter. Ljus, natt och volym gäller medan launchern syns.</div>';
   }

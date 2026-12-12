@@ -29,6 +29,14 @@
     #dockRam.harAppar, #dockRam.harAppar.rullar { margin: 0 12px 12px 118px; }
     #rhAppKnapp.kort { width: 96px; height: 96px; margin-right: 10px; bottom: 0; } #rhAppKnapp.kort .ikon { font-size: 34px; }
   }
+  /* App-lådan i webbläget (utan launchern): som "Alla quiz" och lådan i launchern */
+  #rhWebbLada { position: fixed; inset: 0; z-index: 8990; display: none; flex-direction: column; box-sizing: border-box; padding: 92px 28px 24px;
+    background: rgba(12,16,22,.78); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
+  #rhWebbLada.visa { display: flex; }
+  #rhWebbLada .hemknapp { position: absolute; top: 18px; left: 18px; }
+  #rhWebbLada h2 { font-size: 34px; font-weight: 800; color: #fff; text-shadow: 0 2px 8px rgba(0,0,0,.5); margin: 0 0 16px 6px; }
+  #rhWebbLada .rutnat { display: grid; grid-template-columns: repeat(auto-fill, 124px); gap: 26px 18px; overflow-y: auto; padding: 20px 12px 30px; justify-content: center; }
+  #rhWebbLada .rutnat .kort { width: 124px; height: 138px; margin: 0; position: relative; }
   #topp.avisBatteri { background: rgba(196, 43, 43, .88) !important; border-color: rgba(255,255,255,.5) !important; }
 </style>
 <script>
@@ -37,16 +45,20 @@
  *  - Frågar ramen (index.html på GitHub) om den är launchern (rh-launcher-fraga → rh-launcher).
  *  - Hämtar launcherns inställningar från servern (apiLauncher, med plattans rapport) och lämnar dem till ramen (rh-launcher-inst).
  *  - Lägger ett Appar-kort i dockan som öppnar app-lådan i ramen (rh-appar-visa). Lådan visar bara apparna superadmin har valt.
- *  - Hem- och Tillbaka-knappen på plattan tar Ronny tillbaka till startsidan. */
+ *  - Hem- och Tillbaka-knappen på plattan tar Ronny tillbaka till startsidan.
+ * Utan launchern (vanlig webbläsare, Ronnys nuvarande platta) körs "webbläget" (L.webb): sidans egna kort kan ändå ligga i en app-låda
+ * (en egen låda här på sidan), i mappar och lyftas upp i dockan när de har något nytt. Inställningarna är då sidans egna (beta/live),
+ * de som superadmin väljer under "Ronnys sida utan launcher" på familjesidan. */
 (function () {
-  if (!window.START || !START.r || !START.ram || window.top === window) return;
-  var L = { ja: false, rapport: null, inst: lsLas('rh_launcherInst', null), hamtar: false, avis: {} };
-  function tillRam(m) { try { window.top.postMessage(m, START.ram); } catch (e) {} }
-  function antal() { var i = L.inst || {}; return (i.appar || []).filter(function (a) { return !a.dock && !a.mapp; }).length + (i.genvagar || []).length + ladKort().length; }
+  if (!window.START || !START.r) return;
+  var RAM = !!START.ram && window.top !== window;
+  var L = { ja: false, webb: false, rapport: null, inst: lsLas('rh_launcherInst', null), hamtar: false, avis: {} };
+  function tillRam(m) { if (!RAM) return; try { window.top.postMessage(m, START.ram); } catch (e) {} }
+  function antal() { var i = L.inst || {}; return L.ja ? (i.appar || []).filter(function (a) { return !a.dock && !a.mapp; }).length + (i.genvagar || []).length + ladKort().length : ladKort().length; }
   /* Sidans kort i app-lådan (inst.ladKort, t.ex. Kameror). De plockas ur dockan när den ritats och läggs i LAD (gömd), utom när kortet
      har något nytt (en röd siffra, class="olast"): då står det kvar i dockan, som en app med avisering. Ett kort i en mapp går före. */
   function iNagonMapp(k) { return ((L.inst || {}).mappar || []).some(function (m) { return (m.kort || []).indexOf(k) >= 0; }); }
-  function ladKort() { var i = L.inst || {}; return L.ja ? (i.ladKort || []).filter(function (k) { return !iNagonMapp(k); }) : []; }
+  function ladKort() { var i = L.inst || {}; return L.ja || L.webb ? (i.ladKort || []).filter(function (k) { return !iNagonMapp(k); }) : []; }
   var LAD = null;
   function ladLista() {
     return LAD ? Array.prototype.slice.call(LAD.children).map(function (el) {
@@ -70,7 +82,7 @@
     });
   }
   /* Mappar i dockan: bara de som har någon app som finns på plattan */
-  function mappAppar(id) { var i = L.inst || {}; return (i.appar || []).filter(function (a) { return a.mapp === id && (!L.finns || L.finns[a.pkg]); }); }
+  function mappAppar(id) { var i = L.inst || {}; if (!L.ja) return []; return (i.appar || []).filter(function (a) { return a.mapp === id && (!L.finns || L.finns[a.pkg]); }); }
   /* Sidans egna kort (t.ex. Meddelanden) kan också ligga i en mapp: m.kort = ['medd', …]. De plockas ur dockan när den ritats (iMappar)
      och visas i bubblan. KORT_HTML är korten som de såg ut senast dockan ritades. */
   var KORT_HTML = {};
@@ -78,7 +90,7 @@
   function mappAntal(m) { return mappAppar(m.id).length + mappKort(m).length; }
   function mappar() { var i = L.inst || {}; return (i.mappar || []).filter(function (m) { return mappAppar(m.id).length || (m.kort || []).length; }); }
   function iMappar() {
-    var d = document.getElementById('dock'); if (!d || !L.ja) return;
+    var d = document.getElementById('dock'); if (!d || !(L.ja || L.webb)) return;
     try { iLadan(d); } catch (e) {}
     var flyttat = false;
     mappar().forEach(function (m) {
@@ -138,6 +150,7 @@
     var d = e.data || {};
     if (d.typ === 'rh-launcher' && d.ja) {
       var forst = !L.ja; L.ja = true; L.rapport = d.rapport || null;
+      if (L.webb) { L.webb = false; L.inst = lsLas('rh_launcherInst', null); }
       if (L.rapport && typeof L.rapport.batteri === 'number') { L.batteri = L.rapport.batteri; L.laddar = !!L.rapport.laddar; }
       if (forst) { omrita(); hamta(); setInterval(function () { if (!document.hidden) hamta(); }, 2 * 60000); }
     }
@@ -175,7 +188,28 @@
     else if (d.typ === 'rh-app-oppnad') { if (typeof analys === 'function') analys('reakt', 'Appar', 'Öppnade ' + String(d.namn || '').slice(0, 40)); }
   });
   tillRam({ typ: 'rh-launcher-fraga' });
-  document.addEventListener('visibilitychange', function () { if (!document.hidden) hamta(); });
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) { hamta(); hamtaWebb(); } });
+  /* Webbläget: svarar inte launchern (ramen i en vanlig webbläsare svarar inte alls) gäller sidans egna inställningar */
+  function hamtaWebb() {
+    if (!L.webb || L.ja || L.hamtar) return;
+    L.hamtar = true;
+    api('apiLauncher', START.r, null).then(function (inst) {
+      L.hamtar = false;
+      if (!inst || L.ja) return;
+      var fore = JSON.stringify(L.inst);
+      L.inst = inst; lsSkriv('rh_launcherWebb', inst);
+      // "Ladda om Ronnys sida" från familjesidan gäller också webbläget (en gång per tryck)
+      var lo = Number(inst.laddaOm) || 0, sett = Number(lsLas('rh_webbLaddaOm', 0)) || 0;
+      if (lo > sett) { lsSkriv('rh_webbLaddaOm', lo); if (sett) { location.reload(); return; } }
+      if (JSON.stringify(inst) !== fore) omrita();
+    }).catch(function () { L.hamtar = false; });
+  }
+  setTimeout(function () {
+    if (L.ja) return;
+    L.webb = true; L.inst = lsLas('rh_launcherWebb', null);
+    if (L.inst) omrita();
+    hamtaWebb(); setInterval(function () { if (!document.hidden) hamtaWebb(); }, 2 * 60000);
+  }, RAM ? 1200 : 0);
 
   /* Appar-kortet i dockan (sist bland de fasta korten). Hakas på platsKort, som visaKort() redan frågar efter. */
   // App-lådans ikon: blå ruta med nio vita prickar
@@ -190,12 +224,12 @@
         (IKONER[a.pkg] ? '<img alt="" src="' + IKONER[a.pkg] + '" style="width:1.15em;height:1.15em;display:block;margin:0 auto">' : '📱') + '</div><div class="titel">' + esc(namn) + '</div><div class="fran">' + (n ? 'Ny avisering' : 'App') + '</div>' +
         (n ? '<span class="olast">' + (n > 9 ? '9+' : n) + '</span>' : '') + '</button>' }]);
     });
-    if (L.ja) mappar().forEach(function (m) {
+    if (L.ja || L.webb) mappar().forEach(function (m) {
       var n = mappSiffra(m);
       ut = ut.concat([{ i: 'mapp:' + m.id, h: '<button class="kort appDock appMapp" data-i="mapp:' + esc(m.id) + '" data-mapp="' + esc(m.id) + '"><div class="ikon">' + esc(m.ikon || '📁') + '</div><div class="titel">' + esc(m.namn) + '</div><div class="fran">' + mappAntal(m) + ' st</div>' +
         (n ? '<span class="olast">' + (n > 9 ? '9+' : n) + '</span>' : '') + '</button>' }]);
     });
-    if (L.ja && i.knapp !== false && antal()) {
+    if ((L.ja || L.webb) && i.knapp !== false && antal()) {
       ut = ut.concat([{ i: 'appar', h: '<button class="kort appar" data-i="appar"><div class="ikon">' + APP_IKON + '</div><div class="titel">' + esc(i.knappNamn || 'Appar') + '</div><div class="fran">' + antal() + ' st</div></button>' }]);
     }
     return ut;
@@ -274,7 +308,24 @@
     bubbla.style.visibility = ''; bubbla.style.display = ''; bubbla.classList.add('visa'); skydd.classList.add('visa');
     if (typeof analys === 'function') analys('reakt', 'Appar', 'Öppnade mappen ' + m.namn);
   }
-  window.addEventListener('message', function (e) { if (e.origin === START.ram && e.data && (e.data.typ === 'rh-hem' || e.data.typ === 'rh-tillbaka')) stangMapp(); });
+  window.addEventListener('message', function (e) { if (e.origin === START.ram && e.data && (e.data.typ === 'rh-hem' || e.data.typ === 'rh-tillbaka')) { stangMapp(); stangWebbLada(); } });
+  /* App-lådan i webbläget: samma utseende som lådan i launchern (och "Alla quiz"), med sidans egna kort */
+  var webbLada = null;
+  function visaWebbLada() {
+    if (!webbLada) {
+      webbLada = document.createElement('div'); webbLada.id = 'rhWebbLada';
+      webbLada.innerHTML = '<button class="hemknapp">🏠 Hem</button><h2></h2><div class="rutnat"></div>';
+      document.body.appendChild(webbLada);
+      webbLada.addEventListener('click', function (e) { if (e.target === webbLada) stangWebbLada(); });
+    }
+    var i = L.inst || {};
+    webbLada.querySelector('h2').innerHTML = APP_IKON.replace('display:block;margin:0 auto', 'display:inline-block;vertical-align:-.12em;margin-right:.35em') + esc(i.knappNamn || 'Appar');
+    webbLada.querySelector('.rutnat').innerHTML = LAD ? Array.prototype.slice.call(LAD.children).map(function (el) {
+      return el.outerHTML.replace(/<span class="ny">[^<]*<\/span>/g, '');
+    }).join('') : '';
+    webbLada.classList.add('visa');
+  }
+  function stangWebbLada() { if (webbLada) webbLada.classList.remove('visa'); }
   document.addEventListener('click', function (e) {
     var mk = e.target.closest && e.target.closest('.kort.appMapp[data-mapp]');
     if (mk) { e.stopImmediatePropagation(); e.preventDefault(); if (bubbla && bubbla.classList.contains('visa')) stangMapp(); else visaMapp(mk); return; }
@@ -296,8 +347,21 @@
       stangMapp();
       return;
     }
+    var wk = e.target.closest && e.target.closest('#rhWebbLada .kort[data-i]');
+    if (wk) {
+      e.stopImmediatePropagation(); e.preventDefault();
+      var org = LAD && LAD.querySelector('.kort[data-i="' + wk.getAttribute('data-i') + '"]');
+      stangWebbLada();
+      if (org && typeof kortKlick === 'function') {
+        if (typeof analys === 'function') analys('reakt', 'Appar', 'Öppnade ' + ((org.querySelector('.titel') || org).textContent || '').slice(0, 40) + ' från app-lådan');
+        kortKlick({ target: org });
+      }
+      return;
+    }
+    if (e.target.closest && e.target.closest('#rhWebbLada .hemknapp')) { e.stopImmediatePropagation(); e.preventDefault(); stangWebbLada(); return; }
     var b = e.target.closest && e.target.closest('.kort[data-i="appar"]'); if (!b) return;
     e.stopImmediatePropagation(); e.preventDefault();
+    if (!L.ja) { visaWebbLada(); if (typeof analys === 'function') analys('reakt', 'Appar', 'Öppnade app-lådan'); return; }
     tillRam({ typ: 'rh-appar-visa', stil: stil(), kort: ladLista() });
     if (typeof analys === 'function') analys('reakt', 'Appar', 'Öppnade app-lådan');
   }, true);
