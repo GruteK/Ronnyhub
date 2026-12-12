@@ -142,7 +142,7 @@
       SIDKORT.map(function (k) {
         return '<div class="lnRad" data-kort="' + k[0] + '"><div class="lnNamn">' + esc(k[1]) + '</div><select data-falt="kortPlats" style="max-width:240px"><option value="">I dockan (alltid)</option><option value="lad"' + (i.ladKort.indexOf(k[0]) >= 0 && !iMapp(k[0]) ? ' selected' : '') + '>I app-lådan (dockan när något är nytt)</option>' +
           i.mappar.map(function (m) { return '<option value="' + esc(m.id) + '"' + (iMapp(k[0]) === m.id ? ' selected' : '') + '>' + esc(m.ikon + ' ' + (m.namn || 'Mapp')) + '</option>'; }).join('') + '</select>' +
-          (i.ladKort.indexOf(k[0]) >= 0 && !iMapp(k[0]) ? katVal('kortKat', i.kortKat[k[0]] || '') : '') + '</div>';
+          (!iMapp(k[0]) ? katVal('kortKat', i.kortKat[k[0]] || '') : '')   /* kategorin gäller när kortet ligger i app-lådan */ + '</div>';
       }).join('') + '</div>';
     var kats = i.kategorier.map(function (k, n) {
       var st = i.appar.filter(function (a) { return a.kat === k.id && !a.dock && !a.mapp; }).length + i.genvagar.filter(function (g) { return g.kat === k.id; }).length +
@@ -153,7 +153,7 @@
     var katDel = '<h4>Kategorier i app-lådan</h4><div class="mjuk">App-lådan delas upp som quizlistan på Ronnys sida: en flik per kategori och "Alla" med en rubrik för varje kategori. Välj kategori för appar, genvägar och sidans kort i app-lådan i listorna nedanför. Det som saknar kategori hamnar under Övrigt.</div>' +
       '<div class="lnLista">' + kats + '</div><div class="rad" style="margin-top:6px"><button class="liten" data-g="kNy">＋ Ny kategori</button></div>';
     var genv = i.genvagar.map(function (g, n) {
-      return '<div class="lnRad" data-n="' + n + '"><input type="text" class="lnEmoji" data-falt="gIkon" value="' + esc(g.ikon) + '" title="Ikon (emoji)"><input type="text" data-falt="gNamn" value="' + esc(g.namn) + '" placeholder="Namn">' +
+      return '<div class="lnRad" data-n="' + n + '"><button type="button" class="lnIkonKnapp" data-g="gIkonVal" title="Byt ikon">' + esc(g.ikon || '🔗') + '</button><input type="text" data-falt="gNamn" value="' + esc(g.namn) + '" placeholder="Namn">' +
         '<input type="text" data-falt="gUrl" value="' + esc(g.url) + '" placeholder="https://…">' + katVal('gKat', g.kat || '') + '<button class="liten" data-g="gUpp">↑</button><button class="liten" data-g="gNer">↓</button><button class="liten" data-g="gBort">✕</button></div>';
     }).join('') || '<div class="mjuk">Inga genvägar.</div>';
     document.getElementById('lnInnehall').innerHTML =
@@ -232,6 +232,13 @@
       var satt2 = function (ik) { if (!ik) return; kp.ikon = String(ik).trim().slice(0, 8); LN.andrat = true; lnRita(); };
       if (typeof ikonPopupVisa === 'function') ikonPopupVisa('Ikon för kategorin ' + (kp.namn || ''), LN_MAPP_IKONER.concat(typeof IKON_GRUPPER !== 'undefined' ? IKON_GRUPPER : []), kp.ikon, satt2);
       else satt2(prompt('Skriv en emoji som ikon för kategorin', kp.ikon || '📂'));
+      return;
+    }
+    else if (g === 'gIkonVal') {
+      var gp = i.genvagar[n]; if (!gp) return;
+      var satt3 = function (ik) { if (!ik) return; gp.ikon = String(ik).trim().slice(0, 8); LN.andrat = true; lnRita(); };
+      if (typeof ikonPopupVisa === 'function') ikonPopupVisa('Ikon för ' + (gp.namn || 'webbsidan'), LN_MAPP_IKONER.concat(typeof IKON_GRUPPER !== 'undefined' ? IKON_GRUPPER : []), gp.ikon, satt3);
+      else satt3(prompt('Skriv en emoji som ikon för webbsidan', gp.ikon || '🔗'));
       return;
     }
     else if (g === 'kUpp') flytta(i.kategorier, n, -1); else if (g === 'kNer') flytta(i.kategorier, n, 1);
