@@ -131,7 +131,7 @@
     var cs = getComputedStyle(document.documentElement), k = document.querySelector('#dock .kort'), kc = k ? getComputedStyle(k) : null;
     return { panel: cs.getPropertyValue('--panel').trim(), text: cs.getPropertyValue('--text').trim(), mjuk: cs.getPropertyValue('--mjuk').trim(),
       skugga: cs.getPropertyValue('--skugga').trim(), kort: kc ? kc.backgroundColor : cs.getPropertyValue('--kort').trim(), kortBild: kc && kc.backgroundImage !== 'none' ? kc.backgroundImage : '',
-      font: getComputedStyle(document.body).fontFamily };
+      font: getComputedStyle(document.body).fontFamily, zoom: parseFloat(cs.zoom) || 1 };
   }
   /* Bubblan för en mapp: ritas direkt (ikonerna finns redan), med pilen mot mappens kort */
   var bubbla = null, skydd = null;
