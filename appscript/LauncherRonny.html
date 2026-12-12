@@ -13,6 +13,21 @@
   #rhMappBubbla button.kort .ikon img { width: 1.3em; height: 1.3em; display: block; margin: 0 auto; }
   #rhMappSkydd { position: fixed; inset: 0; z-index: 8999; display: none; background: rgba(0,0,0,.25); }
   #rhMappSkydd.visa { display: block; }
+  /* Appar-knappen står för sig själv till vänster om dockan, alltid på samma ställe (rullar inte med dockan).
+     Dockan krymps lika mycket på båda sidor så att den står kvar i mitten och knappen får plats. */
+  #dockRam.harAppar { max-width: calc(100% - 300px); }
+  #dockRam.harAppar.rullar { max-width: calc(100% - 340px); }
+  #dockRam.harAppar:has(#dock:empty) { display: block; }
+  #dockRam.harAppar .dockPil.vanster { left: -48px; }
+  #rhAppKnapp.kort { position: absolute; right: 100%; bottom: 0; margin: 0 14px 0 0; width: 106px; height: 106px; padding: 6px; border-radius: 26px;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; }
+  #dockRam.harAppar.merV #rhAppKnapp.kort { margin-right: 64px; }   /* plats för vänsterpilen mellan knappen och dockan */
+  #rhAppKnapp.kort .ikon { font-size: 40px; } #rhAppKnapp.kort .titel { font-size: 15px; margin-top: 4px; } #rhAppKnapp.kort .fran { display: none; }
+  #rhAppKnapp.kort:active { transform: scale(.95); }
+  @media (max-width: 900px), (orientation: portrait) {
+    #dockRam.harAppar { max-width: calc(100% - 260px); } #dockRam.harAppar.rullar { max-width: calc(100% - 300px); }
+    #rhAppKnapp.kort { width: 96px; height: 96px; margin-right: 10px; } #rhAppKnapp.kort .ikon { font-size: 34px; }
+  }
   #topp.avisBatteri { background: rgba(196, 43, 43, .88) !important; border-color: rgba(255,255,255,.5) !important; }
 </style>
 <script>
@@ -137,11 +152,17 @@
     }
     return ut;
   };
-  /* Appar-kortet står längst till vänster i dockan: flyttas dit varje gång dockan ritas om – om inte familjen själv bestämt dockans ordning (Inställningar → Startsidan) */
+  /* Appar-kortet ligger inte i dockan utan som en egen knapp till vänster om den (Niklas 2026-12-12), oavsett dockans ordning.
+     Varje gång dockan ritas om flyttas kortet ut ur #dock till #rhAppKnapp i #dockRam. */
   function tillMitten() {
-    var o = typeof inst === 'function' ? inst('dockOrdning') : null; if (o && o.length) return;
-    var d = document.getElementById('dock'), k = d && d.querySelector('.kort[data-i="appar"]'); if (!k) return;
-    if (d.firstElementChild !== k) d.insertBefore(k, d.firstElementChild);
+    var ram = document.getElementById('dockRam'), d = document.getElementById('dock'); if (!ram || !d) return;
+    var k = d.querySelector('.kort[data-i="appar"]'), gammal = document.getElementById('rhAppKnapp');
+    if (!k) { if (gammal) gammal.remove(); ram.classList.remove('harAppar'); return; }   // knappen avslagen eller inga appar
+    k.remove();
+    k.id = 'rhAppKnapp';
+    if (gammal) { if (gammal.innerHTML !== k.innerHTML) gammal.innerHTML = k.innerHTML; }
+    else ram.appendChild(k);
+    ram.classList.add('harAppar');
   }
   if (typeof visaKort === 'function') {
     var gammalVisa = visaKort;
