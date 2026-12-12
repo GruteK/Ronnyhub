@@ -336,7 +336,7 @@
     function lasAppar() { try { installerade = JSON.parse(N.appar() || '[]'); } catch (e) { installerade = []; } }
     lasAppar();
     function tillInre(m) { if (inre) try { inre.k.postMessage(m, inre.o); } catch (e) {} }
-    function rapport() { return { id: info.id, version: info.version, modell: info.modell, android: info.android, hem: !!info.hem, batteri: info.batteri, laddar: info.laddar, wifi: info.wifi, avis: info.avis, webview: info.webview, fps: fps, appar: installerade.map(function (a) { return { pkg: a.pkg, namn: a.namn, sys: !!a.sys }; }) }; }
+    function rapport() { return { id: info.id, version: info.version, modell: info.modell, android: info.android, hem: !!info.hem, batteri: info.batteri, laddar: info.laddar, wifi: info.wifi, avis: info.avis, webview: info.webview, text: info.text, dpi: info.dpi, fps: fps, appar: installerade.map(function (a) { return { pkg: a.pkg, namn: a.namn, sys: !!a.sys }; }) }; }
     function escH(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
 
     var APPIK = '<svg viewBox="0 0 48 48" width="1em" height="1em" style="vertical-align:-.12em;margin-right:.35em" aria-hidden="true"><rect width="48" height="48" rx="11" fill="#2196f3"/><g fill="#fff"><circle cx="13" cy="13" r="4.6"/><circle cx="24" cy="13" r="4.6"/><circle cx="35" cy="13" r="4.6"/><circle cx="13" cy="24" r="4.6"/><circle cx="24" cy="24" r="4.6"/><circle cx="35" cy="24" r="4.6"/><circle cx="13" cy="35" r="4.6"/><circle cx="24" cy="35" r="4.6"/><circle cx="35" cy="35" r="4.6"/></g></svg>';   // blå ruta med nio vita prickar, samma som Appar-kortet i dockan
@@ -474,7 +474,7 @@
 <script src="config.js"></script>
 <script>
   // Ramens version – höj den tillsammans med CACHE i sw.js.
-  var RAM_VERSION = 26;
+  var RAM_VERSION = 27;
   // Senaste versionen varje gång: service workern kollas direkt (aldrig från webbläsarens cache),
   // och tar en ny över medan laddskärmen syns laddas sidan om en gång.
   if ('serviceWorker' in navigator) {

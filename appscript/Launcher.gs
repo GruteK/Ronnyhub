@@ -129,7 +129,7 @@ function apiLauncher(r, rapport) {
       batteri: isFinite(Number(rapport.batteri)) && rapport.batteri !== null && rapport.batteri !== undefined ? Math.round(Number(rapport.batteri)) : null, laddar: !!rapport.laddar,
       wifi: isFinite(Number(rapport.wifi)) && rapport.wifi !== null && rapport.wifi !== undefined ? Math.round(Number(rapport.wifi)) : null,
       avis: rapport.avis === true ? true : rapport.avis === false ? false : null,
-      beta: launcherArBeta_(), webview: txt(rapport.webview, 30), fps: isFinite(Number(rapport.fps)) && rapport.fps ? Math.max(0, Math.min(240, Math.round(Number(rapport.fps)))) : null, appar: appar,
+      beta: launcherArBeta_(), webview: txt(rapport.webview, 30), text: isFinite(Number(rapport.text)) && rapport.text ? Math.round(Number(rapport.text)) : null, dpi: isFinite(Number(rapport.dpi)) && rapport.dpi ? Math.round(Number(rapport.dpi)) : null, fps: isFinite(Number(rapport.fps)) && rapport.fps ? Math.max(0, Math.min(240, Math.round(Number(rapport.fps)))) : null, appar: appar,
       fick: { appar: ut.appar.length, mappar: ut.mappar.length, egen: !!ut.egen, t: Number(ut.t) || 0 } };   // vad plattan fick (syns i admin)
     // Får inte bli för stort för en property (9 kB): systemappar tas bort först, sedan klipps listan
     var json = function () { return JSON.stringify(ny); };
