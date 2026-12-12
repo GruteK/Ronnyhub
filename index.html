@@ -313,6 +313,9 @@
   #rhLada .app:active { transform: scale(.96); }
   #rhLada .app img { width: 52px; height: 52px; }
   #rhLada .app .emoji { width: 52px; height: 52px; border-radius: 14px; background: #3b74c4; display: flex; align-items: center; justify-content: center; font-size: 32px; }
+  #rhLada .app { position: relative; }
+  #rhLada .app .olast { position: absolute; top: -6px; right: -6px; min-width: 28px; height: 28px; padding: 0 7px; box-sizing: border-box; border-radius: 14px; background: #e5484d; color: #fff;
+    font: 800 16px/28px system-ui, sans-serif; font-style: normal; text-align: center; box-shadow: 0 2px 6px rgba(0,0,0,.4); }
   #rhLada .tomt { font-size: 22px; opacity: .85; }
   #rhVantaAppar { position: absolute; left: 24px; bottom: 24px; z-index: 4; display: none; font: 700 26px/1 "Segoe UI", Roboto, Arial, sans-serif; color: #fff;
     background: rgba(22, 34, 50, .85); border: 0; border-radius: 22px; padding: 20px 28px; }
@@ -351,6 +354,13 @@
     function rita() {
       var finns = {}; installerade.forEach(function (a) { finns[a.pkg] = a; });
       var rutor = [];
+      // Ronnys sidas egna kort som ligger i app-lådan (t.ex. Kameror): skickas med rh-appar-visa, öppnas av sidan (rh-kort-oppna)
+      ladKort.forEach(function (k) {
+        if (!k || !/^[\w-]{1,20}$/.test(k.i || '')) return;
+        var bild = /^(data:image\/|https:\/\/)/.test(k.ikon || '');
+        rutor.push('<button class="app" data-kort="' + escH(k.i) + '">' + (bild ? '<img alt="" src="' + escH(k.ikon) + '">' : '<span class="emoji">' + escH(k.ikon || '⭐') + '</span>') +
+          '<span>' + escH(k.titel || '') + '</span>' + (k.olast ? '<i class="olast">' + escH(k.olast) + '</i>' : '') + '</button>');
+      });
       (inst.appar || []).forEach(function (a) {
         if (!a || !finns[a.pkg] || a.dock || a.mapp) return;   // appar i dockan och i mappar visas av Ronnys sida
         if (!(a.pkg in ikoner)) { try { ikoner[a.pkg] = N.ikon(a.pkg) || ''; } catch (e) { ikoner[a.pkg] = ''; } }
@@ -364,6 +374,7 @@
       document.getElementById('rhLadaRubrik').innerHTML = APPIK + escH(inst.knappNamn || 'Appar');
       vantaKnapp.innerHTML = APPIK + escH(inst.knappNamn || 'Appar');
     }
+    var ladKort = [], ladKortJ = '[]';
     rita();
     function visa() { lada.classList.add('visa'); }
     function stil(st) {
@@ -378,6 +389,8 @@
     lada.addEventListener('click', function (e) {
       if (e.target === lada || e.target.closest('.stang')) { stang(); return; }
       var b = e.target.closest('.app'); if (!b) return;
+      var kk = b.getAttribute('data-kort');
+      if (kk) { stang(); tillInre({ typ: 'rh-kort-oppna', i: kk }); return; }
       var pkg = b.getAttribute('data-pkg'), gi = b.getAttribute('data-genvag'), namn = b.textContent, ok = false;
       if (pkg) ok = N.oppna(pkg);
       else if (gi != null) { var g = (inst.genvagar || [])[Number(gi)]; ok = !!g && N.oppnaLank(g.url); }
@@ -404,10 +417,10 @@
     function medLokal(ny) {
       var l = lokalVantar(); if (!l) return ny;
       var x = {}; Object.keys(ny).forEach(function (k) { x[k] = ny[k]; });
-      if (Array.isArray(l.appar)) x.appar = l.appar; if (Array.isArray(l.mappar)) x.mappar = l.mappar;
+      if (Array.isArray(l.appar)) x.appar = l.appar; if (Array.isArray(l.mappar)) x.mappar = l.mappar; if (Array.isArray(l.ladKort)) x.ladKort = l.ladKort;
       return x;
     }
-    function skickaLokal() { var l = lokalVantar(); if (l) tillInre({ typ: 'rh-launcher-lokal', lokal: { appar: l.appar, mappar: l.mappar }, id: l.id }); }
+    function skickaLokal() { var l = lokalVantar(); if (l) tillInre({ typ: 'rh-launcher-lokal', lokal: { appar: l.appar, mappar: l.mappar, ladKort: l.ladKort }, id: l.id }); }
     window.rhLauncherLokal = function (json) {
       var l; try { l = typeof json === 'string' ? JSON.parse(json) : json; } catch (e) { return; }
       if (!l || typeof l !== 'object') return;
@@ -436,7 +449,12 @@
       }
       else if (d.typ === 'rh-launcher-inst') nyInst(d.inst);
       else if (d.typ === 'rh-launcher-lokal-ok') { var l = lokalVantar(); if (l && l.id === d.id) try { localStorage.removeItem('rh_launcherLokal'); } catch (x) {} }
-      else if (d.typ === 'rh-appar-visa') { stil(d.stil); visa(); }
+      else if (d.typ === 'rh-appar-visa') {
+        stil(d.stil);
+        var kj = JSON.stringify(Array.isArray(d.kort) ? d.kort.slice(0, 20) : []);
+        if (kj !== ladKortJ) { ladKortJ = kj; ladKort = JSON.parse(kj); rita(); }
+        visa();
+      }
       else if (d.typ === 'rh-app-oppna') { if (d.pkg && N.oppna(String(d.pkg))) stang(); }
       else if (d.typ === 'rh-launcher-meny') { try { N.meny(); } catch (x) {} }
     };
@@ -474,7 +492,7 @@
 <script src="config.js"></script>
 <script>
   // Ramens version – höj den tillsammans med CACHE i sw.js.
-  var RAM_VERSION = 27;
+  var RAM_VERSION = 28;
   // Senaste versionen varje gång: service workern kollas direkt (aldrig från webbläsarens cache),
   // och tar en ny över medan laddskärmen syns laddas sidan om en gång.
   if ('serviceWorker' in navigator) {

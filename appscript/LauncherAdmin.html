@@ -119,11 +119,12 @@
     // Sidans egna kort (Meddelanden, Spel …) kan också läggas i en mapp
     var SIDKORT = [['spel', '🎲 Spel'], ['medd', '💌 Meddelanden'], ['fbk', '🏒 Färjestad'], ['positiva', '❤️ Fina ord'], ['veckans', '🔍 Veckans bild'], ['fler', '📚 Quiz'], ['bilder', '🖼️ Bilder'], ['kameror', '📹 Kameror'], ['dagfraga', '❓ Dagens fråga'], ['karta', '🗺️ Kartan']];
     var iMapp = function (k) { var m = i.mappar.filter(function (x) { return (x.kort || []).indexOf(k) >= 0; })[0]; return m ? m.id : ''; };
-    var sidkort = i.mappar.length ? '<h4>Sidans egna kort i mapparna</h4><div class="mjuk">T.ex. Meddelanden i en mapp tillsammans med appen Messages. Kortet försvinner då från dockan och ligger i mappen.</div><div class="lnLista">' +
+    i.ladKort = i.ladKort || [];
+    var sidkort = '<h4>Sidans egna kort</h4><div class="mjuk">I dockan: alltid där. I app-lådan: syns i dockan bara när det finns något nytt (t.ex. ett nytt meddelande), annars i app-lådan. I en mapp: t.ex. Meddelanden tillsammans med appen Messages.</div><div class="lnLista">' +
       SIDKORT.map(function (k) {
-        return '<div class="lnRad" data-kort="' + k[0] + '"><div class="lnNamn">' + esc(k[1]) + '</div><select data-falt="kortPlats" style="max-width:200px"><option value="">I dockan som vanligt</option>' +
+        return '<div class="lnRad" data-kort="' + k[0] + '"><div class="lnNamn">' + esc(k[1]) + '</div><select data-falt="kortPlats" style="max-width:240px"><option value="">I dockan (alltid)</option><option value="lad"' + (i.ladKort.indexOf(k[0]) >= 0 && !iMapp(k[0]) ? ' selected' : '') + '>I app-lådan (dockan när något är nytt)</option>' +
           i.mappar.map(function (m) { return '<option value="' + esc(m.id) + '"' + (iMapp(k[0]) === m.id ? ' selected' : '') + '>' + esc(m.ikon + ' ' + (m.namn || 'Mapp')) + '</option>'; }).join('') + '</select></div>';
-      }).join('') + '</div>' : '';
+      }).join('') + '</div>';
     var genv = i.genvagar.map(function (g, n) {
       return '<div class="lnRad" data-n="' + n + '"><input type="text" class="lnEmoji" data-falt="gIkon" value="' + esc(g.ikon) + '" title="Ikon (emoji)"><input type="text" data-falt="gNamn" value="' + esc(g.namn) + '" placeholder="Namn">' +
         '<input type="text" data-falt="gUrl" value="' + esc(g.url) + '" placeholder="https://…"><button class="liten" data-g="gUpp">↑</button><button class="liten" data-g="gNer">↓</button><button class="liten" data-g="gBort">✕</button></div>';
@@ -258,6 +259,7 @@
       if (e.type !== 'change') return;
       var k = t.closest('[data-kort]').getAttribute('data-kort');
       i.mappar.forEach(function (m) { m.kort = (m.kort || []).filter(function (x) { return x !== k; }); if (m.id === t.value) m.kort.push(k); });
+      i.ladKort = (i.ladKort || []).filter(function (x) { return x !== k; }); if (t.value === 'lad') i.ladKort.push(k);
       LN.andrat = true; lnRita(); return;
     }
     else if (f === 'mIkon') i.mappar[n].ikon = t.value;

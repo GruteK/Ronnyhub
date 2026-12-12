@@ -42,7 +42,33 @@
   if (!window.START || !START.r || !START.ram || window.top === window) return;
   var L = { ja: false, rapport: null, inst: lsLas('rh_launcherInst', null), hamtar: false, avis: {} };
   function tillRam(m) { try { window.top.postMessage(m, START.ram); } catch (e) {} }
-  function antal() { var i = L.inst || {}; return (i.appar || []).filter(function (a) { return !a.dock && !a.mapp; }).length + (i.genvagar || []).length; }
+  function antal() { var i = L.inst || {}; return (i.appar || []).filter(function (a) { return !a.dock && !a.mapp; }).length + (i.genvagar || []).length + ladKort().length; }
+  /* Sidans kort i app-lådan (inst.ladKort, t.ex. Kameror). De plockas ur dockan när den ritats och läggs i LAD (gömd), utom när kortet
+     har något nytt (en röd siffra, class="olast"): då står det kvar i dockan, som en app med avisering. Ett kort i en mapp går före. */
+  function iNagonMapp(k) { return ((L.inst || {}).mappar || []).some(function (m) { return (m.kort || []).indexOf(k) >= 0; }); }
+  function ladKort() { var i = L.inst || {}; return L.ja ? (i.ladKort || []).filter(function (k) { return !iNagonMapp(k); }) : []; }
+  var LAD = null;
+  function ladLista() {
+    return LAD ? Array.prototype.slice.call(LAD.children).map(function (el) {
+      var ik = el.querySelector('.ikon'), img = ik && ik.querySelector('img'), o = el.querySelector('.olast');
+      var t = (el.querySelector('.titel') || {}).textContent || '';
+      var e = ik ? ik.textContent.trim() : '';
+      return { i: el.getAttribute('data-i'), ikon: img ? img.src : (e || LAD_IKON[el.getAttribute('data-i')] || '⭐'), titel: t.trim().slice(0, 40), olast: o ? o.textContent.trim().slice(0, 3) : '' };
+    }) : [];
+  }
+  var LAD_IKON = { positiva: '❤️', fbk: '🏒', medd: '💌', spel: '🎲', fler: '📚', bilder: '🖼️', kameror: '📹', dagfraga: '❓', karta: '🗺️', veckans: '🔍' };
+  function iLadan(d) {
+    var lk = ladKort();
+    if (!LAD) { LAD = document.createElement('div'); LAD.id = 'rhLadKort'; LAD.style.display = 'none'; document.body.appendChild(LAD); }
+    LAD.innerHTML = '';
+    var lyft = (L.inst || {}).avisDock !== false;
+    lk.forEach(function (k) {
+      var el = d.querySelector('.kort[data-i="' + k + '"]'); if (!el) return;
+      if (lyft && el.querySelector('.olast')) return;   // något nytt: står kvar i dockan
+      el.classList.remove('dfGomd');
+      LAD.appendChild(el);
+    });
+  }
   /* Mappar i dockan: bara de som har någon app som finns på plattan */
   function mappAppar(id) { var i = L.inst || {}; return (i.appar || []).filter(function (a) { return a.mapp === id && (!L.finns || L.finns[a.pkg]); }); }
   /* Sidans egna kort (t.ex. Meddelanden) kan också ligga i en mapp: m.kort = ['medd', …]. De plockas ur dockan när den ritats (iMappar)
@@ -53,6 +79,7 @@
   function mappar() { var i = L.inst || {}; return (i.mappar || []).filter(function (m) { return mappAppar(m.id).length || (m.kort || []).length; }); }
   function iMappar() {
     var d = document.getElementById('dock'); if (!d || !L.ja) return;
+    try { iLadan(d); } catch (e) {}
     var flyttat = false;
     mappar().forEach(function (m) {
       (m.kort || []).forEach(function (k) {
@@ -134,6 +161,14 @@
         tillRam({ typ: 'rh-launcher-inst', inst: inst });
         omrita();
       }).catch(function () {});   // försöker igen nästa gång sidan laddas (ramen sparar ändringen tills den gått fram)
+    }
+    else if (d.typ === 'rh-kort-oppna') {
+      // Ett av sidans kort i app-lådan: öppnas som om det låg i dockan
+      var el = LAD && LAD.querySelector('.kort[data-i="' + String(d.i || '').replace(/[^\w-]/g, '') + '"]');
+      if (el && typeof kortKlick === 'function') {
+        if (typeof analys === 'function') analys('reakt', 'Appar', 'Öppnade ' + ((el.querySelector('.titel') || el).textContent || '').slice(0, 40) + ' från app-lådan');
+        kortKlick({ target: el });
+      }
     }
     else if (d.typ === 'rh-launcher-batteri') { L.batteri = typeof d.batteri === 'number' ? d.batteri : null; L.laddar = !!d.laddar; }
     else if (d.typ === 'rh-hem' || d.typ === 'rh-tillbaka') { if (document.body.getAttribute('data-lage') && typeof hem === 'function') hem(); }
@@ -263,7 +298,7 @@
     }
     var b = e.target.closest && e.target.closest('.kort[data-i="appar"]'); if (!b) return;
     e.stopImmediatePropagation(); e.preventDefault();
-    tillRam({ typ: 'rh-appar-visa', stil: stil() });
+    tillRam({ typ: 'rh-appar-visa', stil: stil(), kort: ladLista() });
     if (typeof analys === 'function') analys('reakt', 'Appar', 'Öppnade app-lådan');
   }, true);
 })();

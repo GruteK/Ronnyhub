@@ -16,7 +16,7 @@
  *   LAUNCHER_R_<k>    en enhets rapport med apparna (JSON, max ~8 kB) (gemensam)
  */
 
-var LAUNCHER_STD = { knapp: true, knappNamn: 'Appar', appar: [], mappar: [], genvagar: [], skarmPa: true, helskarm: true, avisDock: true, laddaOm: 0, pin: '0050',
+var LAUNCHER_STD = { knapp: true, knappNamn: 'Appar', appar: [], mappar: [], ladKort: [], genvagar: [], skarmPa: true, helskarm: true, avisDock: true, laddaOm: 0, pin: '0050',
   volymMin: 0, ljus: -1, natt: false, nattFran: '22:00', nattTill: '07:00', nattLjus: 10, nattSlack: false, lage: 'auto', t: 0 };
 
 function launcherJson_(k, delad) {
@@ -66,6 +66,8 @@ function launcherTvatta_(x, bas) {
     var kort = (Array.isArray(m.kort) ? m.kort : []).map(String).filter(function (k) { if (SIDANS_KORT.indexOf(k) < 0 || kortSedda[k]) return false; kortSedda[k] = 1; return true; });
     mappar.push({ id: id, namn: txt(m.namn, 24) || 'Mapp', ikon: txt(m.ikon, 8) || '📁', kort: kort });
   });
+  // Sidans kort i app-lådan (lyfts upp i dockan när de har något nytt). Ett kort i en mapp kan inte också ligga i lådan.
+  var ladKort = (Array.isArray(x.ladKort) ? x.ladKort : []).map(String).filter(function (k) { if (SIDANS_KORT.indexOf(k) < 0 || kortSedda[k]) return false; kortSedda[k] = 1; return true; });
   var appar = [], sedda = {};
   (Array.isArray(x.appar) ? x.appar : []).forEach(function (a) {
     var pkg = txt(a && a.pkg, 150);
@@ -89,6 +91,7 @@ function launcherTvatta_(x, bas) {
     knappNamn: txt(x.knappNamn, 24) || 'Appar',
     appar: appar,
     mappar: mappar,
+    ladKort: ladKort,
     genvagar: genvagar,
     skarmPa: x.skarmPa !== false,
     avisDock: x.avisDock !== false,
@@ -223,6 +226,7 @@ function apiLauncherLokal(r, lokal, rapport) {
   var bas = k ? launcherInstFor_(k, launcherArBeta_()) : launcherInst_(), x = JSON.parse(JSON.stringify(bas));
   if (Array.isArray(lokal.appar)) x.appar = lokal.appar;
   if (Array.isArray(lokal.mappar)) x.mappar = lokal.mappar;
+  if (Array.isArray(lokal.ladKort)) x.ladKort = lokal.ladKort;
   var t = launcherTvatta_(x, bas);
   if (k) launcherSparaFor_(k, t); else { t.t = Date.now(); setProp_('LAUNCHER_INST', JSON.stringify(t)); }
   try { logg_(k ? launcherEnhetNamn_(k) : 'Ronnys platta', 'Ändrade appar på plattan', t.appar.length + ' appar, ' + t.mappar.length + ' mappar'); } catch (e) {}
