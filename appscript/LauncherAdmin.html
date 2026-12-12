@@ -36,7 +36,7 @@
     var gFilt = instFiltrera;
     instFiltrera = function () { gFilt.apply(this, arguments); if (INST_KAT === 'launcher' && !(document.getElementById('instSok').value || '').trim()) lnHamta(); };
     var kort = document.createElement('div');
-    kort.className = 'kort gomKat'; kort.id = 'launcherKort'; kort.setAttribute('data-kat', 'launcher');
+    kort.className = 'kort gomKat bara-super'; kort.id = 'launcherKort'; kort.setAttribute('data-kat', 'launcher');
     kort.innerHTML = '<b>📱 Ronnys launcher (hemskärmen på plattan)</b> <span class="mjuk">(bara superadmin)</span>' +
       '<div class="mjuk">Launchern är en app som gör Ronnys sida till plattans hemskärm. Den frågar sidan efter de här inställningarna var 2:a minut, så du kan styra den härifrån. ' +
       'Ladda ner appen: <a href="' + APK + '" target="_blank" rel="noopener">RonnysLauncher.apk</a></div>' +
