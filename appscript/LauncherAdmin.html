@@ -11,6 +11,7 @@
   #launcherKort .lnRad input[type=text] { flex: 1; min-width: 80px; }
   #launcherKort .lnRad input.lnEmoji { flex: 0 0 52px; min-width: 0; text-align: center; }
   #launcherKort .lnRad button { padding: 4px 10px; }
+  #launcherKort .lnRad button.lnIkonKnapp { flex: 0 0 52px; font-size: 22px; line-height: 1; padding: 6px 0; }
   #launcherKort .lnInst { max-height: 360px; overflow: auto; margin-top: 8px; }
   #launcherKort .lnInst label { display: flex; align-items: center; gap: 8px; padding: 5px 4px; margin: 0; font-weight: 400; }
   #launcherKort .lnInst label small { opacity: .55; }
@@ -111,7 +112,7 @@
     i.mappar = i.mappar || [];
     var mappar = i.mappar.map(function (m, n) {
       var st = i.appar.filter(function (a) { return a.mapp === m.id; }).length + (m.kort || []).length;
-      return '<div class="lnRad" data-n="' + n + '"><input type="text" class="lnEmoji" data-falt="mIkon" value="' + esc(m.ikon) + '" title="Ikon (emoji)"><input type="text" data-falt="mNamn" value="' + esc(m.namn) + '" placeholder="Mappens namn, t.ex. TV" maxlength="24">' +
+      return '<div class="lnRad" data-n="' + n + '"><button type="button" class="lnIkonKnapp" data-g="mIkonVal" title="Byt ikon">' + esc(m.ikon || '📁') + '</button><input type="text" data-falt="mNamn" value="' + esc(m.namn) + '" placeholder="Mappens namn, t.ex. TV" maxlength="24">' +
         '<small style="white-space:nowrap">' + st + ' st</small><button class="liten" data-g="mUpp">↑</button><button class="liten" data-g="mNer">↓</button><button class="liten" data-g="mBort" title="Ta bort mappen (apparna flyttas till app-lådan)">✕</button></div>';
     }).join('') || '<div class="mjuk">Inga mappar.</div>';
     // Sidans egna kort (Meddelanden, Spel …) kan också läggas i en mapp
@@ -163,6 +164,16 @@
       }).join('') || '<div class="mjuk">Inga appar matchar.</div>') + '</div>';
   }
 
+  /* Ikoner för mappar i dockan (först i ikonväljaren, sedan familjesidans vanliga) */
+  var LN_MAPP_IKONER = [
+    ['TV och film', ['📺', '🎬', '🍿', '🎥', '📽️', '🎞️', '📡', '🛋️']],
+    ['Musik och radio', ['🎵', '🎶', '📻', '🎧', '🎤', '🎸', '🎹', '🪗']],
+    ['Spel', ['🎮', '🎲', '🃏', '♟️', '🧩', '🎯', '🎳', '🏒']],
+    ['Prata och meddelanden', ['💬', '💌', '📞', '📱', '✉️', '👨‍👩‍👧', '❤️', '👋']],
+    ['Bilder och nyheter', ['📷', '🖼️', '📰', '🗞️', '📖', '📚', '🌦️', '🗺️']],
+    ['Sport', ['🏒', '🎿', '⛷️', '🥅', '🏆', '⚽', '🏅', '🏁']],
+    ['Övrigt', ['📁', '⭐', '🏠', '🚜', '🌲', '🦌', '🐦', '🔧']]
+  ];
   function flytta(l, n, d) { var m = n + d; if (m < 0 || m >= l.length) return; var t = l[n]; l[n] = l[m]; l[m] = t; }
   function lnKlick(e) {
     var b = e.target.closest('button[data-g]'); if (!b || !LN.inst) return;
@@ -171,6 +182,13 @@
     else if (g === 'gUpp') flytta(i.genvagar, n, -1); else if (g === 'gNer') flytta(i.genvagar, n, 1); else if (g === 'gBort') i.genvagar.splice(n, 1);
     else if (g === 'gNy') i.genvagar.push({ ikon: '🔗', namn: '', url: 'https://' });
     else if (g === 'mNy') { i.mappar = i.mappar || []; if (i.mappar.length >= 10) return; i.mappar.push({ id: 'm' + Date.now().toString(36), namn: '', ikon: '📺' }); }
+    else if (g === 'mIkonVal') {
+      var mp = i.mappar[n]; if (!mp) return;
+      var satt = function (ik) { if (!ik) return; mp.ikon = String(ik).trim().slice(0, 8); LN.andrat = true; lnRita(); };
+      if (typeof ikonPopupVisa === 'function') ikonPopupVisa('Ikon för mappen ' + (mp.namn || ''), LN_MAPP_IKONER.concat(typeof IKON_GRUPPER !== 'undefined' ? IKON_GRUPPER : []), mp.ikon, satt);
+      else satt(prompt('Skriv en emoji som ikon för mappen', mp.ikon || '📁'));
+      return;
+    }
     else if (g === 'mUpp') flytta(i.mappar, n, -1); else if (g === 'mNer') flytta(i.mappar, n, 1);
     else if (g === 'mBort') { var bort = i.mappar[n] && i.mappar[n].id; i.mappar.splice(n, 1); i.appar.forEach(function (a) { if (a.mapp === bort) a.mapp = ''; }); }
     else if (g === 'spara') {
