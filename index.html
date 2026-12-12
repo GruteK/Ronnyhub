@@ -497,7 +497,7 @@
 <script src="config.js"></script>
 <script>
   // Ramens version – höj den tillsammans med CACHE i sw.js.
-  var RAM_VERSION = 29;
+  var RAM_VERSION = 30;
   // Senaste versionen varje gång: service workern kollas direkt (aldrig från webbläsarens cache),
   // och tar en ny över medan laddskärmen syns laddas sidan om en gång.
   if ('serviceWorker' in navigator) {
@@ -587,6 +587,14 @@
             document.documentElement.style.background = document.body.style.background = fg;
             try { localStorage.setItem('ronnyhub_farg', fg); } catch (x) {}
           }
+        }
+        else if (d.typ === 'rh-ladda-om') location.reload();   // Ronnys sida: ny version och plattan står orörd
+        else if (d.typ === 'rh-ram-fraga') {   // finns en nyare ram (sw.js har högre CACHE-nummer än RAM_VERSION)?
+          var kalla = e.source, urspr = e.origin;
+          fetch('sw.js?v=' + Date.now(), { cache: 'no-store' }).then(function (s) { return s.text(); }).then(function (t) {
+            var m = /ronnyhub-ram-v(\d+)/.exec(t);
+            kalla.postMessage({ typ: 'rh-ram-svar', ny: !!m && Number(m[1]) > RAM_VERSION }, urspr);
+          }).catch(function () {});
         }
         else if (d.typ === 'rh-ronny') { var r = localStorage.getItem('ronnyhub_sok'); if (r) f.src = bas + r; }   // dolt tryck på "Ronnys Hub"
         else if (d.typ === 'rh-hamta') e.source.postMessage({ typ: 'rh-nyckel', nyckel: localStorage.getItem('ronnyhub_inlogg') || '' }, e.origin);

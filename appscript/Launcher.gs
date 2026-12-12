@@ -16,7 +16,7 @@
  *   LAUNCHER_R_<k>    en enhets rapport med apparna (JSON, max ~8 kB) (gemensam)
  */
 
-var LAUNCHER_STD = { knapp: true, knappNamn: 'Appar', appar: [], mappar: [], ladKort: [], genvagar: [], skarmPa: true, helskarm: true, avisDock: true, laddaOm: 0, pin: '0050',
+var LAUNCHER_STD = { knapp: true, knappNamn: 'Appar', appar: [], mappar: [], ladKort: [], genvagar: [], skarmPa: true, helskarm: true, avisDock: true, laddaOm: 0, pin: '0050', nattOm: true, nattOmTid: '03:00',
   volymMin: 0, ljus: -1, natt: false, nattFran: '22:00', nattTill: '07:00', nattLjus: 10, nattSlack: false, lage: 'auto', t: 0 };
 
 function launcherJson_(k, delad) {
@@ -99,6 +99,8 @@ function launcherTvatta_(x, bas) {
     avisDock: x.avisDock !== false,
     helskarm: x.helskarm !== false,
     laddaOm: Number(bas.laddaOm) || 0,
+    nattOm: x.nattOm !== false,                    // Ronnys sida laddas om varje natt (när ingen rört plattan på 10 min)
+    nattOmTid: tid(x.nattOmTid, '03:00'),
     pin: /^\d{4,8}$/.test(String(x.pin || '')) ? String(x.pin) : (bas.pin || '0050'),   // PIN-koden till launcherns hemliga meny
     volymMin: tal(x.volymMin, 0, 100, 0),          // lägsta mediavolym i %, 0 = rör inte
     ljus: tal(x.ljus, -1, 100, -1),                // ljusstyrka dag i %, -1 = som Android
@@ -121,12 +123,25 @@ function launcherNyckelAv_(rapport) {
 }
 function launcherEnheter_() { var l = launcherJson_('LAUNCHER_ENHETER', true); return Array.isArray(l) ? l : []; }
 
+/** Versionsnumret som beta- eller live-adressen kör just nu (Apps Script API, sparas 10 min i cachen).
+ *  Ronnys sida minns numret den startade med och laddar om sig när plattan står orörd och numret ändrats. */
+function launcherKodVersion_() {
+  var beta = launcherArBeta_(), c = CacheService.getScriptCache(), nyckel = 'rh_kodv_' + (beta ? 'b' : 'l');
+  var v = c.get(nyckel);
+  if (v !== null) return v;
+  var id = PropertiesService.getScriptProperties().getProperty(beta ? 'BETA_DEPLOY_ID' : 'LIVE_DEPLOY_ID');
+  v = id ? String(deployVersion_(id) || '') : '';
+  c.put(nyckel, v, 600);
+  return v;
+}
+
 /** Ronnys sida (i launchern) frågar efter inställningarna och lämnar enhetens rapport. */
 function apiLauncher(r, rapport) {
   ronnyKrav_(r);
   var enhet = launcherNyckelAv_(rapport);
   // Utan rapport (webbläget, ingen launcher): sidans inställningar för Ronnys sida utan launcher
   var ut = enhet ? launcherInstFor_(enhet, launcherArBeta_()) : launcherWebb_();
+  try { ut.kv = launcherKodVersion_(); } catch (e) {}   // versionen som körs nu: sidan laddar om sig när den ändras
   if (rapport && typeof rapport === 'object') {
     var txt = function (s, n) { return String(s == null ? '' : s).slice(0, n); };
     var appar = (Array.isArray(rapport.appar) ? rapport.appar : []).filter(function (a) { return a && /^[\w.]+$/.test(String(a.pkg || '')); })
@@ -251,9 +266,28 @@ function apiLauncherPin(r, p, rapport) {
   else if (utfall === 'låst') txt = fel + ' fel PIN-försök, spärrad en minut';
   else if (utfall === 'avbröt') txt = 'Stängde efter ' + fel + ' fel PIN-försök';
   else if (utfall === 'spärrad') txt = 'Försökte öppna under spärren';
+  else if (utfall === 'varning') txt = '10 fel PIN-försök i rad – varning skickad till Ronnys Meddelanden från IT Avdelningen';
   else return false;
   try { logg_(vem, utfall === 'rätt' ? 'Öppnade launcherns meny' : 'Fel PIN-kod i launchern', txt + (fran ? ' (' + fran + ')' : '')); } catch (e) {}
+  if (utfall === 'varning') try { launcherPinVarning_(); } catch (e) { console.error('PIN-varningen kunde inte skickas: ' + e); }
   return true;
+}
+
+/** Meddelande till Ronny från "IT Avdelningen" (vem 'it', namnet i namnKarta_) efter 10 fel PIN i rad.
+ *  Gäller ett dygn. Högst ett per 10 minuter, så att samma varning inte radas upp. */
+var LAUNCHER_PIN_VARNING = 'Sluta tryck in pinkoden, ett misslyckat försök till så låser sig systemet';
+function launcherPinVarning_() {
+  las_(function () {
+    var nu = Date.now();
+    if (meddAlla_().some(function (m) { return m.vem === 'it' && nu - m.skapad < 10 * 60000; })) return;
+    var sh = flik_('Meddelanden', MEDD_KOL), rad = MEDD_KOL.map(function () { return ''; });
+    rad[MEDD_KOL.indexOf('id')] = slump_(10);
+    rad[MEDD_KOL.indexOf('vem')] = 'it';
+    rad[MEDD_KOL.indexOf('text')] = LAUNCHER_PIN_VARNING;
+    rad[MEDD_KOL.indexOf('skapad')] = nu;
+    rad[MEDD_KOL.indexOf('till')] = nu + 864e5;
+    sh.appendRow(rad);
+  });
 }
 
 /** Superadmin: eget namn på en enhet (t.ex. "Ronnys platta", "Niklas testplatta"). Gemensamt för beta och live. */
