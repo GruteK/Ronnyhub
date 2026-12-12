@@ -15,7 +15,11 @@
   #rhMappSkydd.visa { display: block; }
   /* Appar-knappen står för sig själv till vänster om dockan, alltid på samma ställe (rullar inte med dockan).
      Dockan krymps lika mycket på båda sidor så att den står kvar i mitten och knappen får plats. */
-  #dockRam.harAppar, #dockRam.harAppar.rullar { align-self: stretch; max-width: none; margin: 0 16px 12px 138px; }
+  /* Dockan står direkt till höger om Appar-knappen och är bara så bred som korten behöver (som mest till högerkanten).
+     Utan synliga kort (allt i app-lådan) syns bara Appar-knappen; dockan växer igen när ett kort lyfts upp av något nytt. */
+  #dockRam.harAppar, #dockRam.harAppar.rullar { align-self: flex-start; max-width: calc(100% - 154px); margin: 0 16px 12px 138px; }
+  #dockRam.harAppar.tom #dock { display: none; }
+  #dockRam.harAppar.tom { width: 0; min-height: 106px; }
   #dockRam.harAppar #dock { max-width: none !important; }
   #dockRam.harAppar.rullar #dock { padding-left: 58px; padding-right: 58px; scroll-padding-inline: 58px; }   /* fast plats för pilarna i kanterna */   /* dockan fyller ut hela vägen till högerkanten */
   #dockRam.harAppar:has(#dock:empty) { display: block; }
@@ -26,7 +30,8 @@
   #rhAppKnapp.kort .ikon { font-size: 40px; } #rhAppKnapp.kort .titel { font-size: 15px; margin-top: 4px; } #rhAppKnapp.kort .fran { display: none; }
   #rhAppKnapp.kort:active { transform: scale(.95); }
   @media (max-width: 900px), (orientation: portrait) {
-    #dockRam.harAppar, #dockRam.harAppar.rullar { margin: 0 12px 12px 118px; }
+    #dockRam.harAppar, #dockRam.harAppar.rullar { margin: 0 12px 12px 118px; max-width: calc(100% - 130px); }
+    #dockRam.harAppar.tom { min-height: 96px; }
     #rhAppKnapp.kort { width: 96px; height: 96px; margin-right: 10px; bottom: 0; } #rhAppKnapp.kort .ikon { font-size: 34px; }
   }
   /* App-lådan i webbläget (utan launchern): som "Alla quiz" och lådan i launchern */
@@ -246,9 +251,15 @@
     else ram.appendChild(k);
     ram.classList.add('harAppar');
   }
+  /* Inga synliga kort kvar i dockan (allt i app-lådan eller i mappar): bara Appar-knappen syns */
+  function tomDocka() {
+    var ram = document.getElementById('dockRam'), d = document.getElementById('dock'); if (!ram || !d) return;
+    var synliga = Array.prototype.some.call(d.querySelectorAll('.kort'), function (k) { return getComputedStyle(k).display !== 'none'; });
+    ram.classList.toggle('tom', !synliga);
+  }
   if (typeof visaKort === 'function') {
     var gammalVisa = visaKort;
-    visaKort = function () { var r = gammalVisa.apply(this, arguments); try { iMappar(); } catch (e) {} try { tillMitten(); } catch (e) {} return r; };
+    visaKort = function () { var r = gammalVisa.apply(this, arguments); try { iMappar(); } catch (e) {} try { tillMitten(); } catch (e) {} try { tomDocka(); } catch (e) {} return r; };
   }
   /* Lågt batteri (10 % eller mindre och plattan laddar inte): ett meddelande i klockrutan, varannan gång med klockan */
   if (typeof aviseringar === 'function') {
