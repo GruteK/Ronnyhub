@@ -29,7 +29,35 @@
   function antal() { var i = L.inst || {}; return (i.appar || []).filter(function (a) { return !a.dock && !a.mapp; }).length + (i.genvagar || []).length; }
   /* Mappar i dockan: bara de som har någon app som finns på plattan */
   function mappAppar(id) { var i = L.inst || {}; return (i.appar || []).filter(function (a) { return a.mapp === id && (!L.finns || L.finns[a.pkg]); }); }
-  function mappar() { var i = L.inst || {}; return (i.mappar || []).filter(function (m) { return mappAppar(m.id).length; }); }
+  /* Sidans egna kort (t.ex. Meddelanden) kan också ligga i en mapp: m.kort = ['medd', …]. De plockas ur dockan när den ritats (iMappar)
+     och visas i bubblan. KORT_HTML är korten som de såg ut senast dockan ritades. */
+  var KORT_HTML = {};
+  function mappKort(m) { return (m.kort || []).filter(function (k) { return KORT_HTML[k]; }); }
+  function mappAntal(m) { return mappAppar(m.id).length + mappKort(m).length; }
+  function mappar() { var i = L.inst || {}; return (i.mappar || []).filter(function (m) { return mappAppar(m.id).length || (m.kort || []).length; }); }
+  function iMappar() {
+    var d = document.getElementById('dock'); if (!d || !L.ja) return;
+    var flyttat = false;
+    mappar().forEach(function (m) {
+      (m.kort || []).forEach(function (k) {
+        var el = d.querySelector('.kort[data-i="' + k + '"]');
+        if (el) { KORT_HTML[k] = el.outerHTML; el.parentNode.removeChild(el); flyttat = true; }
+      });
+    });
+    // Mappkortens antal och röda siffror när sidans kort kommit med (de finns först efter att dockan ritats)
+    if (flyttat) mappar().forEach(function (m) {
+      var mk = d.querySelector('.kort.appMapp[data-mapp="' + m.id + '"]'); if (!mk) return;
+      var f = mk.querySelector('.fran'); if (f) f.textContent = mappAntal(m) + ' st';
+      var n = mappSiffra(m), o = mk.querySelector('.olast');
+      if (n && !o) { o = document.createElement('span'); o.className = 'olast'; mk.appendChild(o); }
+      if (o) { if (n) o.textContent = n > 9 ? '9+' : n; else o.parentNode.removeChild(o); }
+    });
+  }
+  function mappSiffra(m) {
+    var n = 0; mappAppar(m.id).forEach(function (a) { n += L.avis[a.pkg] || 0; });
+    mappKort(m).forEach(function (k) { var x = /class="olast"[^>]*>(\d+)/.exec(KORT_HTML[k]); if (x) n += Number(x[1]); });
+    return n;
+  }
   function appNamn(a) { return a.namn || (L.finns && L.finns[a.pkg]) || a.pkg; }
   function ikonHtml(pkg, stil) { return IKONER[pkg] ? '<img alt="" src="' + IKONER[pkg] + '"' + (stil ? ' style="' + stil + '"' : '') + '>' : '<span class="e">📱</span>'; }
   /* Appar med "I dockan": egna kort i dockan. Ikonerna kommer från ramen och sparas, så att korten ritas direkt nästa gång. */
@@ -100,8 +128,8 @@
         (n ? '<span class="olast">' + (n > 9 ? '9+' : n) + '</span>' : '') + '</button>' }]);
     });
     if (L.ja) mappar().forEach(function (m) {
-      var n = 0; mappAppar(m.id).forEach(function (a) { n += L.avis[a.pkg] || 0; });
-      ut = ut.concat([{ i: 'mapp:' + m.id, h: '<button class="kort appDock appMapp" data-i="mapp:' + esc(m.id) + '" data-mapp="' + esc(m.id) + '"><div class="ikon">' + esc(m.ikon || '📁') + '</div><div class="titel">' + esc(m.namn) + '</div><div class="fran">' + mappAppar(m.id).length + ' appar</div>' +
+      var n = mappSiffra(m);
+      ut = ut.concat([{ i: 'mapp:' + m.id, h: '<button class="kort appDock appMapp" data-i="mapp:' + esc(m.id) + '" data-mapp="' + esc(m.id) + '"><div class="ikon">' + esc(m.ikon || '📁') + '</div><div class="titel">' + esc(m.namn) + '</div><div class="fran">' + mappAntal(m) + ' st</div>' +
         (n ? '<span class="olast">' + (n > 9 ? '9+' : n) + '</span>' : '') + '</button>' }]);
     });
     if (L.ja && i.knapp !== false && antal()) {
@@ -117,7 +145,7 @@
   }
   if (typeof visaKort === 'function') {
     var gammalVisa = visaKort;
-    visaKort = function () { var r = gammalVisa.apply(this, arguments); try { tillMitten(); } catch (e) {} return r; };
+    visaKort = function () { var r = gammalVisa.apply(this, arguments); try { iMappar(); } catch (e) {} try { tillMitten(); } catch (e) {} return r; };
   }
   /* Lågt batteri (10 % eller mindre och plattan laddar inte): ett meddelande i klockrutan, varannan gång med klockan */
   if (typeof aviseringar === 'function') {
@@ -155,15 +183,17 @@
       skydd.addEventListener('click', stangMapp);
     }
     try { kort.scrollIntoView({ block: 'nearest', inline: 'nearest' }); } catch (e) {}   // mappkort halvt utanför den rullande dockan
-    var l = mappAppar(id);
+    var l = mappAppar(id), sk0 = mappKort(m), antalRutor = l.length + sk0.length;
     bubbla.setAttribute('data-namn', m.namn);
-    bubbla.innerHTML = '<h3>' + esc((m.ikon || '📁') + ' ' + m.namn) + '</h3><div class="rutor">' + l.map(function (a) {
+    bubbla.innerHTML = '<h3>' + esc((m.ikon || '📁') + ' ' + m.namn) + '</h3><div class="rutor">' + sk0.map(function (k) {
+      return KORT_HTML[k].replace(/<span class="ny">[^<]*<\/span>/g, '').replace('class="kort', 'class="kort mSida');
+    }).join('') + l.map(function (a) {
       var n = L.avis[a.pkg] || 0;
       return '<button class="kort appDock mApp" data-pkg="' + esc(a.pkg) + '"><div class="ikon">' + (IKONER[a.pkg] ? '<img alt="" src="' + IKONER[a.pkg] + '">' : '📱') + '</div><div class="titel">' + esc(appNamn(a)) + '</div>' + (n ? '<span class="olast">' + (n > 9 ? '9+' : n) + '</span>' : '') + '</button>';
     }).join('') + '</div>';
     // Ronnys sida kan vara inzoomad (passaSkarm): räkna om skärmens mått till bubblans egna px
     bubbla.style.left = '0px'; bubbla.style.top = '0px';
-    bubbla.style.setProperty('--kol', String(Math.min(l.length, l.length > 4 ? Math.ceil(Math.sqrt(l.length)) + 1 : 4)));
+    bubbla.style.setProperty('--kol', String(Math.max(1, Math.min(antalRutor, antalRutor > 4 ? Math.ceil(Math.sqrt(antalRutor)) + 1 : 4))));
     bubbla.classList.remove('visa'); bubbla.style.visibility = 'hidden'; bubbla.style.display = 'block';   // mäts utan animationen
     var b0 = bubbla.getBoundingClientRect(), sk = (b0.width / bubbla.offsetWidth) || 1, vb = window.innerWidth / sk;
     var kol = Math.max(1, Math.min(Number(bubbla.style.getPropertyValue('--kol')), Math.floor((vb - 60) / 136)));
@@ -179,6 +209,15 @@
   document.addEventListener('click', function (e) {
     var mk = e.target.closest && e.target.closest('.kort.appMapp[data-mapp]');
     if (mk) { e.stopImmediatePropagation(); e.preventDefault(); if (bubbla && bubbla.classList.contains('visa')) stangMapp(); else visaMapp(mk); return; }
+    // Sidans eget kort i en mappbubbla (t.ex. Meddelanden): öppnas som om det låg i dockan
+    var sk = e.target.closest && e.target.closest('#rhMappBubbla .kort.mSida[data-i]');
+    if (sk) {
+      e.stopImmediatePropagation(); e.preventDefault();
+      if (typeof analys === 'function') analys('reakt', 'Appar', 'Öppnade ' + (sk.querySelector('.titel') || sk).textContent.slice(0, 40) + ' från mappen ' + (bubbla.getAttribute('data-namn') || ''));
+      stangMapp();
+      if (typeof kortKlick === 'function') kortKlick({ target: sk });
+      return;
+    }
     var ad = e.target.closest && e.target.closest('.kort.appDock[data-pkg]');
     if (ad) {
       e.stopImmediatePropagation(); e.preventDefault();
