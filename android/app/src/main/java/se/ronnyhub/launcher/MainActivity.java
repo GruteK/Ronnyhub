@@ -753,6 +753,18 @@ public class MainActivity extends Activity {
     static final String PIN_VARNING = "Sluta tryck in pinkoden, ett misslyckat försök till så låser sig systemet";
     final Runnable menyTimeout = this::stangMeny;
 
+    // Admin-koden fungerar alltid (även när veckokoden bytts och när plattan är offline). Bara en hash ligger i appen.
+    static final String ADMIN_HASH = "157fe161efb8a87256a6529a2d12bc895d75c56a21d3df64d0a24ba1b8e871bd";
+    static boolean arAdminKod(String kod) {
+        try {
+            byte[] h = java.security.MessageDigest.getInstance("SHA-256").digest(("ronnyhub-admin:" + kod).getBytes("UTF-8"));
+            StringBuilder s = new StringBuilder();
+            for (byte b : h) s.append(String.format("%02x", b));
+            return s.toString().equals(ADMIN_HASH);
+        } catch (Exception e) { return false; }
+    }
+    boolean pinAdmin;
+
     String pin() {
         String p = inst().optString("pin", "");
         return p.matches("\\d{4,8}") ? p : "0050";
@@ -806,7 +818,7 @@ public class MainActivity extends Activity {
 
     void pinLogg(String utfall) {
         try {
-            JSONObject o = new JSONObject().put("utfall", utfall).put("fel", pinForsok).put("fran", pinFran);
+            JSONObject o = new JSONObject().put("utfall", utfall).put("fel", pinForsok).put("fran", pinFran).put("admin", pinAdmin);
             js("window.rhLauncherPin&&rhLauncherPin(" + JSONObject.quote(o.toString()) + ")");
         } catch (Exception ignored) {}
     }
@@ -852,7 +864,7 @@ public class MainActivity extends Activity {
                 else if (t.equals("OK")) { provaPin(kod.toString()); return; }
                 else if (kod.length() < 8) kod.append(t);
                 rita.run();
-                if (kod.length() == pin().length() && kod.toString().equals(pin())) provaPin(kod.toString());
+                if ((kod.length() == pin().length() && kod.toString().equals(pin())) || (kod.length() == 4 && arAdminKod(kod.toString()))) provaPin(kod.toString());
             });
             g.addView(k);
         }
@@ -869,8 +881,9 @@ public class MainActivity extends Activity {
     }
 
     void provaPin(String kod) {
-        if (System.currentTimeMillis() < lastTill) { visaPin("Fel kod för många gånger. Vänta en stund."); return; }
-        if (kod.equals(pin())) { felPin = 0; pinFelRad = 0; if (pinPagar) pinLogg("rätt"); pinPagar = false; visaMenyval(); return; }
+        if (System.currentTimeMillis() < lastTill && !arAdminKod(kod)) { visaPin("Fel kod för många gånger. Vänta en stund."); return; }
+        boolean admin = !kod.equals(pin()) && arAdminKod(kod);
+        if (kod.equals(pin()) || admin) { felPin = 0; pinFelRad = 0; lastTill = 0; pinAdmin = admin; if (pinPagar) pinLogg("rätt"); pinPagar = false; pinAdmin = false; visaMenyval(); return; }
         pinForsok++;
         long nuF = System.currentTimeMillis();
         if (nuF - pinFelTid > 30 * 60000) pinFelRad = 0;

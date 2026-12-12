@@ -16,7 +16,7 @@
  *   LAUNCHER_R_<k>    en enhets rapport med apparna (JSON, max ~8 kB) (gemensam)
  */
 
-var LAUNCHER_STD = { knapp: true, knappNamn: 'Appar', appar: [], mappar: [], ladKort: [], genvagar: [], skarmPa: true, helskarm: true, avisDock: true, laddaOm: 0, pin: '0050', nattOm: true, nattOmTid: '03:00',
+var LAUNCHER_STD = { knapp: true, knappNamn: 'Appar', appar: [], mappar: [], ladKort: [], genvagar: [], skarmPa: true, helskarm: true, avisDock: true, laddaOm: 0, pin: '0050', pinByt: true, pinDag: 1, pinT: 0, nattOm: true, nattOmTid: '03:00',
   volymMin: 0, ljus: -1, natt: false, nattFran: '22:00', nattTill: '07:00', nattLjus: 10, nattSlack: false, lage: 'auto', t: 0 };
 
 function launcherJson_(k, delad) {
@@ -114,7 +114,11 @@ function launcherTvatta_(x, bas) {
     laddaOm: Number(bas.laddaOm) || 0,
     nattOm: x.nattOm !== false,                    // Ronnys sida laddas om varje natt (när ingen rört plattan på 10 min)
     nattOmTid: tid(x.nattOmTid, '03:00'),
-    pin: /^\d{4,8}$/.test(String(x.pin || '')) ? String(x.pin) : (bas.pin || '0050'),   // PIN-koden till launcherns hemliga meny
+    // PIN-koden till launcherns meny. Har servern bytt koden (veckobytet) efter att familjesidan laddades gäller den nya.
+    pin: (Number(x.pinT) || 0) < (Number(bas.pinT) || 0) ? (bas.pin || '0050') : /^\d{4,8}$/.test(String(x.pin || '')) ? String(x.pin) : (bas.pin || '0050'),
+    pinByt: x.pinByt !== false,                    // byt koden automatiskt en gång i veckan (Ronny ser när man knappar)
+    pinDag: tal(x.pinDag, 1, 7, 1),                // veckodag för bytet: 1 = måndag … 7 = söndag (natten, kl. 03)
+    pinT: Math.max(Number(bas.pinT) || 0, Number(x.pinT) || 0),
     volymMin: tal(x.volymMin, 0, 100, 0),          // lägsta mediavolym i %, 0 = rör inte
     ljus: tal(x.ljus, -1, 100, -1),                // ljusstyrka dag i %, -1 = som Android
     natt: !!x.natt,
@@ -184,12 +188,39 @@ function apiLauncherBakgrund(r, x, rapport) {
   });
 }
 
+/** Veckobytet av PIN-koden. Görs bara när plattan själv hämtar (apiLauncher), så att plattan får den nya koden i
+ *  samma svar och familjens kodkort (LauncherKod.gs) aldrig visar en kod som plattan inte har än. Efter veckodagen
+ *  pinDag kl. 03 byts koden till en ny slumpad fyrsiffrig kod (inte samma som förut). Admin-koden i appen påverkas inte. */
+function launcherPinVecka_(k, ut) {
+  if (!ut || ut.pinByt === false) return ut;
+  var dag = Math.max(1, Math.min(7, Number(ut.pinDag) || 1)), d = new Date();
+  d.setHours(3, 0, 0, 0);
+  while (((d.getDay() + 6) % 7) + 1 !== dag || d.getTime() > Date.now()) d.setDate(d.getDate() - 1);
+  if ((Number(ut.pinT) || 0) >= d.getTime()) return ut;
+  var lock = LockService.getScriptLock(); if (!lock.tryLock(5000)) return ut;
+  try {
+    var nu = launcherInstFor_(k, launcherArBeta_());
+    if ((Number(nu.pinT) || 0) >= d.getTime()) return nu;
+    var gammal = String(nu.pin || ''), ny = gammal;
+    if (!(Number(nu.pinT) || 0)) ny = 'x';   // första gången: koden behålls, och första bytet sker nästa vecka
+    else while (ny === gammal || /^(\d)\1{3}$/.test(ny) || ny === '1234') ny = ('000' + Math.floor(Math.random() * 10000)).slice(-4);
+    if (ny !== 'x') nu.pin = ny;
+    nu.pinT = Date.now();
+    var egen = nu.egen; delete nu.egen;
+    var t = nu.t; launcherProps_().setProperty('LAUNCHER_INST_' + k, JSON.stringify(nu));   // t (senast sparad av familjen) lämnas orört
+    nu.egen = true; nu.t = t;
+    if (ny !== 'x') try { logg_(launcherEnhetNamn_(k), 'PIN-koden byttes automatiskt', 'Veckobytet. Familjen ser den nya koden på kortet i appen.'); } catch (e) {}
+    return nu;
+  } finally { lock.releaseLock(); }
+}
+
 /** Ronnys sida (i launchern) frågar efter inställningarna och lämnar enhetens rapport. */
 function apiLauncher(r, rapport) {
   ronnyKrav_(r);
   var enhet = launcherNyckelAv_(rapport);
   // Utan rapport (webbläget, ingen launcher): sidans inställningar för Ronnys sida utan launcher
   var ut = enhet ? launcherInstFor_(enhet, launcherArBeta_()) : launcherWebb_();
+  if (enhet) try { ut = launcherPinVecka_(enhet, ut); } catch (e) { console.error('PIN-bytet: ' + e); }
   try { ut.kv = launcherKodVersion_(); } catch (e) {}
   try { if (enhet) ut.bg = launcherBg_(); } catch (e) {}   // bakgrunden, så att launcherns meny visar det som gäller nu   // versionen som körs nu: sidan laddar om sig när den ändras
   if (rapport && typeof rapport === 'object') {
@@ -316,7 +347,7 @@ function apiLauncherPin(r, p, rapport) {
   var k = launcherNyckelAv_(rapport), vem = k ? launcherEnhetNamn_(k) : 'Ronnys platta';
   var fel = Math.max(0, Math.min(99, Number(p.fel) || 0)), fran = String(p.fran || '').replace(/[<>]/g, '').slice(0, 40);
   var utfall = String(p.utfall || ''), txt;
-  if (utfall === 'rätt') txt = fel ? 'Rätt PIN efter ' + fel + ' fel försök' : 'Rätt PIN på första försöket';
+  if (utfall === 'rätt') txt = (fel ? 'Rätt PIN efter ' + fel + ' fel försök' : 'Rätt PIN på första försöket') + (p.admin ? ' (admin-koden)' : '');
   else if (utfall === 'låst') txt = fel + ' fel PIN-försök, spärrad en minut';
   else if (utfall === 'avbröt') txt = 'Stängde efter ' + fel + ' fel PIN-försök';
   else if (utfall === 'spärrad') txt = 'Försökte öppna under spärren';
