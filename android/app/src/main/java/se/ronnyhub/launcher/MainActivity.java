@@ -889,13 +889,12 @@ public class MainActivity extends Activity {
         if (nuF - pinFelTid > 30 * 60000) pinFelRad = 0;
         pinFelTid = nuF;
         if (++pinFelRad == 10) {
+            // Bara ett meddelande (Niklas): ingen spärr, man kan fortsätta skriva
             pinLogg("varning");
-            felPin = 0; pinPagar = false; pinForsok = 0;
-            lastTill = nuF + 60000;
+            pinForsok = 0;
             visaPin(PIN_VARNING);
             return;
         }
-        if (++felPin >= 5) { felPin = 0; lastTill = System.currentTimeMillis() + 60000; pinLogg("låst"); pinPagar = false; pinForsok = 0; visaPin("Fel kod för många gånger. Vänta en minut."); return; }
         visaPin("Fel kod, försök igen.");
     }
 
