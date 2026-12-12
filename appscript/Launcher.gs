@@ -70,6 +70,17 @@ function launcherTvatta_(x, bas) {
   });
   // Sidans kort i app-lådan (lyfts upp i dockan när de har något nytt). Ett kort i en mapp kan inte också ligga i lådan.
   var ladKort = (Array.isArray(x.ladKort) ? x.ladKort : []).map(String).filter(function (k) { if (SIDANS_KORT.indexOf(k) < 0 || kortSedda[k]) return false; kortSedda[k] = 1; return true; });
+  // Kategorier i app-lådan (rubriker och flikar som i quizlistan): {id, namn, ikon}. Appar, genvägar och sidans kort i lådan får kat.
+  var kategorier = [], katId = {};
+  (Array.isArray(x.kategorier) ? x.kategorier : []).forEach(function (k) {
+    var id = txt(k && k.id, 16);
+    if (!/^k[\w]{1,15}$/.test(id) || katId[id] || kategorier.length >= 12) return;
+    katId[id] = 1;
+    kategorier.push({ id: id, namn: txt(k.namn, 24) || 'Kategori', ikon: txt(k.ikon, 8) || '📂' });
+  });
+  var kat = function (v) { return katId[v] ? String(v) : ''; };
+  var kortKat = {};
+  Object.keys(x.kortKat && typeof x.kortKat === 'object' ? x.kortKat : {}).forEach(function (k) { if (SIDANS_KORT.indexOf(k) >= 0 && kat(x.kortKat[k])) kortKat[k] = kat(x.kortKat[k]); });
   var appar = [], sedda = {};
   (Array.isArray(x.appar) ? x.appar : []).forEach(function (a) {
     var pkg = txt(a && a.pkg, 150);
@@ -77,7 +88,7 @@ function launcherTvatta_(x, bas) {
     sedda[pkg] = 1;
     var mapp = mappId[a.mapp] ? String(a.mapp) : '';
     // dock: eget kort i Ronnys docka; mapp: ligger i en mapp i dockan; annars i app-lådan
-    appar.push({ pkg: pkg, namn: txt(a.namn, 40), dock: !mapp && !!a.dock, mapp: mapp });
+    appar.push({ pkg: pkg, namn: txt(a.namn, 40), dock: !mapp && !!a.dock, mapp: mapp, kat: kat(a.kat) });
   });
   var tal = function (v, min, max, std) { v = Math.round(Number(v)); return isFinite(v) ? Math.max(min, Math.min(max, v)) : std; };
   var tid = function (v, std) { return /^([01]\d|2[0-3]):[0-5]\d$/.test(String(v || '')) ? String(v) : std; };
@@ -86,7 +97,7 @@ function launcherTvatta_(x, bas) {
     var url = txt(g && g.url, 500);
     if (!/^https:\/\/[^\s"'<>]+$/.test(url) || genvagar.length >= 20) return;
     var farg = txt(g.farg, 7);
-    genvagar.push({ namn: txt(g.namn, 40) || 'Genväg', ikon: txt(g.ikon, 8) || '🔗', url: url, farg: /^#[0-9a-f]{6}$/i.test(farg) ? farg : '' });
+    genvagar.push({ namn: txt(g.namn, 40) || 'Genväg', ikon: txt(g.ikon, 8) || '🔗', url: url, farg: /^#[0-9a-f]{6}$/i.test(farg) ? farg : '', kat: kat(g.kat) });
   });
   return {
     knapp: x.knapp !== false,
@@ -94,6 +105,8 @@ function launcherTvatta_(x, bas) {
     appar: appar,
     mappar: mappar,
     ladKort: ladKort,
+    kategorier: kategorier,
+    kortKat: kortKat,
     genvagar: genvagar,
     skarmPa: x.skarmPa !== false,
     avisDock: x.avisDock !== false,
@@ -282,7 +295,11 @@ function apiLauncherLokal(r, lokal, rapport) {
   lokal = lokal || {};
   var k = launcherNyckelAv_(rapport);
   var bas = k ? launcherInstFor_(k, launcherArBeta_()) : launcherInst_(), x = JSON.parse(JSON.stringify(bas));
-  if (Array.isArray(lokal.appar)) x.appar = lokal.appar;
+  if (Array.isArray(lokal.appar)) {
+    // Plattans väljare känner inte till kategorierna: de som redan satts på familjesidan behålls
+    var katAv = {}; (bas.appar || []).forEach(function (a) { if (a && a.kat) katAv[a.pkg] = a.kat; });
+    x.appar = lokal.appar.map(function (a) { if (a && a.kat === undefined && katAv[a.pkg]) a.kat = katAv[a.pkg]; return a; });
+  }
   if (Array.isArray(lokal.mappar)) x.mappar = lokal.mappar;
   if (Array.isArray(lokal.ladKort)) x.ladKort = lokal.ladKort;
   var t = launcherTvatta_(x, bas);

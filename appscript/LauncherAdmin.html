@@ -114,11 +114,18 @@
         (r.webview ? '<span title="Android System WebView – uppdateras i Play Butik">WebView ' + esc(String(r.webview).split(' ')[0]) + '</span>' : '') +
         (r.avis === false ? '<span style="color:#e5484d">🔔 Aviseringar är inte påslagna på plattan (PIN-menyn → Slå på aviseringar i dockan)</span>' : r.avis ? '<span>🔔 Aviseringar på</span>' : '');
     }
+    i.kategorier = i.kategorier || []; i.kortKat = i.kortKat || {};
+    var katVal = function (falt, v) {
+      if (!i.kategorier.length) return '';
+      return '<select data-falt="' + falt + '" title="Kategori i app-lådan" style="max-width:170px"><option value="">Ingen kategori</option>' +
+        i.kategorier.map(function (k) { return '<option value="' + esc(k.id) + '"' + (v === k.id ? ' selected' : '') + '>' + esc(k.ikon + ' ' + (k.namn || 'Kategori')) + '</option>'; }).join('') + '</select>';
+    };
     var valda = i.appar.map(function (a, n) {
       var finns = !r || !r.appar || r.appar.some(function (x) { return x.pkg === a.pkg; });
       return '<div class="lnRad" data-n="' + n + '"><div class="lnNamn"><input type="text" data-falt="appNamn" value="' + esc(a.namn) + '" placeholder="' + esc(lnAppNamn(a.pkg) || a.pkg) + '"><small>' + esc(a.pkg) + (finns ? '' : ' – finns inte på plattan just nu') + '</small></div>' +
         '<select data-falt="appPlats" title="Var appen syns på Ronnys sida" style="max-width:170px"><option value="">App-lådan</option><option value="dock"' + (a.dock ? ' selected' : '') + '>I dockan</option>' +
           (i.mappar || []).map(function (m) { return '<option value="' + esc(m.id) + '"' + (a.mapp === m.id ? ' selected' : '') + '>' + esc(m.ikon + ' ' + m.namn) + '</option>'; }).join('') + '</select>' +
+        (!a.dock && !a.mapp ? katVal('appKat', a.kat || '') : '') +
         '<button class="liten" data-g="appUpp" title="Flytta upp">↑</button><button class="liten" data-g="appNer" title="Flytta ner">↓</button><button class="liten" data-g="appBort" title="Ta bort">✕</button></div>';
     }).join('') || '<div class="mjuk">Inga appar valda. Kryssa i appar i listan nedanför.</div>';
     i.mappar = i.mappar || [];
@@ -134,16 +141,26 @@
     var sidkort = '<h4>Sidans egna kort</h4><div class="mjuk">I dockan: alltid där. I app-lådan: syns i dockan bara när det finns något nytt (t.ex. ett nytt meddelande), annars i app-lådan. I en mapp: t.ex. Meddelanden tillsammans med appen Messages.</div><div class="lnLista">' +
       SIDKORT.map(function (k) {
         return '<div class="lnRad" data-kort="' + k[0] + '"><div class="lnNamn">' + esc(k[1]) + '</div><select data-falt="kortPlats" style="max-width:240px"><option value="">I dockan (alltid)</option><option value="lad"' + (i.ladKort.indexOf(k[0]) >= 0 && !iMapp(k[0]) ? ' selected' : '') + '>I app-lådan (dockan när något är nytt)</option>' +
-          i.mappar.map(function (m) { return '<option value="' + esc(m.id) + '"' + (iMapp(k[0]) === m.id ? ' selected' : '') + '>' + esc(m.ikon + ' ' + (m.namn || 'Mapp')) + '</option>'; }).join('') + '</select></div>';
+          i.mappar.map(function (m) { return '<option value="' + esc(m.id) + '"' + (iMapp(k[0]) === m.id ? ' selected' : '') + '>' + esc(m.ikon + ' ' + (m.namn || 'Mapp')) + '</option>'; }).join('') + '</select>' +
+          (i.ladKort.indexOf(k[0]) >= 0 && !iMapp(k[0]) ? katVal('kortKat', i.kortKat[k[0]] || '') : '') + '</div>';
       }).join('') + '</div>';
+    var kats = i.kategorier.map(function (k, n) {
+      var st = i.appar.filter(function (a) { return a.kat === k.id && !a.dock && !a.mapp; }).length + i.genvagar.filter(function (g) { return g.kat === k.id; }).length +
+        Object.keys(i.kortKat).filter(function (x) { return i.kortKat[x] === k.id && i.ladKort.indexOf(x) >= 0; }).length;
+      return '<div class="lnRad" data-n="' + n + '"><button type="button" class="lnIkonKnapp" data-g="kIkonVal" title="Byt ikon">' + esc(k.ikon || '📂') + '</button><input type="text" data-falt="kNamn" value="' + esc(k.namn) + '" placeholder="Kategorins namn, t.ex. TV och film" maxlength="24">' +
+        '<small style="white-space:nowrap">' + st + ' st</small><button class="liten" data-g="kUpp">↑</button><button class="liten" data-g="kNer">↓</button><button class="liten" data-g="kBort" title="Ta bort kategorin (det som låg i den hamnar under Övrigt)">✕</button></div>';
+    }).join('') || '<div class="mjuk">Inga kategorier. Utan kategorier visas allt i app-lådan i en enda lista.</div>';
+    var katDel = '<h4>Kategorier i app-lådan</h4><div class="mjuk">App-lådan delas upp som quizlistan på Ronnys sida: en flik per kategori och "Alla" med en rubrik för varje kategori. Välj kategori för appar, genvägar och sidans kort i app-lådan i listorna nedanför. Det som saknar kategori hamnar under Övrigt.</div>' +
+      '<div class="lnLista">' + kats + '</div><div class="rad" style="margin-top:6px"><button class="liten" data-g="kNy">＋ Ny kategori</button></div>';
     var genv = i.genvagar.map(function (g, n) {
       return '<div class="lnRad" data-n="' + n + '"><input type="text" class="lnEmoji" data-falt="gIkon" value="' + esc(g.ikon) + '" title="Ikon (emoji)"><input type="text" data-falt="gNamn" value="' + esc(g.namn) + '" placeholder="Namn">' +
-        '<input type="text" data-falt="gUrl" value="' + esc(g.url) + '" placeholder="https://…"><button class="liten" data-g="gUpp">↑</button><button class="liten" data-g="gNer">↓</button><button class="liten" data-g="gBort">✕</button></div>';
+        '<input type="text" data-falt="gUrl" value="' + esc(g.url) + '" placeholder="https://…">' + katVal('gKat', g.kat || '') + '<button class="liten" data-g="gUpp">↑</button><button class="liten" data-g="gNer">↓</button><button class="liten" data-g="gBort">✕</button></div>';
     }).join('') || '<div class="mjuk">Inga genvägar.</div>';
     document.getElementById('lnInnehall').innerHTML =
       '<label class="kryss"><input type="checkbox" data-falt="knapp"' + (i.knapp ? ' checked' : '') + '> Visa knappen för app-lådan i Ronnys docka</label>' +
       '<label for="lnKnappNamn">Knappens namn</label><input type="text" id="lnKnappNamn" data-falt="knappNamn" value="' + esc(i.knappNamn) + '" style="max-width:260px">' +
       '<h4>Mappar i dockan</h4><div class="mjuk">En mapp blir ett eget kort i Ronnys docka, t.ex. "TV" med alla streamingappar. Välj vilka appar som ligger i mappen i listan under. En tom mapp syns inte.</div><div class="lnLista">' + mappar + '</div><div class="rad" style="margin-top:6px"><button class="liten" data-g="mNy">＋ Ny mapp</button></div>' +
+      katDel +
       (W ? '' : '<h4>Appar Ronny ser (i den här ordningen)</h4><div class="mjuk">Namnet kan du ändra (tomt = appens eget namn). Välj var appen ska synas: i app-lådan, som eget kort i dockan eller i en mapp.</div><div class="lnLista">' + valda + '</div>') +
       sidkort +
       '<label class="kryss"><input type="checkbox" data-falt="avisDock"' + (i.avisDock !== false ? ' checked' : '') + '> En app i app-lådan som får en avisering (t.ex. Facebook) syns i dockan tills aviseringen är borta</label>' +
@@ -204,6 +221,20 @@
       if (typeof ikonPopupVisa === 'function') ikonPopupVisa('Ikon för mappen ' + (mp.namn || ''), LN_MAPP_IKONER.concat(typeof IKON_GRUPPER !== 'undefined' ? IKON_GRUPPER : []), mp.ikon, satt);
       else satt(prompt('Skriv en emoji som ikon för mappen', mp.ikon || '📁'));
       return;
+    }
+    else if (g === 'kNy') { i.kategorier = i.kategorier || []; if (i.kategorier.length >= 12) return; i.kategorier.push({ id: 'k' + Date.now().toString(36), namn: '', ikon: '📂' }); }
+    else if (g === 'kIkonVal') {
+      var kp = i.kategorier[n]; if (!kp) return;
+      var satt2 = function (ik) { if (!ik) return; kp.ikon = String(ik).trim().slice(0, 8); LN.andrat = true; lnRita(); };
+      if (typeof ikonPopupVisa === 'function') ikonPopupVisa('Ikon för kategorin ' + (kp.namn || ''), LN_MAPP_IKONER.concat(typeof IKON_GRUPPER !== 'undefined' ? IKON_GRUPPER : []), kp.ikon, satt2);
+      else satt2(prompt('Skriv en emoji som ikon för kategorin', kp.ikon || '📂'));
+      return;
+    }
+    else if (g === 'kUpp') flytta(i.kategorier, n, -1); else if (g === 'kNer') flytta(i.kategorier, n, 1);
+    else if (g === 'kBort') {
+      var kb = i.kategorier[n] && i.kategorier[n].id; i.kategorier.splice(n, 1);
+      i.appar.forEach(function (a) { if (a.kat === kb) a.kat = ''; }); i.genvagar.forEach(function (x) { if (x.kat === kb) x.kat = ''; });
+      Object.keys(i.kortKat || {}).forEach(function (x) { if (i.kortKat[x] === kb) delete i.kortKat[x]; });
     }
     else if (g === 'mUpp') flytta(i.mappar, n, -1); else if (g === 'mNer') flytta(i.mappar, n, 1);
     else if (g === 'mBort') { var bort = i.mappar[n] && i.mappar[n].id; i.mappar.splice(n, 1); i.appar.forEach(function (a) { if (a.mapp === bort) a.mapp = ''; }); }
@@ -284,6 +315,13 @@
       i.ladKort = (i.ladKort || []).filter(function (x) { return x !== k; }); if (t.value === 'lad') i.ladKort.push(k);
       LN.andrat = true; lnRita(); return;
     }
+    else if (f === 'appKat' || f === 'gKat' || f === 'kortKat') {
+      if (e.type !== 'change') return;
+      if (f === 'appKat') i.appar[n].kat = t.value; else if (f === 'gKat') i.genvagar[n].kat = t.value;
+      else { var kk = t.closest('[data-kort]').getAttribute('data-kort'); i.kortKat = i.kortKat || {}; if (t.value) i.kortKat[kk] = t.value; else delete i.kortKat[kk]; }
+      LN.andrat = true; lnRita(); return;
+    }
+    else if (f === 'kNamn') i.kategorier[n].namn = t.value;
     else if (f === 'mIkon') i.mappar[n].ikon = t.value;
     else if (f === 'mNamn') i.mappar[n].namn = t.value;
     else if (f === 'gIkon') i.genvagar[n].ikon = t.value;
