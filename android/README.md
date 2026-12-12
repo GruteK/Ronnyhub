@@ -37,3 +37,4 @@ GitHub Actions (`.github/workflows/launcher.yml`) bygger APK:n när något under
 För att nya versioner ska kunna installeras över den gamla måste de signeras med samma nyckel: lägg en keystore (alias `ronny`) som
 hemligheterna `RH_KEYSTORE_B64` och `RH_KEYSTORE_LOSEN` under Settings → Secrets and variables → Actions. Utan dem används en
 tillfällig nyckel, och då måste den gamla appen avinstalleras före varje uppdatering.
+Hemligheterna lades in 2026-12-12; alla byggen från och med då signeras med samma nyckel (en gång till: avinstallera en app byggd före dess).
