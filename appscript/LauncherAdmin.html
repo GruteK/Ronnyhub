@@ -57,7 +57,8 @@
   function lnIn(r) {
     LN.inst = r.inst; LN.enheter = r.enheter || (r.rapport ? [r.rapport] : []);
     LN.rapport = LN.enheter.filter(function (e) { return e.k === LN.enhet; })[0] || LN.enheter[0] || null;
-    LN.enhet = LN.rapport ? LN.rapport.k : ''; LN.nu = r.nu || Date.now(); LN.andrat = false; lnRita(); }
+    LN.enhet = LN.rapport ? LN.rapport.k : ''; LN.nu = r.nu || Date.now(); LN.beta = !!r.beta; LN.andrat = false; lnRita(); }
+  function lnSida(b) { return b ? 'beta (testplatta)' : 'live (Ronnys platta)'; }
 
   function lnNar(t) {
     if (!t) return 'aldrig';
@@ -70,7 +71,9 @@
   function lnRita() {
     var r = LN.rapport, i = LN.inst, s = document.getElementById('lnStatus');
     var val = LN.enheter.length > 1 ? '<label style="margin:0">Enhet: <select data-falt="enhet">' + LN.enheter.map(function (e) {
-      return '<option value="' + esc(e.k) + '"' + (e.k === LN.enhet ? ' selected' : '') + '>' + esc(e.modell || e.k) + ' – ' + esc(lnNar(e.tid)) + '</option>'; }).join('') + '</select></label>' : '';
+      return '<option value="' + esc(e.k) + '"' + (e.k === LN.enhet ? ' selected' : '') + '>' + esc(e.modell || e.k) + (typeof e.beta === 'boolean' ? (e.beta ? ' (beta)' : ' (live)') : '') + ' – ' + esc(lnNar(e.tid)) + '</option>'; }).join('') + '</select></label>' : '';
+    // Plattan kör den andra sidan (beta/live): inställningarna här når den inte
+    var annan = r && typeof r.beta === 'boolean' && r.beta !== LN.beta;
     if (!r) s.innerHTML = '<span><span class="lnPrick"></span>Launchern har inte hört av sig än. Installera den på Ronnys platta och starta den.</span>';
     else {
       var min = (LN.nu - (r.tid || 0)) / 60000;
@@ -79,6 +82,8 @@
         '<span>Hemskärm: <b>' + (r.hem ? 'ja' : 'nej – välj den under Androids inställningar → Hemskärm') + '</b></span>' +
         (r.batteri != null ? '<span' + (r.batteri < 20 && !r.laddar ? ' style="color:#e5484d;font-weight:700"' : '') + '>🔋 ' + r.batteri + ' %' + (r.laddar ? ' (laddar)' : r.batteri < 20 ? ' – sätt plattan på laddning!' : '') + '</span>' : '') +
         (r.wifi != null ? '<span>📶 Wifi ' + (r.wifi >= -60 ? 'bra' : r.wifi >= -72 ? 'ok' : 'svag') + ' (' + r.wifi + ' dBm)</span>' : '') +
+        (annan ? '<span style="color:#e5484d;font-weight:700;flex-basis:100%">⚠️ Den här plattan kör ' + lnSida(r.beta) + ', men du är på ' + (LN.beta ? 'betasidan' : 'livesidan') +
+          '. Det du sparar här når inte plattan. Öppna Inställningar → Launcher på ' + (r.beta ? 'betasidan (🧪 Beta-knappen)' : 'livesidan') + ' för att ställa in den, eller byt läge i plattans PIN-meny.</span>' : '') +
         (r.fps ? '<span' + (r.fps < 40 ? ' style="color:#e5484d"' : '') + ' title="Bilder per sekund när plattan ritar Ronnys sida (60 = helt flytande)">🎞️ Flyt ' + r.fps + ' bilder/s' + (r.fps < 40 ? ' – seg' : '') + '</span>' : '') +
         (r.webview ? '<span title="Android System WebView – uppdateras i Play Butik">WebView ' + esc(String(r.webview).split(' ')[0]) + '</span>' : '') +
         (r.avis === false ? '<span style="color:#e5484d">🔔 Aviseringar är inte påslagna på plattan (PIN-menyn → Slå på aviseringar i dockan)</span>' : r.avis ? '<span>🔔 Aviseringar på</span>' : '') + (val ? '<span>' + val + '</span>' : '');

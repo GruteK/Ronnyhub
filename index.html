@@ -399,8 +399,27 @@
     }
     var senastIkoner = '';
     window.rhAvisAndrade = function () { lasAvis(); skickaIkoner(); };
+    /* Appar och mappar som valts direkt på plattan (PIN-menyn) och inte nått servern än: går före serverns lista tills de gått fram */
+    function lokalVantar() { try { return JSON.parse(localStorage.getItem('rh_launcherLokal') || 'null'); } catch (e) { return null; } }
+    function medLokal(ny) {
+      var l = lokalVantar(); if (!l) return ny;
+      var x = {}; Object.keys(ny).forEach(function (k) { x[k] = ny[k]; });
+      if (Array.isArray(l.appar)) x.appar = l.appar; if (Array.isArray(l.mappar)) x.mappar = l.mappar;
+      return x;
+    }
+    function skickaLokal() { var l = lokalVantar(); if (l) tillInre({ typ: 'rh-launcher-lokal', lokal: { appar: l.appar, mappar: l.mappar }, id: l.id }); }
+    window.rhLauncherLokal = function (json) {
+      var l; try { l = typeof json === 'string' ? JSON.parse(json) : json; } catch (e) { return; }
+      if (!l || typeof l !== 'object') return;
+      l.id = Date.now();
+      try { localStorage.setItem('rh_launcherLokal', JSON.stringify(l)); } catch (e) {}
+      inst = medLokal(inst); rita(); skickaIkoner(true);
+      tillInre({ typ: 'rh-launcher-lokal-inst', inst: inst });   // dockan på Ronnys sida ritas om direkt
+      skickaLokal();
+    };
     function nyInst(ny) {
       if (!ny || typeof ny !== 'object') return;
+      ny = medLokal(ny);
       inst = ny;
       try { N.sparaInst(JSON.stringify(ny)); } catch (e) {}
       // "Ladda om Ronnys sida" från superadmin: laddas om en gång när ett nyare tryck kommer
@@ -413,9 +432,10 @@
       if (d.typ === 'rh-launcher-fraga') {
         inre = { k: e.source, o: e.origin };
         tillInre({ typ: 'rh-launcher', ja: true, version: info.version, rapport: rapport(), inst: inst });
-        skickaIkoner(true);
+        skickaIkoner(true); skickaLokal();
       }
       else if (d.typ === 'rh-launcher-inst') nyInst(d.inst);
+      else if (d.typ === 'rh-launcher-lokal-ok') { var l = lokalVantar(); if (l && l.id === d.id) try { localStorage.removeItem('rh_launcherLokal'); } catch (x) {} }
       else if (d.typ === 'rh-appar-visa') { stil(d.stil); visa(); }
       else if (d.typ === 'rh-app-oppna') { if (d.pkg && N.oppna(String(d.pkg))) stang(); }
       else if (d.typ === 'rh-launcher-meny') { try { N.meny(); } catch (x) {} }
@@ -454,7 +474,7 @@
 <script src="config.js"></script>
 <script>
   // Ramens version – höj den tillsammans med CACHE i sw.js.
-  var RAM_VERSION = 24;
+  var RAM_VERSION = 25;
   // Senaste versionen varje gång: service workern kollas direkt (aldrig från webbläsarens cache),
   // och tar en ny över medan laddskärmen syns laddas sidan om en gång.
   if ('serviceWorker' in navigator) {
