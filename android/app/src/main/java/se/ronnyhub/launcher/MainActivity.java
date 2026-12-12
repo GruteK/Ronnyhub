@@ -997,6 +997,7 @@ public class MainActivity extends Activity {
         View[] rutor = {
                 menyRuta("🔄", "Ladda om Ronnys sida", "Om något har fastnat eller ser konstigt ut", "#1b1b1b", () -> { stangMeny(); if (web != null) web.reload(); else startaWebb(); }),
                 menyRuta("📱", "Alla appar", "Öppna vilken app som helst på plattan", "#1b1b1b", this::visaAllaAppar),
+                menyRuta("🌄", "Bakgrund", "Landskap, gradient eller stillbild, och vad som rör sig i landskapet", "#1b1b1b", () -> { bgUtkast = null; visaBakgrund(); }),
                 menyRuta("🗂️", "Välj appar och mappar", "Vilka appar Ronny ser, i dockan, i app-lådan eller i en mapp", "#1b1b1b", () -> { lokal = null; visaValjAppar(); }),
                 menyRuta("📶", "Wi-Fi och internet", "Om Ronnys sida inte kommer fram", "#1b1b1b", () -> { stangMeny(); try { startActivity(new Intent(Settings.ACTION_WIFI_SETTINGS)); } catch (Exception e) { try { startActivity(new Intent(Settings.ACTION_WIRELESS_SETTINGS)); } catch (Exception ignored) {} } }),
                 menyRuta("🔊", "Ljud och Bluetooth", "Hörapparaten och volymen", "#1b1b1b", () -> { stangMeny(); try { startActivity(new Intent(Settings.ACTION_BLUETOOTH_SETTINGS)); } catch (Exception ignored) {} }),
@@ -1467,6 +1468,119 @@ public class MainActivity extends Activity {
         lokal = null;
         stangMeny();
         android.widget.Toast.makeText(this, "Sparat. Ronnys sida visar det nu.", android.widget.Toast.LENGTH_LONG).show();
+    }
+
+    /* ---------------- Bakgrund (samma inställningar som Inställningar → Bakgrund på familjesidan) ----------------
+     * Nuvarande värden kommer med launcherns inställningar (inst.bg från apiLauncher). Spara skickas via Ronnys sida
+     * (rhLauncherBakgrund → apiLauncherBakgrund) och gäller den sida plattan kör (beta eller live). */
+    JSONObject bgUtkast;
+
+    static final String[][] BG_TYP = {{"animerad", "🏡 Levande landskap"}, {"levande", "🌈 Levande gradient"}, {"bild", "🖼️ Stillbild"}};
+    static final String[][] BG_MORK = {{"0", "Inte alls"}, {"20", "20 %"}, {"40", "40 %"}, {"60", "60 %"}, {"80", "80 %"}};
+    static final String[][] BG_MILJO = {{"auto", "Byts varje vecka"}, {"dag", "Byts varje dag"}, {"norrtalje", "Norrtälje"}, {"hav", "Havet"},
+            {"skog", "Skogen"}, {"bergigt", "Bergigt"}, {"stockholm", "Stockholm"}, {"norge", "Norge"}};
+    static final String[][] BG_TAKT = {{"aldrig", "Aldrig"}, {"sallan", "Sällan"}, {"ibland", "Ibland"}, {"ofta", "Ofta"}};
+    static final String[][] BG_RONNY = {{"aldrig", "Aldrig"}, {"sallan", "Sällan"}, {"ibland", "Ibland"}, {"ofta", "Ofta"}, {"jamt", "Jämt"}};
+    static final String[][] BG_NORRSKEN = {{"aldrig", "Aldrig"}, {"sallan", "Sällan"}, {"ibland", "Ibland"}, {"ofta", "Ofta"}, {"alltid", "Alltid"}};
+    static final String[][] BG_PAAV = {{"true", "På"}, {"false", "Av"}};
+
+    void visaBakgrund() {
+        if (bgUtkast == null) {
+            JSONObject b = inst().optJSONObject("bg");
+            try { bgUtkast = b != null ? new JSONObject(b.toString()) : new JSONObject(); } catch (Exception e) { bgUtkast = new JSONObject(); }
+        }
+        LinearLayout l = new LinearLayout(this);
+        l.setOrientation(LinearLayout.VERTICAL);
+        l.setPadding(dp(28), dp(28), dp(28), dp(40));
+        LinearLayout topp = new LinearLayout(this);
+        topp.setGravity(Gravity.CENTER_VERTICAL);
+        TextView tillbaka = text("←  Tillbaka", 18, true);
+        tillbaka.setPadding(dp(20), dp(12), dp(20), dp(12));
+        tillbaka.setBackground(ruta("#2a2a2a", 14));
+        tillbaka.setOnClickListener(v -> { bgUtkast = null; visaMenyval(); });
+        topp.addView(tillbaka);
+        topp.addView(text("   Bakgrund", 26, true), new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+        TextView spara = text("💾  Spara", 18, true);
+        spara.setPadding(dp(24), dp(12), dp(24), dp(12));
+        spara.setBackground(ruta("#2f8a4a", 14));
+        spara.setOnClickListener(v -> bgSpara());
+        topp.addView(spara);
+        l.addView(topp);
+        boolean harBg = inst().optJSONObject("bg") != null;
+        TextView info = text(harBg ? "Samma inställningar som under Inställningar → Bakgrund på familjesidan. Ronnys sida byter inom en minut efter att du sparat."
+                : "Ronnys sida har inte skickat bakgrundsinställningarna än (den behöver ha laddats med den nya koden). Det du väljer sparas ändå.", 16, false);
+        info.setTextColor(Color.parseColor("#b4b4b4"));
+        info.setPadding(0, dp(10), 0, dp(4));
+        l.addView(info);
+
+        String typ = bgUtkast.optString("bakgrundTyp", "animerad");
+        bgVal(l, "Typ av bakgrund", "bakgrundTyp", BG_TYP, "animerad");
+        if (!typ.equals("animerad")) bgVal(l, "Tona ner bakgrunden (så att korten syns bättre)", "bakgrundMork", BG_MORK, "20");
+        if (typ.equals("animerad")) {
+            bgVal(l, "Landskap", "miljo", BG_MILJO, "auto");
+            bgVal(l, "Rådjur och harar", "djur", BG_TAKT, "ibland");
+            bgVal(l, "Ronny själv i bakgrunden", "ronnyRorelser", BG_RONNY, "ibland");
+            bgVal(l, "Norrsken på natten", "norrsken", BG_NORRSKEN, "ibland");
+            bgVal(l, "Vädret (regn, snö, moln)", "vaderBakgrund", BG_PAAV, "true");
+            bgVal(l, "Högtider (jul, midsommar …)", "hogtider", BG_PAAV, "true");
+            bgVal(l, "Folk som pysslar runt stugan", "gardsfolk", BG_PAAV, "true");
+            bgVal(l, "Fiskebåt och Finlandsfärjan", "batar", BG_PAAV, "true");
+            bgVal(l, "Fåglar kommer när man knackar på samma ställe", "faglarMat", BG_PAAV, "true");
+        } else {
+            TextView t = text("Landskapets inställningar (djur, väder, landskap …) visas när Levande landskap är valt.", 15, false);
+            t.setTextColor(Color.parseColor("#8a8a8a"));
+            t.setPadding(0, dp(18), 0, 0);
+            l.addView(t);
+        }
+        ScrollView sv = new ScrollView(this);
+        sv.setFillViewport(true);
+        sv.addView(l);
+        visaMenyVy(sv);
+    }
+
+    void bgVal(LinearLayout l, String rub, String nyckel, String[][] val, String std) {
+        l.addView(rubrik(rub));
+        Object o = bgUtkast.opt(nyckel);
+        String nu = o == null ? std : String.valueOf(o);
+        GridLayout g = new GridLayout(this);
+        boolean liggande = getResources().getConfiguration().orientation == 2;
+        int kol = liggande ? 4 : 2;
+        g.setColumnCount(kol);
+        int bredd = (getResources().getDisplayMetrics().widthPixels - dp(56) - dp(12) * kol) / kol;
+        for (String[] v : val) {
+            boolean vald = v[0].equals(nu);
+            TextView k = text((vald ? "✓  " : "") + v[1], 17, vald);
+            k.setGravity(Gravity.CENTER);
+            k.setPadding(dp(10), dp(14), dp(10), dp(14));
+            GradientDrawable bg = ruta(vald ? "#2e5e3a" : "#1b1b1b", 16);
+            bg.setStroke(dp(vald ? 2 : 1), Color.parseColor(vald ? "#5fd07f" : "#2a2a2a"));
+            k.setBackground(bg);
+            k.setOnClickListener(x -> {
+                try {
+                    if (v[0].equals("true") || v[0].equals("false")) bgUtkast.put(nyckel, v[0].equals("true"));
+                    else if (nyckel.equals("bakgrundMork")) bgUtkast.put(nyckel, Integer.parseInt(v[0]));
+                    else bgUtkast.put(nyckel, v[0]);
+                } catch (Exception ignored) {}
+                visaBakgrund();
+            });
+            GridLayout.LayoutParams gp = new GridLayout.LayoutParams();
+            gp.width = bredd;
+            gp.setMargins(dp(6), dp(6), dp(6), dp(6));
+            g.addView(k, gp);
+        }
+        l.addView(g);
+    }
+
+    void bgSpara() {
+        try {
+            JSONObject x = inst();
+            x.put("bg", bgUtkast);
+            sp.edit().putString("inst", x.toString()).apply();
+            js("window.rhLauncherBakgrund&&rhLauncherBakgrund(" + JSONObject.quote(bgUtkast.toString()) + ")");
+        } catch (Exception ignored) {}
+        bgUtkast = null;
+        stangMeny();
+        android.widget.Toast.makeText(this, "Sparat. Ronnys bakgrund byts inom en minut.", android.widget.Toast.LENGTH_LONG).show();
     }
 
     /* ---------------- Hjälp ---------------- */

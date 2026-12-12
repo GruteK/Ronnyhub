@@ -425,6 +425,8 @@
     }
     function skickaLokal() { var l = lokalVantar(); if (l) tillInre({ typ: 'rh-launcher-lokal', lokal: { appar: l.appar, mappar: l.mappar, ladKort: l.ladKort }, id: l.id }); }
     /* PIN-försök i launchern: loggas i dagsloggen via Ronnys sida */
+    /* Bakgrunden vald i launcherns meny: sparas via Ronnys sida (apiLauncherBakgrund) */
+    window.rhLauncherBakgrund = function (json) { var d; try { d = JSON.parse(json); } catch (x) { return; } tillInre({ typ: 'rh-launcher-bakgrund', bg: d }); };
     window.rhLauncherPin = function (json) { var d; try { d = JSON.parse(json); } catch (x) { return; } tillInre({ typ: 'rh-launcher-pin', pin: d, rapport: rapport() }); };
     window.rhLauncherLokal = function (json) {
       var l; try { l = typeof json === 'string' ? JSON.parse(json) : json; } catch (e) { return; }
@@ -497,7 +499,7 @@
 <script src="config.js"></script>
 <script>
   // Ramens version – höj den tillsammans med CACHE i sw.js.
-  var RAM_VERSION = 30;
+  var RAM_VERSION = 31;
   // Senaste versionen varje gång: service workern kollas direkt (aldrig från webbläsarens cache),
   // och tar en ny över medan laddskärmen syns laddas sidan om en gång.
   if ('serviceWorker' in navigator) {

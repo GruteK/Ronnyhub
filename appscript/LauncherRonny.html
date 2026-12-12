@@ -181,6 +181,10 @@
         omrita();
       }).catch(function () {});   // försöker igen nästa gång sidan laddas (ramen sparar ändringen tills den gått fram)
     }
+    else if (d.typ === 'rh-launcher-bakgrund') {
+      // Bakgrunden vald i launcherns meny → Ronnys inställningar (samma som Inställningar → Bakgrund)
+      api('apiLauncherBakgrund', START.r, d.bg || {}, L.rapport || null).then(function () { hamta(); }).catch(function () {});
+    }
     else if (d.typ === 'rh-launcher-pin') {
       // PIN-försök i launchern (Inställningar i app-lådan eller hörnet) → dagsloggen
       api('apiLauncherPin', START.r, d.pin || {}, d.rapport || L.rapport || null).catch(function () {});
