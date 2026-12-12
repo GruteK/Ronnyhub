@@ -1025,18 +1025,19 @@ public class MainActivity extends Activity {
         hs.addView(mRad);
         l.addView(hs);
 
-        // Sidans egna kort (Meddelanden, Spel …) kan också ligga i en mapp
-        if (lokArr("mappar").length() > 0) {
+        // Sidans egna kort (Meddelanden, Spel …) kan ligga i dockan, i app-lådan eller i en mapp
+        {
             l.addView(rubrik("Sidans egna kort"));
             for (String[] k : SIDANS_KORT) {
                 LinearLayout rad = new LinearLayout(this);
                 rad.setGravity(Gravity.CENTER_VERTICAL);
                 rad.setPadding(dp(16), dp(14), dp(16), dp(14));
                 String mid = kortMapp(k[0]);
-                rad.setBackground(ruta(mid.isEmpty() ? "#1b1b1b" : "#1f2a36", 16));
+                boolean iLada = mid.isEmpty() && kortILada(k[0]);
+                rad.setBackground(ruta(mid.isEmpty() && !iLada ? "#1b1b1b" : "#1f2a36", 16));
                 rad.addView(text(k[1], 18, true), new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
                 JSONObject mp = mid.isEmpty() ? null : lokMapp(mid);
-                TextView p = text(mp == null ? "I dockan" : mp.optString("ikon", "📁") + " " + mp.optString("namn", "Mapp"), 16, true);
+                TextView p = text(iLada ? "I app-lådan" : mp == null ? "I dockan" : mp.optString("ikon", "📁") + " " + mp.optString("namn", "Mapp"), 16, true);
                 p.setTextColor(Color.parseColor("#9fd0ff"));
                 p.setPadding(dp(16), dp(8), dp(16), dp(8));
                 p.setBackground(ruta("#2a2a2a", 12));
@@ -1081,7 +1082,7 @@ public class MainActivity extends Activity {
         visaMenyVy(sv);
     }
 
-    static final String[][] SIDANS_KORT = {{"medd", "💌 Meddelanden"}, {"spel", "🎲 Spel"}, {"fler", "📚 Quiz"}, {"bilder", "🖼️ Bilder"},
+    static final String[][] SIDANS_KORT = {{"medd", "💌 Meddelanden"}, {"fbk", "🏒 Färjestad"}, {"spel", "🎲 Spel"}, {"fler", "📚 Quiz"}, {"bilder", "🖼️ Bilder"},
             {"positiva", "❤️ Fina ord"}, {"veckans", "🔍 Veckans bild"}, {"kameror", "📹 Kameror"}, {"dagfraga", "❓ Dagens fråga"}, {"karta", "🗺️ Kartan"}};
 
     /** Mappen som sidans kort ligger i, "" = i dockan */
@@ -1095,8 +1096,15 @@ public class MainActivity extends Activity {
         return "";
     }
 
+    /** Sidans kort som ligger i app-lådan (lokal.ladKort) */
+    boolean kortILada(String k) { JSONArray a = lokArr("ladKort"); for (int i = 0; i < a.length(); i++) if (k.equals(a.optString(i))) return true; return false; }
     void kortSattMapp(String k, String mid) {
         try {
+            // "lad" = i app-lådan; annars bort ur lådan
+            JSONArray la = lokArr("ladKort"), nyLa = new JSONArray();
+            for (int i = 0; i < la.length(); i++) if (!k.equals(la.optString(i))) nyLa.put(la.optString(i));
+            if ("lad".equals(mid)) { nyLa.put(k); mid = ""; }
+            lokal.put("ladKort", nyLa);
             JSONArray a = lokArr("mappar");
             for (int i = 0; i < a.length(); i++) {
                 JSONObject m = a.optJSONObject(i); if (m == null) continue;
@@ -1112,6 +1120,7 @@ public class MainActivity extends Activity {
         JSONArray mappar = lokArr("mappar");
         List<String> etiketter = new ArrayList<>(), varden = new ArrayList<>();
         etiketter.add("I dockan som vanligt"); varden.add("");
+        etiketter.add("I app-lådan (lyfts upp i dockan när det finns något nytt)"); varden.add("lad");
         for (int i = 0; i < mappar.length(); i++) {
             JSONObject m = mappar.optJSONObject(i); if (m == null) continue;
             etiketter.add("I mappen " + m.optString("ikon", "📁") + " " + m.optString("namn", "Mapp")); varden.add(m.optString("id"));
@@ -1214,8 +1223,9 @@ public class MainActivity extends Activity {
             JSONObject x = inst();
             x.put("appar", lokArr("appar"));
             x.put("mappar", lokArr("mappar"));
+            x.put("ladKort", lokArr("ladKort"));
             sp.edit().putString("inst", x.toString()).apply();
-            JSONObject skicka = new JSONObject().put("appar", lokArr("appar")).put("mappar", lokArr("mappar"));
+            JSONObject skicka = new JSONObject().put("appar", lokArr("appar")).put("mappar", lokArr("mappar")).put("ladKort", lokArr("ladKort"));
             js("window.rhLauncherLokal&&rhLauncherLokal(" + JSONObject.quote(skicka.toString()) + ")");
             if (reserv != null) visaReserv();
         } catch (Exception ignored) {}
