@@ -1546,6 +1546,7 @@ public class MainActivity extends Activity {
 
         String typ = bgUtkast.optString("bakgrundTyp", "animerad");
         bgVal(l, "Typ av bakgrund", "bakgrundTyp", BG_TYP, "animerad");
+        if (typ.equals("bild")) bgBilder(l);
         if (!typ.equals("animerad")) bgVal(l, "Tona ner bakgrunden (så att korten syns bättre)", "bakgrundMork", BG_MORK, "20");
         if (typ.equals("animerad")) {
             bgVal(l, "Landskap", "miljo", BG_MILJO, "auto");
@@ -1567,6 +1568,82 @@ public class MainActivity extends Activity {
         sv.setFillViewport(true);
         sv.addView(l);
         visaMenyVy(sv);
+    }
+
+    /* Familjens bilder (bildalbumen) som stillbild bakgrund (Niklas 2026-12-16). Listan kommer från servern (inst.bilder, apiLauncher).
+     * Väljs en bild tonas den ner minst 40 % så att korten och ikonerna går att läsa. Miniatyrerna sparas i minnet medan launchern körs. */
+    static final Map<String, Bitmap> BG_MINI = new HashMap<>();
+    void bgBilder(LinearLayout l) {
+        l.addView(rubrik("Familjens bilder"));
+        org.json.JSONArray b = inst().optJSONArray("bilder");
+        if (b == null || b.length() == 0) {
+            TextView t = text("Inga bilder än. Bilderna kommer från familjens bildalbum (Ronnys sida behöver ha laddats med den nya koden). En egen bild kan också laddas upp under Inställningar → Bakgrund på familjesidan.", 15, false);
+            t.setTextColor(Color.parseColor("#8a8a8a"));
+            l.addView(t);
+            return;
+        }
+        String vald = bgUtkast.optString("bakgrundBild", "");
+        GridLayout g = new GridLayout(this);
+        boolean liggande = getResources().getConfiguration().orientation == 2;
+        int kol = liggande ? 5 : 3;
+        g.setColumnCount(kol);
+        int bredd = (getResources().getDisplayMetrics().widthPixels - dp(56) - dp(12) * kol) / kol;
+        for (int n = 0; n < b.length(); n++) {
+            org.json.JSONObject x = b.optJSONObject(n);
+            if (x == null) continue;
+            String id = x.optString("id");
+            if (!id.matches("[\\w-]{10,100}")) continue;
+            boolean ar = id.equals(vald);
+            FrameLayout ram = new FrameLayout(this);
+            GradientDrawable kant = ruta("#1b1b1b", 14);
+            kant.setStroke(dp(ar ? 5 : 1), Color.parseColor(ar ? "#5fd07f" : "#2a2a2a"));
+            ram.setBackground(kant);
+            ram.setPadding(dp(ar ? 5 : 1), dp(ar ? 5 : 1), dp(ar ? 5 : 1), dp(ar ? 5 : 1));
+            ImageView iv = new ImageView(this);
+            iv.setScaleType(ImageView.ScaleType.CENTER_CROP);
+            iv.setBackgroundColor(Color.parseColor("#262626"));
+            ram.addView(iv, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+            if (ar) {
+                TextView bock = text("✓", 22, true);
+                bock.setGravity(Gravity.CENTER);
+                bock.setBackground(ruta("#2f8a4a", 40));
+                FrameLayout.LayoutParams bp = new FrameLayout.LayoutParams(dp(38), dp(38), Gravity.TOP | Gravity.END);
+                bp.setMargins(0, dp(6), dp(6), 0);
+                ram.addView(bock, bp);
+            }
+            Bitmap c = BG_MINI.get(id);
+            if (c != null) iv.setImageBitmap(c);
+            else new Thread(() -> {
+                Bitmap bm = null;
+                try {
+                    HttpURLConnection k = (HttpURLConnection) new URL("https://drive.google.com/thumbnail?id=" + id + "&sz=w400").openConnection();
+                    k.setConnectTimeout(10000); k.setReadTimeout(15000); k.setInstanceFollowRedirects(true);
+                    try (java.io.InputStream in = k.getInputStream()) { bm = android.graphics.BitmapFactory.decodeStream(in); }
+                } catch (Exception ignored) {}
+                if (bm == null) return;
+                final Bitmap fb = bm;
+                h.post(() -> { BG_MINI.put(id, fb); iv.setImageBitmap(fb); });
+            }).start();
+            ram.setOnClickListener(v -> {
+                menyAktiv();
+                try {
+                    bgUtkast.put("bakgrundTyp", "bild");
+                    bgUtkast.put("bakgrundBild", id);
+                    if (bgUtkast.optInt("bakgrundMork", 0) < 40) bgUtkast.put("bakgrundMork", 40);   // toning så att korten syns
+                } catch (Exception ignored) {}
+                visaBakgrund();
+            });
+            GridLayout.LayoutParams gp = new GridLayout.LayoutParams();
+            gp.width = bredd;
+            gp.height = bredd * 3 / 4;
+            gp.setMargins(dp(6), dp(6), dp(6), dp(6));
+            g.addView(ram, gp);
+        }
+        l.addView(g);
+        TextView t = text("Bilden tonas ner minst 40 % så att korten och ikonerna går att läsa. Ändra toningen här under.", 15, false);
+        t.setTextColor(Color.parseColor("#8a8a8a"));
+        t.setPadding(0, dp(8), 0, 0);
+        l.addView(t);
     }
 
     void bgVal(LinearLayout l, String rub, String nyckel, String[][] val, String std) {
