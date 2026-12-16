@@ -76,7 +76,9 @@
   var RAM = !!START.ram && window.top !== window;
   var L = { ja: false, webb: false, rapport: null, inst: lsLas('rh_launcherInst', null), hamtar: false, avis: {} };
   function tillRam(m) { if (!RAM) return; try { window.top.postMessage(m, START.ram); } catch (e) {} }
-  function antal() { var i = L.inst || {}; return L.ja ? (i.appar || []).filter(function (a) { return !a.dock && !a.mapp; }).length + (i.genvagar || []).length + ladKort().length : ladKort().length; }
+  function antal() { var i = L.inst || {}; return L.ja ? (i.appar || []).filter(function (a) { return !a.dock && !a.mapp; }).length + (i.genvagar || []).filter(function (g) { return !g.dock; }).length + ladKort().length : ladKort().length; }
+  /* Webbsidans egen logga (genvägar med logo), t.ex. Facebook */
+  function genvLogo(url) { try { return 'https://www.google.com/s2/favicons?sz=128&domain=' + encodeURIComponent(new URL(url).hostname); } catch (e) { return ''; } }
   /* Sidans kort i app-lådan (inst.ladKort, t.ex. Kameror). De plockas ur dockan när den ritats och läggs i LAD (gömd), utom när kortet
      har något nytt (en röd siffra, class="olast"): då står det kvar i dockan, som en app med avisering. Ett kort i en mapp går före. */
   function iNagonMapp(k) { return ((L.inst || {}).mappar || []).some(function (m) { return (m.kort || []).indexOf(k) >= 0; }); }
@@ -317,6 +319,12 @@
       ut = ut.concat([{ i: 'mapp:' + m.id, h: '<button class="kort appDock appMapp" data-i="mapp:' + esc(m.id) + '" data-mapp="' + esc(m.id) + '"><div class="ikon">' + esc(m.ikon || '📁') + '</div><div class="titel">' + esc(m.namn) + '</div><div class="fran">' + mappAntal(m) + ' st</div>' +
         (n ? '<span class="olast">' + (n > 9 ? '9+' : n) + '</span>' : '') + '</button>' }]);
     });
+    if (L.ja) (i.genvagar || []).forEach(function (g, n) {
+      if (!g.dock) return;
+      var logo = g.logo && genvLogo(g.url);
+      ut = ut.concat([{ i: 'genvag:' + n, h: '<button class="kort appDock" data-i="genvag:' + n + '" data-genvag="' + n + '"><div class="ikon">' +
+        (logo ? '<img alt="" src="' + esc(logo) + '" style="width:1.15em;height:1.15em;display:block;margin:0 auto;border-radius:.2em">' : esc(g.ikon || '🔗')) + '</div><div class="titel">' + esc(g.namn || 'Webbsida') + '</div><div class="fran">Webbsida</div></button>' }]);
+    });
     if (L.ja && i.batteriKort !== false && typeof L.batteri === 'number') ut = ut.concat([{ i: 'batteri', h: battHtml() }]);
     if ((L.ja || L.webb) && i.knapp !== false && antal()) {
       ut = ut.concat([{ i: 'appar', h: '<button class="kort appar" data-i="appar"><div class="ikon">' + APP_IKON + '</div><div class="titel">' + esc(i.knappNamn || 'Appar') + '</div><div class="fran">' + antal() + ' st</div></button>' }]);
@@ -513,6 +521,8 @@
       if (typeof kortKlick === 'function') kortKlick({ target: sk });
       return;
     }
+    var gd = e.target.closest && e.target.closest('.kort.appDock[data-genvag]');
+    if (gd) { e.stopImmediatePropagation(); e.preventDefault(); if (typeof analys === 'function') analys('reakt', 'Appar', 'Öppnade ' + (gd.querySelector('.titel') || gd).textContent.slice(0, 40) + ' från dockan'); tillRam({ typ: 'rh-genvag-oppna', i: Number(gd.getAttribute('data-genvag')) }); return; }
     var ad = e.target.closest && e.target.closest('.kort.appDock[data-pkg]');
     if (ad) {
       e.stopImmediatePropagation(); e.preventDefault();

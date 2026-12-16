@@ -154,7 +154,9 @@
       '<div class="lnLista">' + kats + '</div><div class="rad" style="margin-top:6px"><button class="liten" data-g="kNy">＋ Ny kategori</button></div>';
     var genv = i.genvagar.map(function (g, n) {
       return '<div class="lnRad" data-n="' + n + '"><button type="button" class="lnIkonKnapp" data-g="gIkonVal" title="Byt ikon">' + esc(g.ikon || '🔗') + '</button><input type="text" data-falt="gNamn" value="' + esc(g.namn) + '" placeholder="Namn">' +
-        '<input type="text" data-falt="gUrl" value="' + esc(g.url) + '" placeholder="https://…">' + katVal('gKat', g.kat || '') + '<button class="liten" data-g="gUpp">↑</button><button class="liten" data-g="gNer">↓</button><button class="liten" data-g="gBort">✕</button></div>';
+        '<input type="text" data-falt="gUrl" value="' + esc(g.url) + '" placeholder="https://…">' + katVal('gKat', g.kat || '') +
+        '<label class="kryss" style="margin:0;white-space:nowrap" title="Använd webbsidans egen logga i stället för ikonen"><input type="checkbox" data-falt="gLogo"' + (g.logo ? ' checked' : '') + '> Logga</label>' +
+        '<label class="kryss" style="margin:0;white-space:nowrap" title="Eget kort i Ronnys docka i stället för i app-lådan"><input type="checkbox" data-falt="gDock"' + (g.dock ? ' checked' : '') + '> I dockan</label>' + '<button class="liten" data-g="gUpp">↑</button><button class="liten" data-g="gNer">↓</button><button class="liten" data-g="gBort">✕</button></div>';
     }).join('') || '<div class="mjuk">Inga genvägar.</div>';
     document.getElementById('lnInnehall').innerHTML =
       '<label class="kryss"><input type="checkbox" data-falt="knapp"' + (i.knapp ? ' checked' : '') + '> Visa knappen för app-lådan i Ronnys docka</label>' +
@@ -341,6 +343,8 @@
     else if (f === 'gIkon') i.genvagar[n].ikon = t.value;
     else if (f === 'gNamn') i.genvagar[n].namn = t.value;
     else if (f === 'gUrl') i.genvagar[n].url = t.value.trim();
+    else if (f === 'gLogo') i.genvagar[n].logo = t.checked;
+    else if (f === 'gDock') i.genvagar[n].dock = t.checked;
     LN.andrat = true;
   }
 })();
