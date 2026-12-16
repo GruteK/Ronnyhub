@@ -354,6 +354,13 @@
   if (typeof visaKort === 'function') {
     var gammalVisa = visaKort;
     visaKort = function () { var r = gammalVisa.apply(this, arguments); try { iMappar(); } catch (e) {} try { tillMitten(); } catch (e) {} try { battForst(); } catch (e) {} try { tomDocka(); } catch (e) {} return r; };
+    // Ronny.html lyssnar på resize med den ursprungliga visaKort (window.addEventListener('resize', visaKort)). Den ritade dockan
+    // utan launcherns ordning: dubbla Appar, lådans kort i dockan … tills nästa vanliga omritning, t.ex. när Facebook-genvägen
+    // stängdes (Niklas 2026-12-16). Byt till ett lyssnare som alltid går via den inslagna visaKort.
+    try { window.removeEventListener('resize', gammalVisa); } catch (e) {}
+    window.addEventListener('resize', function () { visaKort(); });
+    // Dockan ritades redan en gång när sidan laddades (innan den här filen): rita om direkt så att det aldrig syns
+    if (window.DATA) setTimeout(function () { try { visaKort(); } catch (e) {} }, 0);
   }
   /* ---------- Batterikortet ----------
      Ramen skickar batteriet varje minut (rh-launcher-batteri). Hur länge det räcker räknas fram ur hur fort det sjunkit
