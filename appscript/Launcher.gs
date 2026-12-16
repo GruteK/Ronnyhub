@@ -98,8 +98,9 @@ function launcherTvatta_(x, bas) {
     if (!/^https:\/\/[^\s"'<>]+$/.test(url) || genvagar.length >= 20) return;
     var farg = txt(g.farg, 7);
     genvagar.push({ namn: txt(g.namn, 40) || 'Genväg', ikon: txt(g.ikon, 8) || '🔗', url: url, farg: /^#[0-9a-f]{6}$/i.test(farg) ? farg : '', kat: kat(g.kat),
-      logo: g.logo === 'fb' ? 'fb' : g.logo ? 'webb' : '',   // 'fb' = riktig Facebook-ikon, 'webb' = webbsidans egen logga
-      dock: !!g.dock });  // eget kort i Ronnys docka i stället för i app-lådan (Niklas 2026-12-16: Facebook som webbsida)
+      logo: ['fb', 'svt'].indexOf(g.logo) >= 0 ? g.logo : g.logo ? 'webb' : '',   // 'fb' = riktig Facebook-ikon, 'webb' = webbsidans egen logga
+      mapp: mappId[g.mapp] ? String(g.mapp) : '',   // i en mapp i dockan (som appar, Niklas 2026-12-16)
+      dock: !mappId[g.mapp] && !!g.dock });  // eget kort i Ronnys docka i stället för i app-lådan (Niklas 2026-12-16: Facebook som webbsida)
   });
   return {
     knapp: x.knapp !== false,
