@@ -1,0 +1,355 @@
+<style>
+  /* Hemskärmens rutor (widgets): ligger mellan klockrutan/det nya och dockan, där #fast annars är tomt.
+     Storlekarna är startvärden: varje ruta krymper sin text (--wz) tills allt får plats, så att stor systemtext på Ronnys platta inte klipps. */
+  #rhWidgets { display: none; flex: 1 1 0; min-height: 0; margin: 12px 26px 10px; gap: 14px; pointer-events: none; }
+  body.rhWPa #rhWidgets { display: flex; }
+  body.rhWPa #fast { display: none; }
+  #rhWSida { flex: 1 1 auto; min-width: 0; display: grid; gap: 14px; align-content: start;
+    grid-template-columns: repeat(var(--wk, 4), minmax(0, 1fr)); grid-auto-rows: var(--wh, 200px); }
+  #rhWidgets .rhW { pointer-events: auto; position: relative; overflow: hidden; box-sizing: border-box; min-width: 0; min-height: 0; margin: 0;
+    display: flex; flex-direction: column; align-items: stretch; text-align: left; padding: calc(16px * var(--wz, 1)) calc(20px * var(--wz, 1));
+    background: var(--kort); color: var(--text); border: 0; border-radius: 26px; box-shadow: var(--skugga); font-family: inherit;
+    -webkit-tap-highlight-color: transparent; transition: transform .12s; }
+  #rhWidgets .rhW.kan:active { transform: scale(.97); }
+  #rhWidgets .rhW.bred { grid-column: span 2; }
+  #rhWidgets .wRub { display: flex; align-items: center; gap: .4em; font-size: calc(19px * var(--wz, 1)); font-weight: 800; color: var(--mjuk); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex: none; }
+  #rhWidgets .wRub .wIk { font-size: 1.25em; line-height: 1; }
+  #rhWidgets .wRub img { height: 1.5em; width: auto; }
+  #rhWidgets .wStor { font-size: calc(44px * var(--wz, 1)); font-weight: 800; line-height: 1.08; margin-top: .14em; overflow-wrap: anywhere; }
+  #rhWidgets .wText { font-size: calc(25px * var(--wz, 1)); font-weight: 600; line-height: 1.25; margin-top: .25em; overflow-wrap: anywhere; }
+  #rhWidgets .wSma { font-size: calc(19px * var(--wz, 1)); color: var(--mjuk); line-height: 1.25; margin-top: auto; padding-top: .3em; overflow-wrap: anywhere; }
+  #rhWidgets .wSma b { color: var(--text); }
+  #rhWidgets .wRad { display: flex; align-items: baseline; gap: .35em; flex-wrap: wrap; }
+  #rhWidgets .wBricka { flex: none; margin-left: auto; background: #d32f2f; color: #fff; border-radius: 10px; padding: .1em .5em; font-size: .85em; letter-spacing: .03em; }
+  #rhWidgets .wBricka.gron { background: #2e8b57; }
+  #rhWidgets .wSiffra { font-size: calc(64px * var(--wz, 1)); font-weight: 800; line-height: 1; }
+  #rhWidgets .rhW.fbk.live { background: linear-gradient(160deg, rgba(160, 30, 40, .95), var(--kortSlut)); }
+  #rhWidgets .rhW.besok { background: linear-gradient(160deg, rgba(40, 140, 90, .95), var(--kortSlut)); }
+  #rhWidgets .rhW.halsning.ny { background: linear-gradient(160deg, rgba(150, 60, 110, .95), var(--kortSlut)); }
+  /* Bildramen: familjens foton byts sakta (mjuk övertoning), texten under bilden om den finns */
+  #rhWidgets .rhW.bildram { padding: 0; background: #111; }
+  #rhWidgets .rhW.bildram .wFoto { position: absolute; inset: 0; background: center / cover no-repeat; opacity: 0; transition: opacity 1.6s ease; }
+  #rhWidgets .rhW.bildram .wFoto.syns { opacity: 1; }
+  #rhWidgets .rhW.bildram .wBildText { position: absolute; left: 0; right: 0; bottom: 0; padding: 2em .9em .6em; font-size: calc(21px * var(--wz, 1)); font-weight: 700; color: #fff;
+    background: linear-gradient(180deg, transparent, rgba(0,0,0,.78)); text-shadow: 0 1px 4px rgba(0,0,0,.7); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #rhWidgets .rhW.bildram .wBildText:empty { display: none; }
+  /* Flera skärmar: stora siffror till höger. Plattan går alltid tillbaka till skärm 1 efter en stund. */
+  #rhWPrickar { display: none; flex: none; flex-direction: column; justify-content: center; gap: 14px; pointer-events: auto; }
+  #rhWPrickar.visa { display: flex; }
+  #rhWPrickar button { width: 66px; height: 66px; border-radius: 50%; border: 3px solid rgba(255,255,255,.75); background: var(--kort); color: var(--text);
+    font: 800 26px/1 inherit; box-shadow: var(--skugga); padding: 0; }
+  #rhWPrickar button.vald { background: #fff; color: #1e2128; }
+  @media (max-width: 900px), (orientation: portrait) {
+    #rhWidgets { margin: 10px 14px 8px; gap: 10px; } #rhWSida { gap: 10px; }
+    #rhWPrickar button { width: 56px; height: 56px; font-size: 22px; }
+  }
+</style>
+<script>
+/* WidgetRonny.html – rutor (widgets) på Ronnys hemskärm. Inkluderas efter LauncherRonny i Ronny.html. Server: Widget.gs.
+ * Rutorna visar levande innehåll direkt (Färjestad, väder, besök, senaste hälsningen, bildram, nedräkning) utan att Ronny trycker.
+ * Ett tryck öppnar samma sak som kortet i dockan, aldrig en annan app.
+ * Syns bara där servern svarar med rutor: alltid på beta, på live först när superadmin slagit på det (WIDGET_LIVE, Niklas 2026-12-12).
+ * Ritas direkt från det som sparats på plattan (rh_widgets_b / rh_widgets_l), hämtas sedan i bakgrunden.
+ * Nya typer: lägg till en rad i WIDGETS här, i WIDGET_TYPER i Widget.gs och i WTYP i WidgetAdmin.html. */
+(function () {
+  if (!window.START || !START.r) return;
+  var RAM = !!START.ram && window.top !== window;
+  var LSK = 'rh_widgets_' + (START.beta ? 'b' : 'l');
+  var W = { cfg: lsLas(LSK, null), rapport: null, ja: false, sida: 0, rord: Date.now(), hamtar: false, sig: '', sidor: [[]], foto: {} };
+
+  /* ---------- Hjälp ---------- */
+  function grader(t) { if (!isFinite(t)) return ''; var g = Math.round(t); return (g < 0 ? '−' + (-g) : String(g)) + '°'; }
+  function arNatt() { var b = document.getElementById('bakgrund'); return !!(b && b.classList.contains('natt')); }
+  function vIkon(k, natt) {
+    return k >= 95 ? '⛈️' : k === 85 || k === 86 || (k >= 71 && k <= 77) ? '🌨️' : k >= 80 ? '🌦️' : k >= 61 ? '🌧️' : k >= 51 ? '🌦️' : k === 45 || k === 48 ? '🌫️' :
+      k === 3 ? '☁️' : k === 2 ? '⛅' : natt ? '🌙' : k === 1 ? '🌤️' : '☀️';
+  }
+  function vOrd(k) {
+    return k >= 95 ? 'Åska' : k === 85 || k === 86 ? 'Snöbyar' : k >= 71 && k <= 77 ? 'Snöfall' : k >= 80 ? 'Regnskurar' : k >= 61 ? 'Regn' : k >= 51 ? 'Duggregn' :
+      k === 45 || k === 48 ? 'Dimma' : k === 3 ? 'Mulet' : k === 2 ? 'Halvklart' : k === 1 ? 'Mest klart' : 'Klart';
+  }
+  function dagarTill(ymd) { var x = new Date(ymd + 'T12:00:00'), n = new Date(); n.setHours(12, 0, 0, 0); return Math.round((x - n) / 864e5); }
+  function narOrd(om, ymd) { return om <= 0 ? 'Idag' : om === 1 ? 'Imorgon' : om < 7 ? 'På ' + DAGAR[new Date(ymd + 'T12:00:00').getDay()] : 'Om ' + om + ' dagar'; }
+  function rub(ik, t, bricka) { return '<div class="wRub"><span class="wIk">' + ik + '</span><span>' + esc(t) + '</span>' + (bricka || '') + '</div>'; }
+
+  /* ---------- Rutorna. Varje typ: rita(w) → { h: html, kl: extra klass } eller null (inget att visa just nu: rutan göms). tryck(w, el) ---------- */
+  var WIDGETS = {
+    fbk: {
+      rita: function () {
+        var F = window.FBK; if (typeof fbkPa === 'function' && !fbkPa()) return null;
+        var lag = (F && F.lag) || 'Färjestad', ik = F && F.logga && typeof fbkLoggaUrl === 'function' ? '<img alt="" src="' + esc(fbkLoggaUrl(F.logga)) + '">' : '🏒';
+        if (!F) return { h: rub(ik, lag) + '<div class="wText">Matcher och resultat</div>' };
+        if (F.pagar) {
+          var p = F.pagar;
+          return { kl: 'live', h: rub(ik, lag, '<span class="wBricka">LIVE</span>') + '<div class="wSiffra">' + (p.vi !== null && p.vi !== undefined ? p.vi + '–' + p.de : 'Pågår') + '</div>' +
+            '<div class="wText">mot ' + esc(p.mot || '') + '</div>' };
+        }
+        var n = F.nasta && F.nasta[0], r = F.resultat && F.resultat[0], h = rub(ik, lag);
+        if (r && Date.now() - r.ts < 20 * 3600e3) {
+          h += '<div class="wStor">' + (r.vi > r.de ? 'Vann' : r.vi < r.de ? 'Förlorade' : 'Oavgjort') + ' ' + r.vi + '–' + r.de + '</div><div class="wText">mot ' + esc(r.mot) + '</div>';
+          if (n) h += '<div class="wSma">Nästa: <b>' + esc((typeof fbkDag === 'function' ? fbkDag(n) : n.datum) + ' ' + n.tid) + '</b> mot ' + esc(n.mot) + '</div>';
+          return { h: h };
+        }
+        if (n) {
+          h += '<div class="wStor">' + esc((typeof fbkDag === 'function' ? fbkDag(n) : n.datum) + ' ' + n.tid) + '</div><div class="wText">mot ' + esc(n.mot) + (n.hemma ? ' (hemma)' : ' (borta)') + '</div>';
+          if (r) h += '<div class="wSma">Senast: <b>' + r.vi + '–' + r.de + '</b> mot ' + esc(r.mot) + '</div>';
+          return { h: h };
+        }
+        return { h: h + '<div class="wText">Ingen match inlagd just nu</div>' };
+      },
+      tryck: function () { if (window.visaFbk) { visaFbk(); return true; } }
+    },
+    vader: {
+      rita: function (w) {
+        var V = (W.cfg && W.cfg.vader) || {}, l = V.lilje || lsLas('rh_vader', null); if (!l || !isFinite(l.temp)) return null;
+        var natt = arNatt(), h = rub(vIkon(l.kod, natt), 'Vädret ute');
+        h += '<div class="wRad"><span class="wSiffra">' + grader(l.temp) + '</span><span class="wText">' + esc(vOrd(l.kod)) + '</span></div>';
+        var dag = (l.dagar || [])[0], im = (l.dagar || [])[1], sma = [];
+        if (dag && isFinite(dag.max)) sma.push('Idag ' + grader(dag.max) + ' / ' + grader(dag.min));
+        if (im && isFinite(im.max)) sma.push('Imorgon ' + vIkon(im.kod) + ' ' + grader(im.max));
+        if (w.senneby && V.senneby && isFinite(V.senneby.temp)) sma.push('Senneby ' + vIkon(V.senneby.kod, natt) + ' <b>' + grader(V.senneby.temp) + '</b>');
+        if (sma.length) h += '<div class="wSma">' + sma.join(w.stor === 2 ? ' · ' : '<br>') + '</div>';
+        return { h: h };
+      },
+      tryck: function () { if (typeof visaDagen === 'function') { visaDagen(); return true; } }
+    },
+    besok: {
+      rita: function (w) {
+        var nu = new Date(), l = typeof besokIdag === 'function' ? besokIdag(nu) : [];
+        var idag = typeof ymdAv === 'function' ? ymdAv(nu) : '';
+        l = l.concat(((window.DATA && DATA.besok) || []).filter(function (b) { return b.datum > idag; }));
+        if (!l.length) return null;
+        var f = l[0], om = dagarTill(f.datum), h = rub('👋', 'Besök', om <= 0 ? '<span class="wBricka gron">Idag</span>' : '');
+        h += '<div class="wStor">' + esc(narOrd(om, f.datum) + (f.tid ? ' kl ' + f.tid : '')) + '</div><div class="wText">kommer ' + esc(f.vilka) + (f.text ? ' – ' + esc(f.text) : '') + '</div>';
+        var fler = l.slice(1, w.stor === 2 ? 3 : 2);
+        if (fler.length) h += '<div class="wSma">' + fler.map(function (b) { return '<b>' + esc(narOrd(dagarTill(b.datum), b.datum)) + '</b> ' + esc(b.vilka); }).join(' · ') + '</div>';
+        return { h: h };
+      },
+      tryck: function () { if (typeof visaDagen === 'function') { visaDagen(); return true; } }
+    },
+    halsning: {
+      rita: function (w) {
+        var l = typeof meddelanden === 'function' ? meddelanden().slice().sort(function (a, b) { return (b.skapad || 0) - (a.skapad || 0); }) : [];
+        var m = l[0]; if (!m) return null;
+        var ny = typeof meddLast === 'function' && !meddLast(m);
+        var t = m.text ? String(m.text) : m.ljud ? 'Röstmeddelande – tryck och lyssna' : '';
+        var max = w.stor === 2 ? 220 : 110; if (t.length > max) t = t.slice(0, max - 3).replace(/\s+\S*$/, '') + ' …';
+        return { kl: ny ? 'ny' : '', h: rub(m.ljud ? '🎙️' : '💌', m.fran ? 'Från ' + m.fran : 'Från familjen', ny ? '<span class="wBricka">Ny</span>' : '') +
+          '<div class="wText">' + esc(t) + '</div><div class="wSma">' + esc(typeof meddNar === 'function' ? meddNar(m.skapad) : '') + '</div>', m: m.id };
+      },
+      tryck: function (w, el) {
+        var id = el.getAttribute('data-m'), m = typeof meddHitta === 'function' ? meddHitta(id) : null;
+        if (m && typeof visaAvis === 'function' && typeof meddAvis === 'function') { visaAvis(meddAvis(m)); return true; }
+        if (typeof visaMeddLista === 'function') { visaMeddLista(); return true; }
+      }
+    },
+    bildram: {
+      rita: function () {
+        if (!fotoLista().length) return null;
+        return { h: '<div class="wFoto"></div><div class="wFoto"></div><div class="wBildText"></div>' };
+      },
+      tryck: function (w, el) {
+        var f = W.foto[el.getAttribute('data-w')], k = f && DATA && DATA.kort[f.k];
+        if (k && typeof oppna === 'function') { oppna(k); return true; }
+        if (typeof visaAlla === 'function') { visaAlla('bildspel'); return true; }
+      }
+    },
+    nedrakning: {
+      rita: function (w) {
+        var mal = null;
+        if (w.lage === 'eget') {
+          if (!w.datum) return null;
+          var om0 = dagarTill(w.datum); if (om0 < 0) return null;
+          mal = { om: om0, ik: w.ikon || '⏳', rub: w.titel || 'Nedräkning', text: w.titel || '' };
+        } else {
+          // Nästa födelsedag: Ronnys egen och familjens (samma lista som klockrutans födelsedagar)
+          var idag = new Date(); idag.setHours(12, 0, 0, 0);
+          var folk = ((window.DATA && DATA.fodelsedagar) || []).slice();
+          folk.push({ namn: 'Ronny', fodd: (window.DATA && DATA.fodd) || '1946-01-07', jag: true });
+          folk.forEach(function (p) {
+            if (!p || !/^\d{4}-\d{2}-\d{2}/.test(p.fodd || '')) return;
+            var n = new Date(idag.getFullYear(), Number(p.fodd.slice(5, 7)) - 1, Number(p.fodd.slice(8, 10)), 12);
+            if (n < idag) n = new Date(idag.getFullYear() + 1, n.getMonth(), n.getDate(), 12);
+            var om = Math.round((n - idag) / 864e5);
+            if (!mal || om < mal.om) mal = { om: om, ik: om === 0 ? '🎂' : '🎈', rub: 'Födelsedag', text: (p.jag ? 'fyller du ' : 'fyller ' + p.namn + ' ') + (n.getFullYear() - Number(p.fodd.slice(0, 4))) + ' år' };
+          });
+          if (!mal) return null;
+        }
+        var h = rub(mal.ik, mal.rub);
+        if (mal.om === 0) h += '<div class="wStor">Idag!</div>';
+        else h += '<div class="wRad"><span class="wSiffra">' + mal.om + '</span><span class="wText">' + (mal.om === 1 ? 'dag kvar' : 'dagar kvar') + '</span></div>';
+        if (w.lage !== 'eget') h += '<div class="wSma">' + esc((mal.om === 0 ? 'Idag ' : mal.om === 1 ? 'Imorgon ' : 'Då ') + mal.text) + (mal.om === 0 ? ' 🎉' : '') + '</div>';
+        return { h: h };
+      }
+    }
+  };
+  function fotoLista() {
+    var ut = []; ((window.DATA && DATA.kort) || []).forEach(function (k, i) { if (k.typ === 'bildspel') ((k.data && k.data.bilder) || []).forEach(function (b) { if (b && b.id) ut.push({ b: b, k: i }); }); });
+    return ut;
+  }
+
+  /* ---------- Platser: så många rader som får plats, rutor som inte får plats på en skärm flyttas till nästa ---------- */
+  var ROT = null, SIDA = null, PRICK = null;
+  function bygg() {
+    if (ROT) return true;
+    var lager = document.getElementById('lager'), dock = document.getElementById('dockRam'); if (!lager || !dock) return false;
+    ROT = document.createElement('div'); ROT.id = 'rhWidgets';
+    ROT.innerHTML = '<div id="rhWSida"></div><div id="rhWPrickar"></div>';
+    lager.insertBefore(ROT, dock);
+    SIDA = ROT.querySelector('#rhWSida'); PRICK = ROT.querySelector('#rhWPrickar');
+    SIDA.addEventListener('click', klick);
+    PRICK.addEventListener('click', function (e) { var b = e.target.closest('button[data-s]'); if (!b) return; W.sida = Number(b.getAttribute('data-s')) || 0; W.rord = Date.now(); rita(true);
+      try { analys('reakt', 'Hemskärmen', 'Bytte till skärm ' + (W.sida + 1)); } catch (x) {} });
+    return true;
+  }
+  function pa() { return !!(W.cfg && !W.cfg.av && (W.cfg.lista || []).some(function (w) { return !w.av; })); }
+  function matt() {
+    var gap = parseFloat(getComputedStyle(SIDA).columnGap) || 14, bred = SIDA.clientWidth || ROT.clientWidth, hog = ROT.clientHeight;
+    var kol = Math.max(2, Math.min(6, Math.floor((bred + gap) / (230 + gap))));
+    var rader = Math.max(1, Math.min(3, Math.floor((hog + gap) / (150 + gap))));
+    var rh = Math.max(90, Math.min(250, Math.floor((hog - gap * (rader - 1)) / rader)));
+    return { kol: kol, rader: rader, rh: rh };
+  }
+  function packa(lista, g) {
+    var upp = {}, in_ = [], ut = [];
+    lista.forEach(function (x) {
+      var sp = Math.min(x.w.stor === 2 ? 2 : 1, g.kol);
+      for (var r = 0; r < g.rader; r++) for (var c = 0; c + sp <= g.kol; c++) {
+        var fri = true; for (var j = 0; j < sp; j++) if (upp[r + ',' + (c + j)]) fri = false;
+        if (fri) { for (j = 0; j < sp; j++) upp[r + ',' + (c + j)] = 1; x.rad = r; x.kol = c; x.sp = sp; in_.push(x); return; }
+      }
+      ut.push(x);
+    });
+    return { in_: in_, ut: ut };
+  }
+  function rita(tvinga) {
+    if (!bygg()) return;
+    document.body.classList.toggle('rhWPa', pa());
+    if (!pa()) { SIDA.innerHTML = ''; PRICK.classList.remove('visa'); W.sig = ''; return; }
+    var g = matt();
+    // Rutor med något att visa, i familjens ordning: först huvudskärmens, sedan andra skärmens
+    var med = [];
+    (W.cfg.lista || []).forEach(function (w) {
+      var t = WIDGETS[w.typ]; if (w.av || !t) return;
+      var r = null; try { r = t.rita(w); } catch (e) { r = null; }
+      if (r) med.push({ w: w, r: r });
+    });
+    var sidor = [], rest = med.filter(function (x) { return x.w.sida !== 2; });
+    while (rest.length && sidor.length < 3) { var p = packa(rest, g); if (!p.in_.length) break; sidor.push(p.in_); rest = p.ut; }
+    if (!sidor.length) sidor.push([]);
+    rest = rest.concat(med.filter(function (x) { return x.w.sida === 2; }));
+    while (rest.length && sidor.length < 4) { var p2 = packa(rest, g); if (!p2.in_.length) break; sidor.push(p2.in_); rest = p2.ut; }
+    W.sidor = sidor;
+    if (W.sida >= sidor.length) W.sida = 0;
+    var sida = sidor[W.sida];
+    var sig = JSON.stringify([W.sida, g, sida.map(function (x) { return [x.w.id, x.r.kl || '', x.sp, x.rad, x.kol]; })]);
+    SIDA.style.setProperty('--wk', g.kol); SIDA.style.setProperty('--wh', g.rh + 'px');
+    if (tvinga || sig !== W.sig) {
+      W.sig = sig;
+      SIDA.innerHTML = sida.map(function (x) {
+        return '<button class="rhW ' + x.w.typ + (x.sp === 2 ? ' bred' : '') + (x.r.kl ? ' ' + x.r.kl : '') + (WIDGETS[x.w.typ].tryck ? ' kan' : '') + '" data-w="' + esc(x.w.id) + '"' +
+          (x.r.m ? ' data-m="' + esc(x.r.m) + '"' : '') + ' style="grid-row:' + (x.rad + 1) + ';grid-column:' + (x.kol + 1) + ' / span ' + x.sp + '">' + x.r.h + '</button>';
+      }).join('');
+    } else {
+      // Samma rutor på samma platser: byt bara innehållet där det ändrats (bildramen behåller sina bilder)
+      sida.forEach(function (x) {
+        if (x.w.typ === 'bildram') return;
+        var el = SIDA.querySelector('.rhW[data-w="' + x.w.id + '"]'); if (!el) return;
+        if (el.getAttribute('data-h') !== x.r.h) { el.innerHTML = x.r.h; el.setAttribute('data-h', x.r.h); el.style.removeProperty('--wz'); if (x.r.m) el.setAttribute('data-m', x.r.m); }
+      });
+    }
+    SIDA.querySelectorAll('.rhW').forEach(function (el) { if (!el.getAttribute('data-h')) { var x = sida.filter(function (y) { return y.w.id === el.getAttribute('data-w'); })[0]; if (x) el.setAttribute('data-h', x.r.h); } });
+    PRICK.classList.toggle('visa', sidor.length > 1);
+    PRICK.innerHTML = sidor.length > 1 ? sidor.map(function (s, i) { return '<button data-s="' + i + '" class="' + (i === W.sida ? 'vald' : '') + '" aria-label="Skärm ' + (i + 1) + '">' + (i + 1) + '</button>'; }).join('') : '';
+    bildBlad(true);
+    passa();
+  }
+  /* Texten krymps tills rutan inte svämmar över (stor systemtext, långa namn) */
+  function passa() {
+    if (!SIDA) return;
+    SIDA.querySelectorAll('.rhW:not(.bildram)').forEach(function (el) {
+      var z = 1, n = 0; el.style.setProperty('--wz', '1');
+      while ((el.scrollHeight > el.clientHeight + 1 || el.scrollWidth > el.clientWidth + 1) && z > .45 && n++ < 14) { z *= .9; el.style.setProperty('--wz', z.toFixed(3)); }
+    });
+  }
+
+  /* ---------- Bildramen: en ny bild var 20:e sekund, laddas i förväg och tonas in ---------- */
+  var bildNr = Math.floor(Math.random() * 1000);
+  function bildBlad(forst) {
+    if (!SIDA) return;
+    var foton = fotoLista(); if (!foton.length) return;
+    SIDA.querySelectorAll('.rhW.bildram').forEach(function (el) {
+      var lager = el.querySelectorAll('.wFoto'); if (lager.length < 2) return;
+      if (forst && el.getAttribute('data-bild')) return;   // redan igång
+      var f = foton[(bildNr++) % foton.length], url = bildUrl(f.b, el.classList.contains('bred') ? 1000 : 600);
+      var img = new Image();
+      img.onload = function () {
+        var nu = el.querySelector('.wFoto.syns'), nasta = lager[0] === nu ? lager[1] : lager[0];
+        nasta.style.backgroundImage = 'url("' + url + '")'; nasta.classList.add('syns'); if (nu) nu.classList.remove('syns');
+        el.querySelector('.wBildText').textContent = f.b.text || (DATA.kort[f.k] && DATA.kort[f.k].titel) || '';
+        W.foto[el.getAttribute('data-w')] = f; el.setAttribute('data-bild', '1');
+      };
+      img.src = url;
+    });
+  }
+  setInterval(function () { if (!document.hidden && !document.body.getAttribute('data-lage')) bildBlad(false); }, 20000);
+
+  /* ---------- Tryck ---------- */
+  function klick(e) {
+    var el = e.target.closest('.rhW'); if (!el) return;
+    W.rord = Date.now();
+    var w = ((W.cfg && W.cfg.lista) || []).filter(function (x) { return x.id === el.getAttribute('data-w'); })[0], t = w && WIDGETS[w.typ];
+    if (!t || !t.tryck) return;
+    try { analys('reakt', 'Hemskärmen', 'Tryckte på rutan ' + w.typ); } catch (x) {}
+    try { t.tryck(w, el); } catch (x) {}
+  }
+
+  /* ---------- Tillbaka till huvudskärmen efter en stund (Ronny ska aldrig bli kvar på en annan skärm) ---------- */
+  ['pointerdown', 'touchstart', 'keydown'].forEach(function (t) { document.addEventListener(t, function () { W.rord = Date.now(); }, { capture: true, passive: true }); });
+  setInterval(function () {
+    if (!W.sida) return;
+    var sek = (W.cfg && W.cfg.tillbaka) || 60;
+    if (Date.now() - W.rord > sek * 1000) { W.sida = 0; rita(true); }
+  }, 5000);
+
+  /* ---------- Hämta: launcherns rapport (vilken enhet) följer med, annars webbläget ---------- */
+  function hamta() {
+    if (W.hamtar) return; W.hamtar = true;
+    api('apiWidgets', START.r, W.ja ? W.rapport : null).then(function (c) {
+      W.hamtar = false; if (!c) return;
+      var fore = JSON.stringify(W.cfg);
+      W.cfg = c; lsSkriv(LSK, c);
+      if (JSON.stringify(c) !== fore) rita(true);
+    }).catch(function () { W.hamtar = false; });
+  }
+  window.addEventListener('message', function (e) {
+    if (e.origin !== START.ram) return;
+    var d = e.data || {};
+    if (d.typ === 'rh-launcher' && d.ja) { var forst = !W.ja; W.ja = true; W.rapport = d.rapport || W.rapport; if (forst) { W.hamtar = false; hamta(); } }
+    else if (d.typ === 'rh-launcher-widgetar') {
+      // På/av i launcherns meny: sparas för den här plattan, sedan hämtas rutorna på nytt (Niklas 2026-12-16)
+      W.rapport = d.rapport || W.rapport;
+      api('apiWidgetPa', START.r, !!d.pa, d.rapport || W.rapport || null).then(function () { W.hamtar = false; hamta(); }).catch(function () {});
+    }
+    else if (d.typ === 'rh-hem' || d.typ === 'rh-tillbaka') { if (W.sida && !document.body.getAttribute('data-lage')) { W.sida = 0; rita(true); } }
+  });
+  setTimeout(function () { if (!W.ja) hamta(); }, RAM ? 1300 : 0);
+  setInterval(function () { if (!document.hidden) hamta(); }, 5 * 60000);
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) { hamta(); rita(); } });
+
+  /* Innehållet uppdateras när dockan ritas om (nya meddelanden, besök, Färjestad) och var 30:e sekund */
+  if (typeof visaKort === 'function') {
+    var gVisa = visaKort;
+    visaKort = function () { var r = gVisa.apply(this, arguments); try { rita(); } catch (e) {} return r; };
+  }
+  if (typeof fbkKortUppdatera === 'function') {   // Färjestad hämtar sina matcher själv (FbkVy.html): ny ställning syns direkt
+    var gFbk = fbkKortUppdatera;
+    fbkKortUppdatera = function () { var r = gFbk.apply(this, arguments); try { rita(); } catch (e) {} return r; };
+  }
+  setInterval(function () { if (!document.hidden && !document.body.getAttribute('data-lage')) rita(); }, 30000);
+  var rTimer = null;
+  window.addEventListener('resize', function () { clearTimeout(rTimer); rTimer = setTimeout(function () { rita(true); }, 120); });
+  // Direkt från det som sparats på plattan
+  if (pa()) setTimeout(function () { rita(true); }, 0);
+})();
+</script>
