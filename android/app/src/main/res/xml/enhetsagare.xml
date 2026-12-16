@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Enhetsägare (device owner): launchern får stänga av notisfältet på Ronnys platta. Ställs in en gång med adb. -->
+<device-admin>
+    <uses-policies />
+</device-admin>
