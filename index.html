@@ -396,7 +396,9 @@
       });
       (inst.genvagar || []).forEach(function (g, i) {
         if (!g || !/^https:\/\//.test(g.url || '')) return;
-        rutor.push({ kat: g.kat || '', html: '<button class="app" data-genvag="' + i + '"><span class="emoji">' + escH(g.ikon || '🔗') + '</span><span>' + escH(g.namn || 'Genväg') + '</span></button>' });
+        if (g.dock) return;   // ligger som eget kort i dockan
+        var logo = ''; if (g.logo) try { logo = 'https://www.google.com/s2/favicons?sz=128&domain=' + encodeURIComponent(new URL(g.url).hostname); } catch (x) {}
+        rutor.push({ kat: g.kat || '', html: '<button class="app" data-genvag="' + i + '">' + (logo ? '<img alt="" src="' + escH(logo) + '">' : '<span class="emoji">' + escH(g.ikon || '🔗') + '</span>') + '<span>' + escH(g.namn || 'Genväg') + '</span></button>' });
       });
       // Inställningar (sist): öppnar launcherns PIN-ruta, sedan menyn för familjen
       var g = grupperaLada(rutor, inst.kategorier, ladFlik, '<button class="app" data-meny="1"><span class="emoji">⚙️</span><span>Inställningar</span></button>');
@@ -495,6 +497,7 @@
         if (kj !== ladKortJ) { ladKortJ = kj; ladKort = JSON.parse(kj); rita(); }
         visa();
       }
+      else if (d.typ === 'rh-genvag-oppna') { var gv = (inst.genvagar || [])[Number(d.i)]; if (gv && gv.url) N.oppnaLank(gv.url); }   // genväg i dockan: bara det som finns i inställningarna
       else if (d.typ === 'rh-app-oppna') { if (d.pkg && N.oppna(String(d.pkg))) stang(); }
       else if (d.typ === 'rh-launcher-meddvolym') { try { if (N.meddVolym) N.meddVolym(!!d.pa); } catch (x) {} }
       else if (d.typ === 'rh-launcher-meny') { try { N.meny(); } catch (x) {} }
@@ -533,7 +536,7 @@
 <script src="config.js"></script>
 <script>
   // Ramens version – höj den tillsammans med CACHE i sw.js.
-  var RAM_VERSION = 33;
+  var RAM_VERSION = 34;
   // Senaste versionen varje gång: service workern kollas direkt (aldrig från webbläsarens cache),
   // och tar en ny över medan laddskärmen syns laddas sidan om en gång.
   if ('serviceWorker' in navigator) {

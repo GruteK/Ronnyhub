@@ -97,7 +97,9 @@ function launcherTvatta_(x, bas) {
     var url = txt(g && g.url, 500);
     if (!/^https:\/\/[^\s"'<>]+$/.test(url) || genvagar.length >= 20) return;
     var farg = txt(g.farg, 7);
-    genvagar.push({ namn: txt(g.namn, 40) || 'Genväg', ikon: txt(g.ikon, 8) || '🔗', url: url, farg: /^#[0-9a-f]{6}$/i.test(farg) ? farg : '', kat: kat(g.kat) });
+    genvagar.push({ namn: txt(g.namn, 40) || 'Genväg', ikon: txt(g.ikon, 8) || '🔗', url: url, farg: /^#[0-9a-f]{6}$/i.test(farg) ? farg : '', kat: kat(g.kat),
+      logo: !!g.logo,   // sidans egen logga som ikon (t.ex. Facebook)
+      dock: !!g.dock });  // eget kort i Ronnys docka i stället för i app-lådan (Niklas 2026-12-16: Facebook som webbsida)
   });
   return {
     knapp: x.knapp !== false,

@@ -402,6 +402,12 @@ public class MainActivity extends Activity {
     }
 
     @Override
+    protected void onPause() {
+        super.onPause();
+        try { CookieManager.getInstance().flush(); } catch (Exception ignored) {}   // inloggningar i genvägarna sparas till disk
+    }
+
+    @Override
     protected void onResume() {
         super.onResume();
         tillampaInst();
@@ -514,6 +520,10 @@ public class MainActivity extends Activity {
         s.setGeolocationEnabled(false);
         s.setTextZoom(100);
         s.setMediaPlaybackRequiresUserGesture(true);
+        // Inloggningen (t.ex. Facebook) ska finnas kvar efter omstart: kakor sparas och skrivs till disk när vyn stängs.
+        // "; wv" tas bort ur webbläsarnamnet så att sidan visar sin vanliga mobilsida i stället för att be om appen.
+        try { s.setUserAgentString(s.getUserAgentString().replace("; wv", "")); } catch (Exception ignored) {}
+        try { CookieManager.getInstance().setAcceptCookie(true); CookieManager.getInstance().setAcceptThirdPartyCookies(w, true); } catch (Exception ignored) {}
         w.setWebViewClient(new WebViewClient() {
             @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
                 Uri u = r.getUrl();
@@ -548,6 +558,7 @@ public class MainActivity extends Activity {
         webbW = null;
         webbBas = null;
         rot.removeView(v);
+        try { CookieManager.getInstance().flush(); } catch (Exception ignored) {}   // inloggningen sparas
         if (w != null) {
             try { w.stopLoading(); w.loadUrl("about:blank"); w.removeAllViews(); w.destroy(); } catch (Exception ignored) {}
         }
