@@ -366,6 +366,39 @@
     // Dockan ritades redan en gång när sidan laddades (innan den här filen): rita om direkt så att det aldrig syns
     if (window.DATA) setTimeout(function () { try { visaKort(); } catch (e) {} }, 0);
   }
+  /* ---------- Växlande bakgrund (Niklas 2026-12-16) ----------
+     Plattans inst.bgBilder (valda i launcherns meny → Bakgrund → Stillbild) byts var inst.bgByt:e minut. Nästa bild laddas först
+     i förväg och tonas sedan in mjukt ovanpå den gamla (bara opacity), så att Ronny aldrig ser något laddas. Sidans egen
+     bakgrundBildKoll (Ronny.html) ritar som vanligt; här byts bara själva bilden när stillbild är vald. */
+  var BGR = lsLas('rh_bgRot', { n: 0, t: 0 });
+  function bgRotLista() { var i = L.inst || {}; return L.ja && window.RH_BGBILD && window.RH_BGBILD !== 'levande' && Array.isArray(i.bgBilder) && i.bgBilder.length > 1 ? i.bgBilder : null; }
+  function bgUrl(id) { return 'url("https://drive.google.com/thumbnail?id=' + encodeURIComponent(id) + '&sz=w1920")'; }
+  function bgRotNu(tona) {
+    var l = bgRotLista(), e = document.getElementById('bgBild'); if (!l || !e || !e.classList.contains('visa')) return;
+    var id = l[BGR.n % l.length], url = bgUrl(id);
+    if (e.style.backgroundImage === url || e.getAttribute('data-rot') === id) return;
+    var img = new Image();
+    img.onload = function () {
+      if (!tona) { e.style.backgroundImage = url; e.setAttribute('data-rot', id); return; }
+      var x = document.createElement('i');
+      x.style.cssText = 'position:absolute;inset:0;background:' + url.replace(/"/g, "'") + ' center / cover no-repeat;opacity:0;transition:opacity 2.5s ease;pointer-events:none';
+      e.insertBefore(x, e.firstChild);   // under ::after (toningen) men över den gamla bilden
+      requestAnimationFrame(function () { requestAnimationFrame(function () { x.style.opacity = '1'; }); });
+      setTimeout(function () { e.style.backgroundImage = url; e.setAttribute('data-rot', id); if (x.parentNode) x.parentNode.removeChild(x); }, 2800);
+    };
+    img.src = 'https://drive.google.com/thumbnail?id=' + encodeURIComponent(id) + '&sz=w1920';
+  }
+  if (typeof bakgrundBildKoll === 'function') {
+    var gammalBg = bakgrundBildKoll;
+    bakgrundBildKoll = function () { var r = gammalBg.apply(this, arguments); var e = document.getElementById('bgBild'); if (e) e.removeAttribute('data-rot'); try { bgRotNu(false); } catch (x) {} return r; };
+  }
+  setInterval(function () {
+    var l = bgRotLista(); if (!l || document.hidden) return;
+    var byt = Number((L.inst || {}).bgByt); if (!byt) { bgRotNu(false); return; }
+    if (Date.now() - (BGR.t || 0) >= byt * 60000) { BGR.n = (BGR.n + 1) % l.length; BGR.t = Date.now(); try { localStorage.setItem('rh_bgRot', JSON.stringify(BGR)); } catch (x) {} bgRotNu(true); }
+    else bgRotNu(false);
+  }, 20000);
+
   /* ---------- Batterikortet ----------
      Ramen skickar batteriet varje minut (rh-launcher-batteri). Hur länge det räcker räknas fram ur hur fort det sjunkit
      de senaste timmarna (sparas på plattan, rh_battLogg). Vid laddning: ungefär när det är fullt. */
