@@ -159,8 +159,25 @@ var LAUNCHER_BG = {
   bakgrundTyp: ['animerad', 'levande', 'bild'], miljo: ['auto', 'dag', 'norrtalje', 'hav', 'skog', 'bergigt', 'stockholm', 'norge'],
   djur: ['aldrig', 'sallan', 'ibland', 'ofta'], ronnyRorelser: ['aldrig', 'sallan', 'ibland', 'ofta', 'jamt'],
   norrsken: ['aldrig', 'sallan', 'ibland', 'ofta', 'alltid'],
-  vaderBakgrund: 'bool', hogtider: 'bool', gardsfolk: 'bool', batar: 'bool', faglarMat: 'bool', bakgrundMork: 'tal'
+  vaderBakgrund: 'bool', hogtider: 'bool', gardsfolk: 'bool', batar: 'bool', faglarMat: 'bool', bakgrundMork: 'tal',
+  bakgrundBild: 'bild'   // Drive-id: en av familjens bilder (bildalbumen), vald i launcherns meny (Niklas 2026-12-16)
 };
+/* Familjens bilder (publicerade bildalbum, nyast först) som bakgrunden kan väljas från i launcherns meny. Cachas 10 min. */
+function launcherFamiljBilder_() {
+  var c = cache_(), ck = 'LFAMBILDER_' + (launcherArBeta_() ? 'b' : 'l'), s = c.get(ck);
+  if (s) { try { return JSON.parse(s); } catch (e) {} }
+  var ut = [], sedda = {};
+  innAlla_().filter(function (o) { return o.typ === 'bildspel' && o.status === 'live' && !o.dold; })
+    .sort(function (a, b) { return (Number(b.skapad) || 0) - (Number(a.skapad) || 0); })
+    .forEach(function (o) {
+      ((o.data && o.data.bilder) || []).forEach(function (b) {
+        if (ut.length >= 150 || !b || !/^[\w-]{10,100}$/.test(String(b.id || '')) || sedda[b.id]) return;
+        sedda[b.id] = 1; ut.push({ id: String(b.id), a: String(o.titel || '').slice(0, 40) });
+      });
+    });
+  try { c.put(ck, JSON.stringify(ut), 600); } catch (e) {}
+  return ut;
+}
 function launcherBg_() {
   var i = inst_(), ut = {};
   Object.keys(LAUNCHER_BG).forEach(function (k) { if (i[k] !== undefined) ut[k] = i[k]; });
@@ -176,6 +193,10 @@ function apiLauncherBakgrund(r, x, rapport) {
       var regel = LAUNCHER_BG[k], v = x[k];
       if (v === undefined) return;
       if (regel === 'bool') v = !!v;
+      else if (regel === 'bild') {
+        v = String(v);
+        if (v !== fore[k] && !launcherFamiljBilder_().some(function (b) { return b.id === v; })) return;   // bara familjens egna bilder
+      }
       else if (regel === 'tal') { v = Math.round(Number(v)); if (isNaN(v)) return; v = Math.max(0, Math.min(80, v)); }
       else if (regel.indexOf(v) < 0) return;
       if (JSON.stringify(v) !== JSON.stringify(fore[k])) andrat.push(k);
@@ -224,6 +245,7 @@ function apiLauncher(r, rapport) {
   if (enhet) try { ut = launcherPinVecka_(enhet, ut); } catch (e) { console.error('PIN-bytet: ' + e); }
   try { ut.kv = launcherKodVersion_(); } catch (e) {}
   try { if (enhet) ut.bg = launcherBg_(); } catch (e) {}
+  try { if (enhet) ut.bilder = launcherFamiljBilder_(); } catch (e) {}   // bakgrundsbilder att välja bland i launcherns meny
   try { if (enhet && typeof widgetFor_ === 'function') ut.wpa = !widgetFor_(enhet).avstangd; } catch (e) {}   // widgetar på/av, visas i launcherns meny   // bakgrunden, så att launcherns meny visar det som gäller nu   // versionen som körs nu: sidan laddar om sig när den ändras
   if (rapport && typeof rapport === 'object') {
     var txt = function (s, n) { return String(s == null ? '' : s).slice(0, n); };

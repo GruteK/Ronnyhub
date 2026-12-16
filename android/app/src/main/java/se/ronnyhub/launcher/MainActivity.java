@@ -5,7 +5,6 @@ import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.app.PendingIntent;
-import android.app.admin.DevicePolicyManager;
 import android.content.pm.PackageInstaller;
 import android.content.pm.ActivityInfo;
 import android.media.AudioManager;
@@ -258,7 +257,6 @@ public class MainActivity extends Activity {
                 int st = b.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0);
                 o.put("laddar", st != 0);
             }
-            o.put("agare", arAgare());   // enhetsägare: notisfältet kan låsas
         } catch (Exception ignored) {}
         try {
             WifiManager w = (WifiManager) getApplicationContext().getSystemService(WIFI_SERVICE);
@@ -407,7 +405,6 @@ public class MainActivity extends Activity {
     protected void onResume() {
         super.onResume();
         tillampaInst();
-        notisLas();
         js("window.rhAter&&rhAter()");
     }
 
@@ -903,74 +900,6 @@ public class MainActivity extends Activity {
 
     /* Menyn är till för familjen på plats som hjälper Ronny: stora rutor, en kort förklaring på varje,
      * familjesidans mörkgrå utseende (#0f0f0f, kort #1b1b1b, ljus text, grå hjälptext). */
-    /* ---------------- Notisfältet (Niklas 2026-12-16): låst så att Ronny inte kan dra ner det ----------------
-     * Går bara när launchern är enhetsägare (device owner), som ställs in en gång med adb från en dator.
-     * sp notisLast (standard på) gäller så länge launchern är enhetsägare. Tas bort helt härifrån. */
-    static final String AGARE_KOMMANDO = "adb shell dpm set-device-owner se.ronnyhub.launcher/.Admin";
-
-    DevicePolicyManager dpm() { return (DevicePolicyManager) getSystemService(Context.DEVICE_POLICY_SERVICE); }
-    ComponentName adminKomp() { return new ComponentName(this, Admin.class); }
-    boolean arAgare() { try { return dpm().isDeviceOwnerApp(getPackageName()); } catch (Exception e) { return false; } }
-    boolean notisLast() { return arAgare() && sp.getBoolean("notisLast", true); }
-
-    /** Lägger på eller tar bort låsningen enligt inställningen. Körs när launchern startar och visas. */
-    void notisLas() {
-        if (!arAgare()) return;
-        try { dpm().setStatusBarDisabled(adminKomp(), sp.getBoolean("notisLast", true)); } catch (Exception ignored) {}
-    }
-
-    LinearLayout notisRuta() {
-        boolean agare = arAgare(), last = notisLast();
-        return menyRuta(last ? "🔒" : "🔓",
-                !agare ? "Lås notisfältet" : last ? "Notisfältet – låst" : "Notisfältet – öppet",
-                !agare ? "Så att Ronny inte kan dra ner notisfältet. Ställs in en gång med en dator, tryck för att se hur."
-                       : last ? "Ronny kan inte dra ner notisfältet. Tryck för att öppna det eller ta bort låsningen."
-                              : "Notisfältet går att dra ner. Tryck för att låsa det igen.",
-                "#1b1b1b", this::notisVal);
-    }
-
-    void notisVal() {
-        menyAktiv();
-        if (!arAgare()) {
-            new AlertDialog.Builder(this)
-                    .setTitle("🔒 Lås notisfältet")
-                    .setMessage("Android låter bara en app som är \"enhetsägare\" stänga av notisfältet. Det ställs in en gång med en dator:\n\n" +
-                            "1. Ta bort alla konton på plattan (Inställningar → Användare och konton), även Google och OnePlus. De kan läggas till igen efteråt.\n" +
-                            "2. Slå på USB-felsökning (Inställningar → Om enheten → tryck 7 gånger på Byggnummer, sedan Systeminställningar → Utvecklaralternativ → USB-felsökning).\n" +
-                            "3. Koppla plattan till datorn och kör:\n\n" + AGARE_KOMMANDO + "\n\n" +
-                            "4. Öppna PIN-menyn igen. Notisfältet är då låst. Lägg tillbaka kontona och stäng av USB-felsökningen.\n\n" +
-                            "Låsningen går att öppna eller ta bort helt här i menyn.")
-                    .setPositiveButton("Kopiera kommandot", (d, w) -> {
-                        try { ((ClipboardManager) getSystemService(CLIPBOARD_SERVICE)).setPrimaryClip(ClipData.newPlainText("adb", AGARE_KOMMANDO)); } catch (Exception ignored) {}
-                        android.widget.Toast.makeText(this, "Kommandot är kopierat", android.widget.Toast.LENGTH_SHORT).show();
-                    })
-                    .setNegativeButton("Stäng", null)
-                    .show();
-            return;
-        }
-        boolean last = notisLast();
-        new AlertDialog.Builder(this)
-                .setTitle(last ? "🔒 Notisfältet är låst" : "🔓 Notisfältet är öppet")
-                .setMessage(last ? "Ronny kan inte dra ner notisfältet. Öppna det om du behöver komma åt det en stund." : "Notisfältet går att dra ner. Lås det igen när du är klar.")
-                .setPositiveButton(last ? "Öppna notisfältet" : "Lås notisfältet", (d, w) -> {
-                    sp.edit().putBoolean("notisLast", !last).apply();
-                    notisLas();
-                    visaMenyval();
-                })
-                .setNeutralButton("Ta bort enhetsägare", (d, w) -> new AlertDialog.Builder(this)
-                        .setTitle("Ta bort enhetsägare?")
-                        .setMessage("Notisfältet öppnas och launchern slutar vara enhetsägare. För att låsa igen behövs datorn och adb.")
-                        .setPositiveButton("Ja, ta bort", (d2, w2) -> {
-                            try { dpm().setStatusBarDisabled(adminKomp(), false); } catch (Exception ignored) {}
-                            try { dpm().clearDeviceOwnerApp(getPackageName()); } catch (Exception ignored) {}
-                            visaMenyval();
-                        })
-                        .setNegativeButton("Avbryt", null)
-                        .show())
-                .setNegativeButton("Stäng", null)
-                .show();
-    }
-
     /* Hemskärmens rutor (widgetar) på/av för den här plattan. Sparas på servern (apiWidgetPa via Ronnys sida, samma som
      * Inställningar → Hemskärmens rutor på familjesidan). inst.wpa = det som gäller nu (från apiLauncher). */
     LinearLayout widgetRuta() {
@@ -1109,7 +1038,6 @@ public class MainActivity extends Activity {
                         avisPa() ? "En app med avisering (t.ex. Facebook) syns i dockan tills aviseringen är borta" :
                                 "Slå på \"Ronnys Hub\". Går det inte: Appinfo för Ronnys Hub → ⋮ → Tillåt begränsade inställningar",
                         avisPa() ? "#1b1b1b" : "#24405a", () -> { stangMeny(); oppnaAvisInstallning(); }),
-                notisRuta(),
                 farligRuta(menyRuta("🔗", "Ronnys länk och testläge", "⚠️ Bör inte ändras! Byt bara länk eller växla mellan Ronnys platta och testplatta om du vet vad du gör.", "#4a1212", () -> bekraftaLank())),
         };
         for (View k : rutor) {
@@ -1618,6 +1546,7 @@ public class MainActivity extends Activity {
 
         String typ = bgUtkast.optString("bakgrundTyp", "animerad");
         bgVal(l, "Typ av bakgrund", "bakgrundTyp", BG_TYP, "animerad");
+        if (typ.equals("bild")) bgBilder(l);
         if (!typ.equals("animerad")) bgVal(l, "Tona ner bakgrunden (så att korten syns bättre)", "bakgrundMork", BG_MORK, "20");
         if (typ.equals("animerad")) {
             bgVal(l, "Landskap", "miljo", BG_MILJO, "auto");
@@ -1639,6 +1568,82 @@ public class MainActivity extends Activity {
         sv.setFillViewport(true);
         sv.addView(l);
         visaMenyVy(sv);
+    }
+
+    /* Familjens bilder (bildalbumen) som stillbild bakgrund (Niklas 2026-12-16). Listan kommer från servern (inst.bilder, apiLauncher).
+     * Väljs en bild tonas den ner minst 40 % så att korten och ikonerna går att läsa. Miniatyrerna sparas i minnet medan launchern körs. */
+    static final Map<String, Bitmap> BG_MINI = new HashMap<>();
+    void bgBilder(LinearLayout l) {
+        l.addView(rubrik("Familjens bilder"));
+        org.json.JSONArray b = inst().optJSONArray("bilder");
+        if (b == null || b.length() == 0) {
+            TextView t = text("Inga bilder än. Bilderna kommer från familjens bildalbum (Ronnys sida behöver ha laddats med den nya koden). En egen bild kan också laddas upp under Inställningar → Bakgrund på familjesidan.", 15, false);
+            t.setTextColor(Color.parseColor("#8a8a8a"));
+            l.addView(t);
+            return;
+        }
+        String vald = bgUtkast.optString("bakgrundBild", "");
+        GridLayout g = new GridLayout(this);
+        boolean liggande = getResources().getConfiguration().orientation == 2;
+        int kol = liggande ? 5 : 3;
+        g.setColumnCount(kol);
+        int bredd = (getResources().getDisplayMetrics().widthPixels - dp(56) - dp(12) * kol) / kol;
+        for (int n = 0; n < b.length(); n++) {
+            org.json.JSONObject x = b.optJSONObject(n);
+            if (x == null) continue;
+            String id = x.optString("id");
+            if (!id.matches("[\\w-]{10,100}")) continue;
+            boolean ar = id.equals(vald);
+            FrameLayout ram = new FrameLayout(this);
+            GradientDrawable kant = ruta("#1b1b1b", 14);
+            kant.setStroke(dp(ar ? 5 : 1), Color.parseColor(ar ? "#5fd07f" : "#2a2a2a"));
+            ram.setBackground(kant);
+            ram.setPadding(dp(ar ? 5 : 1), dp(ar ? 5 : 1), dp(ar ? 5 : 1), dp(ar ? 5 : 1));
+            ImageView iv = new ImageView(this);
+            iv.setScaleType(ImageView.ScaleType.CENTER_CROP);
+            iv.setBackgroundColor(Color.parseColor("#262626"));
+            ram.addView(iv, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+            if (ar) {
+                TextView bock = text("✓", 22, true);
+                bock.setGravity(Gravity.CENTER);
+                bock.setBackground(ruta("#2f8a4a", 40));
+                FrameLayout.LayoutParams bp = new FrameLayout.LayoutParams(dp(38), dp(38), Gravity.TOP | Gravity.END);
+                bp.setMargins(0, dp(6), dp(6), 0);
+                ram.addView(bock, bp);
+            }
+            Bitmap c = BG_MINI.get(id);
+            if (c != null) iv.setImageBitmap(c);
+            else new Thread(() -> {
+                Bitmap bm = null;
+                try {
+                    HttpURLConnection k = (HttpURLConnection) new URL("https://drive.google.com/thumbnail?id=" + id + "&sz=w400").openConnection();
+                    k.setConnectTimeout(10000); k.setReadTimeout(15000); k.setInstanceFollowRedirects(true);
+                    try (java.io.InputStream in = k.getInputStream()) { bm = android.graphics.BitmapFactory.decodeStream(in); }
+                } catch (Exception ignored) {}
+                if (bm == null) return;
+                final Bitmap fb = bm;
+                h.post(() -> { BG_MINI.put(id, fb); iv.setImageBitmap(fb); });
+            }).start();
+            ram.setOnClickListener(v -> {
+                menyAktiv();
+                try {
+                    bgUtkast.put("bakgrundTyp", "bild");
+                    bgUtkast.put("bakgrundBild", id);
+                    if (bgUtkast.optInt("bakgrundMork", 0) < 40) bgUtkast.put("bakgrundMork", 40);   // toning så att korten syns
+                } catch (Exception ignored) {}
+                visaBakgrund();
+            });
+            GridLayout.LayoutParams gp = new GridLayout.LayoutParams();
+            gp.width = bredd;
+            gp.height = bredd * 3 / 4;
+            gp.setMargins(dp(6), dp(6), dp(6), dp(6));
+            g.addView(ram, gp);
+        }
+        l.addView(g);
+        TextView t = text("Bilden tonas ner minst 40 % så att korten och ikonerna går att läsa. Ändra toningen här under.", 15, false);
+        t.setTextColor(Color.parseColor("#8a8a8a"));
+        t.setPadding(0, dp(8), 0, 0);
+        l.addView(t);
     }
 
     void bgVal(LinearLayout l, String rub, String nyckel, String[][] val, String std) {
