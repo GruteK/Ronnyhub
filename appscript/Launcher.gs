@@ -16,7 +16,7 @@
  *   LAUNCHER_R_<k>    en enhets rapport med apparna (JSON, max ~8 kB) (gemensam)
  */
 
-var LAUNCHER_STD = { knapp: true, knappNamn: 'Appar', appar: [], mappar: [], ladKort: [], batteriKort: true, kategorier: [], kortKat: {}, genvagar: [], skarmPa: true, helskarm: true, avisDock: true, laddaOm: 0, pin: '0050', pinByt: true, pinDag: 1, pinT: 0, nattOm: true, nattOmTid: '03:00',
+var LAUNCHER_STD = { knapp: true, knappNamn: 'Appar', appar: [], mappar: [], ladKort: [], batteriKort: true, bgBilder: [], bgByt: 10, kategorier: [], kortKat: {}, genvagar: [], skarmPa: true, helskarm: true, avisDock: true, laddaOm: 0, pin: '0050', pinByt: true, pinDag: 1, pinT: 0, nattOm: true, nattOmTid: '03:00',
   volymMin: 0, ljus: -1, natt: false, nattFran: '22:00', nattTill: '07:00', nattLjus: 10, nattSlack: false, lage: 'auto', t: 0 };
 
 function launcherJson_(k, delad) {
@@ -114,6 +114,9 @@ function launcherTvatta_(x, bas) {
     skarmPa: x.skarmPa !== false,
     avisDock: x.avisDock !== false,
     batteriKort: x.batteriKort !== false,
+    // Växlande bakgrund (Niklas 2026-12-16): flera av familjens bilder, byts var bgByt:e minut (0 = byts inte). Väljs i plattans meny.
+    bgBilder: (Array.isArray(x.bgBilder) ? x.bgBilder : []).map(String).filter(function (id, n, l) { return /^[\w-]{10,100}$/.test(id) && l.indexOf(id) === n; }).slice(0, 60),
+    bgByt: [0, 5, 10, 15, 30, 60].indexOf(Number(x.bgByt)) >= 0 ? Number(x.bgByt) : 10,
     helskarm: x.helskarm !== false,
     laddaOm: Number(bas.laddaOm) || 0,
     nattOm: x.nattOm !== false,                    // Ronnys sida laddas om varje natt (när ingen rört plattan på 10 min)
@@ -189,6 +192,19 @@ function launcherBg_() {
 function apiLauncherBakgrund(r, x, rapport) {
   ronnyKrav_(r);
   x = x || {};
+  // Växlande bilder gäller den här plattan (launcherns egna inställningar), bara familjens bilder
+  var kE = launcherNyckelAv_(rapport);
+  if (kE && (Array.isArray(x.bgBilder) || x.bgByt !== undefined)) {
+    var fam = {}; launcherFamiljBilder_().forEach(function (b) { fam[b.id] = 1; });
+    var bas = launcherInstFor_(kE, launcherArBeta_()), ny = JSON.parse(JSON.stringify(bas));
+    if (Array.isArray(x.bgBilder)) ny.bgBilder = x.bgBilder.map(String).filter(function (id) { return fam[id]; });
+    if (x.bgByt !== undefined) ny.bgByt = x.bgByt;
+    var t = launcherTvatta_(ny, bas);
+    if (JSON.stringify([t.bgBilder, t.bgByt]) !== JSON.stringify([bas.bgBilder || [], bas.bgByt])) {
+      var tf = bas.t; launcherProps_().setProperty('LAUNCHER_INST_' + kE, JSON.stringify(Object.assign(t, { t: tf || 0 })));   // t (familjens senaste sparning) lämnas orört
+      try { logg_(launcherEnhetNamn_(kE), 'Valde växlande bakgrund i launcherns meny', t.bgBilder.length + ' bilder, byts ' + (t.bgByt ? 'var ' + t.bgByt + ':e minut' : 'inte')); } catch (e) {}
+    }
+  }
   return las_(function () {
     var s = {}; try { s = JSON.parse(prop_('INSTALLNINGAR') || '{}') || {}; } catch (e) {}
     var fore = launcherBg_(), andrat = [];

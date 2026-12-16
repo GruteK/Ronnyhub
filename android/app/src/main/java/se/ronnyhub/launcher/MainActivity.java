@@ -1530,6 +1530,12 @@ public class MainActivity extends Activity {
         if (bgUtkast == null) {
             JSONObject b = inst().optJSONObject("bg");
             try { bgUtkast = b != null ? new JSONObject(b.toString()) : new JSONObject(); } catch (Exception e) { bgUtkast = new JSONObject(); }
+            // Växlande bilder och hur ofta de byts gäller den här plattan (inst.bgBilder / inst.bgByt)
+            try {
+                org.json.JSONArray vb = inst().optJSONArray("bgBilder");
+                bgUtkast.put("bgBilder", vb != null ? new org.json.JSONArray(vb.toString()) : new org.json.JSONArray());
+                bgUtkast.put("bgByt", inst().optInt("bgByt", 10));
+            } catch (Exception ignored) {}
         }
         LinearLayout l = new LinearLayout(this);
         l.setOrientation(LinearLayout.VERTICAL);
@@ -1593,7 +1599,50 @@ public class MainActivity extends Activity {
             l.addView(t);
             return;
         }
-        String vald = bgUtkast.optString("bakgrundBild", "");
+        // Valda bilder (i ordning). Flera valda = bakgrunden växlar mellan dem (Niklas 2026-12-16).
+        List<String> valda = bgValda();
+        TextView hj = text("Tryck på en eller flera bilder, eller på ett helt album. Med flera valda byts bakgrunden mjukt med jämna mellanrum.", 15, false);
+        hj.setTextColor(Color.parseColor("#b4b4b4"));
+        hj.setPadding(0, 0, 0, dp(8));
+        l.addView(hj);
+
+        // Hela album
+        Map<String, List<String>> album = new java.util.LinkedHashMap<>();
+        for (int n = 0; n < b.length(); n++) {
+            org.json.JSONObject x = b.optJSONObject(n);
+            if (x == null) continue;
+            String id = x.optString("id"), a = x.optString("a", "Album");
+            if (!id.matches("[\\w-]{10,100}")) continue;
+            if (!album.containsKey(a)) album.put(a, new ArrayList<>());
+            album.get(a).add(id);
+        }
+        LinearLayout chips = new LinearLayout(this);
+        chips.setOrientation(LinearLayout.HORIZONTAL);
+        for (Map.Entry<String, List<String>> e : album.entrySet()) {
+            boolean alla = valda.containsAll(e.getValue());
+            TextView c = text((alla ? "✓  " : "🖼️  ") + e.getKey() + "  (" + e.getValue().size() + ")", 17, alla);
+            c.setPadding(dp(18), dp(12), dp(18), dp(12));
+            GradientDrawable cb = ruta(alla ? "#2e5e3a" : "#1b1b1b", 22);
+            cb.setStroke(dp(alla ? 2 : 1), Color.parseColor(alla ? "#5fd07f" : "#2a2a2a"));
+            c.setBackground(cb);
+            c.setOnClickListener(v -> {
+                menyAktiv();
+                List<String> nu = bgValda();
+                if (nu.containsAll(e.getValue())) nu.removeAll(e.getValue());
+                else for (String id : e.getValue()) if (!nu.contains(id)) nu.add(id);
+                bgSattValda(nu);
+                visaBakgrund();
+            });
+            LinearLayout.LayoutParams cp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            cp.rightMargin = dp(10);
+            chips.addView(c, cp);
+        }
+        android.widget.HorizontalScrollView hs = new android.widget.HorizontalScrollView(this);
+        hs.setHorizontalScrollBarEnabled(false);
+        hs.addView(chips);
+        hs.setPadding(0, 0, 0, dp(8));
+        l.addView(hs);
+
         GridLayout g = new GridLayout(this);
         boolean liggande = getResources().getConfiguration().orientation == 2;
         int kol = liggande ? 5 : 3;
@@ -1604,7 +1653,8 @@ public class MainActivity extends Activity {
             if (x == null) continue;
             String id = x.optString("id");
             if (!id.matches("[\\w-]{10,100}")) continue;
-            boolean ar = id.equals(vald);
+            int plats = valda.indexOf(id);
+            boolean ar = plats >= 0;
             FrameLayout ram = new FrameLayout(this);
             GradientDrawable kant = ruta("#1b1b1b", 14);
             kant.setStroke(dp(ar ? 5 : 1), Color.parseColor(ar ? "#5fd07f" : "#2a2a2a"));
@@ -1615,7 +1665,7 @@ public class MainActivity extends Activity {
             iv.setBackgroundColor(Color.parseColor("#262626"));
             ram.addView(iv, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
             if (ar) {
-                TextView bock = text("✓", 22, true);
+                TextView bock = text(valda.size() > 1 ? String.valueOf(plats + 1) : "✓", 20, true);
                 bock.setGravity(Gravity.CENTER);
                 bock.setBackground(ruta("#2f8a4a", 40));
                 FrameLayout.LayoutParams bp = new FrameLayout.LayoutParams(dp(38), dp(38), Gravity.TOP | Gravity.END);
@@ -1637,11 +1687,9 @@ public class MainActivity extends Activity {
             }).start();
             ram.setOnClickListener(v -> {
                 menyAktiv();
-                try {
-                    bgUtkast.put("bakgrundTyp", "bild");
-                    bgUtkast.put("bakgrundBild", id);
-                    if (bgUtkast.optInt("bakgrundMork", 0) < 40) bgUtkast.put("bakgrundMork", 40);   // toning så att korten syns
-                } catch (Exception ignored) {}
+                List<String> nu = bgValda();
+                if (nu.contains(id)) nu.remove(id); else nu.add(id);
+                bgSattValda(nu);
                 visaBakgrund();
             });
             GridLayout.LayoutParams gp = new GridLayout.LayoutParams();
@@ -1651,10 +1699,29 @@ public class MainActivity extends Activity {
             g.addView(ram, gp);
         }
         l.addView(g);
+        if (valda.size() > 1) bgVal(l, "Byt bild (" + valda.size() + " valda)", "bgByt", BG_BYT, "10");
         TextView t = text("Bilden tonas ner minst 40 % så att korten och ikonerna går att läsa. Ändra toningen här under.", 15, false);
         t.setTextColor(Color.parseColor("#8a8a8a"));
         t.setPadding(0, dp(8), 0, 0);
         l.addView(t);
+    }
+    static final String[][] BG_BYT = {{"5", "Var 5:e minut"}, {"10", "Var 10:e minut"}, {"15", "Var 15:e minut"}, {"30", "Varje halvtimme"}, {"60", "Varje timme"}, {"0", "Byt inte"}};
+    List<String> bgValda() {
+        List<String> ut = new ArrayList<>();
+        org.json.JSONArray a = bgUtkast.optJSONArray("bgBilder");
+        if (a != null) for (int n = 0; n < a.length(); n++) { String id = a.optString(n); if (!id.isEmpty() && !ut.contains(id)) ut.add(id); }
+        if (ut.isEmpty() && "bild".equals(bgUtkast.optString("bakgrundTyp")) && !bgUtkast.optString("bakgrundBild").isEmpty()) ut.add(bgUtkast.optString("bakgrundBild"));
+        return ut;
+    }
+    void bgSattValda(List<String> valda) {
+        try {
+            bgUtkast.put("bgBilder", new org.json.JSONArray(valda));
+            if (!valda.isEmpty()) {
+                bgUtkast.put("bakgrundTyp", "bild");
+                if (!valda.contains(bgUtkast.optString("bakgrundBild"))) bgUtkast.put("bakgrundBild", valda.get(0));
+                if (bgUtkast.optInt("bakgrundMork", 0) < 40) bgUtkast.put("bakgrundMork", 40);   // toning så att korten syns
+            }
+        } catch (Exception ignored) {}
     }
 
     void bgVal(LinearLayout l, String rub, String nyckel, String[][] val, String std) {
@@ -1677,7 +1744,7 @@ public class MainActivity extends Activity {
             k.setOnClickListener(x -> {
                 try {
                     if (v[0].equals("true") || v[0].equals("false")) bgUtkast.put(nyckel, v[0].equals("true"));
-                    else if (nyckel.equals("bakgrundMork")) bgUtkast.put(nyckel, Integer.parseInt(v[0]));
+                    else if (nyckel.equals("bakgrundMork") || nyckel.equals("bgByt")) bgUtkast.put(nyckel, Integer.parseInt(v[0]));
                     else bgUtkast.put(nyckel, v[0]);
                 } catch (Exception ignored) {}
                 visaBakgrund();
@@ -1694,6 +1761,8 @@ public class MainActivity extends Activity {
         try {
             JSONObject x = inst();
             x.put("bg", bgUtkast);
+            if (bgUtkast.has("bgBilder")) x.put("bgBilder", bgUtkast.optJSONArray("bgBilder"));
+            if (bgUtkast.has("bgByt")) x.put("bgByt", bgUtkast.optInt("bgByt", 10));
             sp.edit().putString("inst", x.toString()).apply();
             js("window.rhLauncherBakgrund&&rhLauncherBakgrund(" + JSONObject.quote(bgUtkast.toString()) + ")");
         } catch (Exception ignored) {}
