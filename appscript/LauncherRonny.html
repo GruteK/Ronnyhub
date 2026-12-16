@@ -76,11 +76,12 @@
   var RAM = !!START.ram && window.top !== window;
   var L = { ja: false, webb: false, rapport: null, inst: lsLas('rh_launcherInst', null), hamtar: false, avis: {} };
   function tillRam(m) { if (!RAM) return; try { window.top.postMessage(m, START.ram); } catch (e) {} }
-  function antal() { var i = L.inst || {}; return L.ja ? (i.appar || []).filter(function (a) { return !a.dock && !a.mapp; }).length + (i.genvagar || []).filter(function (g) { return !g.dock; }).length + ladKort().length : ladKort().length; }
+  function antal() { var i = L.inst || {}; return L.ja ? (i.appar || []).filter(function (a) { return !a.dock && !a.mapp; }).length + (i.genvagar || []).filter(function (g) { return !g.dock && !g.mapp; }).length + ladKort().length : ladKort().length; }
   /* Webbsidans egen logga (genvägar med logo), t.ex. Facebook */
   /* Genvägens logga: 'fb' = riktig Facebook-ikon, annars webbsidans egen (favicon) */
   var FB_LOGO = 'data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 36 36%22%3E%3Cdefs%3E%3CclipPath id=%22c%22%3E%3Ccircle cx=%2218%22 cy=%2218%22 r=%2218%22/%3E%3C/clipPath%3E%3C/defs%3E%3Ccircle cx=%2218%22 cy=%2218%22 r=%2218%22 fill=%22%230866FF%22/%3E%3Cpath clip-path=%22url%28%23c%29%22 fill=%22%23fff%22 d=%22M25 23.2l.8-5.2h-5v-3.4c0-1.4.7-2.8 2.9-2.8H26V7.4S24 7 22 7c-4.1 0-6.8 2.5-6.8 7v4h-4.6v5.2h4.6V36h5.6V23.2z%22/%3E%3C/svg%3E';   // riktig Facebook-ikon (Niklas 2026-12-16)
-  function genvLogo(g) { if (!g || !g.logo) return ''; if (g.logo === 'fb') return FB_LOGO; try { return 'https://www.google.com/s2/favicons?sz=128&domain=' + encodeURIComponent(new URL(g.url).hostname); } catch (e) { return ''; } }
+  var SVT_LOGO = 'data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 36 36%22%3E%3Crect width=%2236%22 height=%2236%22 rx=%228%22 fill=%22%23000%22/%3E%3Ctext x=%2218%22 y=%2223.5%22 text-anchor=%22middle%22 font-family=%22Arial,Helvetica,sans-serif%22 font-weight=%22900%22 font-size=%2214%22 letter-spacing=%22-.4%22 fill=%22%23fff%22%3ESVT%3C/text%3E%3C/svg%3E';   // SVT-logga (Niklas 2026-12-16)
+  function genvLogo(g) { if (!g || !g.logo) return ''; if (g.logo === 'fb') return FB_LOGO; if (g.logo === 'svt') return SVT_LOGO; try { return 'https://www.google.com/s2/favicons?sz=128&domain=' + encodeURIComponent(new URL(g.url).hostname); } catch (e) { return ''; } }
   /* Sidans kort i app-lådan (inst.ladKort, t.ex. Kameror). De plockas ur dockan när den ritats och läggs i LAD (gömd), utom när kortet
      har något nytt (en röd siffra, class="olast"): då står det kvar i dockan, som en app med avisering. Ett kort i en mapp går före. */
   function iNagonMapp(k) { return ((L.inst || {}).mappar || []).some(function (m) { return (m.kort || []).indexOf(k) >= 0; }); }
@@ -113,8 +114,11 @@
      och visas i bubblan. KORT_HTML är korten som de såg ut senast dockan ritades. */
   var KORT_HTML = {};
   function mappKort(m) { return (m.kort || []).filter(function (k) { return KORT_HTML[k]; }); }
-  function mappAntal(m) { return mappAppar(m.id).length + mappKort(m).length; }
-  function mappar() { var i = L.inst || {}; return (i.mappar || []).filter(function (m) { return mappAppar(m.id).length || (m.kort || []).length; }); }
+  /* Webbgenvägar i en mapp (g.mapp), bara i launchern. n = genvägens plats i inst.genvagar */
+  function mappGenv(id) { var i = L.inst || {}; if (!L.ja) return []; return (i.genvagar || []).map(function (g, n) { return { g: g, n: n }; }).filter(function (x) { return x.g.mapp === id; }); }
+  function genvIkon(g, stil) { var logo = genvLogo(g); return logo ? '<img alt="" src="' + esc(logo) + '"' + (stil ? ' style="' + stil + '"' : '') + '>' : esc(g.ikon || '🔗'); }
+  function mappAntal(m) { return mappAppar(m.id).length + mappKort(m).length + mappGenv(m.id).length; }
+  function mappar() { var i = L.inst || {}; return (i.mappar || []).filter(function (m) { return mappAppar(m.id).length || mappGenv(m.id).length || (m.kort || []).length; }); }
   function iMappar() {
     var d = document.getElementById('dock'); if (!d || !(L.ja || L.webb)) return;
     try { iLadan(d); } catch (e) {}
@@ -322,7 +326,7 @@
         (n ? '<span class="olast">' + (n > 9 ? '9+' : n) + '</span>' : '') + '</button>' }]);
     });
     if (L.ja) (i.genvagar || []).forEach(function (g, n) {
-      if (!g.dock) return;
+      if (!g.dock || g.mapp) return;
       var logo = genvLogo(g);
       ut = ut.concat([{ i: 'genvag:' + n, h: '<button class="kort appDock" data-i="genvag:' + n + '" data-genvag="' + n + '"><div class="ikon">' +
         (logo ? '<img alt="" src="' + esc(logo) + '" style="width:1.15em;height:1.15em;display:block;margin:0 auto;border-radius:.2em">' : esc(g.ikon || '🔗')) + '</div><div class="titel">' + esc(g.namn || 'Webbsida') + '</div><div class="fran">Webbsida</div></button>' }]);
@@ -453,13 +457,15 @@
       skydd.addEventListener('click', stangMapp);
     }
     try { kort.scrollIntoView({ block: 'nearest', inline: 'nearest' }); } catch (e) {}   // mappkort halvt utanför den rullande dockan
-    var l = mappAppar(id), sk0 = mappKort(m), antalRutor = l.length + sk0.length;
+    var l = mappAppar(id), sk0 = mappKort(m), gv = mappGenv(id), antalRutor = l.length + sk0.length + gv.length;
     bubbla.setAttribute('data-namn', m.namn);
     bubbla.innerHTML = '<h3>' + esc((m.ikon || '📁') + ' ' + m.namn) + '</h3><div class="rutor">' + sk0.map(function (k) {
       return KORT_HTML[k].replace(/<span class="ny">[^<]*<\/span>/g, '').replace('class="kort', 'class="kort mSida');
     }).join('') + l.map(function (a) {
       var n = L.avis[a.pkg] || 0;
       return '<button class="kort appDock mApp" data-pkg="' + esc(a.pkg) + '"><div class="ikon">' + (IKONER[a.pkg] ? '<img alt="" src="' + IKONER[a.pkg] + '">' : '📱') + '</div><div class="titel">' + esc(appNamn(a)) + '</div>' + (n ? '<span class="olast">' + (n > 9 ? '9+' : n) + '</span>' : '') + '</button>';
+    }).join('') + gv.map(function (x) {
+      return '<button class="kort appDock mApp" data-genvag="' + x.n + '"><div class="ikon">' + genvIkon(x.g) + '</div><div class="titel">' + esc(x.g.namn || 'Webbsida') + '</div></button>';
     }).join('') + '</div>';
     // Ronnys sida kan vara inzoomad (passaSkarm): räkna om skärmens mått till bubblans egna px
     bubbla.style.left = '0px'; bubbla.style.top = '0px';
@@ -531,7 +537,7 @@
       return;
     }
     var gd = e.target.closest && e.target.closest('.kort.appDock[data-genvag]');
-    if (gd) { e.stopImmediatePropagation(); e.preventDefault(); if (typeof analys === 'function') analys('reakt', 'Appar', 'Öppnade ' + (gd.querySelector('.titel') || gd).textContent.slice(0, 40) + ' från dockan'); tillRam({ typ: 'rh-genvag-oppna', i: Number(gd.getAttribute('data-genvag')) }); return; }
+    if (gd) { e.stopImmediatePropagation(); e.preventDefault(); var iMappG = bubbla && bubbla.contains(gd); stangMapp(); if (typeof analys === 'function') analys('reakt', 'Appar', 'Öppnade ' + (gd.querySelector('.titel') || gd).textContent.slice(0, 40) + (iMappG ? ' från en mapp' : ' från dockan')); tillRam({ typ: 'rh-genvag-oppna', i: Number(gd.getAttribute('data-genvag')) }); return; }
     var ad = e.target.closest && e.target.closest('.kort.appDock[data-pkg]');
     if (ad) {
       e.stopImmediatePropagation(); e.preventDefault();
