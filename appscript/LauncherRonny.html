@@ -48,6 +48,17 @@
   #rhLada .flikar button small, #rhWebbLada .flikar button small { font-size: 17px; font-weight: 700; opacity: .8; margin-left: 6px; }
   #rhLada .flikar button.vald, #rhWebbLada .flikar button.vald { border-color: #fff; background: #2f528c; }
   #rhLada .nivaRubrik, #rhWebbLada .nivaRubrik { grid-column: 1 / -1; justify-self: start; font-size: 26px; font-weight: 800; color: #fff; margin: 4px 0 -10px; text-shadow: 0 2px 6px rgba(0,0,0,.5); }
+  /* Batterikortet i dockan (Niklas 2026-12-16): procent och ungefär hur länge det räcker. Lågt batteri = rött och pulserar. */
+  .kort.battKort { position: relative; }
+  .kort.battKort .ikon svg { display: block; margin: 0 auto; width: 1.25em; height: 1.25em; }
+  .kort.battKort.battLag { background: #b3261e !important; background-image: none !important; color: #fff !important; animation: rhBattPuls 1.6s ease-in-out infinite; }
+  .kort.battKort.battKritisk { animation-duration: .8s; }
+  .kort.battKort.battLag .ikon { animation: rhBattSkak 1.6s ease-in-out infinite; }
+  .kort.battKort.battKritisk .ikon { animation-duration: .8s; }
+  .kort.battKort.battLag .fran { color: #fff !important; opacity: .95; }
+  .kort.battKort.battLag .olast { background: #fff !important; color: #b3261e !important; }
+  @keyframes rhBattPuls { 0%, 100% { box-shadow: 0 0 0 0 rgba(255, 80, 70, .85); transform: scale(1); } 50% { box-shadow: 0 0 0 14px rgba(255, 80, 70, 0); transform: scale(1.06); } }
+  @keyframes rhBattSkak { 0%, 60%, 100% { transform: none; } 70% { transform: rotate(-12deg); } 80% { transform: rotate(12deg); } 90% { transform: rotate(-6deg); } }
   #topp.avisBatteri { background: rgba(196, 43, 43, .88) !important; border-color: rgba(255,255,255,.5) !important; }
 </style>
 <script>
@@ -163,7 +174,7 @@
     if (d.typ === 'rh-launcher' && d.ja) {
       var forst = !L.ja; L.ja = true; L.rapport = d.rapport || null;
       if (L.webb) { L.webb = false; L.inst = lsLas('rh_launcherInst', null); }
-      if (L.rapport && typeof L.rapport.batteri === 'number') { L.batteri = L.rapport.batteri; L.laddar = !!L.rapport.laddar; }
+      if (L.rapport && typeof L.rapport.batteri === 'number') { L.batteri = L.rapport.batteri; L.laddar = !!L.rapport.laddar; battUppdatera(); }
       if (forst) { omrita(); hamta(); setInterval(function () { if (!document.hidden) hamta(); }, 2 * 60000); }
     }
     else if (d.typ === 'rh-launcher-appar') { L.rapport = d.rapport || null; hamta(); }
@@ -204,7 +215,7 @@
       }
     }
     else if (d.typ === 'rh-ram-svar') { if (d.ny) OM.ramNy = true; }
-    else if (d.typ === 'rh-launcher-batteri') { L.batteri = typeof d.batteri === 'number' ? d.batteri : null; L.laddar = !!d.laddar; }
+    else if (d.typ === 'rh-launcher-batteri') { L.batteri = typeof d.batteri === 'number' ? d.batteri : null; L.laddar = !!d.laddar; battUppdatera(); }
     else if (d.typ === 'rh-hem' || d.typ === 'rh-tillbaka') { if (document.body.getAttribute('data-lage') && typeof hem === 'function') hem(); }
     else if (d.typ === 'rh-app-oppnad') { if (typeof analys === 'function') analys('reakt', 'Appar', 'Öppnade ' + String(d.namn || '').slice(0, 40)); }
   });
@@ -306,6 +317,7 @@
       ut = ut.concat([{ i: 'mapp:' + m.id, h: '<button class="kort appDock appMapp" data-i="mapp:' + esc(m.id) + '" data-mapp="' + esc(m.id) + '"><div class="ikon">' + esc(m.ikon || '📁') + '</div><div class="titel">' + esc(m.namn) + '</div><div class="fran">' + mappAntal(m) + ' st</div>' +
         (n ? '<span class="olast">' + (n > 9 ? '9+' : n) + '</span>' : '') + '</button>' }]);
     });
+    if (L.ja && i.batteriKort !== false && typeof L.batteri === 'number') ut = ut.concat([{ i: 'batteri', h: battHtml() }]);
     if ((L.ja || L.webb) && i.knapp !== false && antal()) {
       ut = ut.concat([{ i: 'appar', h: '<button class="kort appar" data-i="appar"><div class="ikon">' + APP_IKON + '</div><div class="titel">' + esc(i.knappNamn || 'Appar') + '</div><div class="fran">' + antal() + ' st</div></button>' }]);
     }
@@ -331,8 +343,63 @@
   }
   if (typeof visaKort === 'function') {
     var gammalVisa = visaKort;
-    visaKort = function () { var r = gammalVisa.apply(this, arguments); try { iMappar(); } catch (e) {} try { tillMitten(); } catch (e) {} try { tomDocka(); } catch (e) {} return r; };
+    visaKort = function () { var r = gammalVisa.apply(this, arguments); try { iMappar(); } catch (e) {} try { tillMitten(); } catch (e) {} try { battForst(); } catch (e) {} try { tomDocka(); } catch (e) {} return r; };
   }
+  /* ---------- Batterikortet ----------
+     Ramen skickar batteriet varje minut (rh-launcher-batteri). Hur länge det räcker räknas fram ur hur fort det sjunkit
+     de senaste timmarna (sparas på plattan, rh_battLogg). Vid laddning: ungefär när det är fullt. */
+  var BATT_LAG = 20, BATT_KRITISK = 10;
+  function battLogg() { var l = lsLas('rh_battLogg', null); return l && Array.isArray(l.p) ? l : { laddar: !!L.laddar, p: [] }; }
+  function battUppdatera() {
+    if (typeof L.batteri !== 'number') return;
+    var l = battLogg(), nu = Date.now();
+    if (l.laddar !== !!L.laddar) l = { laddar: !!L.laddar, p: [] };   // laddningen slogs på/av: börja om
+    var sist = l.p[l.p.length - 1];
+    if (!sist || sist.v !== L.batteri) l.p.push({ t: nu, v: L.batteri });
+    l.p = l.p.filter(function (x) { return nu - x.t < 6 * 3600e3; }).slice(-80);
+    try { localStorage.setItem('rh_battLogg', JSON.stringify(l)); } catch (e) {}
+    var korten = document.querySelectorAll('.kort[data-i="batteri"]'), varLag = korten.length && korten[0].classList.contains('battLag');
+    if (!L.ja || (L.inst || {}).batteriKort === false) return;
+    if (!korten.length || battLagNu() !== !!varLag) { if (typeof visaKort === 'function' && !document.body.getAttribute('data-lage')) { try { visaKort(); } catch (e) {} } return; }
+    var h = battHtml();
+    korten.forEach(function (k) { var t = document.createElement('div'); t.innerHTML = h; var n = t.firstChild; k.className = n.className; k.innerHTML = n.innerHTML; });
+  }
+  /* Batterikortet står alltid först i dockan och går inte att flytta, lägga i app-lådan eller i en mapp (Niklas 2026-12-16).
+     Det slås bara av och på under Inställningar → Launcher (inst.batteriKort). */
+  function battForst() {
+    var d = document.getElementById('dock'), k = d && document.querySelector('.kort[data-i="batteri"]');
+    if (k && d && d.firstElementChild !== k) d.insertBefore(k, d.firstElementChild);
+  }
+  function battLagNu() { return typeof L.batteri === 'number' && !L.laddar && L.batteri <= BATT_LAG; }
+  /* Minuter kvar (till 0 %, eller till fullt vid laddning), eller null om det inte går att säga än */
+  function battMinuter() {
+    var l = battLogg(); if (l.laddar !== !!L.laddar || l.p.length < 2) return null;
+    var a = l.p[0], b = l.p[l.p.length - 1], min = (b.t - a.t) / 60000, steg = L.laddar ? b.v - a.v : a.v - b.v;
+    if (min < 15 || steg < 2) return null;
+    var kvar = (L.laddar ? 100 - L.batteri : L.batteri) * min / steg;
+    return Math.max(1, Math.round(kvar));
+  }
+  function battTid(m) {
+    if (m < 60) return m + ' min';
+    var h = Math.floor(m / 60), r = Math.round((m % 60) / 10) * 10;
+    if (r === 60) { h++; r = 0; }
+    return h + ' tim' + (r && h < 10 ? ' ' + r + ' min' : '');
+  }
+  function battHtml() {
+    var v = Math.max(0, Math.min(100, Math.round(L.batteri))), lag = battLagNu(), krit = lag && v <= BATT_KRITISK, m = battMinuter();
+    var farg = L.laddar ? '#39c46a' : v <= BATT_KRITISK ? '#ff5246' : v <= BATT_LAG ? '#ffb020' : '#39c46a';
+    var bredd = Math.max(2, Math.round(30 * v / 100));
+    var svg = '<svg viewBox="0 0 48 48" aria-hidden="true"><rect x="4" y="13" width="36" height="22" rx="5" fill="none" stroke="currentColor" stroke-width="3"/>' +
+      '<rect x="41" y="19" width="4" height="10" rx="1.5" fill="currentColor"/><rect x="7" y="16" width="' + bredd + '" height="16" rx="2.5" fill="' + (lag ? '#fff' : farg) + '"/>' +
+      (L.laddar ? '<path d="M24 15l-7 11h6l-2 8 8-12h-6z" fill="#fff" stroke="#1b1b1b" stroke-width="1"/>' : '') + '</svg>';
+    var fran = L.laddar ? (v >= 100 ? 'Fulladdad' : m ? 'Fullt om ca ' + battTid(m) : 'Laddar') :
+      m ? 'Ca ' + battTid(m) + ' kvar' : lag ? 'Ladda plattan!' : 'Räknar ut tiden …';
+    return '<button class="kort battKort' + (lag ? ' battLag' : '') + (krit ? ' battKritisk' : '') + '" data-i="batteri"><div class="ikon">' + svg + '</div>' +
+      '<div class="titel">Batteri ' + v + ' %</div><div class="fran">' + esc(fran) + '</div>' + (lag ? '<span class="olast">Lågt</span>' : '') + '</button>';
+  }
+  // Ett tryck på kortet gör ingenting annat än att visa det (inget att öppna), men får inte gå vidare till sidans kortklick
+  document.addEventListener('click', function (e) { var k = e.target.closest && e.target.closest('.kort[data-i="batteri"]'); if (k) { e.stopPropagation(); e.preventDefault(); } }, true);
+
   /* Lågt batteri (10 % eller mindre och plattan laddar inte): ett meddelande i klockrutan, varannan gång med klockan */
   if (typeof aviseringar === 'function') {
     var gammalAvis = aviseringar;

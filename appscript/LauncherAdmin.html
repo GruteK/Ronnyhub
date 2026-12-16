@@ -163,6 +163,7 @@
       katDel +
       (W ? '' : '<h4>Appar Ronny ser (i den här ordningen)</h4><div class="mjuk">Namnet kan du ändra (tomt = appens eget namn). Välj var appen ska synas: i app-lådan, som eget kort i dockan eller i en mapp.</div><div class="lnLista">' + valda + '</div>') +
       sidkort +
+      (W ? '' : '<label class="kryss"><input type="checkbox" data-falt="batteriKort"' + (i.batteriKort !== false ? ' checked' : '') + '> 🔋 Batterikortet i dockan: batteri i procent och ungefär hur länge det räcker. Står alltid först och går inte att flytta, blir rött och pulserar under 20 %</label>') +
       '<label class="kryss"><input type="checkbox" data-falt="avisDock"' + (i.avisDock !== false ? ' checked' : '') + '> En app i app-lådan som får en avisering (t.ex. Facebook) syns i dockan tills aviseringen är borta</label>' +
       (W ? '' : '<h4>Genvägar till webbsidor</h4><div class="lnLista">' + genv + '</div><div class="rad" style="margin-top:6px"><button class="liten" data-g="gNy">＋ Ny genväg</button></div>' +
       '<h4>Installerade appar på plattan</h4>' + lnInstLista() +
@@ -306,7 +307,7 @@
       lnHamta(); return;
     }
     if (f === 'visaSys') { LN.visaSys = t.checked; lnRita(); return; }
-    if (f === 'knapp' || f === 'skarmPa' || f === 'helskarm' || f === 'avisDock') i[f] = t.checked;
+    if (f === 'knapp' || f === 'skarmPa' || f === 'helskarm' || f === 'avisDock' || f === 'batteriKort') i[f] = t.checked;
     else if (f === 'knappNamn') i.knappNamn = t.value;
     else if (f === 'pin') i.pin = t.value.replace(/\D/g, '');
     else if (f === 'pinByt') i.pinByt = t.checked;

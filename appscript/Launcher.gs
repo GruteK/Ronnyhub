@@ -16,7 +16,7 @@
  *   LAUNCHER_R_<k>    en enhets rapport med apparna (JSON, max ~8 kB) (gemensam)
  */
 
-var LAUNCHER_STD = { knapp: true, knappNamn: 'Appar', appar: [], mappar: [], ladKort: [], kategorier: [], kortKat: {}, genvagar: [], skarmPa: true, helskarm: true, avisDock: true, laddaOm: 0, pin: '0050', pinByt: true, pinDag: 1, pinT: 0, nattOm: true, nattOmTid: '03:00',
+var LAUNCHER_STD = { knapp: true, knappNamn: 'Appar', appar: [], mappar: [], ladKort: [], batteriKort: true, kategorier: [], kortKat: {}, genvagar: [], skarmPa: true, helskarm: true, avisDock: true, laddaOm: 0, pin: '0050', pinByt: true, pinDag: 1, pinT: 0, nattOm: true, nattOmTid: '03:00',
   volymMin: 0, ljus: -1, natt: false, nattFran: '22:00', nattTill: '07:00', nattLjus: 10, nattSlack: false, lage: 'auto', t: 0 };
 
 function launcherJson_(k, delad) {
@@ -110,6 +110,7 @@ function launcherTvatta_(x, bas) {
     genvagar: genvagar,
     skarmPa: x.skarmPa !== false,
     avisDock: x.avisDock !== false,
+    batteriKort: x.batteriKort !== false,
     helskarm: x.helskarm !== false,
     laddaOm: Number(bas.laddaOm) || 0,
     nattOm: x.nattOm !== false,                    // Ronnys sida laddas om varje natt (när ingen rört plattan på 10 min)
