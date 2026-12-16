@@ -1,0 +1,174 @@
+<style>
+  /* Inställningar → Ronnys sida → Hemskärmens rutor (bara superadmin) */
+  #widgetKort h4 { margin: 18px 0 4px; }
+  #widgetKort .wLive { display: flex; flex-direction: column; gap: 4px; margin: 6px 0 4px; }
+  #widgetKort .wLive label { display: flex; align-items: flex-start; gap: 8px; font-weight: 400; margin: 0; }
+  #widgetKort .wLive label small { display: block; opacity: .6; }
+  #widgetKort .wEnheter { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0 8px; }
+  #widgetKort .wEnheter button { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 8px 14px; text-align: left; }
+  #widgetKort .wEnheter button small { font-weight: 400; opacity: .7; font-size: 12px; }
+  #widgetKort .wLista { display: flex; flex-direction: column; gap: 6px; margin-top: 6px; }
+  #widgetKort .wRad { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 10px; background: rgba(127,127,127,.1); }
+  #widgetKort .wRad.av { opacity: .55; }
+  #widgetKort .wRad .wNamn { flex: 1 1 160px; min-width: 0; display: flex; align-items: center; gap: 8px; margin: 0; font-weight: 600; }
+  #widgetKort .wRad .wNamn small { display: block; font-weight: 400; opacity: .6; }
+  #widgetKort .wRad select { width: auto; }
+  #widgetKort .wRad button { padding: 4px 10px; }
+  #widgetKort .wVal { flex: 1 1 100%; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding-left: 30px; }
+  #widgetKort .wVal:empty { display: none; }
+  #widgetKort .wVal input[type=text] { width: auto; flex: 1 1 140px; min-width: 0; }
+  #widgetKort .wVal input.wEmoji { flex: 0 0 52px; text-align: center; }
+  #widgetKort .wVal label { display: flex; align-items: center; gap: 6px; font-weight: 400; margin: 0; }
+  #widgetKort .wKnappar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 12px; }
+  #widgetKort .wForh { margin-top: 10px; display: grid; gap: 6px; grid-template-columns: repeat(4, minmax(0, 1fr)); max-width: 480px; }
+  #widgetKort .wForh div { border-radius: 8px; background: rgba(127,127,127,.18); padding: 8px; font-size: 12px; text-align: center; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  #widgetKort .wForh div.bred { grid-column: span 2; }
+  #widgetKort .wForh .rub { grid-column: 1 / -1; background: none; text-align: left; padding: 6px 0 0; font-weight: 600; }
+</style>
+<script>
+/* WidgetAdmin.html – Inställningar → Ronnys sida → Hemskärmens rutor (bara superadmin). Inkluderas efter BakgrundAdmin i Familj.html.
+ * Lägger sig själv som en underflik, så att Familj.html bara behöver include-raden. Server: Widget.gs (apiWidgetAdmin/Spara/Live).
+ * Rutorna gäller per enhet (samma enheter som launchern) och är gemensamma för beta och live; "Ronnys sida utan launcher" har egna per sida.
+ * Live-läget (WIDGET_LIVE) bestämmer om rutorna syns på Ronnys LIVE-sida alls. Niklas 2026-12-12: av tills launchern är installerad hos Ronny. */
+(function () {
+  var WTYP = {
+    fbk: { namn: 'Färjestad', ikon: '🏒', om: 'Nästa match, resultatet live med LIVE-märke, eller senaste resultatet' },
+    vader: { namn: 'Väder', ikon: '⛅', om: 'Vädret vid Liljegården nu, idag och imorgon' },
+    besok: { namn: 'Besök', ikon: '👋', om: 'Vem som kommer idag och de närmaste dagarna (göms när inget besök är inlagt)' },
+    halsning: { namn: 'Senaste hälsningen', ikon: '💌', om: 'Det senaste meddelandet från familjen. Tryck = läs eller lyssna' },
+    bildram: { namn: 'Bildram', ikon: '🖼️', om: 'Familjens foton ur bildspelen, en ny var 20:e sekund. Tryck = öppna bildspelet' },
+    nedrakning: { namn: 'Nedräkning', ikon: '⏳', om: 'Dagar kvar till nästa födelsedag, eller till något du väljer' }
+  };
+  var WA = { k: '', enheter: [], w: null, live: 'av', beta: false, andrat: false, laddar: false };
+
+  function koppla() {
+    if (typeof INST_FLIKAR === 'undefined' || !document.getElementById('instInnehall')) return;
+    var g = INST_FLIKAR.filter(function (x) { return x.grupp === 'ronny'; })[0];
+    if (g && !g.delar.some(function (d) { return d[0] === 'widgets'; })) {
+      var p = -1; g.delar.forEach(function (d, i) { if (d[0] === 'start') p = i; });
+      g.delar.splice(p >= 0 ? p + 1 : g.delar.length, 0, ['widgets', 'Hemskärmens rutor', 'hus', 'super']);
+    }
+    var gOk = instKatOk;
+    instKatOk = function (k) { return k === 'widgets' ? arSuper() : gOk(k); };
+    var gFilt = instFiltrera;
+    instFiltrera = function () { gFilt.apply(this, arguments); if (INST_KAT === 'widgets' && !(document.getElementById('instSok').value || '').trim()) waHamta(); };
+    var kort = document.createElement('div');
+    kort.className = 'kort gomKat bara-super'; kort.id = 'widgetKort'; kort.setAttribute('data-kat', 'widgets');
+    kort.innerHTML = '<b>🧩 Rutor på Ronnys hemskärm</b> <span class="mjuk">(bara superadmin)</span>' +
+      '<div class="mjuk">Rutor med levande innehåll mellan klockan och dockan, som Ronny ser utan att trycka. Välj vilka som syns, i vilken ordning och hur breda de är, för varje platta. ' +
+      'Det som inte får plats på huvudskärmen hamnar på skärm 2. Plattan går alltid tillbaka till huvudskärmen efter en stund.</div>' +
+      '<div id="waInnehall" class="mjuk">Laddar …</div>';
+    var inn = document.getElementById('instInnehall');
+    inn.parentNode.insertBefore(kort, inn);
+    kort.addEventListener('click', waKlick);
+    kort.addEventListener('change', waAndring);
+    kort.addEventListener('input', waAndring);
+    try { if (window.JAG && document.getElementById('instKat').children.length) { ritaInstFlikar(); instFiltrera(); } } catch (e) {}
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', koppla); else setTimeout(koppla, 0);
+
+  function waHamta(k) {
+    if (WA.laddar) return; WA.laddar = true;
+    api('apiWidgetAdmin', NYCKEL, k !== undefined ? k : WA.k).then(function (r) { WA.laddar = false; waIn(r); }).catch(function (e) { WA.laddar = false; fel(e); });
+  }
+  function waIn(r) { WA.k = r.k; WA.enheter = r.enheter || []; WA.w = r.w; WA.live = r.live; WA.beta = !!r.beta; WA.nu = r.nu || Date.now(); WA.andrat = false; waRita(); }
+  function nar(t) { if (!t) return ''; var m = Math.round((WA.nu - t) / 60000); return m < 2 ? 'nyss' : m < 60 ? m + ' min sedan' : m < 1440 ? Math.round(m / 60) + ' tim sedan' : Math.round(m / 1440) + ' dagar sedan'; }
+
+  function waRita() {
+    var el = document.getElementById('waInnehall'); if (!el || !WA.w) return;
+    el.className = '';
+    var h = '<h4>Ronnys LIVE-sida</h4><div class="wLive">' +
+      '<label><input type="radio" name="waLive" value="av"' + (WA.live === 'av' ? ' checked' : '') + '> <span>Av – bara på beta<small>Ronnys platta ser inga rutor, inte ens när beta skickas till live</small></span></label>' +
+      '<label><input type="radio" name="waLive" value="launcher"' + (WA.live === 'launcher' ? ' checked' : '') + '> <span>På, men bara i launchern<small>När launchern är installerad på Ronnys platta. Ronnys sida utan launcher får inga rutor</small></span></label>' +
+      '<label><input type="radio" name="waLive" value="alla"' + (WA.live === 'alla' ? ' checked' : '') + '> <span>På överallt<small>Även Ronnys sida i en vanlig webbläsare</small></span></label></div>';
+    h += '<h4>Platta</h4><div class="wEnheter">' + WA.enheter.map(function (e) {
+      return '<button type="button" data-wak="' + esc(e.k) + '" class="' + (e.k === WA.k ? 'huvud' : '') + '"><span>' + esc(e.namn || e.k) + '</span>' +
+        (e.webb ? '' : '<small>' + (e.beta ? 'Beta' : 'Live') + (e.tid ? ' · ' + nar(e.tid) : '') + '</small>') + '</button>';
+    }).join('') + '</div>';
+    if (!WA.w.egen) h += '<div class="mjuk">Den här plattan har inga egna rutor än, så den visar standardrutorna nedan. De blir plattans egna när du sparar.</div>';
+    h += '<h4>Rutorna</h4><div class="wLista">' + WA.w.lista.map(function (w, i) {
+      var t = WTYP[w.typ] || { namn: w.typ, ikon: '❔', om: '' };
+      var val = '';
+      if (w.typ === 'vader') val = '<label><input type="checkbox" data-wf="senneby"' + (w.senneby ? ' checked' : '') + '> Visa också Senneby</label>';
+      if (w.typ === 'nedrakning') {
+        val = '<select data-wf="lage"><option value="fodd"' + (w.lage !== 'eget' ? ' selected' : '') + '>Nästa födelsedag i familjen</option><option value="eget"' + (w.lage === 'eget' ? ' selected' : '') + '>Något eget</option></select>';
+        if (w.lage === 'eget') val += '<input type="text" class="wEmoji" data-wf="ikon" maxlength="8" placeholder="⏳" value="' + esc(w.ikon || '') + '">' +
+          '<input type="text" data-wf="titel" maxlength="40" placeholder="T.ex. Julafton" value="' + esc(w.titel || '') + '">' +
+          '<input type="date" data-wf="datum" value="' + esc(w.datum || '') + '">';
+      }
+      return '<div class="wRad' + (w.av ? ' av' : '') + '" data-i="' + i + '">' +
+        '<label class="wNamn"><input type="checkbox" data-wf="pa"' + (w.av ? '' : ' checked') + '> <span>' + t.ikon + ' ' + esc(t.namn) + '<small>' + esc(t.om) + '</small></span></label>' +
+        '<select data-wf="stor"><option value="1"' + (w.stor !== 2 ? ' selected' : '') + '>Liten</option><option value="2"' + (w.stor === 2 ? ' selected' : '') + '>Bred</option></select>' +
+        '<select data-wf="sida"><option value="1"' + (w.sida !== 2 ? ' selected' : '') + '>Huvudskärmen</option><option value="2"' + (w.sida === 2 ? ' selected' : '') + '>Skärm 2</option></select>' +
+        '<button type="button" class="liten" data-wa="upp"' + (i ? '' : ' disabled') + ' title="Flytta upp">▲</button>' +
+        '<button type="button" class="liten" data-wa="ner"' + (i < WA.w.lista.length - 1 ? '' : ' disabled') + ' title="Flytta ner">▼</button>' +
+        '<button type="button" class="liten" data-wa="bort" title="Ta bort">✕</button>' +
+        '<div class="wVal">' + val + '</div></div>';
+    }).join('') + '</div>';
+    h += '<label class="mjuk" style="display:flex;align-items:center;gap:6px;margin:6px 0"><input type="checkbox" id="waPa"' + (WA.w.avstangd ? '' : ' checked') + '> <span>Visa rutorna på den här plattan<small style="display:block">Kan också slås av och på i launcherns Inställningar på plattan (🧩 Widgetar)</small></span></label>';
+    h += '<div class="wKnappar"><select id="waNy"><option value="">➕ Lägg till en ruta …</option>' + Object.keys(WTYP).map(function (k) { return '<option value="' + k + '">' + WTYP[k].ikon + ' ' + WTYP[k].namn + '</option>'; }).join('') + '</select>' +
+      '<label class="mjuk" style="display:flex;align-items:center;gap:6px;margin:0">Tillbaka till huvudskärmen efter <select id="waTb">' +
+      [[30, '30 sekunder'], [60, '1 minut'], [120, '2 minuter'], [300, '5 minuter']].map(function (x) { return '<option value="' + x[0] + '"' + (Number(WA.w.tillbaka) === x[0] ? ' selected' : '') + '>' + x[1] + '</option>'; }).join('') + '</select></label></div>';
+    h += forhand();
+    h += '<div class="wKnappar"><button type="button" class="huvud" data-wa="spara"' + (WA.andrat ? '' : ' disabled') + '>Spara rutorna</button><span class="mjuk">' + (WA.andrat ? 'Inte sparat' : WA.w.t ? 'Sparat ' + nar(WA.w.t) : '') + '</span>' +
+      '<button type="button" class="liten" data-wa="std">Återställ standardrutorna</button></div>';
+    el.innerHTML = h;
+  }
+  /* Ungefär hur det blir på plattan liggande (fyra rutor i bredd, två rader) */
+  function forhand() {
+    var pa = WA.w.lista.filter(function (w) { return !w.av; });
+    var s1 = pa.filter(function (w) { return w.sida !== 2; }), s2 = pa.filter(function (w) { return w.sida === 2; });
+    var ruta = function (w) { var t = WTYP[w.typ] || {}; return '<div class="' + (w.stor === 2 ? 'bred' : '') + '">' + (t.ikon || '') + ' ' + esc(t.namn || w.typ) + '</div>'; };
+    return '<div class="wForh"><div class="rub mjuk">Huvudskärmen (det som inte får plats flyttas till skärm 2)</div>' + (s1.map(ruta).join('') || '<div>–</div>') +
+      (s2.length ? '<div class="rub mjuk">Skärm 2</div>' + s2.map(ruta).join('') : '') + '</div>';
+  }
+  function andrat() { WA.andrat = true; waRita(); }
+  function waKlick(e) {
+    var ek = e.target.closest('button[data-wak]');
+    if (ek) { if (WA.andrat && !confirm('Du har inte sparat. Byta platta ändå?')) return; waHamta(ek.getAttribute('data-wak')); return; }
+    var b = e.target.closest('button[data-wa]'); if (!b) return;
+    var a = b.getAttribute('data-wa'), rad = b.closest('.wRad'), i = rad ? Number(rad.getAttribute('data-i')) : -1, l = WA.w.lista;
+    if (a === 'upp' && i > 0) { var x = l[i]; l[i] = l[i - 1]; l[i - 1] = x; andrat(); }
+    else if (a === 'ner' && i < l.length - 1) { var y = l[i]; l[i] = l[i + 1]; l[i + 1] = y; andrat(); }
+    else if (a === 'bort' && i >= 0) { l.splice(i, 1); andrat(); }
+    else if (a === 'std') { if (!confirm('Ersätta rutorna för den här plattan med standardrutorna?')) return; spara({ lista: [], std: true }); }
+    else if (a === 'spara') spara(WA.w);
+  }
+  function waAndring(e) {
+    var t = e.target;
+    if (t.name === 'waLive') {
+      var v = t.value;
+      if (v !== 'av' && !confirm(v === 'launcher' ? 'Visa rutorna på Ronnys LIVE-sida i launchern? Gör det när launchern är installerad på Ronnys platta.' : 'Visa rutorna på Ronnys LIVE-sida överallt, även utan launchern?')) { waRita(); return; }
+      api('apiWidgetLive', NYCKEL, v).then(function (l) { WA.live = l; waRita(); medd('Sparat'); }).catch(fel);
+      return;
+    }
+    if (t.id === 'waNy') {
+      if (!t.value) return;
+      WA.w.lista.push({ id: 'w' + Math.random().toString(36).slice(2, 9), typ: t.value, stor: t.value === 'halsning' || t.value === 'bildram' || t.value === 'besok' ? 2 : 1, sida: 1, lage: 'fodd', senneby: t.value === 'vader' });
+      andrat(); return;
+    }
+    if (t.id === 'waPa') { WA.w.avstangd = !t.checked; andrat(); return; }
+    if (t.id === 'waTb') { WA.w.tillbaka = Number(t.value) || 60; andrat(); return; }
+    var f = t.getAttribute('data-wf'), rad = t.closest('.wRad'); if (!f || !rad) return;
+    var w = WA.w.lista[Number(rad.getAttribute('data-i'))]; if (!w) return;
+    if (f === 'pa') w.av = !t.checked;
+    else if (f === 'stor' || f === 'sida') w[f] = Number(t.value);
+    else if (f === 'senneby') w.senneby = t.checked;
+    else w[f] = t.value;
+    // Text och datum ritas inte om medan man skriver (fokus ska stanna i fältet)
+    if (e.type === 'input' && t.type === 'text') { WA.andrat = true; var s = document.querySelector('#widgetKort button[data-wa="spara"]'); if (s) s.disabled = false; return; }
+    andrat();
+  }
+  function spara(w) {
+    var s = document.querySelector('#widgetKort button[data-wa="spara"]'); if (s) { s.disabled = true; s.textContent = 'Sparar …'; }
+    var ut = w.std ? { lista: [], tillbaka: 60, std: true } : { lista: w.lista, tillbaka: w.tillbaka, avstangd: !!w.avstangd };
+    var forts = w.std ? api('apiWidgetSpara', NYCKEL, WA.k, { lista: STD_LISTA(), tillbaka: 60 }) : api('apiWidgetSpara', NYCKEL, WA.k, ut);
+    forts.then(function (r) { waIn(r); medd('Rutorna sparade. Plattan hämtar dem inom 5 minuter.'); }).catch(function (e) { WA.andrat = true; waRita(); fel(e); });
+  }
+  /* Samma som WIDGET_STD i Widget.gs */
+  function STD_LISTA() {
+    return [{ id: 'w1', typ: 'fbk', stor: 1, sida: 1 }, { id: 'w2', typ: 'vader', stor: 1, sida: 1, senneby: true }, { id: 'w3', typ: 'halsning', stor: 2, sida: 1 },
+      { id: 'w4', typ: 'besok', stor: 2, sida: 1 }, { id: 'w5', typ: 'nedrakning', stor: 1, sida: 1, lage: 'fodd' }, { id: 'w6', typ: 'bildram', stor: 2, sida: 2 }];
+  }
+})();
+</script>

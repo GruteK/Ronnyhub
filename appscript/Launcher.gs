@@ -222,7 +222,8 @@ function apiLauncher(r, rapport) {
   var ut = enhet ? launcherInstFor_(enhet, launcherArBeta_()) : launcherWebb_();
   if (enhet) try { ut = launcherPinVecka_(enhet, ut); } catch (e) { console.error('PIN-bytet: ' + e); }
   try { ut.kv = launcherKodVersion_(); } catch (e) {}
-  try { if (enhet) ut.bg = launcherBg_(); } catch (e) {}   // bakgrunden, så att launcherns meny visar det som gäller nu   // versionen som körs nu: sidan laddar om sig när den ändras
+  try { if (enhet) ut.bg = launcherBg_(); } catch (e) {}
+  try { if (enhet && typeof widgetFor_ === 'function') ut.wpa = !widgetFor_(enhet).avstangd; } catch (e) {}   // widgetar på/av, visas i launcherns meny   // bakgrunden, så att launcherns meny visar det som gäller nu   // versionen som körs nu: sidan laddar om sig när den ändras
   if (rapport && typeof rapport === 'object') {
     var txt = function (s, n) { return String(s == null ? '' : s).slice(0, n); };
     var appar = (Array.isArray(rapport.appar) ? rapport.appar : []).filter(function (a) { return a && /^[\w.]+$/.test(String(a.pkg || '')); })

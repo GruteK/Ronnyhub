@@ -900,6 +900,22 @@ public class MainActivity extends Activity {
 
     /* Menyn är till för familjen på plats som hjälper Ronny: stora rutor, en kort förklaring på varje,
      * familjesidans mörkgrå utseende (#0f0f0f, kort #1b1b1b, ljus text, grå hjälptext). */
+    /* Hemskärmens rutor (widgetar) på/av för den här plattan. Sparas på servern (apiWidgetPa via Ronnys sida, samma som
+     * Inställningar → Hemskärmens rutor på familjesidan). inst.wpa = det som gäller nu (från apiLauncher). */
+    LinearLayout widgetRuta() {
+        boolean pa = inst().optBoolean("wpa", true);
+        return menyRuta("🧩", pa ? "Widgetar – på" : "Widgetar – av",
+                pa ? "Rutorna på hemskärmen (väder, Färjestad, hälsningar …) syns. Tryck för att stänga av dem på den här plattan."
+                   : "Rutorna på hemskärmen är avstängda på den här plattan. Tryck för att slå på dem.",
+                "#1b1b1b", () -> {
+                    boolean ny = !inst().optBoolean("wpa", true);
+                    try { JSONObject i = inst(); i.put("wpa", ny); sp.edit().putString("inst", i.toString()).apply(); } catch (Exception ignored) {}
+                    js("window.rhLauncherWidgetar&&rhLauncherWidgetar(" + ny + ")");
+                    android.widget.Toast.makeText(this, ny ? "Widgetarna slås på. Ronnys sida visar dem om en liten stund." : "Widgetarna stängs av. De försvinner från Ronnys sida om en liten stund.", android.widget.Toast.LENGTH_LONG).show();
+                    visaMenyval();
+                });
+    }
+
     LinearLayout menyRuta(String ikon, String rubrik, String forklaring, String bakgrund, Runnable r) {
         LinearLayout k = new LinearLayout(this);
         k.setOrientation(LinearLayout.HORIZONTAL);
@@ -1011,6 +1027,7 @@ public class MainActivity extends Activity {
                 menyRuta("🔄", "Ladda om Ronnys sida", "Om något har fastnat eller ser konstigt ut", "#1b1b1b", () -> { stangMeny(); if (web != null) web.reload(); else startaWebb(); }),
                 menyRuta("📱", "Alla appar", "Öppna vilken app som helst på plattan", "#1b1b1b", this::visaAllaAppar),
                 menyRuta("🔠", "Text och ljud", "Testa ljudet i hörapparaten, textstorlek och volym för röstmeddelanden", "#1b1b1b", this::visaTextLjud),
+                widgetRuta(),
                 menyRuta("🌄", "Bakgrund", "Landskap, gradient eller stillbild, och vad som rör sig i landskapet", "#1b1b1b", () -> { bgUtkast = null; visaBakgrund(); }),
                 menyRuta("🗂️", "Välj appar och mappar", "Vilka appar Ronny ser, i dockan, i app-lådan eller i en mapp", "#1b1b1b", () -> { lokal = null; visaValjAppar(); }),
                 menyRuta("📶", "Wi-Fi och internet", "Om Ronnys sida inte kommer fram", "#1b1b1b", () -> { stangMeny(); try { startActivity(new Intent(Settings.ACTION_WIFI_SETTINGS)); } catch (Exception e) { try { startActivity(new Intent(Settings.ACTION_WIRELESS_SETTINGS)); } catch (Exception ignored) {} } }),
