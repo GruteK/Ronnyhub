@@ -18,7 +18,7 @@ var LOGG_KOL = ['tid', 'vem', 'handling', 'detalj'];
 var SES_DAGAR = 90;     // så länge man är inloggad på sin telefon
 var NY_DAGAR = 7;       // så länge något räknas som "Ny!" på Ronnys sida (kan ändras under Inställningar)
 function nyDagar_() { try { return typeof inst_ === 'function' ? inst_().nyDagar : NY_DAGAR; } catch (e) { return NY_DAGAR; } }
-var SAKER_V = '6';      // höjs när sakerstall_ ska köras om
+var SAKER_V = '7';      // höjs när sakerstall_ ska köras om
 
 /* [id, namn, relation, roll, förälder (id), partner till (id)] – styr släktträdet på inloggningssidan */
 var START_ANV = [
@@ -130,7 +130,8 @@ function las_(fn) {
 /** Skapar flikar, användare, startquiz och Ronnys nyckel första gången. */
 function sakerstall_() {
   var c = CacheService.getScriptCache();
-  if (c.get('RH_OK') === SAKER_V) return;
+  var okNyckel = 'RH_OK' + (typeof BETA !== 'undefined' && BETA ? '_B' : '');   // egen nyckel i beta, så att beta och live inte kör om varandra
+  if (c.get(okNyckel) === SAKER_V) return;
   las_(function () {
     flik_('Anvandare', ANV_KOL);
     flik_('Innehall', INN_KOL);
@@ -153,12 +154,16 @@ function sakerstall_() {
       laggInStartquiz_(8);   // version 3: fler startquiz på samma teman i andra svårighetsgrader
       setProp_('STARTQUIZ_V', '3');
     }
+    if (prop_('STARTQUIZ_V') === '3' && typeof laggInStartquiz_ === 'function') {
+      laggInStartquiz_(21);  // version 4: Gamla filmstjärnor (Niklas önskemål 2026-12-18)
+      setProp_('STARTQUIZ_V', '4');
+    }
     if (!prop_('RONNY_NYCKEL')) setProp_('RONNY_NYCKEL', slump_(24));
     try { startaAutoBilder_(); } catch (e) { console.error(e); }
     try { ss_().deleteSheet(ss_().getSheetByName('Blad1')); } catch (e) {}
     try { ss_().deleteSheet(ss_().getSheetByName('Sheet1')); } catch (e) {}
   });
-  c.put('RH_OK', SAKER_V, 21600);
+  c.put(okNyckel, SAKER_V, 21600);
 }
 
 /* ============================== Användare och inloggning ============================== */

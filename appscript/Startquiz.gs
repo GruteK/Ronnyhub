@@ -398,6 +398,51 @@ var STARTQUIZ = [
       ['Vilket år hände Stockholms blodbad?', ['1520', '1658', '1809', '1389'], 0,
         'Det var tre år innan Gustav Vasa blev kung.', 'Kristian Tyrann lät avrätta ett åttiotal personer på Stortorget i Stockholm.', 'Stortorget Stockholm']
     ]
+  },
+  {
+    titel: 'Gamla filmstjärnor', ikon: '🎬', niva: 2, fragor: [
+      ['Vem spelade huvudrollen som Holly i Frukost på Tiffany\'s från 1961?', ['Audrey Hepburn', 'Marilyn Monroe', 'Grace Kelly', 'Doris Day'], 0,
+        'Hon hade svart klänning, pärlhalsband och långt cigarettmunstycke.', 'Audrey Hepburn som Holly Golightly, som sjunger "Moon River" i fönstret. En av de mest kända filmbilderna någonsin.', 'Audrey Hepburn'],
+      ['Vem spelade flickan Dorothy i Trollkarlen från Oz?', ['Judy Garland', 'Shirley Temple', 'Liza Minnelli', 'Doris Day'], 0,
+        'Hon sjöng "Over the Rainbow" och hade röda skor.', 'Judy Garland var bara 16 år. Hennes dotter Liza Minnelli blev också en stor stjärna.', 'Judy Garland'],
+      ['Vem spelade Rick, som äger nattklubben i filmen Casablanca?', ['Humphrey Bogart', 'Clark Gable', 'Cary Grant', 'James Stewart'], 0,
+        'Han kallades "Bogie" och hade alltid en cigarett i mungipan.', '"Here\'s looking at you, kid!" sa Humphrey Bogart till Ingrid Bergman. Casablanca kom 1942.', 'Humphrey Bogart'],
+      ['Vilken svensk skådespelerska spelade Ilsa mot Humphrey Bogart i Casablanca?', ['Ingrid Bergman', 'Greta Garbo', 'Anita Ekberg', 'Zarah Leander'], 0,
+        'Hon kom från Stockholm och fick tre Oscar.', 'Ingrid Bergman blev en av Hollywoods största stjärnor och vann tre Oscar.', 'Ingrid Bergman'],
+      ['Vem spelade Rhett Butler i Borta med vinden?', ['Clark Gable', 'Errol Flynn', 'Gregory Peck', 'Humphrey Bogart'], 0,
+        'Han hade en smal mustasch och kallades "Kungen av Hollywood".', '"Frankly, my dear, I don\'t give a damn" – Clark Gables mest kända replik, från 1939.', 'Clark Gable'],
+      ['Vem spelade sångerskan Sugar i komedin I hetaste laget?', ['Marilyn Monroe', 'Jayne Mansfield', 'Kim Novak', 'Doris Day'], 0,
+        'Hon var blond och sjöng "I Wanna Be Loved by You".', 'Marilyn Monroe! Tony Curtis och Jack Lemmon klädde ut sig till kvinnor i samma film, 1959.', 'Marilyn Monroe'],
+      ['Vilken svensk filmstjärna kallades "den gudomliga" och ville bli lämnad ifred?', ['Greta Garbo', 'Ingrid Bergman', 'Zarah Leander', 'Mai Zetterling'], 0,
+        'Hon växte upp på Söder i Stockholm och jobbade på varuhuset PUB.', 'Greta Garbo slutade filma redan 1941, bara 36 år gammal, och levde sedan tillbakadraget i New York.', 'Greta Garbo'],
+      ['Vem spelade den lilla luffaren med plommonstop, käpp och mustasch?', ['Charlie Chaplin', 'Buster Keaton', 'Harold Lloyd', 'Stan Laurel'], 0,
+        'Han var engelsman och gjorde mest stumfilm.', 'Charlie Chaplin och luffaren – man skrattade åt honom i hela världen utan att han sa ett ord.', 'Charlie Chaplin'],
+      ['Vem körde hästvagn i den stora kapplöpningen i Ben-Hur från 1959?', ['Charlton Heston', 'Kirk Douglas', 'Burt Lancaster', 'Yul Brynner'], 0,
+        'Han spelade också Moses i De tio budorden.', 'Charlton Heston. Ben-Hur vann elva Oscar, ett rekord som stod sig i många år.', 'Charlton Heston'],
+      ['Vem spelade slaven som gör uppror i filmen Spartacus?', ['Kirk Douglas', 'Charlton Heston', 'Tony Curtis', 'Rock Hudson'], 0,
+        'Han hade en grop i hakan, och hans son heter Michael.', 'Kirk Douglas blev hela 103 år gammal. Sonen Michael Douglas blev också filmstjärna.', 'Kirk Douglas'],
+      ['Vem spelade huvudrollen i Ung rebell från 1955?', ['James Dean', 'Marlon Brando', 'Elvis Presley', 'Paul Newman'], 0,
+        'Han hade röd jacka och dog ung i en bilolycka.', 'James Dean var bara 24 år när han dog 1955. Han hann göra tre stora filmer.', 'James Dean'],
+      ['Vem spelade Don Corleone i Gudfadern från 1972?', ['Marlon Brando', 'Al Pacino', 'Robert De Niro', 'Anthony Quinn'], 0,
+        'Han pratade med hes röst och hade en katt i knät.', 'Marlon Brando fick en Oscar för rollen, men vägrade ta emot den.', 'Marlon Brando'],
+      ['Vilken cowboystjärna kallades "The Duke"?', ['John Wayne', 'Gary Cooper', 'Roy Rogers', 'Clint Eastwood'], 0,
+        'Han red genom otaliga westernfilmer och gick lite vaggande.', 'John Wayne gjorde över 150 filmer, de flesta med hatt och häst.', 'John Wayne'],
+      ['Vem spelade sheriffen som står ensam mot banditerna i filmen Sheriffen från 1952?', ['Gary Cooper', 'John Wayne', 'James Stewart', 'Henry Fonda'], 0,
+        'Han var lång, fåordig och hette något med G.', 'Gary Cooper vann en Oscar för rollen. Hans fru i filmen spelades av Grace Kelly.', 'Gary Cooper'],
+      ['Vilken filmstjärna gifte sig med fursten av Monaco 1956 och blev furstinna?', ['Grace Kelly', 'Audrey Hepburn', 'Elizabeth Taylor', 'Rita Hayworth'], 0,
+        'Hon var blond och spelade ofta i Hitchcocks filmer.', 'Grace Kelly slutade filma och blev furstinnan Grace av Monaco.', 'Grace Kelly'],
+      ['Vem spelade drottningen Cleopatra i den stora filmen från 1963?', ['Elizabeth Taylor', 'Sophia Loren', 'Ava Gardner', 'Vivien Leigh'], 0,
+        'Hon hade violetta ögon och gifte sig åtta gånger.', 'Elizabeth Taylor träffade Richard Burton under inspelningen. De gifte sig med varandra två gånger!', 'Elizabeth Taylor'],
+      ['Vilken svenska badade i Fontana di Trevi i Rom i filmen Det ljuva livet?', ['Anita Ekberg', 'Sophia Loren', 'Gina Lollobrigida', 'Ingrid Bergman'], 0,
+        'Hon kom från Malmö och var Fröken Sverige 1950.', 'Anita Ekberg i fontänen 1960 – en filmbild som hela världen känner igen.', 'Anita Ekberg'],
+      ['Vem dansade och sjöng med paraply i regnet i filmen Singin\' in the Rain?', ['Gene Kelly', 'Fred Astaire', 'Frank Sinatra', 'Dean Martin'], 0,
+        'Han var dansare, och efternamnet är samma som en furstinnas.', 'Gene Kelly dansade i regnet trots att han hade feber den dagen, sägs det.', 'Gene Kelly'],
+      ['Vad kallades komikerna Stan Laurel och Oliver Hardy i Sverige?', ['Helan och Halvan', 'Pat och Patachon', 'Knoll och Tott', 'Kalle och Pelle'], 0,
+        'Den ena var tjock och den andra smal.', 'Helan och Halvan! Oliver Hardy var Helan och Stan Laurel var Halvan.', 'Laurel and Hardy'],
+      ['Vem spelade George Bailey i julfilmen Livet är underbart?', ['James Stewart', 'Henry Fonda', 'Cary Grant', 'Gregory Peck'], 0,
+        'Han pratade lite långsamt och stammande och kallades Jimmy.', 'James Stewart. Filmen från 1946, samma år som du föddes, visas fortfarande på TV till jul.', 'James Stewart actor']
+    ]
+
   }
 ];
 
