@@ -18,7 +18,7 @@ var LOGG_KOL = ['tid', 'vem', 'handling', 'detalj'];
 var SES_DAGAR = 90;     // så länge man är inloggad på sin telefon
 var NY_DAGAR = 7;       // så länge något räknas som "Ny!" på Ronnys sida (kan ändras under Inställningar)
 function nyDagar_() { try { return typeof inst_ === 'function' ? inst_().nyDagar : NY_DAGAR; } catch (e) { return NY_DAGAR; } }
-var SAKER_V = '7';      // höjs när sakerstall_ ska köras om
+var SAKER_V = '8';      // höjs när sakerstall_ ska köras om
 
 /* [id, namn, relation, roll, förälder (id), partner till (id)] – styr släktträdet på inloggningssidan */
 var START_ANV = [
@@ -157,6 +157,10 @@ function sakerstall_() {
     if (prop_('STARTQUIZ_V') === '3' && typeof laggInStartquiz_ === 'function') {
       laggInStartquiz_(21);  // version 4: Gamla filmstjärnor (Niklas önskemål 2026-12-18)
       setProp_('STARTQUIZ_V', '4');
+    }
+    if (prop_('STARTQUIZ_V') === '4' && typeof filmBilderOm_ === 'function') {
+      filmBilderOm_();       // version 5: nya, skarpare bildsökningar i Gamla filmstjärnor
+      setProp_('STARTQUIZ_V', '5');
     }
     if (!prop_('RONNY_NYCKEL')) setProp_('RONNY_NYCKEL', slump_(24));
     try { startaAutoBilder_(); } catch (e) { console.error(e); }
