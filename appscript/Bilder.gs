@@ -148,8 +148,15 @@ function stoppaAutoBilder_() {
   ScriptApp.getProjectTriggers().forEach(function (t) { if (t.getHandlerFunction() === 'autoBilder') ScriptApp.deleteTrigger(t); });
 }
 function autoBilder() {
-  var r = fyllSaknadeBilder_(240000);
-  if (!r.kvar) stoppaAutoBilder_();
+  var r = fyllSaknadeBilder_(160000), kvarBeta = 0;
+  // Utlösaren körs utan beta-läge. Beta har ett eget kalkylark (Beta.gs), så det går igenom det också,
+  // annars får quiz som bara finns i beta aldrig några bilder.
+  if (typeof BETA !== 'undefined' && PropertiesService.getScriptProperties().getProperty('BETA_SS_ID')) {
+    try { BETA = true; kvarBeta = fyllSaknadeBilder_(160000).kvar; }
+    catch (e) { console.error('autoBilder beta: ' + e); }
+    finally { BETA = false; }
+  }
+  if (!r.kvar && !kvarBeta) stoppaAutoBilder_();
 }
 
 /** Sökord till en fråga: startquizens egna sökord, annars frågan + rätt svar. */
