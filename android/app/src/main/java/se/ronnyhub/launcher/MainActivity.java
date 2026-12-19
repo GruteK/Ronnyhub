@@ -480,6 +480,7 @@ public class MainActivity extends Activity {
 
     static String webbNamn(String bas) {
         if (bas == null) return "sidan";
+        if (bas.equals("messenger.com")) return "Messenger";
         if (bas.equals("facebook.com")) return "Facebook";
         if (bas.equals("svt.se") || bas.equals("svtplay.se")) return "SVT";
         return bas;
@@ -804,6 +805,17 @@ public class MainActivity extends Activity {
         // Inloggningen (t.ex. Facebook) ska finnas kvar efter omstart: kakor sparas och skrivs till disk när vyn stängs.
         // "; wv" tas bort ur webbläsarnamnet så att sidan visar sin vanliga mobilsida i stället för att be om appen.
         try { s.setUserAgentString(s.getUserAgentString().replace("; wv", "")); } catch (Exception ignored) {}
+        // Messenger (Niklas 2026-12-19): messenger.com visar bara "hämta appen" för mobiler, så den får datorvarianten
+        // (plattan är stor nog). Inloggningen är densamma som på Facebook.
+        if ("messenger.com".equals(bas)) {
+            try {
+                String ua = s.getUserAgentString();
+                java.util.regex.Matcher cm = java.util.regex.Pattern.compile("Chrome/[\\d.]+").matcher(ua);
+                s.setUserAgentString("Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) " + (cm.find() ? cm.group() : "Chrome/131.0.0.0") + " Safari/537.36");
+                s.setUseWideViewPort(true);
+                s.setLoadWithOverviewMode(true);
+            } catch (Exception ignored) {}
+        }
         try { CookieManager.getInstance().setAcceptCookie(true); CookieManager.getInstance().setAcceptThirdPartyCookies(w, true); } catch (Exception ignored) {}
         w.setWebViewClient(new WebViewClient() {
             @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
