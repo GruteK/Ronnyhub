@@ -5,6 +5,7 @@ import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.app.PendingIntent;
+import android.app.admin.DevicePolicyManager;
 import android.content.pm.PackageInstaller;
 import android.content.pm.ActivityInfo;
 import android.media.AudioManager;
@@ -153,6 +154,7 @@ public class MainActivity extends Activity {
         h.removeCallbacks(nattKoll);
         try { unregisterReceiver(appAndring); } catch (Exception ignored) {}
         try { if (installSvar != null) unregisterReceiver(installSvar); } catch (Exception ignored) {}
+        try { if (tystSvar != null) unregisterReceiver(tystSvar); } catch (Exception ignored) {}
         if (tal != null) tal.destroy();
         if (tts != null) tts.shutdown();
         super.onDestroy();
@@ -228,6 +230,8 @@ public class MainActivity extends Activity {
                 if (am.getStreamVolume(AudioManager.STREAM_MUSIC) < mal) am.setStreamVolume(AudioManager.STREAM_MUSIC, mal, 0);
             } catch (Exception ignored) {}
         }
+        kioskTillampa();
+        kmdKoll(i);
         h.removeCallbacks(minutKoll);
         h.postDelayed(minutKoll, 60000);
     }
@@ -404,12 +408,14 @@ public class MainActivity extends Activity {
     @Override
     protected void onPause() {
         super.onPause();
+        synlig = false;
         try { CookieManager.getInstance().flush(); } catch (Exception ignored) {}   // inloggningar i genvägarna sparas till disk
     }
 
     @Override
     protected void onResume() {
         super.onResume();
+        synlig = true;
         tillampaInst();
         js("window.rhAter&&rhAter()");
     }
@@ -911,6 +917,295 @@ public class MainActivity extends Activity {
 
     /* Menyn är till för familjen på plats som hjälper Ronny: stora rutor, en kort förklaring på varje,
      * familjesidans mörkgrå utseende (#0f0f0f, kort #1b1b1b, ljus text, grå hjälptext). */
+    /* ---------------- Kioskläge (Niklas 2026-12-19) ----------------
+     * Plattan låses till launchern och apparna som superadmin har valt (Androids "Lock Task"). Rullgardinen, översikten
+     * och andra appar går inte att nå. Går BARA när launchern är enhetsägare (device owner), som ställs in en gång med adb
+     * från en dator. Utan det (t.ex. Niklas testplatta) gör inget här någonting.
+     *  - inst.kiosk (familjesidan) slår på/av. kioskStrom: strömmenyn (stäng av/starta om), kioskInfo: klocka/batteri upptill,
+     *    kioskAvis: rullgardinen med aviseringar. Tillåtna appar = inst.appar + inst.kioskExtra (paketnamn).
+     *  - Paus: sp kioskPaus (tidpunkt). PIN-menyn pausar 10 min när man öppnar Androids inställningar eller en annan app,
+     *    familjesidan kan pausa på distans. Kioskläget kommer tillbaka när pausen är slut och Ronnys sida syns.
+     *  - Fjärrkommandon: inst.kmd {id, typ, min, t} från familjesidan (apiLauncherKommando). Körs en gång (sp kmdSenast),
+     *    inte om det är äldre än 30 min. Svaret (sp kmdSvar) följer med rapporten. */
+    static final String AGARE_KOMMANDO = "adb shell dpm set-device-owner se.ronnyhub.launcher/.Admin";
+
+    DevicePolicyManager dpm() { return (DevicePolicyManager) getSystemService(Context.DEVICE_POLICY_SERVICE); }
+    ComponentName adminKomp() { return new ComponentName(this, Admin.class); }
+    boolean arAgare() { try { return dpm().isDeviceOwnerApp(getPackageName()); } catch (Exception e) { return false; } }
+    boolean kioskValt() { return arAgare() && inst().optBoolean("kiosk", false); }
+    long kioskPausTill() { return sp.getLong("kioskPaus", 0); }
+    boolean kioskPausad() { return kioskPausTill() > System.currentTimeMillis(); }
+    boolean kioskPa() { return kioskValt() && !kioskPausad(); }
+    boolean iLasTask() {
+        try { return ((android.app.ActivityManager) getSystemService(ACTIVITY_SERVICE)).getLockTaskModeState() != android.app.ActivityManager.LOCK_TASK_MODE_NONE; } catch (Exception e) { return false; }
+    }
+    /** "" = inte enhetsägare, av, paus, pa (låst), vantar (påslaget men inte låst än, t.ex. när en annan app syns) */
+    String kioskStatus() {
+        if (!arAgare()) return "";
+        if (!inst().optBoolean("kiosk", false)) return "av";
+        if (kioskPausad()) return "paus";
+        return iLasTask() ? "pa" : "vantar";
+    }
+
+    boolean synlig = false;
+    String kioskNyckel = null, kioskSenast = null;
+
+    /** Lägger på eller tar bort kioskläget enligt inställningarna. Körs när launchern startar, syns, varje minut och när inställningarna kommer. */
+    void kioskTillampa() {
+        if (!arAgare()) return;
+        JSONObject i = inst();
+        boolean valt = i.optBoolean("kiosk", false), pa = kioskPa();
+        try {
+            DevicePolicyManager d = dpm(); ComponentName a = adminKomp();
+            List<String> p = new ArrayList<>();
+            if (pa) {
+                p.add(getPackageName());
+                for (String k : new String[]{"appar", "kioskExtra"}) {
+                    JSONArray ap = i.optJSONArray(k);
+                    for (int n = 0; ap != null && n < ap.length(); n++) {
+                        Object o = ap.opt(n);
+                        String pkg = o instanceof JSONObject ? ((JSONObject) o).optString("pkg") : String.valueOf(o);
+                        if (pkg.matches("[\\w.]+") && !p.contains(pkg)) p.add(pkg);
+                    }
+                }
+            }
+            int f = 0;
+            if (Build.VERSION.SDK_INT >= 28) {
+                f = DevicePolicyManager.LOCK_TASK_FEATURE_HOME;
+                if (i.optBoolean("kioskStrom", true)) f |= DevicePolicyManager.LOCK_TASK_FEATURE_GLOBAL_ACTIONS;
+                if (i.optBoolean("kioskInfo", false)) f |= DevicePolicyManager.LOCK_TASK_FEATURE_SYSTEM_INFO;
+                if (i.optBoolean("kioskAvis", false)) f |= DevicePolicyManager.LOCK_TASK_FEATURE_NOTIFICATIONS | DevicePolicyManager.LOCK_TASK_FEATURE_SYSTEM_INFO;
+            }
+            String nyckel = valt + "|" + p + "|" + f;
+            if (!nyckel.equals(kioskNyckel)) {
+                kioskNyckel = nyckel;
+                if (Build.VERSION.SDK_INT >= 28 && pa) d.setLockTaskFeatures(a, f);
+                d.setLockTaskPackages(a, p.toArray(new String[0]));   // tom lista = ingen får låsa (av eller paus)
+                if (valt) {
+                    // Hem-knappen leder alltid till Ronnys sida, ingen kan välja en annan hemskärm
+                    IntentFilter hf = new IntentFilter(Intent.ACTION_MAIN);
+                    hf.addCategory(Intent.CATEGORY_HOME); hf.addCategory(Intent.CATEGORY_DEFAULT);
+                    d.addPersistentPreferredActivity(a, hf, new ComponentName(this, MainActivity.class));
+                } else d.clearPackagePersistentPreferredActivities(a, getPackageName());
+            }
+        } catch (Exception ignored) {}
+        try {
+            if (pa && synlig && !iLasTask() && dpm().isLockTaskPermitted(getPackageName())) startLockTask();
+            else if (!pa && iLasTask()) stopLockTask();
+        } catch (Exception ignored) {}
+        String st = kioskStatus();
+        if (!st.equals(kioskSenast)) { boolean forst = kioskSenast == null; kioskSenast = st; if (!forst) rapporteraNu(); }
+    }
+
+    /** Ronnys sida skickar en ny rapport direkt (kioskläget ändrades eller ett kommando kördes) */
+    void rapporteraNu() { h.postDelayed(() -> js("window.rhLauncherStatus&&rhLauncherStatus()"), 800); }
+
+    void kioskPaus(int min) {
+        sp.edit().putLong("kioskPaus", System.currentTimeMillis() + min * 60000L).apply();
+        kioskNyckel = null;
+        kioskTillampa();
+    }
+    void kioskAter() {
+        sp.edit().remove("kioskPaus").apply();
+        kioskNyckel = null;
+        kioskTillampa();
+    }
+    /** PIN-menyn öppnar något utanför launchern (Androids inställningar, en app som inte är vald): kioskläget pausas 10 min */
+    void kioskLossa() { kioskLossa(null); }
+    void kioskLossa(String pkg) {
+        if (!kioskPa()) return;
+        if (pkg != null && kioskTillaten(pkg)) return;
+        kioskPaus(10);
+        Toast.makeText(this, "Kioskläget pausas i 10 minuter", Toast.LENGTH_SHORT).show();
+    }
+    boolean kioskTillaten(String pkg) {
+        JSONObject i = inst();
+        for (String k : new String[]{"appar", "kioskExtra"}) {
+            JSONArray ap = i.optJSONArray(k);
+            for (int n = 0; ap != null && n < ap.length(); n++) {
+                Object o = ap.opt(n);
+                if (pkg.equals(o instanceof JSONObject ? ((JSONObject) o).optString("pkg") : String.valueOf(o))) return true;
+            }
+        }
+        return false;
+    }
+
+    /* ---- Fjärrkommandon från familjesidan ---- */
+    void kmdKoll(JSONObject i) {
+        JSONObject k = i.optJSONObject("kmd");
+        if (k == null) return;
+        String id = k.optString("id", "");
+        if (id.isEmpty() || id.equals(sp.getString("kmdSenast", ""))) return;
+        sp.edit().putString("kmdSenast", id).apply();   // sparas först: en omstart körs aldrig två gånger
+        String typ = k.optString("typ", "");
+        if (Math.abs(System.currentTimeMillis() - k.optLong("t", 0)) > 30 * 60000L) { kmdSvar(id, typ, false, "För gammalt, kördes inte (plattan var inte ansluten)"); return; }
+        try {
+            switch (typ) {
+                case "ladda":
+                    kmdSvar(id, typ, true, "Ronnys sida laddades om");
+                    stangMeny(); stangWebb();
+                    if (web != null) web.reload();
+                    break;
+                case "paus":
+                    if (!kioskValt()) { kmdSvar(id, typ, false, "Kioskläget är inte på"); break; }
+                    int min = Math.max(1, Math.min(24 * 60, k.optInt("min", 30)));
+                    kioskPaus(min);
+                    kmdSvar(id, typ, true, "Kioskläget pausat i " + min + " min");
+                    break;
+                case "ater":
+                    kioskAter();
+                    kmdSvar(id, typ, true, kioskValt() ? "Kioskläget på igen" : "Ingen paus (kioskläget är av)");
+                    break;
+                case "skarmAv":
+                    if (!arAgare()) { kmdSvar(id, typ, false, "Kräver enhetsägare"); break; }
+                    dpm().lockNow();
+                    kmdSvar(id, typ, true, "Skärmen släcktes");
+                    break;
+                case "omstart":
+                    if (!arAgare()) { kmdSvar(id, typ, false, "Kräver enhetsägare"); break; }
+                    kmdSvar(id, typ, true, "Plattan startades om");
+                    h.postDelayed(() -> { try { dpm().reboot(adminKomp()); } catch (Exception e) { kmdSvar(id, typ, false, "Gick inte att starta om: " + e.getMessage()); } }, 1500);
+                    break;
+                case "uppdatera":
+                    if (!arAgare()) { kmdSvar(id, typ, false, "Kräver enhetsägare (annars i PIN-menyn)"); break; }
+                    tystUppdatera(id);
+                    break;
+                default:
+                    kmdSvar(id, typ, false, "Okänt kommando (uppdatera launchern)");
+            }
+        } catch (Exception e) { kmdSvar(id, typ, false, "Fel: " + e.getMessage()); }
+    }
+
+    void kmdSvar(String id, String typ, boolean ok, String text) {
+        try { sp.edit().putString("kmdSvar", new JSONObject().put("id", id).put("typ", typ).put("ok", ok).put("text", text).put("t", System.currentTimeMillis()).toString()).apply(); } catch (Exception ignored) {}
+        rapporteraNu();
+    }
+
+    /** Senaste releasen för plattan: {versionsnummer N i 1.0.N, apk-adress}, eller null. Körs i en bakgrundstråd. */
+    String[] senasteRelease() {
+        try {
+            HttpURLConnection c = (HttpURLConnection) new URL(REL_API + (arTest() ? "tags/launcher-test" : "latest")).openConnection();
+            c.setRequestProperty("Accept", "application/vnd.github+json");
+            c.setConnectTimeout(8000); c.setReadTimeout(8000);
+            StringBuilder sb = new StringBuilder();
+            try (InputStream in = c.getInputStream()) { byte[] b = new byte[8192]; int n; while ((n = in.read(b)) > 0) sb.append(new String(b, 0, n, "UTF-8")); }
+            JSONObject r = new JSONObject(sb.toString());
+            java.util.regex.Matcher m = java.util.regex.Pattern.compile("1\\.0\\.(\\d+)").matcher(r.optString("name") + " " + r.optString("body"));
+            if (!m.find()) return null;
+            String url = null;
+            JSONArray as = r.optJSONArray("assets");
+            for (int i = 0; as != null && i < as.length(); i++) if (as.getJSONObject(i).optString("name").endsWith(".apk")) url = as.getJSONObject(i).optString("browser_download_url");
+            return url == null ? null : new String[]{m.group(1), url};
+        } catch (Exception e) { return null; }
+    }
+
+    static final String INSTALL_TYST = "se.ronnyhub.launcher.INSTALL_TYST";
+    BroadcastReceiver tystSvar;
+
+    /** Enhetsägare: ny version installeras utan att någon behöver trycka (Android frågar inte enhetsägaren) */
+    void tystUppdatera(String id) {
+        if (tystSvar == null) {
+            tystSvar = new BroadcastReceiver() {
+                @Override public void onReceive(Context c, Intent i) {
+                    int st = i.getIntExtra(PackageInstaller.EXTRA_STATUS, -99);
+                    String kid = i.getStringExtra("kmd");
+                    if (st == PackageInstaller.STATUS_PENDING_USER_ACTION) kmdSvar(kid, "uppdatera", false, "Android ville att någon tryckte Installera (inte enhetsägare?)");
+                    else if (st != PackageInstaller.STATUS_SUCCESS) { String m = i.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE); kmdSvar(kid, "uppdatera", false, "Uppdateringen gick inte: " + (m != null ? m : st)); }
+                }
+            };
+            IntentFilter f = new IntentFilter(INSTALL_TYST);
+            if (Build.VERSION.SDK_INT >= 33) registerReceiver(tystSvar, f, Context.RECEIVER_NOT_EXPORTED);
+            else registerReceiver(tystSvar, f);
+        }
+        new Thread(() -> {
+            String[] r = senasteRelease();
+            if (r == null) { h.post(() -> kmdSvar(id, "uppdatera", false, "Hittade ingen ny version")); return; }
+            int ny = Integer.parseInt(r[0]);
+            if (ny <= versionKod()) { h.post(() -> kmdSvar(id, "uppdatera", true, "Har redan senaste versionen (1.0." + versionKod() + ")")); return; }
+            try {
+                PackageInstaller pi = getPackageManager().getPackageInstaller();
+                PackageInstaller.SessionParams sp2 = new PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL);
+                sp2.setAppPackageName(getPackageName());
+                int sid = pi.createSession(sp2);
+                try (PackageInstaller.Session s = pi.openSession(sid)) {
+                    HttpURLConnection c = (HttpURLConnection) new URL(r[1]).openConnection();
+                    c.setInstanceFollowRedirects(true);
+                    c.setConnectTimeout(15000); c.setReadTimeout(30000);
+                    try (InputStream in = c.getInputStream(); OutputStream ut = s.openWrite("launcher.apk", 0, -1)) {
+                        byte[] b = new byte[65536]; int n;
+                        while ((n = in.read(b)) > 0) ut.write(b, 0, n);
+                        s.fsync(ut);
+                    }
+                    // Svaret sparas innan appen byts ut; rapporten efter omstarten visar den nya versionen
+                    h.post(() -> kmdSvar(id, "uppdatera", true, "Installerar 1.0." + ny + " (startar om launchern)"));
+                    Intent i = new Intent(INSTALL_TYST).setPackage(getPackageName()).putExtra("kmd", id);
+                    PendingIntent pend = PendingIntent.getBroadcast(this, sid, i, PendingIntent.FLAG_UPDATE_CURRENT | (Build.VERSION.SDK_INT >= 31 ? PendingIntent.FLAG_MUTABLE : 0));
+                    s.commit(pend.getIntentSender());
+                }
+            } catch (Exception e) { h.post(() -> kmdSvar(id, "uppdatera", false, "Kunde inte ladda ner: " + e.getMessage())); }
+        }).start();
+    }
+
+    /* ---- PIN-menyn ---- */
+    LinearLayout kioskRuta() {
+        String st = kioskStatus();
+        String rub, txt, farg = "#1b1b1b";
+        if (st.isEmpty()) { rub = "Kioskläge"; txt = "Lås plattan till Ronnys sida och de valda apparna. Ställs in en gång med en dator, tryck för att se hur."; }
+        else if (st.equals("av")) { rub = "Kioskläge – av"; txt = "Plattan är förberedd (enhetsägare). Slås på från familjesidan: Inställningar → Launcher."; }
+        else if (st.equals("paus")) { rub = "Kioskläge – pausat"; txt = "Pausat till " + new java.text.SimpleDateFormat("HH:mm", java.util.Locale.getDefault()).format(new java.util.Date(kioskPausTill())) + ". Tryck för att slå på igen nu."; farg = "#24405a"; }
+        else { rub = "Kioskläge – på"; txt = "Ronny når bara sin sida och de valda apparna. Tryck för att pausa en stund."; }
+        return menyRuta(st.equals("pa") || st.equals("vantar") ? "🔒" : "🔓", rub, txt, farg, this::kioskVal);
+    }
+
+    void kioskVal() {
+        menyAktiv();
+        if (!arAgare()) {
+            new AlertDialog.Builder(this)
+                    .setTitle("🔒 Kioskläge")
+                    .setMessage("I kioskläget kommer Ronny bara åt sin sida och apparna som är valda på familjesidan. Rullgardinen, översikten och andra appar är spärrade. " +
+                            "Android tillåter det bara för en app som är \"enhetsägare\". Det ställs in en gång med en dator:\n\n" +
+                            "1. Ta bort alla konton på plattan (Inställningar → Användare och konton), även Google och OnePlus. De läggs till igen efteråt.\n" +
+                            "2. Slå på USB-felsökning (Inställningar → Om enheten → tryck 7 gånger på Byggnummer, sedan Systeminställningar → Utvecklaralternativ → USB-felsökning).\n" +
+                            "3. Koppla plattan till datorn och kör:\n\n" + AGARE_KOMMANDO + "\n\n" +
+                            "4. Lägg tillbaka kontona och stäng av USB-felsökningen.\n" +
+                            "5. Slå på kioskläget på familjesidan: Inställningar → Launcher → Kioskläge.\n\n" +
+                            "Utan steg 3 händer ingenting, plattan fungerar som vanligt.")
+                    .setPositiveButton("Kopiera kommandot", (d, w) -> {
+                        try { ((ClipboardManager) getSystemService(CLIPBOARD_SERVICE)).setPrimaryClip(ClipData.newPlainText("adb", AGARE_KOMMANDO)); } catch (Exception ignored) {}
+                        Toast.makeText(this, "Kommandot är kopierat", Toast.LENGTH_SHORT).show();
+                    })
+                    .setNegativeButton("Stäng", null)
+                    .show();
+            return;
+        }
+        String st = kioskStatus();
+        AlertDialog.Builder b = new AlertDialog.Builder(this).setTitle("🔒 Kioskläge").setNegativeButton("Stäng", null);
+        if (st.equals("av")) b.setMessage("Plattan är enhetsägare men kioskläget är avslaget. Slå på det på familjesidan: Inställningar → Launcher → Kioskläge.");
+        else if (st.equals("paus")) b.setMessage("Kioskläget är pausat och kommer tillbaka av sig själv.").setPositiveButton("Slå på igen nu", (d, w) -> { kioskAter(); visaMenyval(); });
+        else b.setMessage("Ronny når bara sin sida och de valda apparna. Pausa en stund om du behöver komma åt något annat på plattan.")
+                .setPositiveButton("Pausa 15 min", (d, w) -> { kioskPaus(15); visaMenyval(); })
+                .setNeutralButton("Pausa 1 timme", (d, w) -> { kioskPaus(60); visaMenyval(); });
+        b.show();
+    }
+
+    /** Sist i menyn, rödmarkerad: tar bort enhetsägaren helt (kioskläget går inte att slå på igen utan datorn) */
+    void kioskTaBort() {
+        new AlertDialog.Builder(this)
+                .setTitle("Ta bort enhetsägare?")
+                .setMessage("Kioskläget stängs av och launchern slutar vara enhetsägare. För att få tillbaka kioskläget behövs datorn och adb igen.")
+                .setPositiveButton("Ja, ta bort", (d, w) -> {
+                    try { stopLockTask(); } catch (Exception ignored) {}
+                    try { dpm().setLockTaskPackages(adminKomp(), new String[0]); } catch (Exception ignored) {}
+                    try { dpm().clearPackagePersistentPreferredActivities(adminKomp(), getPackageName()); } catch (Exception ignored) {}
+                    try { dpm().clearDeviceOwnerApp(getPackageName()); } catch (Exception ignored) {}
+                    kioskNyckel = null;
+                    rapporteraNu();
+                    visaMenyval();
+                })
+                .setNegativeButton("Avbryt", null)
+                .show();
+    }
+
     /* Hemskärmens rutor (widgetar) på/av för den här plattan. Sparas på servern (apiWidgetPa via Ronnys sida, samma som
      * Inställningar → Hemskärmens rutor på familjesidan). inst.wpa = det som gäller nu (från apiLauncher). */
     LinearLayout widgetRuta() {
@@ -1010,7 +1305,8 @@ public class MainActivity extends Activity {
                 arTest() ? "Testplatta (beta)" : "Ronnys platta",
                 arHem() ? "Hemskärm ✓" : "Inte hemskärm",
                 st.has("batteri") ? "🔋 " + st.optInt("batteri") + " %" + (st.optBoolean("laddar") ? " laddar" : "") : null,
-                avisPa() ? "Aviseringar ✓" : "Aviseringar av"
+                avisPa() ? "Aviseringar ✓" : "Aviseringar av",
+                kioskStatus().equals("pa") ? "Kioskläge 🔒" : kioskStatus().equals("paus") ? "Kioskläge pausat" : null
         };
         for (String c : cs) {
             if (c == null) continue;
@@ -1041,16 +1337,22 @@ public class MainActivity extends Activity {
                 widgetRuta(),
                 menyRuta("🌄", "Bakgrund", "Landskap, gradient eller stillbild, och vad som rör sig i landskapet", "#1b1b1b", () -> { bgUtkast = null; visaBakgrund(); }),
                 menyRuta("🗂️", "Välj appar och mappar", "Vilka appar Ronny ser, i dockan, i app-lådan eller i en mapp", "#1b1b1b", () -> { lokal = null; visaValjAppar(); }),
-                menyRuta("📶", "Wi-Fi och internet", "Om Ronnys sida inte kommer fram", "#1b1b1b", () -> { stangMeny(); try { startActivity(new Intent(Settings.ACTION_WIFI_SETTINGS)); } catch (Exception e) { try { startActivity(new Intent(Settings.ACTION_WIRELESS_SETTINGS)); } catch (Exception ignored) {} } }),
-                menyRuta("🔊", "Ljud och Bluetooth", "Hörapparaten och volymen", "#1b1b1b", () -> { stangMeny(); try { startActivity(new Intent(Settings.ACTION_BLUETOOTH_SETTINGS)); } catch (Exception ignored) {} }),
-                menyRuta("⚙️", "Androids inställningar", "Allt annat på plattan", "#1b1b1b", () -> { stangMeny(); try { startActivity(new Intent(Settings.ACTION_SETTINGS)); } catch (Exception ignored) {} }),
-                menyRuta("🏠", "Välj hemskärm", "Om Hem-knappen inte leder till Ronnys sida", "#1b1b1b", () -> { stangMeny(); oppnaHemInstallning(); }),
+                menyRuta("📶", "Wi-Fi och internet", "Om Ronnys sida inte kommer fram", "#1b1b1b", () -> { stangMeny(); kioskLossa(); try { startActivity(new Intent(Settings.ACTION_WIFI_SETTINGS)); } catch (Exception e) { try { startActivity(new Intent(Settings.ACTION_WIRELESS_SETTINGS)); } catch (Exception ignored) {} } }),
+                menyRuta("🔊", "Ljud och Bluetooth", "Hörapparaten och volymen", "#1b1b1b", () -> { stangMeny(); kioskLossa(); try { startActivity(new Intent(Settings.ACTION_BLUETOOTH_SETTINGS)); } catch (Exception ignored) {} }),
+                menyRuta("⚙️", "Androids inställningar", "Allt annat på plattan", "#1b1b1b", () -> { stangMeny(); kioskLossa(); try { startActivity(new Intent(Settings.ACTION_SETTINGS)); } catch (Exception ignored) {} }),
+                menyRuta("🏠", "Välj hemskärm", "Om Hem-knappen inte leder till Ronnys sida", "#1b1b1b", () -> { stangMeny(); kioskLossa(); oppnaHemInstallning(); }),
                 menyRuta("🔔", avisPa() ? "Aviseringar i dockan – på" : "Slå på aviseringar i dockan",
                         avisPa() ? "En app med avisering (t.ex. Facebook) syns i dockan tills aviseringen är borta" :
                                 "Slå på \"Ronnys Hub\". Går det inte: Appinfo för Ronnys Hub → ⋮ → Tillåt begränsade inställningar",
-                        avisPa() ? "#1b1b1b" : "#24405a", () -> { stangMeny(); oppnaAvisInstallning(); }),
+                        avisPa() ? "#1b1b1b" : "#24405a", () -> { stangMeny(); kioskLossa(); oppnaAvisInstallning(); }),
+                kioskRuta(),
                 farligRuta(menyRuta("🔗", "Ronnys länk och testläge", "⚠️ Bör inte ändras! Byt bara länk eller växla mellan Ronnys platta och testplatta om du vet vad du gör.", "#4a1212", () -> bekraftaLank())),
         };
+        if (arAgare()) {
+            View[] med = java.util.Arrays.copyOf(rutor, rutor.length + 1);
+            med[rutor.length] = farligRuta(menyRuta("⛔", "Ta bort enhetsägare", "⚠️ Stänger av kioskläget för gott. Det går bara att få tillbaka med datorn och adb.", "#4a1212", this::kioskTaBort));
+            rutor = med;
+        }
         for (View k : rutor) {
             GridLayout.LayoutParams gp = new GridLayout.LayoutParams();
             gp.width = bredd;
@@ -1107,7 +1409,7 @@ public class MainActivity extends Activity {
     BroadcastReceiver installSvar;
 
     void installera(String url, LinearLayout plats) {
-        if (!getPackageManager().canRequestPackageInstalls()) {
+        if (!arAgare() && !getPackageManager().canRequestPackageInstalls()) {
             // Första gången: Android vill att man tillåter att launchern installerar appar
             try { startActivity(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + getPackageName()))); } catch (Exception ignored) {}
             return;
@@ -1191,7 +1493,7 @@ public class MainActivity extends Activity {
             n.setMaxLines(2);
             n.setPadding(0, dp(6), 0, 0);
             k.addView(n);
-            k.setOnClickListener(x -> { stangMeny(); startaApp(a[0]); });
+            k.setOnClickListener(x -> { stangMeny(); kioskLossa(a[0]); startaApp(a[0]); });
             GridLayout.LayoutParams gp = new GridLayout.LayoutParams();
             gp.width = bredd;
             gp.setMargins(dp(4), dp(4), dp(4), dp(4));
@@ -2108,7 +2410,11 @@ public class MainActivity extends Activity {
                         .put("avis", avisPa())
                         .put("webview", webviewVersion())
                         .put("text", Math.round(systemText * 100))
-                        .put("dpi", getResources().getDisplayMetrics().densityDpi);
+                        .put("dpi", getResources().getDisplayMetrics().densityDpi)
+                        .put("agare", arAgare())
+                        .put("kiosk", kioskStatus())
+                        .put("kioskPaus", kioskPausad() ? kioskPausTill() : 0);
+                try { o.put("kmdSvar", new JSONObject(sp.getString("kmdSvar", "{}"))); } catch (Exception ignored) {}
                 plattStatus(o);
                 return o.toString();
             } catch (Exception e) { return "{}"; }

@@ -43,7 +43,8 @@
             android:excludeFromRecents="true"
             android:screenOrientation="unspecified"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|navigation|uiMode|density|fontScale"
-            android:windowSoftInputMode="adjustResize">
+            android:windowSoftInputMode="adjustResize"
+            android:lockTaskMode="if_whitelisted">
             <!-- Hemskärm: Hem-knappen öppnar Ronnys sida -->
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
@@ -67,5 +68,17 @@
                 <action android:name="android.service.notification.NotificationListenerService" />
             </intent-filter>
         </service>
+        <!-- Enhetsägare: kioskläge (ställs in med adb, se Admin.java). Utan adb-steget händer ingenting. -->
+        <receiver
+            android:name=".Admin"
+            android:exported="true"
+            android:permission="android.permission.BIND_DEVICE_ADMIN">
+            <meta-data
+                android:name="android.app.device_admin"
+                android:resource="@xml/enhetsagare" />
+            <intent-filter>
+                <action android:name="android.app.action.DEVICE_ADMIN_ENABLED" />
+            </intent-filter>
+        </receiver>
     </application>
 </manifest>

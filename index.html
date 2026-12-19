@@ -350,7 +350,7 @@
     var SVT_LOGO = 'data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 36 36%22%3E%3Crect width=%2236%22 height=%2236%22 rx=%228%22 fill=%22%23000%22/%3E%3Ctext x=%2218%22 y=%2223.5%22 text-anchor=%22middle%22 font-family=%22Arial,Helvetica,sans-serif%22 font-weight=%22900%22 font-size=%2214%22 letter-spacing=%22-.4%22 fill=%22%23fff%22%3ESVT%3C/text%3E%3C/svg%3E';   // SVT-logga (Niklas 2026-12-16)
     function genvAuto(u) { var h = ''; try { h = new URL(u).hostname.toLowerCase(); } catch (e) { return ''; } if (/(^|\.)(facebook\.com|fb\.com|fb\.me|fb\.watch|messenger\.com)$/.test(h)) return 'fb'; if (/(^|\.)(svt\.se|svtplay\.se)$/.test(h)) return 'svt'; return ''; }   /* Niklas 2026-12-16: Facebook- och SVT-länkar får loggan automatiskt */
   function genvLogo(g) { if (!g) return ''; var au = genvAuto(g.url); if (au === 'fb') return FB_LOGO; if (au === 'svt') return SVT_LOGO; if (!g.logo) return ''; if (g.logo === 'fb') return FB_LOGO; if (g.logo === 'svt') return SVT_LOGO; try { return 'https://www.google.com/s2/favicons?sz=128&domain=' + encodeURIComponent(new URL(g.url).hostname); } catch (e) { return ''; } }
-    function rapport() { return { id: info.id, version: info.version, modell: info.modell, android: info.android, hem: !!info.hem, batteri: info.batteri, laddar: info.laddar, wifi: info.wifi, avis: info.avis, webview: info.webview, text: info.text, dpi: info.dpi, fps: fps, appar: installerade.map(function (a) { return { pkg: a.pkg, namn: a.namn, sys: !!a.sys }; }) }; }
+    function rapport() { return { id: info.id, version: info.version, modell: info.modell, android: info.android, hem: !!info.hem, batteri: info.batteri, laddar: info.laddar, wifi: info.wifi, avis: info.avis, webview: info.webview, text: info.text, dpi: info.dpi, fps: fps, agare: info.agare, kiosk: info.kiosk, kioskPaus: info.kioskPaus, kmdSvar: info.kmdSvar, appar: installerade.map(function (a) { return { pkg: a.pkg, namn: a.namn, sys: !!a.sys }; }) }; }
     function escH(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
 
     var APPIK = '<svg viewBox="0 0 48 48" width="1em" height="1em" style="vertical-align:-.12em;margin-right:.35em" aria-hidden="true"><rect width="48" height="48" rx="11" fill="#2196f3"/><g fill="#fff"><circle cx="13" cy="13" r="4.6"/><circle cx="24" cy="13" r="4.6"/><circle cx="35" cy="13" r="4.6"/><circle cx="13" cy="24" r="4.6"/><circle cx="24" cy="24" r="4.6"/><circle cx="35" cy="24" r="4.6"/><circle cx="13" cy="35" r="4.6"/><circle cx="24" cy="35" r="4.6"/><circle cx="35" cy="35" r="4.6"/></g></svg>';   // blå ruta med nio vita prickar, samma som Appar-kortet i dockan
@@ -525,6 +525,8 @@
       if (Math.abs((info.batteri || 0) - (senastBatt || 0)) >= 5 || info.laddar !== senastLadd) { senastBatt = info.batteri; senastLadd = info.laddar; tillInre({ typ: 'rh-launcher-appar', rapport: rapport() }); }
     }, 60000);
     window.rhApparAndrade = apparKoll;
+    /* Kioskläget ändrades eller ett fjärrkommando kördes: ny rapport direkt, så att familjesidan ser det */
+    window.rhLauncherStatus = function () { try { info = JSON.parse(N.info() || '{}'); window.rhLauncherInfo = info; } catch (e) { return; } tillInre({ typ: 'rh-launcher-appar', rapport: rapport() }); };
     /* Hur flytande plattan ritar (bilder per sekund under 5 s), mätt en stund efter start och sedan var 30:e minut.
        Visas för superadmin i Inställningar → Launcher, så att man ser om plattan är seg. */
     var fps = null;
@@ -541,7 +543,7 @@
 <script src="config.js"></script>
 <script>
   // Ramens version – höj den tillsammans med CACHE i sw.js.
-  var RAM_VERSION = 37;
+  var RAM_VERSION = 38;
   // Senaste versionen varje gång: service workern kollas direkt (aldrig från webbläsarens cache),
   // och tar en ny över medan laddskärmen syns laddas sidan om en gång.
   if ('serviceWorker' in navigator) {
