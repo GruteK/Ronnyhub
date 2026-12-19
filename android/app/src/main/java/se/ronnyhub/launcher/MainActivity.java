@@ -447,13 +447,25 @@ public class MainActivity extends Activity {
         } catch (Exception e) { return null; }
     }
 
+    /* Webbplatser som hör ihop (Niklas 2026-12-19: Facebook fastnade på en vit sida). Facebook skickar inloggning, samtycken
+     * och kontrollsteg via sina andra domäner (meta.com, fbsbx.com …); stoppas de blir sidan vit. */
+    static final String[][] SYSKON = {
+            {"facebook.com", "fb.com", "fbcdn.net", "fbsbx.com", "facebook.net", "meta.com", "messenger.com"},
+            {"svt.se", "svtplay.se"},
+    };
+
     boolean webbTillaten(Uri u) {
         if (u == null || webbBas == null) return false;
         String sch = u.getScheme(), host = u.getHost();
         if (sch == null || host == null) return false;
         if (!sch.equals("https") && !sch.equals("http")) return false;
         host = host.toLowerCase(java.util.Locale.ROOT);
-        return host.equals(webbBas) || host.endsWith("." + webbBas);
+        if (host.equals(webbBas) || host.endsWith("." + webbBas)) return true;
+        for (String[] grupp : SYSKON) {
+            if (!java.util.Arrays.asList(grupp).contains(webbBas)) continue;
+            for (String d : grupp) if (host.equals(d) || host.endsWith("." + d)) return true;
+        }
+        return false;
     }
 
     /* ---- Blockerad sida (Niklas 2026-12-19) ----
@@ -499,7 +511,8 @@ public class MainActivity extends Activity {
     }
 
     /** backa: sidan som syns är en mellansida som skickade vidare av sig själv, den backas bort när varningen stängs */
-    void visaBlockerad(boolean backa) {
+    void visaBlockerad(boolean backa) { visaBlockerad(backa, null); }
+    void visaBlockerad(boolean backa, Uri adress) {
         if (webbRam == null || blockVy != null) return;
         String namn = webbNamn(webbBas);
         LinearLayout b = new LinearLayout(this);
@@ -530,6 +543,11 @@ public class MainActivity extends Activity {
         TextView rub = text("Den här sidan är blockerad", 42, true); rub.setGravity(Gravity.CENTER); rub.setPadding(0, 0, 0, dp(14)); mitt.addView(rub);
         TextView fork = text("Länken går till en annan webbplats än " + namn + ".\nSådana sidor är ofta reklam eller bedrägerier.\nTryck inte på okända länkar.", 28, false);
         fork.setGravity(Gravity.CENTER); fork.setTextColor(Color.parseColor("#ffe3e3")); fork.setLineSpacing(0, 1.15f); mitt.addView(fork);
+        if (adress != null && adress.getHost() != null) {
+            TextView ad = text("Blockerad adress: " + adress.getHost(), 18, false);
+            ad.setGravity(Gravity.CENTER); ad.setTextColor(Color.parseColor("#c99a9a")); ad.setPadding(0, dp(12), 0, 0);
+            mitt.addView(ad);
+        }
         TextView rakna = text("", 28, true); rakna.setGravity(Gravity.CENTER); rakna.setTextColor(Color.parseColor("#ffd400")); rakna.setPadding(0, dp(24), 0, dp(18)); mitt.addView(rakna);
         Button kn = knapp("◀  Tillbaka till " + namn);
         kn.setTextSize(TypedValue.COMPLEX_UNIT_SP, 28);
@@ -673,7 +691,7 @@ public class MainActivity extends Activity {
                 Uri fb = r.isForMainFrame() ? fbOmdirigering(u) : null;
                 if (fb != null) {
                     if (webbTillaten(fb)) v.loadUrl(fb.buildUpon().scheme("https").build().toString());
-                    else visaBlockerad(false);
+                    else visaBlockerad(false, fb);
                     return true;
                 }
                 if (webbTillaten(u)) {
@@ -685,7 +703,9 @@ public class MainActivity extends Activity {
                     boolean webb = "https".equals(sch) || "http".equals(sch);
                     // Sidan som syns skickade vidare av sig själv strax efter att den började laddas: en mellansida, backas bort
                     boolean mellan = !r.hasGesture() && webbSidUrl != null && webbSidUrl.equals(v.getUrl()) && System.currentTimeMillis() - webbSidStart < 5000;
-                    if (r.hasGesture() || (webb && mellan)) visaBlockerad(!r.hasGesture());   // appar (intent:, fb:) utan tryck stoppas tyst
+                    // En omdirigering från servern till en annan webbplats: sidan laddades aldrig, så den lämnas kvar (ingen vit sida utan förklaring)
+                    boolean omdir = webb && r.isRedirect();
+                    if (r.hasGesture() || (webb && mellan) || omdir) visaBlockerad(!r.hasGesture() && !omdir, u);   // appar (intent:, fb:) utan tryck stoppas tyst
                 }
                 return true; // allt annat stoppas
             }
