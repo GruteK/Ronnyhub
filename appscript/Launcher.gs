@@ -286,6 +286,7 @@ function apiLauncher(r, rapport) {
       beta: launcherArBeta_(), webview: txt(rapport.webview, 30), text: isFinite(Number(rapport.text)) && rapport.text ? Math.round(Number(rapport.text)) : null, dpi: isFinite(Number(rapport.dpi)) && rapport.dpi ? Math.round(Number(rapport.dpi)) : null, fps: isFinite(Number(rapport.fps)) && rapport.fps ? Math.max(0, Math.min(240, Math.round(Number(rapport.fps)))) : null, appar: appar,
       agare: rapport.agare === true, kiosk: ['av', 'paus', 'pa', 'vantar'].indexOf(rapport.kiosk) >= 0 ? rapport.kiosk : '',
       kioskPaus: Number(rapport.kioskPaus) > 0 ? Number(rapport.kioskPaus) : 0,
+      webbFel: rapport.webbFel && typeof rapport.webbFel === 'object' && Number(rapport.webbFel.t) > 0 ? { sida: txt(rapport.webbFel.sida, 40), t: Number(rapport.webbFel.t) } : null,
       kmdSvar: rapport.kmdSvar && typeof rapport.kmdSvar === 'object' && rapport.kmdSvar.id ? { id: txt(rapport.kmdSvar.id, 20), typ: txt(rapport.kmdSvar.typ, 20), ok: rapport.kmdSvar.ok === true, text: txt(rapport.kmdSvar.text, 160), t: Number(rapport.kmdSvar.t) || 0 } : null,
       fick: { appar: ut.appar.length, mappar: ut.mappar.length, egen: !!ut.egen, t: Number(ut.t) || 0 } };   // vad plattan fick (syns i admin)
     // Får inte bli för stort för en property (9 kB): systemappar tas bort först, sedan klipps listan
@@ -299,6 +300,10 @@ function apiLauncher(r, rapport) {
     var gammal = launcherJson_(pk, true) || {}, nu = Date.now();
     var andrat = JSON.stringify(Object.assign({}, gammal, { tid: 0 })) !== JSON.stringify(Object.assign({}, ny, { tid: 0 }));
     // Skrivs när något har ändrats, annars högst var 10:e minut (så att "senast kontakt" stämmer ungefär)
+    // En webbgenväg (Facebook) gav bara en tom sida på plattan: syns i dagsloggen en gång, så att någon kan logga ut och in igen
+    if (ny.webbFel && (!gammal.webbFel || gammal.webbFel.t !== ny.webbFel.t)) {
+      try { logg_('Launchern', ny.webbFel.sida + ' fungerar inte på plattan', launcherEnhetNamn_(nyckel) + ': sidan är tom. Öppna ' + ny.webbFel.sida + ' på plattan, håll inne Ladda om och välj Logga ut, och logga in igen.'); } catch (e) {}
+    }
     if (andrat || !gammal.tid || nu - gammal.tid > 10 * 60e3) {
       var P = launcherProps_();
       ny.tid = nu; P.setProperty(pk, JSON.stringify(ny));

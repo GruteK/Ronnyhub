@@ -627,7 +627,7 @@ public class MainActivity extends Activity {
                     .setNeutralButton("Logga ut från " + namn, (d, w) -> new AlertDialog.Builder(this)
                             .setTitle("Logga ut från " + namn + "?")
                             .setMessage("Allt som " + namn + " har sparat på plattan rensas, även inloggningen. Sedan behöver någon logga in igen.")
-                            .setPositiveButton("Ja, logga ut", (d2, w2) -> { webbRensaKakor(); webbRensa(); if (webbW != null) webbW.loadUrl(webbStart); })
+                            .setPositiveButton("Ja, logga ut", (d2, w2) -> { webbRensaKakor(); webbRensa(); sp.edit().remove("webbFel").apply(); rapporteraNu(); tomForsok = 0; if (webbW != null) webbW.loadUrl(webbStart); })
                             .setNegativeButton("Avbryt", null).show())
                     .show();
         });
@@ -655,6 +655,55 @@ public class MainActivity extends Activity {
         } catch (Exception ignored) {}
     }
 
+    /* ---- Tom sida (Niklas 2026-12-19: "Ronny skulle inte klara den här processen") ----
+     * Facebook kan börja svara med en helt tom sida (bara <html><head></head><body></body></html>). Launchern rättar det själv:
+     * 1) rensar webbplatsens lagring och laddar om, 2) provar www.facebook.com i stället för m.facebook.com,
+     * 3) visar en lugn ruta för Ronny ("fungerar inte just nu") och talar om det för familjen (rapporten → dagsloggen och
+     * adminsidan), så att någon kan logga ut och in igen. Ronny loggas aldrig ut av sig själv: han kan inte logga in. */
+    int tomForsok = 0;
+
+    void tomKoll(WebView v) {
+        if (webbW != v || blockVy != null) return;
+        v.evaluateJavascript("(function(){try{var d=document.documentElement;return (d?d.outerHTML.length:0)+'|'+document.getElementsByTagName('*').length+'|'+document.readyState}catch(x){return '0|0|fel'}})()", res -> {
+            if (webbW != v || res == null) return;
+            String[] d = res.replace("\"", "").split("\\|");
+            int len = 0, el = 0;
+            try { len = Integer.parseInt(d[0]); el = Integer.parseInt(d[1]); } catch (Exception ignored) {}
+            if (len > 300 || el > 8) { tomForsok = 0; return; }   // sidan har innehåll
+            webbLogg("Tom sida (" + len + " tecken), försök " + (tomForsok + 1));
+            if (tomForsok == 0) { tomForsok = 1; webbRensa(); v.loadUrl(webbStart); return; }
+            if (tomForsok == 1 && "facebook.com".equals(webbBas) && !String.valueOf(v.getUrl()).startsWith("https://www.facebook.com")) { tomForsok = 2; v.loadUrl("https://www.facebook.com/"); return; }
+            tomForsok = 3;
+            try { sp.edit().putString("webbFel", new JSONObject().put("sida", webbNamn(webbBas)).put("t", System.currentTimeMillis()).toString()).apply(); } catch (Exception ignored) {}
+            rapporteraNu();
+            visaTomRuta();
+        });
+    }
+
+    /** Lugn ruta för Ronny när webbplatsen inte går att få igång: inget att göra själv, familjen vet om det */
+    void visaTomRuta() {
+        if (webbRam == null || blockVy != null) return;
+        String namn = webbNamn(webbBas);
+        LinearLayout b = new LinearLayout(this);
+        b.setOrientation(LinearLayout.VERTICAL);
+        b.setGravity(Gravity.CENTER);
+        b.setPadding(dp(40), dp(30), dp(40), dp(30));
+        b.setBackgroundColor(Color.parseColor("#1b2a3a"));
+        b.setClickable(true);
+        TextView ik = text("😴", 90, false); ik.setGravity(Gravity.CENTER); b.addView(ik);
+        TextView rub = text(namn + " fungerar inte just nu", 40, true); rub.setGravity(Gravity.CENTER); rub.setPadding(0, dp(10), 0, dp(14)); b.addView(rub);
+        TextView fork = text("Det är inget fel på plattan. Familjen har fått veta det och fixar det.", 28, false);
+        fork.setGravity(Gravity.CENTER); fork.setTextColor(Color.parseColor("#d6e4f0")); fork.setPadding(0, 0, 0, dp(26)); b.addView(fork);
+        Button kn = knapp("🏠  Tillbaka hem");
+        kn.setTextSize(TypedValue.COMPLEX_UNIT_SP, 28);
+        GradientDrawable kb = new GradientDrawable(); kb.setColor(Color.parseColor("#2e7d32")); kb.setCornerRadius(dp(20));
+        kn.setBackground(kb); kn.setTextColor(Color.WHITE); kn.setPadding(dp(36), dp(16), dp(36), dp(16));
+        kn.setOnClickListener(v -> stangWebb());
+        b.addView(kn, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(90)));
+        blockVy = b;
+        webbRam.addView(b, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+    }
+
     void webbStoppad() {
         long nu = System.currentTimeMillis();
         if (nu - webbStopp < 2500) return;
@@ -668,6 +717,7 @@ public class MainActivity extends Activity {
         webbBas = bas;
         webbStart = url;
         webbLoggar.clear();
+        tomForsok = 0;
         LinearLayout l = new LinearLayout(this);
         l.setOrientation(LinearLayout.VERTICAL);
         l.setBackgroundColor(Color.parseColor("#0f0f0f"));
@@ -782,6 +832,10 @@ public class MainActivity extends Activity {
                 return true; // allt annat stoppas
             }
             @Override public void onPageStarted(WebView v, String url, Bitmap ikon) { webbSidUrl = url; webbSidStart = System.currentTimeMillis(); }
+            @Override public void onPageFinished(WebView v, String url) {
+                if (webbW != v || url == null || !url.startsWith("https://")) return;
+                h.postDelayed(() -> tomKoll(v), 2500);   // sidan får rita klart först
+            }
             @Override public void onReceivedError(WebView v, WebResourceRequest r, WebResourceError e) {
                 webbLogg("Nätfel " + e.getErrorCode() + " " + e.getDescription() + ": " + kortUrl(r.getUrl().toString()));
                 if (r.isForMainFrame() && webbW == v) namn.setText("⚠️ Sidan gick inte att nå (" + e.getErrorCode() + ") – tryck Ladda om");
@@ -2677,6 +2731,7 @@ public class MainActivity extends Activity {
                         .put("kiosk", kioskStatus())
                         .put("kioskPaus", kioskPausad() ? kioskPausTill() : 0);
                 try { o.put("kmdSvar", new JSONObject(sp.getString("kmdSvar", "{}"))); } catch (Exception ignored) {}
+                try { o.put("webbFel", new JSONObject(sp.getString("webbFel", "{}"))); } catch (Exception ignored) {}
                 plattStatus(o);
                 return o.toString();
             } catch (Exception e) { return "{}"; }

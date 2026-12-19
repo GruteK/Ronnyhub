@@ -146,6 +146,7 @@ var SVT_LOGO = 'data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22
         (r.fps ? '<span' + (r.fps < 40 ? ' style="color:#e5484d"' : '') + ' title="Bilder per sekund när plattan ritar Ronnys sida (60 = helt flytande)">🎞️ Flyt ' + r.fps + ' bilder/s' + (r.fps < 40 ? ' – seg' : '') + '</span>' : '') +
         (r.text ? '<span title="Androids textstorlek och skärmtäthet på plattan. Ronnys sida och launcherns menyer påverkas inte av textstorleken.">🔠 Text ' + r.text + ' %' + (r.dpi ? ', ' + r.dpi + ' dpi' : '') + '</span>' : '') +
         (r.webview ? '<span title="Android System WebView – uppdateras i Play Butik">WebView ' + esc(String(r.webview).split(' ')[0]) + '</span>' : '') +
+        (r.webbFel && LN.nu - r.webbFel.t < 3 * 864e5 ? '<span style="flex-basis:100%;color:#e5484d;font-weight:700">⚠️ ' + esc(r.webbFel.sida) + ' visade bara en tom sida på plattan (' + esc(lnNar(r.webbFel.t)) + '). Öppna ' + esc(r.webbFel.sida) + ' på plattan, håll inne 🔄 Ladda om, välj Logga ut och logga in igen.</span>' : '') +
         (r.avis === false ? '<span style="color:#e5484d">🔔 Aviseringar är inte påslagna på plattan (PIN-menyn → Slå på aviseringar i dockan)</span>' : r.avis ? '<span>🔔 Aviseringar på</span>' : '');
     }
     i.kategorier = i.kategorier || []; i.kortKat = i.kortKat || {};
