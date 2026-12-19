@@ -347,7 +347,7 @@
     function tillInre(m) { if (inre) try { inre.k.postMessage(m, inre.o); } catch (e) {} }
     /* Genvägens logga: 'fb' = riktig Facebook-ikon, annars webbsidans egen (favicon) */
     var FB_LOGO = 'data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 36 36%22%3E%3Cdefs%3E%3CclipPath id=%22c%22%3E%3Ccircle cx=%2218%22 cy=%2218%22 r=%2218%22/%3E%3C/clipPath%3E%3C/defs%3E%3Ccircle cx=%2218%22 cy=%2218%22 r=%2218%22 fill=%22%230866FF%22/%3E%3Cpath clip-path=%22url%28%23c%29%22 fill=%22%23fff%22 d=%22M25 23.2l.8-5.2h-5v-3.4c0-1.4.7-2.8 2.9-2.8H26V7.4S24 7 22 7c-4.1 0-6.8 2.5-6.8 7v4h-4.6v5.2h4.6V36h5.6V23.2z%22/%3E%3C/svg%3E';   // riktig Facebook-ikon (Niklas 2026-12-16)
-    var MESS_IKON = 'https://www.google.com/s2/favicons?sz=128&domain=messenger.com';   // Messengers egen ikon, hämtad från messenger.com (Niklas 2026-12-19)
+    var MESS_IKON = 'https://upload.wikimedia.org/wikipedia/commons/b/be/Facebook_Messenger_logo_2020.svg';   // Messengers officiella ikon (Wikimedia Commons). messenger.com stängdes april 2026, så dess favicon går inte att lita på
     var MESS_LOGO = 'data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%2036%2036%22%3E%3Cdefs%3E%3ClinearGradient%20id=%22g%22%20x1=%220%22%20y1=%221%22%20x2=%221%22%20y2=%220%22%3E%3Cstop%20offset=%220%22%20stop-color=%22%231877f2%22/%3E%3Cstop%20offset=%22.6%22%20stop-color=%22%237b4dff%22/%3E%3Cstop%20offset=%221%22%20stop-color=%22%23e5487d%22/%3E%3C/linearGradient%3E%3C/defs%3E%3Ccircle%20cx=%2218%22%20cy=%2218%22%20r=%2218%22%20fill=%22url%28%23g%29%22/%3E%3Cpath%20d=%22M18%208c-6%200-10.5%204.2-10.5%209.6%200%203%201.4%205.6%203.6%207.4v3.6l3.4-1.9c1.1.3%202.3.5%203.5.5%206%200%2010.5-4.2%2010.5-9.6S24%208%2018%208z%22%20fill=%22%23fff%22/%3E%3Ccircle%20cx=%2213%22%20cy=%2217.6%22%20r=%221.7%22%20fill=%22%237b4dff%22/%3E%3Ccircle%20cx=%2218%22%20cy=%2217.6%22%20r=%221.7%22%20fill=%22%237b4dff%22/%3E%3Ccircle%20cx=%2223%22%20cy=%2217.6%22%20r=%221.7%22%20fill=%22%237b4dff%22/%3E%3C/svg%3E';   // Messenger-genväg: blå–lila pratbubbla
     var SVT_LOGO = 'data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 36 36%22%3E%3Crect width=%2236%22 height=%2236%22 rx=%228%22 fill=%22%23000%22/%3E%3Ctext x=%2218%22 y=%2223.5%22 text-anchor=%22middle%22 font-family=%22Arial,Helvetica,sans-serif%22 font-weight=%22900%22 font-size=%2214%22 letter-spacing=%22-.4%22 fill=%22%23fff%22%3ESVT%3C/text%3E%3C/svg%3E';   // SVT-logga (Niklas 2026-12-16)
     function genvAuto(u) { var h = ''; try { h = new URL(u).hostname.toLowerCase(); } catch (e) { return ''; } if (/(^|\.)messenger\.com$/.test(h)) return 'messenger'; try { if (/(^|\.)facebook\.com$/.test(h) && /^\/messages/.test(new URL(u).pathname)) return 'messenger'; } catch (e) {} if (/(^|\.)(facebook\.com|fb\.com|fb\.me|fb\.watch|messenger\.com)$/.test(h)) return 'fb'; if (/(^|\.)(svt\.se|svtplay\.se)$/.test(h)) return 'svt'; return ''; }   /* Niklas 2026-12-16: Facebook- och SVT-länkar får loggan automatiskt */
@@ -545,7 +545,7 @@
 <script src="config.js"></script>
 <script>
   // Ramens version – höj den tillsammans med CACHE i sw.js.
-  var RAM_VERSION = 41;
+  var RAM_VERSION = 42;
   // Senaste versionen varje gång: service workern kollas direkt (aldrig från webbläsarens cache),
   // och tar en ny över medan laddskärmen syns laddas sidan om en gång.
   if ('serviceWorker' in navigator) {

@@ -715,6 +715,16 @@ public class MainActivity extends Activity {
     @SuppressLint("SetJavaScriptEnabled")
     void visaWebb(String url, String bas) {
         stangWebb();
+        // Messenger (Niklas 2026-12-19): Meta stängde messenger.com i april 2026, chattarna finns nu på facebook.com/messages.
+        // Den sidan skickar mobiler vidare till vanliga Facebook (vill att man hämtar appen), så den visas i datorvarianten.
+        boolean mess = false;
+        try {
+            Uri mu = Uri.parse(url);
+            String mh = mu.getHost() == null ? "" : mu.getHost().toLowerCase();
+            String mp = mu.getPath() == null ? "" : mu.getPath();
+            if (mh.equals("messenger.com") || mh.endsWith(".messenger.com")) { mess = true; url = "https://www.facebook.com/messages/"; }
+            else if ((mh.equals("facebook.com") || mh.endsWith(".facebook.com")) && mp.startsWith("/messages")) { mess = true; url = "https://www.facebook.com" + mp; }
+        } catch (Exception ignored) {}
         webbBas = bas;
         webbStart = url;
         webbLoggar.clear();
@@ -807,7 +817,7 @@ public class MainActivity extends Activity {
         try { s.setUserAgentString(s.getUserAgentString().replace("; wv", "")); } catch (Exception ignored) {}
         // Messenger (Niklas 2026-12-19): messenger.com visar bara "hämta appen" för mobiler, så den får datorvarianten
         // (plattan är stor nog). Inloggningen är densamma som på Facebook.
-        if ("messenger.com".equals(bas)) {
+        if (mess || "messenger.com".equals(bas)) {
             try {
                 String ua = s.getUserAgentString();
                 java.util.regex.Matcher cm = java.util.regex.Pattern.compile("Chrome/[\\d.]+").matcher(ua);
