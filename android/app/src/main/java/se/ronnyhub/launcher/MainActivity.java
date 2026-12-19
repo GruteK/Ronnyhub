@@ -464,7 +464,7 @@ public class MainActivity extends Activity {
     FrameLayout webbRam;
     View blockVy;
     int blockKvar;
-    String webbSidUrl; long webbSidStart;
+    String webbSidUrl, webbStart; long webbSidStart;
 
     static String webbNamn(String bas) {
         if (bas == null) return "sidan";
@@ -581,6 +581,7 @@ public class MainActivity extends Activity {
     void visaWebb(String url, String bas) {
         stangWebb();
         webbBas = bas;
+        webbStart = url;
         LinearLayout l = new LinearLayout(this);
         l.setOrientation(LinearLayout.VERTICAL);
         l.setBackgroundColor(Color.parseColor("#0f0f0f"));
@@ -620,6 +621,26 @@ public class MainActivity extends Activity {
         LinearLayout.LayoutParams lb = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(68));
         lb.leftMargin = dp(14);
         list.addView(bak, lb);
+
+        // Ladda om (Niklas 2026-12-19): om sidan har fastnat, t.ex. blivit vit
+        Button om = new Button(this);
+        om.setText("🔄  Ladda om");
+        om.setAllCaps(false);
+        om.setTextSize(TypedValue.COMPLEX_UNIT_SP, 22);
+        om.setTextColor(Color.WHITE);
+        GradientDrawable bg3 = new GradientDrawable();
+        bg3.setColor(Color.parseColor("#333333"));
+        bg3.setCornerRadius(dp(18));
+        om.setBackground(bg3);
+        om.setPadding(dp(22), dp(10), dp(22), dp(10));
+        om.setOnClickListener(v -> {
+            if (blockVy != null || webbW == null) return;
+            String nu = webbW.getUrl();
+            // En vit mellansida eller ingen sida alls: börja om från genvägens adress
+            if (nu == null || nu.startsWith("about:") || fbOmdirigering(Uri.parse(nu)) != null || !webbTillaten(Uri.parse(nu))) webbW.loadUrl(webbStart);
+            else webbW.reload();
+        });
+        list.addView(om, lb);
 
         TextView namn = new TextView(this);
         namn.setText(bas);
