@@ -399,6 +399,7 @@ public class MainActivity extends Activity {
         // Ronnys hemskärm ska aldrig stängas med Tillbaka. Sidan får frågan (t.ex. stänga app-lådan).
         if (menyVy != null) { stangMeny(); return; }
         if (webbVy != null) {
+            if (blockVy != null) { if (BLOCK_SEK - blockKvar > BLOCK_KNAPP_SEK) blockStang(true); return; }
             if (webbW != null && webbW.canGoBack()) webbW.goBack(); else stangWebb();
             return;
         }
@@ -455,6 +456,120 @@ public class MainActivity extends Activity {
         return host.equals(webbBas) || host.endsWith("." + webbBas);
     }
 
+    /* ---- Blockerad sida (Niklas 2026-12-19) ----
+     * När något på t.ex. Facebook försöker gå till en annan webbplats visas en egen varningssida över webbvyn i stället för
+     * en vit sida: den säger att sidan är blockerad och går tillbaka till genvägens webbplats av sig själv efter 20 sekunder
+     * (eller direkt med knappen). Facebooks länkomdirigering (l.facebook.com/l.php?u=…) avkodas först, så att den vita
+     * mellansidan aldrig laddas. En sida som själv skickar vidare direkt (utan tryck) backas bort. */
+    FrameLayout webbRam;
+    View blockVy;
+    int blockKvar;
+    String webbSidUrl; long webbSidStart;
+
+    static String webbNamn(String bas) {
+        if (bas == null) return "sidan";
+        if (bas.equals("facebook.com")) return "Facebook";
+        if (bas.equals("svt.se") || bas.equals("svtplay.se")) return "SVT";
+        return bas;
+    }
+
+    /** Facebooks länkomdirigering: målet, eller null om det inte är en sådan länk */
+    static Uri fbOmdirigering(Uri u) {
+        try {
+            String h = u.getHost(); if (h == null) return null;
+            h = h.toLowerCase(java.util.Locale.ROOT);
+            if (!(h.equals("l.facebook.com") || h.equals("lm.facebook.com") || ((h.endsWith(".facebook.com") || h.equals("facebook.com")) && "/l.php".equals(u.getPath())))) return null;
+            String mal = u.getQueryParameter("u");
+            return mal == null ? null : Uri.parse(mal);
+        } catch (Exception e) { return null; }
+    }
+
+    /** backa: sidan som syns är en mellansida som skickade vidare av sig själv, den backas bort när varningen stängs */
+    static final int BLOCK_SEK = 20, BLOCK_KNAPP_SEK = 8;   // Niklas: varningen står kvar så att Ronny hinner läsa
+
+    /** Gult och svart varningsband med text */
+    TextView varningsband() {
+        TextView t = text("⚠️  VARNING  ⚠️  VARNING  ⚠️  VARNING  ⚠️  VARNING  ⚠️  VARNING  ⚠️  VARNING  ⚠️", 26, true);
+        t.setTextColor(Color.parseColor("#111111"));
+        t.setBackgroundColor(Color.parseColor("#ffd400"));
+        t.setGravity(Gravity.CENTER);
+        t.setSingleLine(true);
+        t.setPadding(0, dp(10), 0, dp(10));
+        return t;
+    }
+
+    /** backa: sidan som syns är en mellansida som skickade vidare av sig själv, den backas bort när varningen stängs */
+    void visaBlockerad(boolean backa) {
+        if (webbRam == null || blockVy != null) return;
+        String namn = webbNamn(webbBas);
+        LinearLayout b = new LinearLayout(this);
+        b.setOrientation(LinearLayout.VERTICAL);
+        b.setBackgroundColor(Color.parseColor("#5c0f0f"));
+        b.setClickable(true);
+        b.addView(varningsband(), new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        LinearLayout mitt = new LinearLayout(this);
+        mitt.setOrientation(LinearLayout.VERTICAL);
+        mitt.setGravity(Gravity.CENTER);
+        mitt.setPadding(dp(40), dp(16), dp(40), dp(16));
+        // Stämpeln: röd ram, snett, som en stämpel på ett papper
+        TextView stampel = text("⛔  BLOCKERAD  ⛔", 54, true);
+        stampel.setTextColor(Color.parseColor("#ff3b30"));
+        stampel.setGravity(Gravity.CENTER);
+        stampel.setLetterSpacing(0.08f);
+        GradientDrawable sr = new GradientDrawable();
+        sr.setColor(Color.parseColor("#26ffffff"));
+        sr.setStroke(dp(7), Color.parseColor("#ff3b30"));
+        sr.setCornerRadius(dp(14));
+        stampel.setBackground(sr);
+        stampel.setPadding(dp(30), dp(10), dp(30), dp(10));
+        stampel.setRotation(-7f);
+        LinearLayout.LayoutParams sp1 = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        sp1.bottomMargin = dp(26);
+        mitt.addView(stampel, sp1);
+        TextView rub = text("Den här sidan är blockerad", 42, true); rub.setGravity(Gravity.CENTER); rub.setPadding(0, 0, 0, dp(14)); mitt.addView(rub);
+        TextView fork = text("Länken går till en annan webbplats än " + namn + ".\nSådana sidor är ofta reklam eller bedrägerier.\nTryck inte på okända länkar.", 28, false);
+        fork.setGravity(Gravity.CENTER); fork.setTextColor(Color.parseColor("#ffe3e3")); fork.setLineSpacing(0, 1.15f); mitt.addView(fork);
+        TextView rakna = text("", 28, true); rakna.setGravity(Gravity.CENTER); rakna.setTextColor(Color.parseColor("#ffd400")); rakna.setPadding(0, dp(24), 0, dp(18)); mitt.addView(rakna);
+        Button kn = knapp("◀  Tillbaka till " + namn);
+        kn.setTextSize(TypedValue.COMPLEX_UNIT_SP, 28);
+        GradientDrawable kb = new GradientDrawable(); kb.setColor(Color.parseColor("#2e7d32")); kb.setCornerRadius(dp(20));
+        kn.setBackground(kb); kn.setTextColor(Color.WHITE); kn.setPadding(dp(36), dp(16), dp(36), dp(16));
+        kn.setOnClickListener(v -> blockStang(backa));
+        kn.setVisibility(View.INVISIBLE);   // knappen kommer först efter en stund, så att varningen hinner läsas
+        mitt.addView(kn, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(90)));
+        android.widget.ScrollView sv = new android.widget.ScrollView(this);
+        sv.setFillViewport(true);
+        sv.addView(mitt, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER));
+        b.addView(sv, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+        b.addView(varningsband(), new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        blockVy = b;
+        webbRam.addView(b, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        // Stämpeln "slås" på: kommer in stor och landar, så att man ser att något hänt
+        stampel.setScaleX(1.8f); stampel.setScaleY(1.8f); stampel.setAlpha(0f);
+        stampel.animate().scaleX(1f).scaleY(1f).alpha(1f).setDuration(350).start();
+        blockKvar = BLOCK_SEK;
+        Runnable tick = new Runnable() {
+            @Override public void run() {
+                if (blockVy != b) return;
+                if (blockKvar <= 0) { blockStang(backa); return; }
+                if (BLOCK_SEK - blockKvar >= BLOCK_KNAPP_SEK) kn.setVisibility(View.VISIBLE);
+                rakna.setText("Du kommer tillbaka till " + namn + " om " + blockKvar + " sekunder …");
+                blockKvar--;
+                h.postDelayed(this, 1000);
+            }
+        };
+        tick.run();
+    }
+
+    void blockStang(boolean backa) {
+        if (blockVy == null) return;
+        View v = blockVy; blockVy = null;
+        try { ((ViewGroup) v.getParent()).removeView(v); } catch (Exception ignored) {}
+        if (backa && webbW != null && webbW.canGoBack()) webbW.goBack();
+    }
+
     void webbStoppad() {
         long nu = System.currentTimeMillis();
         if (nu - webbStopp < 2500) return;
@@ -501,7 +616,7 @@ public class MainActivity extends Activity {
         bg2.setCornerRadius(dp(18));
         bak.setBackground(bg2);
         bak.setPadding(dp(22), dp(10), dp(22), dp(10));
-        bak.setOnClickListener(v -> { if (webbW != null && webbW.canGoBack()) webbW.goBack(); else stangWebb(); });
+        bak.setOnClickListener(v -> { if (blockVy != null) { if (BLOCK_SEK - blockKvar > BLOCK_KNAPP_SEK) blockStang(true); return; } if (webbW != null && webbW.canGoBack()) webbW.goBack(); else stangWebb(); });
         LinearLayout.LayoutParams lb = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(68));
         lb.leftMargin = dp(14);
         list.addView(bak, lb);
@@ -533,13 +648,27 @@ public class MainActivity extends Activity {
         w.setWebViewClient(new WebViewClient() {
             @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
                 Uri u = r.getUrl();
+                // Facebooks länkomdirigering: gå direkt till målet om det är tillåtet, annars varningen (ingen vit mellansida)
+                Uri fb = r.isForMainFrame() ? fbOmdirigering(u) : null;
+                if (fb != null) {
+                    if (webbTillaten(fb)) v.loadUrl(fb.buildUpon().scheme("https").build().toString());
+                    else visaBlockerad(false);
+                    return true;
+                }
                 if (webbTillaten(u)) {
                     if ("http".equals(u.getScheme())) { v.loadUrl(u.buildUpon().scheme("https").build().toString()); return true; }
                     return false;
                 }
-                if (r.isForMainFrame() && r.hasGesture()) webbStoppad();
+                if (r.isForMainFrame()) {
+                    String sch = u.getScheme();
+                    boolean webb = "https".equals(sch) || "http".equals(sch);
+                    // Sidan som syns skickade vidare av sig själv strax efter att den började laddas: en mellansida, backas bort
+                    boolean mellan = !r.hasGesture() && webbSidUrl != null && webbSidUrl.equals(v.getUrl()) && System.currentTimeMillis() - webbSidStart < 5000;
+                    if (r.hasGesture() || (webb && mellan)) visaBlockerad(!r.hasGesture());   // appar (intent:, fb:) utan tryck stoppas tyst
+                }
                 return true; // allt annat stoppas
             }
+            @Override public void onPageStarted(WebView v, String url, Bitmap ikon) { webbSidUrl = url; webbSidStart = System.currentTimeMillis(); }
         });
         w.setWebChromeClient(new WebChromeClient() {
             @Override public boolean onCreateWindow(WebView v, boolean dialog, boolean gest, android.os.Message m) { return false; }
@@ -547,7 +676,10 @@ public class MainActivity extends Activity {
             @Override public void onReceivedTitle(WebView v, String t) { if (t != null && !t.isEmpty() && webbW == v) namn.setText(t); }
         });
         w.setDownloadListener((u, a, c, m, len) -> webbStoppad());
-        l.addView(w, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+        FrameLayout ram = new FrameLayout(this);
+        ram.addView(w, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        l.addView(ram, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+        webbRam = ram;
 
         webbVy = l;
         webbW = w;
@@ -563,6 +695,7 @@ public class MainActivity extends Activity {
         webbVy = null;
         webbW = null;
         webbBas = null;
+        webbRam = null; blockVy = null; webbSidUrl = null;
         rot.removeView(v);
         try { CookieManager.getInstance().flush(); } catch (Exception ignored) {}   // inloggningen sparas
         if (w != null) {
