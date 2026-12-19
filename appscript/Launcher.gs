@@ -99,7 +99,7 @@ function launcherTvatta_(x, bas) {
     if (!/^https:\/\/[^\s"'<>]+$/.test(url) || genvagar.length >= 20) return;
     var farg = txt(g.farg, 7);
     genvagar.push({ namn: txt(g.namn, 40) || 'Genväg', ikon: txt(g.ikon, 8) || '🔗', url: url, farg: /^#[0-9a-f]{6}$/i.test(farg) ? farg : '', kat: kat(g.kat),
-      logo: launcherAutoLogo_(url) || (['fb', 'svt'].indexOf(g.logo) >= 0 ? g.logo : g.logo ? 'webb' : ''),   // 'fb' = riktig Facebook-ikon, 'webb' = webbsidans egen logga
+      logo: launcherAutoLogo_(url) || (['fb', 'svt', 'messenger'].indexOf(g.logo) >= 0 ? g.logo : g.logo ? 'webb' : ''),   // 'fb' = riktig Facebook-ikon, 'webb' = webbsidans egen logga
       mapp: mappId[g.mapp] ? String(g.mapp) : '',   // i en mapp i dockan (som appar, Niklas 2026-12-16)
       dock: !mappId[g.mapp] && !!g.dock });  // eget kort i Ronnys docka i stället för i app-lådan (Niklas 2026-12-16: Facebook som webbsida)
   });
@@ -464,6 +464,8 @@ function apiLauncherGlom(nyckel, k) {
 /* Facebook- och SVT-länkar får alltid rätt logga (Niklas 2026-12-16) */
 function launcherAutoLogo_(url) {
   var m = String(url || '').toLowerCase().match(/^https:\/\/([^\/?#:]+)/); var h = m ? m[1] : '';
+  if (/(^|\.)messenger\.com$/.test(h)) return 'messenger';
+  if (/(^|\.)facebook\.com$/.test(h) && /^https:\/\/[^\/]+\/messages/.test(String(url || '').toLowerCase())) return 'messenger';
   if (/(^|\.)(facebook\.com|fb\.com|fb\.me|fb\.watch|messenger\.com)$/.test(h)) return 'fb';
   if (/(^|\.)(svt\.se|svtplay\.se)$/.test(h)) return 'svt';
   return '';
