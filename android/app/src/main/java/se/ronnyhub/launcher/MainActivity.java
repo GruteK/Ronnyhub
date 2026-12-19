@@ -723,7 +723,11 @@ public class MainActivity extends Activity {
             String mh = mu.getHost() == null ? "" : mu.getHost().toLowerCase();
             String mp = mu.getPath() == null ? "" : mu.getPath();
             if (mh.equals("messenger.com") || mh.endsWith(".messenger.com")) { mess = true; url = "https://www.facebook.com/messages/"; }
-            else if ((mh.equals("facebook.com") || mh.endsWith(".facebook.com")) && mp.startsWith("/messages")) { mess = true; url = "https://www.facebook.com" + mp; }
+            else if ((mh.equals("facebook.com") || mh.endsWith(".facebook.com")) && mp.startsWith("/messages")) {
+                // Bara en ren chattadress används (Niklas fick /messages/:// → "sidan är inte tillgänglig"); allt annat blir inkorgen.
+                mess = true;
+                url = mp.matches("/messages(/t/[A-Za-z0-9._-]+)?/?") ? "https://www.facebook.com" + mp : "https://www.facebook.com/messages/";
+            }
         } catch (Exception ignored) {}
         webbBas = bas;
         webbStart = url;
