@@ -17,7 +17,8 @@
  */
 
 var LAUNCHER_STD = { knapp: true, knappNamn: 'Appar', appar: [], mappar: [], ladKort: [], batteriKort: true, bgBilder: [], bgByt: 10, kategorier: [], kortKat: {}, genvagar: [], skarmPa: true, helskarm: true, avisDock: true, laddaOm: 0, pin: '0050', pinByt: true, pinDag: 1, pinT: 0, nattOm: true, nattOmTid: '03:00',
-  volymMin: 0, ljus: -1, natt: false, nattFran: '22:00', nattTill: '07:00', nattLjus: 10, nattSlack: false, lage: 'auto', t: 0 };
+  volymMin: 0, ljus: -1, natt: false, nattFran: '22:00', nattTill: '07:00', nattLjus: 10, nattSlack: false, lage: 'auto',
+  kiosk: false, kioskStrom: true, kioskInfo: false, kioskAvis: false, kioskExtra: [], kmd: null, t: 0 };
 
 function launcherJson_(k, delad) {
   try { var v = JSON.parse((delad ? launcherProps_().getProperty(k) : prop_(k)) || 'null'); return v && typeof v === 'object' ? v : null; } catch (e) { return null; }
@@ -132,7 +133,15 @@ function launcherTvatta_(x, bas) {
     nattFran: tid(x.nattFran, '22:00'), nattTill: tid(x.nattTill, '07:00'),
     nattLjus: tal(x.nattLjus, -1, 100, 10),
     nattSlack: !!x.nattSlack,                      // skärmen får slockna på natten
-    lage: ['auto', 'liggande', 'staende'].indexOf(x.lage) >= 0 ? x.lage : 'auto'
+    lage: ['auto', 'liggande', 'staende'].indexOf(x.lage) >= 0 ? x.lage : 'auto',
+    // Kioskläge (Niklas 2026-12-19): gäller bara en platta där launchern är enhetsägare (adb). Tillåtna appar = appar + kioskExtra.
+    kiosk: !!x.kiosk,
+    kioskStrom: x.kioskStrom !== false,            // strömmenyn (stäng av / starta om) går att nå
+    kioskInfo: !!x.kioskInfo,                      // klocka och batteri i Androids rad upptill
+    kioskAvis: !!x.kioskAvis,                      // rullgardinen med aviseringar går att dra ner
+    kioskExtra: (Array.isArray(x.kioskExtra) ? x.kioskExtra : []).map(function (p) { return String(p || '').trim(); })
+      .filter(function (p, n, l) { return /^[a-zA-Z]\w*(\.\w+)+$/.test(p) && p.length <= 120 && l.indexOf(p) === n; }).slice(0, 20),
+    kmd: bas.kmd && typeof bas.kmd === 'object' ? bas.kmd : null   // senaste fjärrkommandot sätts bara av apiLauncherKommando
   };
 }
 
@@ -275,6 +284,9 @@ function apiLauncher(r, rapport) {
       wifi: isFinite(Number(rapport.wifi)) && rapport.wifi !== null && rapport.wifi !== undefined ? Math.round(Number(rapport.wifi)) : null,
       avis: rapport.avis === true ? true : rapport.avis === false ? false : null,
       beta: launcherArBeta_(), webview: txt(rapport.webview, 30), text: isFinite(Number(rapport.text)) && rapport.text ? Math.round(Number(rapport.text)) : null, dpi: isFinite(Number(rapport.dpi)) && rapport.dpi ? Math.round(Number(rapport.dpi)) : null, fps: isFinite(Number(rapport.fps)) && rapport.fps ? Math.max(0, Math.min(240, Math.round(Number(rapport.fps)))) : null, appar: appar,
+      agare: rapport.agare === true, kiosk: ['av', 'paus', 'pa', 'vantar'].indexOf(rapport.kiosk) >= 0 ? rapport.kiosk : '',
+      kioskPaus: Number(rapport.kioskPaus) > 0 ? Number(rapport.kioskPaus) : 0,
+      kmdSvar: rapport.kmdSvar && typeof rapport.kmdSvar === 'object' && rapport.kmdSvar.id ? { id: txt(rapport.kmdSvar.id, 20), typ: txt(rapport.kmdSvar.typ, 20), ok: rapport.kmdSvar.ok === true, text: txt(rapport.kmdSvar.text, 160), t: Number(rapport.kmdSvar.t) || 0 } : null,
       fick: { appar: ut.appar.length, mappar: ut.mappar.length, egen: !!ut.egen, t: Number(ut.t) || 0 } };   // vad plattan fick (syns i admin)
     // Får inte bli för stort för en property (9 kB): systemappar tas bort först, sedan klipps listan
     var json = function () { return JSON.stringify(ny); };
@@ -450,4 +462,21 @@ function launcherAutoLogo_(url) {
   if (/(^|\.)(facebook\.com|fb\.com|fb\.me|fb\.watch|messenger\.com)$/.test(h)) return 'fb';
   if (/(^|\.)(svt\.se|svtplay\.se)$/.test(h)) return 'svt';
   return '';
+}
+
+/** Superadmin: fjärrkommando till en platta (Niklas 2026-12-19, för kioskläget). Plattan hämtar det inom 2 minuter och kör det
+ *  en gång, inte om det är äldre än 30 min. Svaret syns i rapporten (kmdSvar). omstart, skarmAv och uppdatera kräver enhetsägare. */
+var LAUNCHER_KMD = { ladda: 'Ladda om Ronnys sida', paus: 'Pausa kioskläget', ater: 'Slå på kioskläget igen', uppdatera: 'Uppdatera launchern', omstart: 'Starta om plattan', skarmAv: 'Släck skärmen' };
+function apiLauncherKommando(nyckel, k, typ, min) {
+  var a = superKrav_(nyckel);
+  k = launcherK_(k);
+  if (!k || k === 'webb') throw new Error('Välj en platta först.');
+  if (!LAUNCHER_KMD[typ]) throw new Error('Okänt kommando.');
+  var r = launcherJson_('LAUNCHER_R_' + k, true) || {};
+  var x = launcherInstFor_(k, r.beta === true);
+  x.kmd = { id: Utilities.getUuid().replace(/-/g, '').slice(0, 10), typ: typ, min: typ === 'paus' ? Math.max(1, Math.min(1440, Number(min) || 30)) : 0, t: Date.now() };
+  delete x.egen; if (!x.t) x.t = Date.now();   // sparad-tiden ändras inte: ett kommando är ingen ändring av inställningarna
+  launcherProps_().setProperty('LAUNCHER_INST_' + k, JSON.stringify(x));
+  try { logg_(a.namn, 'Skickade kommando till launchern', launcherEnhetNamn_(k) + ': ' + LAUNCHER_KMD[typ] + (typ === 'paus' ? ' ' + x.kmd.min + ' min' : '')); } catch (e) {}
+  var ut = apiLauncherAdmin(nyckel, k); ut.kmd = x.kmd; return ut;
 }

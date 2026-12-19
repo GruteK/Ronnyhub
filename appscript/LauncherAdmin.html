@@ -78,6 +78,35 @@ var SVT_LOGO = 'data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22
   }
   function lnAppNamn(pkg) { var a = ((LN.rapport && LN.rapport.appar) || []).filter(function (x) { return x.pkg === pkg; })[0]; return a ? a.namn : ''; }
 
+  /* Kioskläge (Niklas 2026-12-19): bara en platta där launchern är enhetsägare (adb) låses. Fjärrkommandon via apiLauncherKommando. */
+  var KMD_NAMN = { ladda: 'Ladda om Ronnys sida', paus: 'Pausa kioskläget', ater: 'Slå på kioskläget igen', uppdatera: 'Uppdatera launchern', omstart: 'Starta om plattan', skarmAv: 'Släck skärmen' };
+  function lnKioskDel(r, i) {
+    r = r || {};
+    var gammal = r.agare === undefined;
+    var st = gammal ? '<span style="color:#d9a200">Plattans launcher är för gammal för kioskläget. Uppdatera den i PIN-menyn (eller med knappen nedan när kioskläget väl fungerar).</span>'
+      : !r.agare ? '⚪ Plattan är <b>inte enhetsägare</b>, så kioskläget gör ingenting där och plattan fungerar som vanligt. Instruktionen finns i plattans PIN-meny under 🔒 Kioskläge.'
+      : r.kiosk === 'pa' ? '🔒 <b>Låst</b>: Ronny når bara sin sida och de valda apparna.'
+      : r.kiosk === 'vantar' ? '🔒 <b>På</b>, låses när Ronnys sida syns nästa gång.'
+      : r.kiosk === 'paus' ? '⏸️ <b>Pausat</b>' + (r.kioskPaus ? ' till ' + new Date(r.kioskPaus).toLocaleTimeString('sv-SE', { hour: '2-digit', minute: '2-digit' }) : '') + ', kommer tillbaka av sig själv.'
+      : '🔓 Plattan är enhetsägare, kioskläget är <b>av</b>.';
+    var sv = r.kmdSvar, k = i.kmd, vantar = k && (!sv || sv.id !== k.id) && LN.nu - k.t < 30 * 60e3;
+    var senast = vantar ? '<div class="mjuk">⏳ ' + esc(KMD_NAMN[k.typ] || k.typ) + ' skickades ' + esc(lnNar(k.t)) + ', väntar på att plattan hämtar det (inom 2 minuter).</div>'
+      : sv ? '<div class="mjuk">' + (sv.ok ? '✅ ' : '⚠️ ') + 'Senaste kommandot: ' + esc(sv.text || KMD_NAMN[sv.typ] || '') + (sv.t ? ' (' + esc(lnNar(sv.t)) + ')' : '') + '</div>' : '';
+    var kn = function (typ, txt, extra) { return '<button class="liten" data-g="kmd" data-typ="' + typ + '"' + (extra || '') + '>' + txt + '</button>'; };
+    return '<h4>🔒 Kioskläge</h4><div class="mjuk">Plattan låses till Ronnys sida och apparna under "Appar Ronny ser". Rullgardinen, översikten, Play Butik och alla andra appar är spärrade, och Hem leder alltid hit. ' +
+      'Det fungerar bara på en platta där launchern har gjorts till enhetsägare med en dator (adb). Andra plattor, som testplattan, påverkas inte. I plattans PIN-meny kan man pausa kioskläget en stund, och det pausas 10 minuter av sig självt när man öppnar Androids inställningar därifrån.</div>' +
+      '<div style="margin:8px 0">' + st + '</div>' +
+      '<label class="kryss"><input type="checkbox" data-falt="kiosk"' + (i.kiosk ? ' checked' : '') + '> Kioskläge på</label>' +
+      '<label class="kryss"><input type="checkbox" data-falt="kioskStrom"' + (i.kioskStrom !== false ? ' checked' : '') + '> Strömmenyn går att nå (håll in strömknappen: stäng av eller starta om)</label>' +
+      '<label class="kryss"><input type="checkbox" data-falt="kioskInfo"' + (i.kioskInfo ? ' checked' : '') + '> Visa Androids rad upptill med klocka och batteri</label>' +
+      '<label class="kryss"><input type="checkbox" data-falt="kioskAvis"' + (i.kioskAvis ? ' checked' : '') + '> Rullgardinen med aviseringar går att dra ner</label>' +
+      '<label for="lnKioskExtra">Fler tillåtna appar som inte syns för Ronny (paketnamn, med komma emellan)</label>' +
+      '<input type="text" id="lnKioskExtra" data-falt="kioskExtra" value="' + esc((i.kioskExtra || []).join(', ')) + '" placeholder="t.ex. com.google.android.youtube" style="max-width:520px">' +
+      '<div class="mjuk">Behövs bara om en vald app öppnar en annan app, till exempel en inloggning eller en videospelare. Paketnamnet står under appens namn i listan över installerade appar.</div>' +
+      '<div class="rad" style="margin-top:10px;gap:8px;flex-wrap:wrap">' + kn('paus', '⏸️ Pausa 30 min') + kn('ater', '▶️ Slå på igen') + kn('uppdatera', '⬇️ Uppdatera launchern') + kn('skarmAv', '🌑 Släck skärmen') + kn('omstart', '🔁 Starta om plattan') + '</div>' +
+      '<div class="mjuk">Kommandona når plattan inom 2 minuter och körs en gång. Gamla kommandon (över 30 min) körs inte. Uppdatera, släck och starta om kräver att plattan är enhetsägare. Uppdateringen installeras utan att någon behöver trycka.</div>' + senast;
+  }
+
   function lnRita() {
     var r = LN.rapport, i = LN.inst, s = document.getElementById('lnStatus');
     var W = !!(r && r.webb);   // Ronnys sida utan launcher: bara sidans kort, mappar och Appar-knappen
@@ -186,6 +215,7 @@ var SVT_LOGO = 'data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22
       '<label>Ljusstyrka på dagen: <b id="lnLjusV">' + (i.ljus < 0 ? 'som Android' : i.ljus + ' %') + '</b></label><input type="range" min="-1" max="100" data-falt="ljus" value="' + i.ljus + '" style="max-width:320px">' +
       '<label>Lägsta ljudvolym (det som går till hörapparaten): <b id="lnVolymV">' + (i.volymMin > 0 ? i.volymMin + ' %' : 'av') + '</b></label><input type="range" min="0" max="100" step="5" data-falt="volymMin" value="' + i.volymMin + '" style="max-width:320px">' +
       '<label for="lnLage">Skärmläge</label><select id="lnLage" data-falt="lage" style="max-width:220px">' + [['auto', 'Vrids med plattan'], ['liggande', 'Alltid liggande'], ['staende', 'Alltid stående']].map(function (o) { return '<option value="' + o[0] + '"' + (i.lage === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select>' +
+      lnKioskDel(r, i) +
       '<h4>🔒 Hemliga menyn på plattan</h4><div class="mjuk">Tryck på ⚙️ Inställningar sist i app-lådan (eller 5 gånger snabbt i övre vänstra hörnet) och skriv koden. Försöken syns i dagsloggen, och efter 10 fel i rad får Ronny en varning från "IT Avdelningen" i Meddelanden. Menyn är till för den som hjälper Ronny på plats.</div>' +
       '<label for="lnPin">PIN-kod (4–8 siffror)</label><input type="text" id="lnPin" inputmode="numeric" maxlength="8" data-falt="pin" value="' + esc(i.pin || '0050') + '" style="max-width:140px">' +
       '<label class="kryss"><input type="checkbox" data-falt="pinByt"' + (i.pinByt !== false ? ' checked' : '') + '> Byt koden automatiskt en gång i veckan (familjen ser alltid den aktuella koden på kortet i appen)</label>' +
@@ -300,6 +330,17 @@ var SVT_LOGO = 'data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22
       return;
     }
     else if (g === 'uppdatera') { lnHamta(); return; }
+    else if (g === 'kmd') {
+      var typ = b.getAttribute('data-typ'), namnK = LN.rapport ? (LN.rapport.namn || LN.rapport.modell || 'plattan') : 'plattan';
+      if (typ === 'omstart' && !confirm('Starta om ' + namnK + '? Ronnys sida är borta en minut eller två.')) return;
+      if (typ === 'uppdatera' && !confirm('Uppdatera launchern på ' + namnK + ' till senaste versionen? Ronnys sida blinkar till när den nya versionen startar.')) return;
+      var behall = LN.andrat ? LN.inst : null;
+      api('apiLauncherKommando', NYCKEL, LN.enhet || '', typ, 30).then(function (r) {
+        lnIn(r); if (behall) { behall.kmd = r.kmd; LN.inst = behall; LN.andrat = true; lnRita(); }
+        medd((KMD_NAMN[typ] || 'Kommandot') + ' skickat till ' + namnK + '. Den hämtar det inom 2 minuter.');
+      }).catch(fel);
+      return;
+    }
     else if (g === 'taSida') {
       var sd = LN.sidor && LN.sidor[LN.rapport && LN.rapport.beta ? 'live' : 'beta']; if (!sd) return;
       LN.inst = JSON.parse(JSON.stringify(sd)); LN.inst.egen = true; LN.sidor = null; LN.andrat = true; lnRita();
@@ -345,7 +386,8 @@ var SVT_LOGO = 'data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22
       lnHamta(); return;
     }
     if (f === 'visaSys') { LN.visaSys = t.checked; lnRita(); return; }
-    if (f === 'knapp' || f === 'skarmPa' || f === 'helskarm' || f === 'avisDock' || f === 'batteriKort') i[f] = t.checked;
+    if (f === 'knapp' || f === 'skarmPa' || f === 'helskarm' || f === 'avisDock' || f === 'batteriKort' || f === 'kiosk' || f === 'kioskStrom' || f === 'kioskInfo' || f === 'kioskAvis') i[f] = t.checked;
+    else if (f === 'kioskExtra') i.kioskExtra = t.value.split(/[\s,;]+/).filter(Boolean);
     else if (f === 'knappNamn') i.knappNamn = t.value;
     else if (f === 'pin') i.pin = t.value.replace(/\D/g, '');
     else if (f === 'pinByt') i.pinByt = t.checked;
