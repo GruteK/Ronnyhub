@@ -602,6 +602,59 @@ public class MainActivity extends Activity {
         try { if (webbW != null) { webbW.stopLoading(); webbW.clearCache(true); webbW.clearHistory(); } } catch (Exception ignored) {}
     }
 
+    /* ---- Felsökning (Niklas 2026-12-19: Facebook vit) ----
+     * Håll inne "Ladda om": en ruta visar adressen, hur mycket sidan innehåller och de senaste stoppade adresserna,
+     * JS-felen och HTTP-felen. Därifrån kan man också logga ut från webbplatsen (kakorna rensas). */
+    final java.util.ArrayDeque<String> webbLoggar = new java.util.ArrayDeque<>();
+    static String kortUrl(String u) { return u == null ? "" : u.length() > 110 ? u.substring(0, 110) + "…" : u; }
+    void webbLogg(String t) {
+        h.post(() -> { webbLoggar.addFirst(new java.text.SimpleDateFormat("HH:mm:ss", java.util.Locale.ROOT).format(new java.util.Date()) + " " + t); while (webbLoggar.size() > 14) webbLoggar.removeLast(); });
+    }
+
+    void webbDiagnos() {
+        if (webbW == null) return;
+        webbW.evaluateJavascript("(function(){try{var b=document.body;return JSON.stringify({t:document.title,h:document.documentElement.outerHTML.length,e:document.getElementsByTagName('*').length," +
+                "txt:(b&&b.innerText||'').replace(/\\s+/g,' ').slice(0,200),sw:!!(navigator.serviceWorker&&navigator.serviceWorker.controller),rs:document.readyState})}catch(x){return 'fel '+x}})()", res -> {
+            StringBuilder sb = new StringBuilder();
+            sb.append("Adress: ").append(kortUrl(webbW == null ? "" : webbW.getUrl())).append("\nSida: ").append(res).append("\nVersion: ").append(version()).append("\n\nSenast:\n");
+            for (String l : webbLoggar) sb.append(l).append("\n");
+            if (webbLoggar.isEmpty()) sb.append("(inget stoppat eller fel)\n");
+            String namn = webbNamn(webbBas);
+            new AlertDialog.Builder(this)
+                    .setTitle("🔎 Felsökning – " + namn)
+                    .setMessage(sb.toString())
+                    .setPositiveButton("Stäng", null)
+                    .setNeutralButton("Logga ut från " + namn, (d, w) -> new AlertDialog.Builder(this)
+                            .setTitle("Logga ut från " + namn + "?")
+                            .setMessage("Allt som " + namn + " har sparat på plattan rensas, även inloggningen. Sedan behöver någon logga in igen.")
+                            .setPositiveButton("Ja, logga ut", (d2, w2) -> { webbRensaKakor(); webbRensa(); if (webbW != null) webbW.loadUrl(webbStart); })
+                            .setNegativeButton("Avbryt", null).show())
+                    .show();
+        });
+    }
+
+    /** Tar bort genvägens webbplats kakor (och syskondomänernas), så att den loggas ut och börjar om helt */
+    void webbRensaKakor() {
+        try {
+            CookieManager cm = CookieManager.getInstance();
+            java.util.List<String> dom = new java.util.ArrayList<>();
+            dom.add(webbBas);
+            for (String[] g : SYSKON) if (java.util.Arrays.asList(g).contains(webbBas)) for (String d : g) if (!dom.contains(d)) dom.add(d);
+            for (String d : dom) for (String p : new String[]{"", "www.", "m."}) {
+                String url = "https://" + p + d;
+                String c = cm.getCookie(url);
+                if (c == null) continue;
+                for (String del : c.split(";")) {
+                    String nm = del.split("=", 2)[0].trim();
+                    if (nm.isEmpty()) continue;
+                    cm.setCookie(url, nm + "=; Max-Age=0; Path=/");
+                    cm.setCookie(url, nm + "=; Max-Age=0; Path=/; Domain=." + d);
+                }
+            }
+            cm.flush();
+        } catch (Exception ignored) {}
+    }
+
     void webbStoppad() {
         long nu = System.currentTimeMillis();
         if (nu - webbStopp < 2500) return;
@@ -614,6 +667,7 @@ public class MainActivity extends Activity {
         stangWebb();
         webbBas = bas;
         webbStart = url;
+        webbLoggar.clear();
         LinearLayout l = new LinearLayout(this);
         l.setOrientation(LinearLayout.VERTICAL);
         l.setBackgroundColor(Color.parseColor("#0f0f0f"));
@@ -674,6 +728,7 @@ public class MainActivity extends Activity {
             Toast.makeText(this, "Laddar om " + webbNamn(webbBas) + " från början …", Toast.LENGTH_SHORT).show();
             webbW.loadUrl(webbStart);
         });
+        om.setOnLongClickListener(v -> { webbDiagnos(); return true; });   // håll inne: vad som händer på sidan (felsökning)
         list.addView(om, lb);
 
         TextView namn = new TextView(this);
@@ -723,13 +778,16 @@ public class MainActivity extends Activity {
                     boolean omdir = webb && r.isRedirect();
                     if (r.hasGesture() || (webb && mellan) || omdir) visaBlockerad(!r.hasGesture() && !omdir, u);   // appar (intent:, fb:) utan tryck stoppas tyst
                 }
+                webbLogg("Stoppad " + (r.isForMainFrame() ? "sida" : "ram") + (r.hasGesture() ? " (tryck)" : "") + (r.isRedirect() ? " (omdir.)" : "") + ": " + kortUrl(u.toString()));
                 return true; // allt annat stoppas
             }
             @Override public void onPageStarted(WebView v, String url, Bitmap ikon) { webbSidUrl = url; webbSidStart = System.currentTimeMillis(); }
             @Override public void onReceivedError(WebView v, WebResourceRequest r, WebResourceError e) {
+                webbLogg("Nätfel " + e.getErrorCode() + " " + e.getDescription() + ": " + kortUrl(r.getUrl().toString()));
                 if (r.isForMainFrame() && webbW == v) namn.setText("⚠️ Sidan gick inte att nå (" + e.getErrorCode() + ") – tryck Ladda om");
             }
             @Override public void onReceivedHttpError(WebView v, WebResourceRequest r, android.webkit.WebResourceResponse e) {
+                webbLogg("HTTP " + e.getStatusCode() + ": " + kortUrl(r.getUrl().toString()));
                 if (r.isForMainFrame() && webbW == v) namn.setText("⚠️ Fel " + e.getStatusCode() + " från sidan – tryck Ladda om");
             }
             @Override public boolean onRenderProcessGone(WebView v, android.webkit.RenderProcessGoneDetail d) {
@@ -741,6 +799,10 @@ public class MainActivity extends Activity {
             @Override public boolean onCreateWindow(WebView v, boolean dialog, boolean gest, android.os.Message m) { return false; }
             @Override public void onPermissionRequest(PermissionRequest r) { r.deny(); }
             @Override public void onReceivedTitle(WebView v, String t) { if (t != null && !t.isEmpty() && webbW == v) namn.setText(t); }
+            @Override public boolean onConsoleMessage(android.webkit.ConsoleMessage m) {
+                if (m.messageLevel() == android.webkit.ConsoleMessage.MessageLevel.ERROR) webbLogg("JS-fel: " + String.valueOf(m.message()).replaceAll("\\s+", " ").substring(0, Math.min(160, String.valueOf(m.message()).length())));
+                return true;
+            }
         });
         w.setDownloadListener((u, a, c, m, len) -> webbStoppad());
         FrameLayout ram = new FrameLayout(this);
