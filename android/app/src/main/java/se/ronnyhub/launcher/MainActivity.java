@@ -588,6 +588,20 @@ public class MainActivity extends Activity {
         if (backa && webbW != null && webbW.canGoBack()) webbW.goBack();
     }
 
+    /** Rensar genvägens webbplats (och dess syskondomäner) utom kakorna */
+    void webbRensa() {
+        try {
+            java.util.List<String> dom = new java.util.ArrayList<>();
+            dom.add(webbBas);
+            for (String[] g : SYSKON) if (java.util.Arrays.asList(g).contains(webbBas)) for (String d : g) if (!dom.contains(d)) dom.add(d);
+            android.webkit.WebStorage ws = android.webkit.WebStorage.getInstance();
+            for (String d : dom) for (String p : new String[]{"", "www.", "m.", "web.", "mbasic.", "touch."}) ws.deleteOrigin("https://" + p + d);
+            String nu = webbW != null ? webbW.getUrl() : null;
+            if (nu != null && nu.startsWith("https://")) { Uri u = Uri.parse(nu); if (u.getHost() != null) ws.deleteOrigin("https://" + u.getHost()); }
+        } catch (Exception ignored) {}
+        try { if (webbW != null) { webbW.stopLoading(); webbW.clearCache(true); webbW.clearHistory(); } } catch (Exception ignored) {}
+    }
+
     void webbStoppad() {
         long nu = System.currentTimeMillis();
         if (nu - webbStopp < 2500) return;
@@ -653,10 +667,12 @@ public class MainActivity extends Activity {
         om.setPadding(dp(22), dp(10), dp(22), dp(10));
         om.setOnClickListener(v -> {
             if (blockVy != null || webbW == null) return;
-            String nu = webbW.getUrl();
-            // En vit mellansida eller ingen sida alls: börja om från genvägens adress
-            if (nu == null || nu.startsWith("about:") || fbOmdirigering(Uri.parse(nu)) != null || !webbTillaten(Uri.parse(nu))) webbW.loadUrl(webbStart);
-            else webbW.reload();
+            // Niklas 2026-12-19: Facebook fastnade på en helt vit sida som inte gick att ladda om. Webbplatsens sparade
+            // sidor och lagring (cache, lokal lagring, service worker) rensas, men inte kakorna, så inloggningen finns kvar.
+            // Sedan börjar den om från genvägens adress.
+            webbRensa();
+            Toast.makeText(this, "Laddar om " + webbNamn(webbBas) + " från början …", Toast.LENGTH_SHORT).show();
+            webbW.loadUrl(webbStart);
         });
         list.addView(om, lb);
 
@@ -710,6 +726,16 @@ public class MainActivity extends Activity {
                 return true; // allt annat stoppas
             }
             @Override public void onPageStarted(WebView v, String url, Bitmap ikon) { webbSidUrl = url; webbSidStart = System.currentTimeMillis(); }
+            @Override public void onReceivedError(WebView v, WebResourceRequest r, WebResourceError e) {
+                if (r.isForMainFrame() && webbW == v) namn.setText("⚠️ Sidan gick inte att nå (" + e.getErrorCode() + ") – tryck Ladda om");
+            }
+            @Override public void onReceivedHttpError(WebView v, WebResourceRequest r, android.webkit.WebResourceResponse e) {
+                if (r.isForMainFrame() && webbW == v) namn.setText("⚠️ Fel " + e.getStatusCode() + " från sidan – tryck Ladda om");
+            }
+            @Override public boolean onRenderProcessGone(WebView v, android.webkit.RenderProcessGoneDetail d) {
+                if (webbW == v) h.post(MainActivity.this::stangWebb);   // webbsidan kraschade: tillbaka till Ronnys sida i stället för en vit ruta
+                return true;
+            }
         });
         w.setWebChromeClient(new WebChromeClient() {
             @Override public boolean onCreateWindow(WebView v, boolean dialog, boolean gest, android.os.Message m) { return false; }
