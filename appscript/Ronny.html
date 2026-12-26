@@ -331,6 +331,11 @@
     #qFraga { font-size: 30px; } #klocka { font-size: 48px; } #halsning { font-size: 26px; } #datum { font-size: 21px; } #vader { font-size: 19px; }
     .kort { width: 114px; height: 128px; } #allaLista { grid-template-columns: repeat(auto-fill, 114px); } .kort .ikon { font-size: 36px; } .kort .titel { font-size: 15px; }
   }
+  /* Androids animationer avstängda, till exempel medan familjen fjärrhjälper: inget vickar och glaset är utan oskärpa, som är tung att rita */
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+    .kort, .kort .ikon, .kort .ikon img { animation: none !important; }
+  }
 </style>
 </head>
 <body>
@@ -1133,8 +1138,9 @@ document.getElementById('allaLista').addEventListener('click', function (e) {
   var k = DATA.kort[Number(b.getAttribute('data-i'))]; if (k) oppna(k);
 });
 ['touchstart', 'pointerdown', 'wheel'].forEach(function (h) { rad.addEventListener(h, function () { pausTill = Date.now() + 10000; }, { passive: true }); });
-var senast = 0;
+var senast = 0, LUGNT = window.matchMedia('(prefers-reduced-motion: reduce)');
 function rulla(t) {
+  if (LUGNT.matches) { senast = 0; setTimeout(function () { requestAnimationFrame(rulla); }, 1000); return; }   // Androids animationer är av, se Bakgrund.html
   var dt = senast ? Math.min(100, t - senast) : 16; senast = t;
   if (rullar && !aktiv && Date.now() > pausTill) {
     var halv = document.getElementById('spar').scrollWidth / 2;

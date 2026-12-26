@@ -281,7 +281,8 @@
   .raket { animation: stig 1.1s ease-out forwards; }
   .gnista { opacity: 0; animation: gnista 1.8s ease-out forwards; animation-delay: 1.1s; }
 
-  @media (prefers-reduced-motion: reduce) { #bakgrund * { animation-duration: 0s !important; } }
+  /* Androids animationer avstängda, till exempel medan familjen fjärrhjälper: landskapet står still, utan snö, regn och flisor */
+  @media (prefers-reduced-motion: reduce) { #bakgrund * { animation-duration: 0s !important; transition-duration: 0s !important; } #nederbord, #gardsfolk .flisa { display: none; } }
 
   /* Folk som pysslar runt stugan (morgon, dag och kväll – aldrig på natten) */
   #gardsfolk .folk { transition: opacity 2s; }
@@ -798,6 +799,7 @@
 
 <script>
 (function () {
+  var LUGNT = window.matchMedia('(prefers-reduced-motion: reduce)');
   var bg = document.getElementById('bakgrund'), VADER = null, LAMPOR_TILL = 0, HOGTID = {};
 
   /* ---------- Dagens datum (går att låtsas en annan dag för att prova: ?testdag=12-24 eller 12-31-23) ---------- */
@@ -1249,14 +1251,15 @@
       fram.appendChild(w); MIDS.push({ el: w, v: i / 9 * Math.PI * 2 });
     }
     (function snurra(t) {
-      if (bg.classList.contains('midsommar') && !document.hidden) {
+      var lugnt = LUGNT.matches;
+      if (bg.classList.contains('midsommar') && !document.hidden && !(lugnt && MIDS[0].bak !== undefined)) {
         MIDS.forEach(function (d) {
           var v = d.v + t / 9000, sn = Math.sin(v), sk = .74 + .16 * sn;
           d.el.setAttribute('transform', 'translate(' + (1235 + Math.cos(v) * 145).toFixed(1) + ',' + (714 + sn * 34).toFixed(1) + ') scale(' + sk.toFixed(3) + ')');
           var bak = sn < 0; if (bak !== d.bak) { d.bak = bak; (bak ? g : fram).appendChild(d.el); }
         });
       }
-      requestAnimationFrame(snurra);
+      if (lugnt) setTimeout(function () { requestAnimationFrame(snurra); }, 1000); else requestAnimationFrame(snurra);
     })(0);
   }
   /* Valborg: en stor brasa med folk runt omkring */
