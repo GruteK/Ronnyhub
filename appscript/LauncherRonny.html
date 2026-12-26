@@ -98,7 +98,7 @@
       return { i: el.getAttribute('data-i'), ikon: img ? img.src : (e || LAD_IKON[el.getAttribute('data-i')] || '⭐'), titel: t.trim().slice(0, 40), olast: o ? o.textContent.trim().slice(0, 3) : '' };
     }) : [];
   }
-  var LAD_IKON = { positiva: '❤️', fbk: '🏒', medd: '💌', spel: '🎲', fler: '📚', bilder: '🖼️', kameror: '📹', dagfraga: '❓', karta: '🗺️', veckans: '🔍' };
+  var LAD_IKON = { positiva: '❤️', fbk: '🏒', medd: '💌', spel: '🎲', fler: '📚', bilder: '🖼️', kameror: '📹', dagfraga: '❓', karta: '🗺️', veckans: '🔍', rapport: window.FR_LADIKON };
   function iLadan(d) {
     var lk = ladKort();
     if (!LAD) { LAD = document.createElement('div'); LAD.id = 'rhLadKort'; LAD.style.display = 'none'; document.body.appendChild(LAD); }
@@ -309,6 +309,40 @@
     if (L.inst) omrita();
     hamtaWebb(); setInterval(function () { if (!document.hidden) hamtaWebb(); }, 2 * 60000);
   }, RAM ? 1200 : 0);
+
+  /* Till Rapportera fel (FelRapportVy.html): allt Ronny kan öppna just nu och var det ligger. plats: docka | lada | mapp,
+     sort: 'fb' för Facebook, app: öppnas utanför sidan. */
+  window.rhSaker = function () {
+    var ut = [], sett = {}, i = L.inst || {};
+    function till(id, x) { if (sett[id]) return; sett[id] = 1; x.id = id; x.lada = i.knappNamn || 'Appar'; ut.push(x); }
+    function kort(html, plats, mapp) {
+      var t = document.createElement('div'); t.innerHTML = html;
+      var el = t.querySelector('.kort'), ik = el && el.querySelector('.ikon'), id = el && el.getAttribute('data-i'); if (!id) return;
+      var b = ik && ik.querySelector('img,svg');
+      if (b) { b.removeAttribute('style'); b.removeAttribute('class'); }
+      till(id, { namn: ((el.querySelector('.titel') || {}).textContent || '').trim(), ikon: b ? b.outerHTML : '<span class="e">' + esc(ik ? ik.textContent.trim() : '') + '</span>', plats: plats, mapp: mapp, oppna: function () { kortKlick({ target: el }); } });
+    }
+    function app(a, plats, mapp) {
+      till('app:' + a.pkg, { namn: appNamn(a), ikon: ikonHtml(a.pkg), plats: plats, mapp: mapp, app: true, sort: /^com\.facebook\.(katana|lite)$/.test(a.pkg) ? 'fb' : '', oppna: function () { tillRam({ typ: 'rh-app-oppna', pkg: a.pkg }); } });
+    }
+    function genv(g, n, plats, mapp) {
+      var logo = genvLogo(g);
+      till('genvag:' + n, { namn: g.namn || 'Webbsida', ikon: logo ? '<img alt="" src="' + esc(logo) + '">' : '<span class="e">' + esc(g.ikon || '🔗') + '</span>', plats: plats, mapp: mapp, app: true, sort: genvAuto(g.url) === 'fb' ? 'fb' : '', oppna: function () { tillRam({ typ: 'rh-genvag-oppna', i: n }); } });
+    }
+    var finns = L.ja ? (i.appar || []).filter(function (a) { return !L.finns || L.finns[a.pkg]; }) : [];
+    Array.prototype.forEach.call(document.querySelectorAll('#dock .kort'), function (el) {
+      if (/^(app|mapp|genvag):|^(appar|batteri)$/.test(el.getAttribute('data-i') || '') || el.classList.contains('dfGomd')) return;
+      kort(el.outerHTML, 'docka');
+    });
+    if (LAD) Array.prototype.forEach.call(LAD.children, function (el) { kort(el.outerHTML, 'lada'); });
+    var iMapp = function (id) { return mappar().filter(function (m) { return m.id === id; })[0]; };
+    mappar().forEach(function (m) { mappKort(m).forEach(function (k) { kort(KORT_HTML[k], 'mapp', m.namn); }); });
+    finns.forEach(function (a) { var m = a.mapp && iMapp(a.mapp); app(a, m ? 'mapp' : a.dock ? 'docka' : 'lada', m && m.namn); });
+    if (L.ja) (i.genvagar || []).forEach(function (g, n) { var m = g.mapp && iMapp(g.mapp); genv(g, n, m ? 'mapp' : g.dock ? 'docka' : 'lada', m && m.namn); });
+    return ut;
+  };
+  window.rhSaker.launcher = function () { return L.ja; };
+  window.rhSaker.rapport = function () { return L.rapport ? Object.assign({}, L.rapport, { batteri: typeof L.batteri === 'number' ? L.batteri : L.rapport.batteri, laddar: L.laddar }) : null; };
 
   /* Appar-kortet i dockan (sist bland de fasta korten). Hakas på platsKort, som visaKort() redan frågar efter. */
   // App-lådans ikon: blå ruta med nio vita prickar
