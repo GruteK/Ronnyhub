@@ -1001,9 +1001,10 @@ public class MainActivity extends Activity {
         return ut;
     }
 
+    boolean playStoppad(String pkg) { return pkg.equals(Appstopp.PLAY) && arAgare() && !Appstopp.playOppen(this); }
     boolean startaApp(String pkg) {
         // Play Butik öppnas aldrig från Ronnys sida, bara medan spärren för nya appar är öppen
-        if (pkg.equals(Appstopp.PLAY) && arAgare() && !Appstopp.playOppen(this)) return false;
+        if (playStoppad(pkg)) return false;
         try {
             Intent i = getPackageManager().getLaunchIntentForPackage(pkg);
             if (i == null) return false;
@@ -1860,7 +1861,11 @@ public class MainActivity extends Activity {
             n.setMaxLines(2);
             n.setPadding(0, dp(6), 0, 0);
             k.addView(n);
-            k.setOnClickListener(x -> { stangMeny(); kioskLossa(a[0]); startaApp(a[0]); });
+            k.setOnClickListener(x -> {
+                stangMeny();
+                if (playStoppad(a[0])) { Toast.makeText(this, "Play Butik är stängd. Välj Installera appar i menyn.", Toast.LENGTH_LONG).show(); return; }
+                kioskLossa(a[0]); startaApp(a[0]);
+            });
             GridLayout.LayoutParams gp = new GridLayout.LayoutParams();
             gp.width = bredd;
             gp.setMargins(dp(4), dp(4), dp(4), dp(4));
