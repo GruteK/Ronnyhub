@@ -136,6 +136,7 @@ public class MainActivity extends Activity {
         tillampaInst();
         if (lank().isEmpty()) visaUppstart();
         else startaWebb();
+        oppnaPlayVid(getIntent());
         appAndring = new BroadcastReceiver() {
             @Override public void onReceive(Context c, Intent i) { js("window.rhApparAndrade&&rhApparAndrade()"); if (reserv != null) visaReserv(); }
         };
@@ -391,6 +392,14 @@ public class MainActivity extends Activity {
         stangMeny();
         stangWebb();
         js("window.rhHem&&rhHem()");
+        oppnaPlayVid(intent);
+    }
+
+    /** Från Appstopp: Play Butik öppnas bara medan Niklas har öppnat för installation, oavsett vem som startar launchern */
+    void oppnaPlayVid(Intent i) {
+        if (i == null || !i.getBooleanExtra("appstopp", false)) return;
+        i.removeExtra("appstopp");
+        h.postDelayed(() -> { if (Appstopp.playOppen(this)) { kioskTillampa(); startaApp(Appstopp.PLAY); } }, 500);
     }
 
     @SuppressWarnings("deprecation")
@@ -993,6 +1002,8 @@ public class MainActivity extends Activity {
     }
 
     boolean startaApp(String pkg) {
+        // Play Butik öppnas aldrig från Ronnys sida, bara medan spärren för nya appar är öppen
+        if (pkg.equals(Appstopp.PLAY) && arAgare() && !Appstopp.playOppen(this)) return false;
         try {
             Intent i = getPackageManager().getLaunchIntentForPackage(pkg);
             if (i == null) return false;
@@ -1294,7 +1305,7 @@ public class MainActivity extends Activity {
 
     /** Lägger på eller tar bort kioskläget enligt inställningarna. Körs när launchern startar, syns, varje minut och när inställningarna kommer. */
     void kioskTillampa() {
-        if (!arAgare()) return;
+        if (!Appstopp.tillampa(this)) return;   // inte enhetsägare. Spärren för nya appar gäller även när kioskläget är av.
         JSONObject i = inst();
         boolean valt = i.optBoolean("kiosk", false), pa = kioskPa();
         try {
@@ -1307,9 +1318,10 @@ public class MainActivity extends Activity {
                     for (int n = 0; ap != null && n < ap.length(); n++) {
                         Object o = ap.opt(n);
                         String pkg = o instanceof JSONObject ? ((JSONObject) o).optString("pkg") : String.valueOf(o);
-                        if (pkg.matches("[\\w.]+") && !p.contains(pkg)) p.add(pkg);
+                        if (pkg.matches("[\\w.]+") && !pkg.equals(Appstopp.PLAY) && !p.contains(pkg)) p.add(pkg);
                     }
                 }
+                if (Appstopp.playOppen(this)) p.add(Appstopp.PLAY);
             }
             int f = 0;
             if (Build.VERSION.SDK_INT >= 28) {
@@ -1361,6 +1373,7 @@ public class MainActivity extends Activity {
         Toast.makeText(this, "Kioskläget pausas i 10 minuter", Toast.LENGTH_SHORT).show();
     }
     boolean kioskTillaten(String pkg) {
+        if (pkg.equals(Appstopp.PLAY)) return Appstopp.playOppen(this);
         JSONObject i = inst();
         for (String k : new String[]{"appar", "kioskExtra"}) {
             JSONArray ap = i.optJSONArray(k);
@@ -1468,7 +1481,7 @@ public class MainActivity extends Activity {
                 PackageInstaller pi = getPackageManager().getPackageInstaller();
                 PackageInstaller.SessionParams sp2 = new PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL);
                 sp2.setAppPackageName(getPackageName());
-                int sid = pi.createSession(sp2);
+                int sid = Appstopp.egenSession(this, pi, sp2);
                 try (PackageInstaller.Session s = pi.openSession(sid)) {
                     HttpURLConnection c = (HttpURLConnection) new URL(r[1]).openConnection();
                     c.setInstanceFollowRedirects(true);
@@ -1497,6 +1510,15 @@ public class MainActivity extends Activity {
         else if (st.equals("paus")) { rub = "Kioskläge – pausat"; txt = "Pausat till " + new java.text.SimpleDateFormat("HH:mm", java.util.Locale.getDefault()).format(new java.util.Date(kioskPausTill())) + ". Tryck för att slå på igen nu."; farg = "#24405a"; }
         else { rub = "Kioskläge – på"; txt = "Ronny når bara sin sida och de valda apparna. Tryck för att pausa en stund."; }
         return menyRuta(st.equals("pa") || st.equals("vantar") ? "🔒" : "🔓", rub, txt, farg, this::kioskVal);
+    }
+
+    /** Stopp för nya appar (Appstopp.java): öppnas en stund härifrån när någon ska installera eller uppdatera appar */
+    LinearLayout appstoppRuta() {
+        if (Appstopp.oppen(this)) return menyRuta("○", "Öppet för nya appar",
+                "Stängs av sig själv " + new java.text.SimpleDateFormat("HH:mm", java.util.Locale.getDefault()).format(new java.util.Date(Appstopp.till(this))) + ". Tryck för att stänga nu.",
+                "#24405a", () -> { Appstopp.stang(this); kioskTillampa(); visaMenyval(); });
+        return menyRuta("＋", "Installera appar", "Nya appar är stoppade. Tryck för att öppna Play Butik i 30 minuter.", "#1b1b1b",
+                () -> { stangMeny(); Appstopp.oppna(this, 30, true); });
     }
 
     void kioskVal() {
@@ -1539,6 +1561,7 @@ public class MainActivity extends Activity {
                     try { stopLockTask(); } catch (Exception ignored) {}
                     try { dpm().setLockTaskPackages(adminKomp(), new String[0]); } catch (Exception ignored) {}
                     try { dpm().clearPackagePersistentPreferredActivities(adminKomp(), getPackageName()); } catch (Exception ignored) {}
+                    Appstopp.taBort(this);
                     try { dpm().clearDeviceOwnerApp(getPackageName()); } catch (Exception ignored) {}
                     kioskNyckel = null;
                     rapporteraNu();
@@ -1648,7 +1671,8 @@ public class MainActivity extends Activity {
                 arHem() ? "Hemskärm ✓" : "Inte hemskärm",
                 st.has("batteri") ? "🔋 " + st.optInt("batteri") + " %" + (st.optBoolean("laddar") ? " laddar" : "") : null,
                 avisPa() ? "Aviseringar ✓" : "Aviseringar av",
-                kioskStatus().equals("pa") ? "Kioskläge 🔒" : kioskStatus().equals("paus") ? "Kioskläge pausat" : null
+                kioskStatus().equals("pa") ? "Kioskläge 🔒" : kioskStatus().equals("paus") ? "Kioskläge pausat" : null,
+                !arAgare() ? null : Appstopp.oppen(this) ? "Öppet för nya appar" : "Nya appar stoppade"
         };
         for (String c : cs) {
             if (c == null) continue;
@@ -1691,8 +1715,9 @@ public class MainActivity extends Activity {
                 farligRuta(menyRuta("🔗", "Ronnys länk och testläge", "⚠️ Bör inte ändras! Byt bara länk eller växla mellan Ronnys platta och testplatta om du vet vad du gör.", "#4a1212", () -> bekraftaLank())),
         };
         if (arAgare()) {
-            View[] med = java.util.Arrays.copyOf(rutor, rutor.length + 1);
-            med[rutor.length] = farligRuta(menyRuta("⛔", "Ta bort enhetsägare", "⚠️ Stänger av kioskläget för gott. Det går bara att få tillbaka med datorn och adb.", "#4a1212", this::kioskTaBort));
+            View[] med = java.util.Arrays.copyOf(rutor, rutor.length + 2);
+            med[rutor.length] = appstoppRuta();
+            med[rutor.length + 1] = farligRuta(menyRuta("⛔", "Ta bort enhetsägare", "⚠️ Stänger av kioskläget för gott. Det går bara att få tillbaka med datorn och adb.", "#4a1212", this::kioskTaBort));
             rutor = med;
         }
         for (View k : rutor) {
@@ -1782,7 +1807,7 @@ public class MainActivity extends Activity {
                 PackageInstaller pi = getPackageManager().getPackageInstaller();
                 PackageInstaller.SessionParams sp2 = new PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL);
                 sp2.setAppPackageName(getPackageName());
-                int id = pi.createSession(sp2);
+                int id = Appstopp.egenSession(this, pi, sp2);
                 try (PackageInstaller.Session s = pi.openSession(id)) {
                     HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
                     c.setInstanceFollowRedirects(true);
@@ -2755,6 +2780,7 @@ public class MainActivity extends Activity {
                         .put("dpi", getResources().getDisplayMetrics().densityDpi)
                         .put("agare", arAgare())
                         .put("kiosk", kioskStatus())
+                        .put("appstopp", !arAgare() ? "" : Appstopp.oppen(MainActivity.this) ? "oppet" : "pa")
                         .put("kioskPaus", kioskPausad() ? kioskPausTill() : 0);
                 try { o.put("kmdSvar", new JSONObject(sp.getString("kmdSvar", "{}"))); } catch (Exception ignored) {}
                 try { o.put("webbFel", new JSONObject(sp.getString("webbFel", "{}"))); } catch (Exception ignored) {}
