@@ -11,6 +11,12 @@
     <!-- Självuppdatering från PIN-menyn -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
 
+    <!-- Spärren för nya appar stängs även om plattan startas om medan den är öppen -->
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <!-- Spärren stängs på minuten. Android 12 har en annan behörighet för samma sak. -->
+    <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" android:maxSdkVersion="32" />
+
     <!-- Android 11+: för att se vilka appar som finns på plattan (bara appar som går att starta) -->
     <queries>
         <intent>
@@ -78,6 +84,16 @@
                 android:resource="@xml/enhetsagare" />
             <intent-filter>
                 <action android:name="android.app.action.DEVICE_ADMIN_ENABLED" />
+            </intent-filter>
+        </receiver>
+        <!-- Stopp för nya appar (enhetsägare). DUMP har bara adb och systemet: ingen annan app kan öppna spärren. -->
+        <receiver
+            android:name=".Appstopp"
+            android:exported="true"
+            android:permission="android.permission.DUMP">
+            <intent-filter>
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
             </intent-filter>
         </receiver>
     </application>

@@ -31,6 +31,17 @@ Ronnys sida frågar servern efter launcherns inställningar var 2:a minut och sk
 Under Inställningar → Launcher ser du när plattan senast hörde av sig, vilken version den kör, och kan välja appar, ordning, namn,
 genvägar till webbsidor, skärmen alltid på, helskärm och "Ladda om Ronnys sida på plattan".
 
+## Stopp för nya appar (enhetsägare)
+
+När launchern är enhetsägare kan inga appar installeras på plattan, varken från Play Butik, webbläsare eller med adb, även när
+kioskläget är av. Launchern uppdaterar sig själv ändå. Andra appar uppdateras bara medan spärren är öppen. Koden finns i `Appstopp.java`.
+
+- **På plattan:** PIN-menyn → **Installera appar** öppnar Play Butik i 30 minuter. Tryck på rutan igen för att stänga direkt.
+- **På håll:** Fjärrhjälp, eller adb: `adb shell am broadcast --user 0 -n se.ronnyhub.launcher/.Appstopp -a se.ronnyhub.launcher.APPSTOPP --ei min 10 --ez play true`.
+  `min` är högst 60 och ersätter tiden som är kvar, 0 stänger. `play true` öppnar Play Butik även i kioskläget. Svaret är `result=1`, eller 0 om launchern inte är enhetsägare.
+- Spärren stängs när tiden går ut och när plattan startas om. Då försvinner även Play Butik. Play Butik går aldrig att öppna från Ronnys sida, även om den är vald som app.
+- En ny app syns för Ronny först när den väljs under Inställningar → Launcher.
+
 ## Bygga
 
 GitHub Actions (`.github/workflows/launcher.yml`) bygger APK:n när något under `android/` ändras. På `main` blir det en ny release.
