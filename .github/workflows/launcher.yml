@@ -1,5 +1,7 @@
 # Bygger Ronnys launcher (Android-appen i android/) och lägger APK:n som en release, så att den går att ladda ner direkt på plattan.
 #  - main:            release "launcher-1.0.N" (senaste: https://github.com/GruteK/Ronnyhub/releases/latest/download/RonnysLauncher.apk)
+#  - dev:             beta, förhandsrelease "launcher-1.0.N" med samma räknare. Hämtas bara av enheter som står på Beta i hubben.
+#                     För att lämna betan: slå ihop dev till main, så får den stabila versionen ett högre nummer.
 #  - andra grenar:    förhandsrelease "launcher-test" som skrivs över (…/releases/download/launcher-test/RonnysLauncher.apk)
 # Signering: lägg hemligheterna RH_KEYSTORE_B64 (keystore i base64) och RH_KEYSTORE_LOSEN under Settings → Secrets → Actions.
 # Utan dem signeras appen med en tillfällig nyckel, och då måste den gamla appen avinstalleras innan en ny version installeras.
@@ -56,8 +58,15 @@ jobs:
         run: |
           gh release create "launcher-1.0.${{ github.run_number }}" RonnysLauncher.apk --target "${{ github.sha }}" --latest \
             --title "Ronnys launcher 1.0.${{ github.run_number }}" --notes "Ladda ner RonnysLauncher.apk på Ronnys platta och installera den över den gamla."
+      - name: Beta (dev)
+        if: github.ref == 'refs/heads/dev'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "launcher-1.0.${{ github.run_number }}" RonnysLauncher.apk --target "${{ github.sha }}" --prerelease --latest=false \
+            --title "Ronnys launcher 1.0.${{ github.run_number }} (beta)" --notes "Betaversion byggd från grenen dev. Bara för enheter som står på Beta i hubben."
       - name: Testrelease (andra grenar)
-        if: github.ref != 'refs/heads/main'
+        if: github.ref != 'refs/heads/main' && github.ref != 'refs/heads/dev'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
