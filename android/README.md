@@ -45,6 +45,7 @@ kioskläget är av. Launchern uppdaterar sig själv ändå. Andra appar uppdater
 ## Bygga
 
 GitHub Actions (`.github/workflows/launcher.yml`) bygger APK:n när något under `android/` ändras. På `main` blir det en ny release.
+På `dev` blir det en betaversion (förhandsrelease med samma nummerserie), som bara enheter på Beta i hubben hämtar. Slå ihop `dev` till `main` när felet är löst.
 För att nya versioner ska kunna installeras över den gamla måste de signeras med samma nyckel: lägg en keystore (alias `ronny`) som
 hemligheterna `RH_KEYSTORE_B64` och `RH_KEYSTORE_LOSEN` under Settings → Secrets and variables → Actions. Utan dem används en
 tillfällig nyckel, och då måste den gamla appen avinstalleras före varje uppdatering.
