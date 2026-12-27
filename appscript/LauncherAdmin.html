@@ -173,7 +173,7 @@ var SVT_LOGO = 'data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22
         '<small style="white-space:nowrap">' + st + ' st</small><button class="liten" data-g="mUpp">↑</button><button class="liten" data-g="mNer">↓</button><button class="liten" data-g="mBort" title="Ta bort mappen (apparna flyttas till app-lådan)">✕</button></div>';
     }).join('') || '<div class="mjuk">Inga mappar.</div>';
     // Sidans egna kort (Meddelanden, Spel …) kan också läggas i en mapp
-    var SIDKORT = [['spel', '🎲 Spel'], ['medd', '💌 Meddelanden'], ['fbk', '🏒 Färjestad'], ['positiva', '❤️ Fina ord'], ['veckans', '🔍 Veckans bild'], ['fler', '📚 Quiz'], ['bilder', '🖼️ Bilder'], ['kameror', '📹 Kameror'], ['dagfraga', '❓ Dagens fråga'], ['karta', '🗺️ Kartan']];
+    var SIDKORT = [['spel', '🎲 Spel'], ['medd', '💌 Meddelanden'], ['fbk', '🏒 Färjestad'], ['positiva', '❤️ Fina ord'], ['veckans', '🔍 Veckans bild'], ['fler', '📚 Quiz'], ['bilder', '🖼️ Bilder'], ['kameror', '📹 Kameror'], ['dagfraga', '❓ Dagens fråga'], ['karta', '🗺️ Kartan'], ['rapport', 'Rapportera fel']];
     var iMapp = function (k) { var m = i.mappar.filter(function (x) { return (x.kort || []).indexOf(k) >= 0; })[0]; return m ? m.id : ''; };
     i.ladKort = i.ladKort || [];
     var sidkort = '<h4>Sidans egna kort</h4><div class="mjuk">I dockan: alltid där. I app-lådan: syns i dockan bara när det finns något nytt (t.ex. ett nytt meddelande), annars i app-lådan. I en mapp: t.ex. Meddelanden tillsammans med appen Messages.</div><div class="lnLista">' +

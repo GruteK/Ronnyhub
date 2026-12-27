@@ -1,0 +1,196 @@
+<style>
+  /* Rapportera fel (Niklas 2026-12-26) */
+  #felRap { align-items: center; justify-content: center; background: rgba(12, 16, 22, .6); }
+  #felRapRuta { background: var(--panel); color: var(--text); border-radius: 36px; box-shadow: var(--skugga); padding: 28px 40px 26px; width: min(1120px, 96vw); max-height: 92vh; overflow-y: auto; box-sizing: border-box; text-align: center; }
+  #felRapRuta h1 { margin: 0 0 4px; font-size: 36px; }
+  #felRapRuta .under { font-size: 23px; line-height: 1.35; color: var(--mjuk); margin-bottom: 14px; }
+  #felRapRuta .frRutor { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+  #felRapRuta .meddKnappar { position: sticky; bottom: -26px; padding: 4px 0 16px; margin-bottom: -16px; background: var(--panel); }   /* Skicka syns alltid */
+  #felRapRuta .frVal { display: flex; align-items: center; gap: 16px; min-height: 76px; padding: 10px 18px; border-radius: 22px; font-family: inherit; font-size: 24px; font-weight: 700; line-height: 1.2; text-align: left; color: var(--text); background: rgba(127, 127, 127, .2); border: 3px solid transparent; }
+  #felRapRuta .frVal svg, #felRapRuta .frVal img, #felRapRuta .frVal .e { flex: none; width: 38px; height: 38px; font-size: 34px; line-height: 38px; }
+  #felRapRuta .frVal.vald { background: var(--gron); color: #fff; border-color: #fff; }
+  #felRapRuta .frSvar { font-size: 28px; font-weight: 700; line-height: 1.4; padding: 14px 10px 6px; white-space: pre-line; }
+  #felRapRuta .frFraga { font-size: 26px; font-weight: 800; margin: 20px 0 0; }
+  #felRapText { width: 100%; min-height: 96px; margin-top: 14px; font-size: 26px; line-height: 1.35; border-radius: 22px; padding: 14px 18px; border: 0; background: #f4efe3; color: #2a2622; font-family: inherit; resize: none; box-sizing: border-box; }
+  #felRapInfo { min-height: 1.4em; font-size: 21px; color: var(--mjuk); margin-top: 6px; }
+  .kort.felrapport .ikon svg { display: block; margin: 0 auto; width: 1.1em; height: 1.1em; }
+  @media (max-width: 900px), (orientation: portrait) { #felRapRuta { padding: 22px 20px; } #felRapRuta .frVal { font-size: 20px; min-height: 66px; } #felRapRuta .frRutor { grid-template-columns: repeat(2, 1fr); } }
+</style>
+<script>
+/* FelRapportVy.html – kortet "Rapportera fel" på Ronnys sida (Niklas 2026-12-26). Inkluderas i Ronny.html före LauncherRonny.
+ * Ronny trycker på det som är fel, skriver själv om han vill och trycker Skicka. Några val visar ett svar direkt, så att han slipper vänta
+ * när det går att lösa på plats. Rapporten sparas på plattan tills servern (FelRapport.gs) har tagit emot den.
+ *
+ * ÄNDRA TEXTERNA HÄR: FR_VAL är knapparna, FR_SVAR är egna svar till "Jag hittar inte". Var ett kort eller en app ligger
+ * (nere på skärmen, i Appar eller i en mapp) räknas ut från hur Ronnys sida ser ut just nu och behöver aldrig skrivas in. */
+var FR_VAL = [
+  { id: 'hittar', ikon: 'sok', text: 'Jag hittar inte något', visa: frHittar },
+  { id: 'fblank', ikon: 'stopp', text: 'Jag kan inte öppna något på Facebook', facebook: true,
+    svar: 'Det är som det ska vara.\nPlattan stoppar reklam och okända sidor för att skydda dig. De kan lägga in skadliga appar på plattan. Inget är trasigt, och du har inte gjort något fel.\n\nVänta en liten stund, så kommer du tillbaka till Facebook av dig själv.' },
+  { id: 'fbvit', ikon: 'sida', text: 'Facebook är bara vit', facebook: true, prova: true,
+    svar: 'Vi provar att öppna Facebook en gång till.\nÄr sidan fortfarande vit? Tryck på Ladda om högst upp och vänta en liten stund.' },
+  { id: 'utloggad', ikon: 'las', text: 'Facebook eller Messenger vill att jag loggar in', facebook: true, tips: 'Du behöver inte logga in själv. Skriv aldrig ditt lösenord här.' },
+  { id: 'reklam', ikon: 'fel', text: 'Det kommer upp reklam eller konstiga rutor', tips: 'Tryck inte på rutorna. Tryck på Skicka, så får Niklas veta det.' },
+  { id: 'ljud', ikon: 'ljud', text: 'Det hörs inget ljud' },
+  { id: 'samtal', ikon: 'tel', text: 'Samtal eller meddelanden fungerar inte' },
+  { id: 'hangt', ikon: 'paus', text: 'Något har hängt sig' },
+  { id: 'seg', ikon: 'tid', text: 'Plattan är långsam' }
+];
+/* Egna svar i "Jag hittar inte": text och vad knappen Öppna gör. finns = visas bara när det finns på sidan. */
+var FR_SVAR = [
+  { namn: 'Dagens mat', ikon: 'mat', svar: 'Tryck på rutan Dagens mat uppe till höger.', finns: function () { return frSyns('matKnapp'); }, oppna: function () { visaMeny(); } },
+  { namn: 'Väder och vad som händer idag', ikon: 'tid', svar: 'Tryck på klockan uppe till vänster.', finns: function () { return frSyns('topp') && inst('klockIdag'); }, oppna: function () { visaDagen(); } }
+];
+var FR_IKON = {
+  sok: '<circle cx="11" cy="11" r="6.5"/><path d="m16 16 5 5"/>', stopp: '<circle cx="12" cy="12" r="9"/><path d="M5.7 5.7l12.6 12.6"/>', sida: '<rect x="4" y="3" width="16" height="18" rx="2.5"/><path d="M4 8h16"/>',
+  las: '<rect x="5" y="11" width="14" height="10" rx="2.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>', ljud: '<path d="M4 9.5v5h3.5L12 19V5L7.5 9.5z"/><path d="m16 9.5 5 5m0-5-5 5"/>',
+  tel: '<path d="M6 3h3l1.7 4.6L8.400 9.400a12 12 0 0 0 6.200 6.200l1.800-2.300L21 15v3a3 3 0 0 1-3.200 3A15.500 15.500 0 0 1 3 6.200 3 3 0 0 1 6 3z"/>', paus: '<circle cx="12" cy="12" r="9"/><path d="M9.500 8.500v7m5-7v7"/>',
+  tid: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.500 2"/>', mat: '<path d="M7 3v18M4 3v5a3 3 0 0 0 6 0V3M17 21V3c-2.500 1-3.500 4-3.500 7H17"/>', fel: '<path d="M12 3.500 22 20.500H2z"/><path d="M12 10v5m0 2.500v.2"/>'
+};
+function frSvg(n) { return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + FR_IKON[n] + '</svg>'; }
+/* I app-lådan kan ikonen bara vara en bild, och där är bakgrunden alltid mörk */
+var FR_LADIKON = 'data:image/svg+xml,' + encodeURIComponent(frSvg('fel').replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" ').replace('currentColor', '#fff'));
+
+var FR = { valda: {}, extra: {}, text: '', skickar: false };
+function frSyns(id) { var e = document.getElementById(id); return !!e && getComputedStyle(e).display !== 'none'; }
+function frSaker() { try { return window.rhSaker ? rhSaker().filter(function (s) { return s.id !== 'rapport'; }) : []; } catch (e) { return []; } }
+function frFacebook() { return frSaker().filter(function (s) { return s.sort === 'fb'; })[0] || null; }
+function frRuta(html) { var r = document.getElementById('felRapRuta'); r.innerHTML = html; r.scrollTop = 0; return r; }
+function frKlick(sel, fn) { document.querySelectorAll('#felRapRuta ' + sel).forEach(function (b) { b.onclick = function () { fn(b); }; }); }
+function frSpara() { var t = document.getElementById('felRapText'); if (t) FR.text = t.value; if (typeof dfMikStopp === 'function') dfMikStopp(); }
+
+function frOppna() {
+  FR.valda = {}; FR.extra = {}; FR.text = '';
+  AN_NAMN.felRap = 'Rapportera fel';
+  visaLage('felRap'); frStart();
+}
+function frStart(info) {
+  var kan = typeof dfKan === 'function' && dfKan(), fb = !!frFacebook();
+  var val = FR_VAL.filter(function (v) { return !v.facebook || fb || !(window.rhSaker && rhSaker.launcher()); });
+  frRuta('<h1>Vad är det som är fel?</h1><div class="under">Tryck på det som stämmer. Du kan också skriva själv.</div><div class="frRutor">' + val.map(function (v) {
+    return '<button class="frVal' + (FR.valda[v.id] ? ' vald' : '') + '" data-v="' + v.id + '" aria-pressed="' + !!FR.valda[v.id] + '">' + frSvg(v.ikon) + '<span>' + esc(FR.extra[v.id] || v.text) + '</span></button>';
+  }).join('') + '</div><textarea id="felRapText" maxlength="1500" placeholder="' + (kan ? 'Skriv här, eller tryck på mikrofonen och prata …' : 'Skriv här vad som är fel …') + '"></textarea>' +
+    '<button class="mikKnapp' + (kan ? '' : ' gom') + '" id="felRapMik">🎤 Tryck och prata</button><div id="felRapInfo" role="status"></div>' +
+    '<div class="meddKnappar"><button class="stor" id="felRapSkicka">Skicka</button><button class="stor meddAvbryt" id="felRapAvbryt">Avbryt</button></div>');
+  var ta = document.getElementById('felRapText'), mik = document.getElementById('felRapMik'), not = function (t) { var i = document.getElementById('felRapInfo'); if (i) i.textContent = t || ''; };
+  ta.value = FR.text; not(info);
+  frKlick('.frVal', function (b) {
+    var v = FR_VAL.filter(function (x) { return x.id === b.getAttribute('data-v'); })[0];
+    frSpara();
+    if (FR.valda[v.id]) { delete FR.valda[v.id]; delete FR.extra[v.id]; frStart(); return; }
+    if (v.visa) { v.visa(v); return; }
+    if (v.svar) { frSvarVisa(v); return; }
+    frValj(v);
+  });
+  mik.onclick = function () {
+    if (typeof dfMikrofon === 'function') dfMikrofon({ knapp: mik, ta: ta, medd: not, klar: function () { mik.textContent = '🎤 Tryck och prata'; not(ta.value.trim() ? 'Stämmer texten? Tryck på Skicka.' : ''); } });
+  };
+  document.getElementById('felRapAvbryt').onclick = function () { frSpara(); hem(); };
+  document.getElementById('felRapSkicka').onclick = function () {
+    frSpara();
+    if (!Object.keys(FR.valda).length && !FR.text.trim()) { not('Tryck på det som är fel, eller skriv något först.'); return; }
+    frSkicka();
+  };
+}
+function frValj(v, extra) {
+  FR.valda[v.id] = true; if (extra) FR.extra[v.id] = extra;
+  frStart(v.tips || 'Tryck på Skicka, så får Niklas veta det.');
+}
+
+/* Ett svar direkt i rutan. "Jag behöver ändå hjälp" tar honom tillbaka med valet ikryssat. */
+function frSvarVisa(v) {
+  var fb = v.prova && frFacebook();
+  if (v.prova && !fb) { frValj(v); return; }
+  frRuta('<h1>' + esc(v.text) + '</h1><div class="frSvar">' + esc(v.svar) + '</div>' + (fb ? '<button class="stor" id="frProva">Öppna Facebook igen</button><div class="frFraga">Fungerar det nu?</div>' : '') +
+    '<div class="meddKnappar"><button class="stor" id="frBra">' + (fb ? 'Ja, nu fungerar det' : 'Tack, då vet jag') + '</button><button class="stor meddAvbryt" id="frHjalp">' + (fb ? 'Nej, det är fortfarande fel' : 'Jag behöver ändå hjälp') + '</button></div>');
+  if (fb) document.getElementById('frProva').onclick = function () { analys('reakt', 'Rapportera fel', 'Provade att öppna Facebook igen'); fb.oppna(); };
+  document.getElementById('frBra').onclick = function () { frLost(v.text); };
+  document.getElementById('frHjalp').onclick = function () { frValj(v); };
+}
+/* Det löste sig: finns det inget annat att skicka är han klar */
+function frLost(vad) {
+  analys('reakt', 'Rapportera fel', 'Löste sig själv: ' + vad);
+  if (Object.keys(FR.valda).length || FR.text.trim()) frStart(); else hem();
+}
+
+/* "Jag hittar inte": allt som finns på sidan just nu, med var det ligger */
+function frHittar(v) {
+  var lista = FR_SVAR.filter(function (s) { try { return s.finns(); } catch (e) { return false; } }).map(function (s) { return { namn: s.namn, ikon: frSvg(s.ikon), svar: s.svar, oppna: s.oppna }; })
+    .concat(frSaker().map(function (s) {
+      return { namn: s.namn, ikon: s.ikon, oppna: s.oppna, borta: s.app, svar: s.plats === 'lada' ? 'Tryck på ' + s.lada + ' längst ner till vänster. Där ligger ' + s.namn + '.'
+        : s.plats === 'mapp' ? 'Tryck på mappen ' + s.mapp + ' längst ner på skärmen. Där ligger ' + s.namn + '.'
+        : s.namn + ' ligger längst ner på skärmen. Syns det inte? Dra raden åt sidan med fingret.' };
+    }));
+  frRuta('<h1>Vad letar du efter?</h1><div class="under">Tryck på det, så får du se var det finns.</div><div class="frRutor">' + lista.map(function (s, i) {
+    return '<button class="frVal" data-n="' + i + '">' + s.ikon + '<span>' + esc(s.namn) + '</span></button>';
+  }).join('') + '</div><div class="meddKnappar"><button class="stor" id="frAnnat">Det finns inte här</button><button class="stor meddAvbryt" id="frTillbaka">Tillbaka</button></div>');
+  frKlick('.frVal', function (b) {
+    var s = lista[Number(b.getAttribute('data-n'))];
+    frRuta('<h1>' + esc(s.namn) + '</h1><div class="frSvar">' + esc(s.svar) + '</div><button class="stor" id="frOppnaSak">Öppna ' + esc(s.namn) + '</button><div class="frFraga">Hittade du det?</div>' +
+      '<div class="meddKnappar"><button class="stor" id="frBra">Ja, tack</button><button class="stor meddAvbryt" id="frHjalp">Nej, jag behöver hjälp</button></div>');
+    // Sidans egna delar tar över skärmen, en app öppnas ovanpå och då väntar frågan när han kommer tillbaka
+    document.getElementById('frOppnaSak').onclick = function () { analys('reakt', 'Rapportera fel', 'Öppnade ' + s.namn + ' från Jag hittar inte'); s.oppna(); };
+    document.getElementById('frBra').onclick = function () { frLost('hittade ' + s.namn); };
+    document.getElementById('frHjalp').onclick = function () { frValj(v, 'Jag hittar inte ' + s.namn); };
+  });
+  document.getElementById('frAnnat').onclick = function () { frValj(v); var i = document.getElementById('felRapInfo'); i.textContent = 'Skriv gärna vad du letar efter och tryck på Skicka.'; };
+  document.getElementById('frTillbaka').onclick = function () { frStart(); };
+}
+
+/* ---------- Skicka. Kön ligger på plattan tills servern har svarat, så att inget försvinner utan internet. ---------- */
+function frKo() { var k = lsLas('rh_felrapporter', []); return Array.isArray(k) ? k : []; }
+function frInfo() {
+  var i = { skarm: screen.width + 'x' + screen.height + ' @' + (window.devicePixelRatio || 1), webblasare: navigator.userAgent, internet: navigator.onLine ? 'ja' : 'nej' }, l = null;
+  try { l = window.rhSaker ? rhSaker.rapport() : null; } catch (e) {}
+  if (l) { i.modell = l.modell; i.app = l.version; i.webview = l.webview; if (l.batteri != null) i.batteri = l.batteri + ' %' + (l.laddar ? ', laddar' : ''); if (l.webbFel && l.webbFel.t) i.webbFel = l.webbFel.sida + ' var tom ' + new Date(l.webbFel.t).toLocaleString('sv-SE'); }
+  if (i.modell || !navigator.userAgentData || !navigator.userAgentData.getHighEntropyValues) return Promise.resolve(i);
+  return navigator.userAgentData.getHighEntropyValues(['model']).then(function (h) { i.modell = h.model || ''; return i; }, function () { return i; });
+}
+function frSkicka() {
+  if (START.som) { frRuta('<h1>Förhandsvisning</h1><div class="frSvar">Här skickas inget. På Ronnys platta hade rapporten gått iväg nu.</div><button class="stor" onclick="hem()">Stäng</button>'); return; }
+  var id = Date.now().toString(36) + Math.random().toString(36).slice(2, 10), text = FR.text.trim();
+  var rap = { id: id, tid: Date.now(), text: text, val: FR_VAL.filter(function (v) { return FR.valda[v.id]; }).map(function (v) { return FR.extra[v.id] || v.text; }), info: {} };
+  FR.valda = {}; FR.extra = {}; FR.text = '';
+  frRuta('<h1 id="frKlarRubrik">Skickar …</h1><div class="frSvar" id="frKlarText">Vänta en liten stund.</div><button class="stor" id="frKlar">Klar</button>');
+  document.getElementById('frKlar').onclick = function () { hem(); };
+  var visa = function (h, t) { var a = document.getElementById('frKlarRubrik'); if (a && a.getAttribute('data-id') === id) { a.textContent = h; document.getElementById('frKlarText').textContent = t; } };
+  document.getElementById('frKlarRubrik').setAttribute('data-id', id);
+  lsSkriv('rh_felrapporter', frKo().concat([rap]).slice(-10));   // sparas först: laddas sidan om nu skickas den ändå
+  analys('reakt', 'Rapportera fel', 'Skickade en rapport');
+  var seg = setTimeout(function () { visa('Rapporten är sparad', 'Den skickas av sig själv så fort plattan har internet. Du behöver inte göra något mer.'); }, 15000);
+  frInfo().then(function (i) {
+    lsSkriv('rh_felrapporter', frKo().map(function (x) { if (x.id === id) x.info = i; return x; }));
+    return frTom(id);
+  }).then(function (gick) {
+    clearTimeout(seg);
+    if (gick) visa('Tack! Rapporten är skickad.', 'Niklas får den nu och tittar på vad som är fel.');
+    else visa('Rapporten är sparad', 'Den skickas av sig själv så fort plattan har internet. Du behöver inte göra något mer.');
+  });
+}
+/* Skickar det som väntar, ett i taget. Svarar true om rapporten id kom fram. */
+function frTom(id) {
+  if (FR.skickar) return new Promise(function (ok) { setTimeout(function () { ok(frTom(id)); }, 700); });
+  var gick = {}, igen = function () {
+    var x = frKo().filter(function (r) { return !gick[r.id]; })[0];
+    if (!x) return Promise.resolve();
+    return api('apiRonnyFelRapport', START.r, x).then(function () { gick[x.id] = true; lsSkriv('rh_felrapporter', frKo().filter(function (r) { return r.id !== x.id; })); return igen(); });
+  };
+  FR.skickar = true;
+  return igen().catch(function () {}).then(function () {
+    FR.skickar = false;
+    if (Object.keys(gick).length) api('apiRonnyFelVack', START.r).catch(function () {});
+    return id ? !!gick[id] || !frKo().some(function (r) { return r.id === id; }) : true;
+  });
+}
+(function () {
+  if (!window.START || !START.r) return;
+  var d = document.createElement('div'); d.id = 'felRap'; d.className = 'lage'; d.innerHTML = '<div id="felRapRuta"></div>'; document.body.appendChild(d);
+  var kort0 = window.platsKort, klick0 = window.platsKlick;
+  window.platsKort = function () {
+    return (typeof kort0 === 'function' ? kort0() : []).concat([{ i: 'rapport', h: '<button class="kort felrapport" data-i="rapport"><div class="ikon">' + frSvg('fel') + '</div><div class="titel">Rapportera fel</div><div class="fran">Om något inte fungerar</div></button>' }]);
+  };
+  window.platsKlick = function (id) { if (id === 'rapport') { frOppna(); return true; } return typeof klick0 === 'function' ? klick0(id) : false; };
+  var vantar = function () { if (!START.som && !FR.skickar && navigator.onLine && frKo().length) frTom(); };
+  setTimeout(vantar, 8000); setInterval(vantar, 2 * 60000); window.addEventListener('online', vantar);
+})();
+</script>

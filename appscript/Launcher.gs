@@ -61,7 +61,7 @@ function launcherTvatta_(x, bas) {
   // Mappar i Ronnys docka (t.ex. "TV" med alla streamingappar): {id, namn, ikon}
   var mappar = [], mappId = {}, kortSedda = {};
   // Sidans egna dockkort som kan ligga i en mapp (samma id som i dockOrdning, DockOrdning.html)
-  var SIDANS_KORT = ['spel', 'medd', 'fbk', 'positiva', 'veckans', 'fler', 'bilder', 'kameror', 'dagfraga', 'karta'];
+  var SIDANS_KORT = ['spel', 'medd', 'fbk', 'positiva', 'veckans', 'fler', 'bilder', 'kameror', 'dagfraga', 'karta', 'rapport'];
   (Array.isArray(x.mappar) ? x.mappar : []).forEach(function (m) {
     var id = txt(m && m.id, 16);
     if (!/^m[\w]{1,15}$/.test(id) || mappId[id] || mappar.length >= 10) return;

@@ -1,0 +1,44 @@
+<style>
+  /* Aviseringen när Ronny har rapporterat ett fel (Niklas 2026-12-27). Ligger överst på alla flikar tills man tryckt Jag har sett det. */
+  #felAvis { display: flex; gap: 14px; align-items: flex-start; border-left: 4px solid #e5484d; }
+  #felAvis.gom { display: none; }
+  #felAvis > .ik { flex: none; width: 26px; height: 26px; color: #e5484d; margin-top: 1px; }
+  #felAvis .faInre { flex: 1; min-width: 0; }
+  #felAvis .faRad { margin-top: 8px; overflow-wrap: anywhere; white-space: pre-line; }
+  #felAvis .rad { margin-top: 12px; }
+</style>
+<script>
+var FELAVIS = { lista: [], till: null, sist: 0, nr: 0 };
+function felAvisRita() {
+  var ruta = document.getElementById('felAvis'), l = FELAVIS.lista;
+  if (!ruta) {
+    if (!l.length) return;
+    ruta = document.createElement('div'); ruta.id = 'felAvis'; ruta.className = 'kort'; ruta.setAttribute('role', 'status');
+    var sida = document.querySelector('#huvud .sida'); sida.insertBefore(ruta, sida.firstChild);
+  }
+  ruta.classList.toggle('gom', !l.length);
+  if (!l.length) { ruta.innerHTML = ''; return; }
+  ruta.innerHTML = ik('flagga') + '<div class="faInre"><b>' + (l.length > 1 ? 'Ronny har rapporterat ' + l.length + ' fel' : 'Ronny har rapporterat ett fel') + '</b>' +
+    l.slice(0, 5).map(function (r) {
+      return '<div class="faRad">' + esc([r.val, r.text ? '”' + r.text + '”' : ''].filter(String).join('\n')) + '<br><span class="mjuk">' + esc(datum(r.tid)) + (r.beta ? ' · från betasidan' : '') + '</span></div>';
+    }).join('') + (l.length > 5 ? '<div class="faRad mjuk">och ' + (l.length - 5) + ' till</div>' : '') +
+    '<div class="rad"><button class="liten" onclick="felAvisSedd()">Jag har sett det</button></div></div>';
+}
+function felAvisHamta() {
+  if (!NYCKEL || !JAG || FELAVIS.till === JAG.id + ' nej') return;
+  var vem = JAG.id, nr = ++FELAVIS.nr; FELAVIS.sist = Date.now();
+  api('apiFelRapportNya', NYCKEL).then(function (r) {
+    if (!JAG || JAG.id !== vem || nr !== FELAVIS.nr) return;   // hann logga ut, byta person eller trycka bort
+    FELAVIS.till = r && r.till ? '' : vem + ' nej'; FELAVIS.lista = (r && r.lista) || []; felAvisRita();
+  }).catch(function () {});
+}
+function felAvisSedd() {
+  var visade = FELAVIS.lista; if (!visade.length) return;
+  FELAVIS.lista = []; FELAVIS.sist = Date.now(); FELAVIS.nr++; felAvisRita();
+  api('apiFelRapportSedd', NYCKEL, visade[0].id).catch(function (e) { FELAVIS.lista = visade; felAvisRita(); fel(e); });
+}
+/* Vid inloggning, när sidan kommer fram igen och annars varannan minut medan den syns. */
+function felAvisKoll(minst) { if (!document.hidden && Date.now() - FELAVIS.sist >= minst) felAvisHamta(); }
+setInterval(function () { felAvisKoll(120000); }, 15000);
+document.addEventListener('visibilitychange', function () { felAvisKoll(20000); });
+</script>
