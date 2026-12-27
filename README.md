@@ -27,6 +27,7 @@ En app som gör Ronnys sida till hemskärm på plattan, med en app-låda som sty
 | Fil | Vad den gör |
 | --- | --- |
 | `Kod.gs` | Sidorna, inloggning, quiz/bildspel, ordningen på Ronnys sida, användare |
+| `Koppla.gs` | Kopplar Ronnys platta med en kod som godkänns i Savidden Hub |
 | `export.gs` | Export/import mot Drive, beta → live, Skriptfiler-panelen, `installera()` |
 | `Bilder.gs` | Uppladdning, bildförslag från Wikimedia Commons/Openverse |
 | `Startquiz.gs` | Fem startquiz (Väddö, plåtslageri, gården, 50-/60-talet, djuren) |

@@ -153,6 +153,7 @@ public class MainActivity extends Activity {
     protected void onDestroy() {
         Aviseringar.vidAndring = null;
         h.removeCallbacks(nattKoll);
+        kopplaStopp();
         try { unregisterReceiver(appAndring); } catch (Exception ignored) {}
         try { if (installSvar != null) unregisterReceiver(installSvar); } catch (Exception ignored) {}
         try { if (tystSvar != null) unregisterReceiver(tystSvar); } catch (Exception ignored) {}
@@ -180,6 +181,7 @@ public class MainActivity extends Activity {
             h.removeCallbacks(this);
             h.postDelayed(this, 5 * 60000);
             try {
+                if (lank().isEmpty()) return;   // inte kopplad än: utan nyckel skulle familjens sida visas
                 JSONObject i = inst();
                 if (!i.optBoolean("nattOm", true)) return;
                 int tid = minuter(i.optString("nattOmTid", "03:00"), 3 * 60);
@@ -304,6 +306,7 @@ public class MainActivity extends Activity {
 
     @SuppressLint({"SetJavaScriptEnabled", "AddJavascriptInterface", "ClickableViewAccessibility"})
     void startaWebb() {
+        kopplaStopp();
         rot.removeAllViews();
         web = new WebView(this);
         web.setBackgroundColor(Color.parseColor("#7cc0ef"));
@@ -428,6 +431,7 @@ public class MainActivity extends Activity {
         synlig = true;
         tillampaInst();
         js("window.rhAter&&rhAter()");
+        if (kopplaKod != null) kopplaFraga();
     }
 
     /* ---------------- Kontrollerad webbvy för genvägar ----------------
@@ -1014,9 +1018,98 @@ public class MainActivity extends Activity {
         } catch (Exception e) { return false; }
     }
 
-    /* ---------------- Första start: Ronnys länk ---------------- */
+    /* ---------------- Första start: koppla med kod, eller Ronnys länk ----------------
+     * Plattan visar en kod som godkänns i Savidden Hub (Mobilkontroll → Nya enheter). Sedan hämtar den Ronnys nyckel själv,
+     * se Koppling.java. Länken fungerar som förut. En platta som redan är kopplad frågar inget förrän man trycker på knappen,
+     * och behåller sin gamla länk tills en ny nyckel har kommit. */
+    TextView kopplaKod, kopplaText;   // null = kodrutan syns inte eller är inte igång
+    Button kopplaNy;
+    boolean kopplaBeta, kopplaPagar;
+    long kopplaStart;
+    final Runnable kopplaTimer = this::kopplaFraga;
+
+    void kopplaStopp() { h.removeCallbacks(kopplaTimer); kopplaKod = null; }
+
+    void kopplaIgang(LinearLayout ruta) {
+        ruta.removeAllViews();
+        ruta.addView(text("Godkänn koden i Savidden Hub, under Mobilkontroll och Nya enheter. Kontrollera att det är samma kod.", 19, false));
+        TextView kod = text(Koppling.kod(sp), 72, true);
+        kod.setTypeface(Typeface.MONOSPACE, Typeface.BOLD);
+        kod.setPadding(0, dp(14), 0, dp(6));
+        ruta.addView(kod);
+        kopplaText = text("Ansluter …", 18, false);
+        kopplaText.setTextColor(Color.parseColor("#cfe0ee"));
+        ruta.addView(kopplaText);
+        kopplaNy = knapp("Visa en ny kod");
+        kopplaNy.setVisibility(View.GONE);
+        kopplaNy.setOnClickListener(v -> { Koppling.borjaOm(sp); kopplaIgang(ruta); });
+        ruta.addView(kopplaNy, marginal(12));
+        android.widget.CheckBox test = new android.widget.CheckBox(this);
+        test.setText("Testplatta (beta, egna data)");
+        test.setTextColor(Color.WHITE);
+        test.setTextSize(TypedValue.COMPLEX_UNIT_SP, 18);
+        test.setButtonTintList(android.content.res.ColorStateList.valueOf(Color.WHITE));
+        test.setChecked(kopplaBeta);
+        test.setOnCheckedChangeListener((v, pa) -> kopplaBeta = pa);
+        ruta.addView(test, marginal(14));
+        kopplaKod = kod;
+        kopplaStart = System.currentTimeMillis();
+        kopplaFraga();
+    }
+
+    /** Frågar hubben var 10:e sekund, efter en halvtimme en gång i minuten. Bara medan kodrutan syns. */
+    void kopplaFraga() {
+        h.removeCallbacks(kopplaTimer);
+        final TextView min = kopplaKod;
+        if (min == null || !synlig) return;
+        h.postDelayed(kopplaTimer, System.currentTimeMillis() - kopplaStart > 30 * 60000 ? 60000 : 10000);
+        if (kopplaPagar) return;
+        kopplaPagar = true;
+        final boolean beta = kopplaBeta;
+        final int bygge = versionKod();
+        new Thread(() -> {
+            String nyckel = null, besked;
+            boolean slut = false, fick = true;
+            try {
+                String status = Koppling.fraga(sp, bygge, getResources().getConfiguration().smallestScreenWidthDp >= 600);
+                slut = "nekad".equals(status) || "gammal".equals(status);
+                if ("godkand".equals(status)) nyckel = Koppling.hamta(sp, beta);
+                besked = "nekad".equals(status) ? "Koden nekades i Mobilkontroll." : slut ? "Godkännandet har gått ut." : "Väntar på att koden godkänns …";
+            } catch (Koppling.Fel e) {
+                besked = e.getMessage();
+                fick = false;
+            } catch (Exception e) {
+                besked = "Når inte Savidden Hub. Kontrollera wifi. Försöker igen av sig själv.";
+            }
+            final String q = nyckel == null ? null : tolkaLank(nyckel), visa = besked;
+            final boolean nej = slut, fel = !fick;
+            h.post(() -> {
+                kopplaPagar = false;
+                if (kopplaKod != min) return;   // en länk klistrades in, eller en ny kod visas
+                if (q != null) {
+                    sp.edit().putString("lank", q + (beta ? "&beta=1" : "")).commit();
+                    new Thread(() -> Koppling.klar(sp)).start();
+                    startaWebb();
+                    return;
+                }
+                kopplaText.setText(visa);
+                kopplaNy.setVisibility(nej ? View.VISIBLE : View.GONE);
+                if (nej || fel) h.removeCallbacks(kopplaTimer);
+                if (fel) h.postDelayed(kopplaTimer, 30000);   // servern svarade med ett fel: ligg inte på
+            });
+        }).start();
+    }
+
+    LinearLayout.LayoutParams marginal(int topp) {
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        lp.topMargin = dp(topp);
+        return lp;
+    }
+
+    LinearLayout.LayoutParams helBredd(int topp) { LinearLayout.LayoutParams lp = marginal(topp); lp.width = ViewGroup.LayoutParams.MATCH_PARENT; return lp; }
 
     void visaUppstart() {
+        kopplaStopp();
         rot.removeAllViews();
         LinearLayout l = new LinearLayout(this);
         l.setOrientation(LinearLayout.VERTICAL);
@@ -1024,53 +1117,68 @@ public class MainActivity extends Activity {
         l.setPadding(p, dp(40), p, p);
         l.setBackgroundColor(Color.parseColor("#24405a"));
         l.addView(text("Ronnys Hub – hemskärm", 30, true));
+        String gammal = lank(), urklipp = "";
+        if (gammal.isEmpty()) {
+            try {
+                ClipboardManager cm = (ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
+                ClipData c = cm.getPrimaryClip();
+                if (c != null && c.getItemCount() > 0) {
+                    String t = String.valueOf(c.getItemAt(0).coerceToText(this));
+                    if (t.contains("?r=")) urklipp = t.trim();
+                }
+            } catch (Exception ignored) {}
+        }
+        LinearLayout kodruta = new LinearLayout(this);
+        kodruta.setOrientation(LinearLayout.VERTICAL);
+        l.addView(kodruta, helBredd(12));
+        // Länken: framme när plattan redan är kopplad eller när en länk är kopierad, annars bakom en knapp
+        LinearLayout lankruta = new LinearLayout(this);
+        lankruta.setOrientation(LinearLayout.VERTICAL);
+        Button visaLank = knapp("Använd Ronnys länk i stället");
+        visaLank.setOnClickListener(v -> { visaLank.setVisibility(View.GONE); lankruta.setVisibility(View.VISIBLE); });
+        boolean framme = !gammal.isEmpty() || !urklipp.isEmpty();
+        visaLank.setVisibility(framme ? View.GONE : View.VISIBLE);
+        lankruta.setVisibility(framme ? View.VISIBLE : View.GONE);
+        l.addView(visaLank, marginal(20));
+        l.addView(lankruta, helBredd(20));
         TextView info = text("Klistra in Ronnys länk (finns under Admin → Användare på familjesidan, den som börjar med https://grutek.github.io/Ronnyhub/?r=). Det går också att klistra in bara nyckeln.", 19, false);
-        info.setPadding(0, dp(12), 0, dp(16));
-        l.addView(info);
+        info.setPadding(0, 0, 0, dp(16));
+        lankruta.addView(info);
         EditText in = new EditText(this);
         in.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI);
         in.setTextSize(TypedValue.COMPLEX_UNIT_SP, 18);
         in.setTextColor(Color.WHITE);
         in.setHint("https://grutek.github.io/Ronnyhub/?r=…");
         in.setHintTextColor(Color.parseColor("#9fb6cc"));
-        String gammal = lank();
         if (!gammal.isEmpty()) in.setText(BAS + gammal);
-        else {
-            try {
-                ClipboardManager cm = (ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
-                ClipData c = cm.getPrimaryClip();
-                if (c != null && c.getItemCount() > 0) {
-                    String t = String.valueOf(c.getItemAt(0).coerceToText(this));
-                    if (t.contains("?r=")) in.setText(t.trim());
-                }
-            } catch (Exception ignored) {}
-        }
-        l.addView(in);
+        else if (!urklipp.isEmpty()) in.setText(urklipp);
+        lankruta.addView(in);
         TextView fel = text("", 18, false);
         fel.setTextColor(Color.parseColor("#ffb4a8"));
-        l.addView(fel);
+        lankruta.addView(fel);
         Button spara = knapp("Ronnys platta – starta");
         spara.setOnClickListener(v -> sparaLank(String.valueOf(in.getText()), false, fel));
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        lp.topMargin = dp(18);
-        l.addView(spara, lp);
+        lankruta.addView(spara, marginal(18));
         // Testläge: samma länk men på beta, som har egna data. Inget av det man gör syns i Ronnys statistik eller ändrar hans launcher.
         Button test = knapp("Testplatta (beta) – starta");
         test.setOnClickListener(v -> sparaLank(String.valueOf(in.getText()), true, fel));
-        LinearLayout.LayoutParams lpT = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        lpT.topMargin = dp(12);
-        l.addView(test, lpT);
+        lankruta.addView(test, marginal(12));
         TextView testInfo = text("Testplattan kör betasidan. Den har egna data och egna launcher-inställningar, så Ronnys statistik och hans platta påverkas inte.", 16, false);
         testInfo.setPadding(0, dp(6), 0, 0);
-        l.addView(testInfo);
+        lankruta.addView(testInfo);
         Button hem = knapp("Gör till hemskärm …");
         hem.setOnClickListener(v -> oppnaHemInstallning());
-        LinearLayout.LayoutParams lp2 = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        lp2.topMargin = dp(12);
-        l.addView(hem, lp2);
+        l.addView(hem, marginal(12));
         ScrollView sv = new ScrollView(this);
+        sv.setBackgroundColor(Color.parseColor("#24405a"));
         sv.addView(l);
         rot.addView(sv);
+        if (gammal.isEmpty()) kopplaIgang(kodruta);
+        else {
+            Button om = knapp("Koppla om med kod");
+            om.setOnClickListener(v -> { kopplaBeta = arTest(); kopplaIgang(kodruta); });
+            kodruta.addView(om, marginal(0));
+        }
     }
 
     void sparaLank(String text, boolean beta, TextView fel) {
