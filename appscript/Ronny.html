@@ -1147,7 +1147,11 @@ function rulla(t) {
     pos = (rad.scrollLeft || pos) + dt * 0.028;
     if (pos >= halv) pos -= halv;
     rad.scrollLeft = pos;
-  } else pos = rad.scrollLeft;
+  } else {
+    // Inget rullar: titta några gånger i sekunden i stället för i varje bildruta
+    pos = rad.scrollLeft; senast = 0;
+    setTimeout(function () { requestAnimationFrame(rulla); }, 250); return;
+  }
   requestAnimationFrame(rulla);
 }
 requestAnimationFrame(rulla);

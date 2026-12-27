@@ -2270,7 +2270,7 @@ function foljImport(id) {
 }
 // Pågår en automatisk import när Skriptfiler-sidan är öppen visas den också
 setInterval(function () {
-  if (!NYCKEL || !JAG || !JAG.admin || !skriptSynlig() || matareId) return;
+  if (document.hidden || !NYCKEL || !JAG || !JAG.admin || matareId || !skriptSynlig()) return;
   api('apiImportStatus', NYCKEL).then(function (s) {
     if (s && s.id === 'auto' && Date.now() - s.t < 5 * 60000) { visaMatare(s); if (s.klar) laddaSkript(); }
   }).catch(function () {});
