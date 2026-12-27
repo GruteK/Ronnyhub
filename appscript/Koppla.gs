@@ -11,14 +11,14 @@
 var KOPPLA_HUBB = 'https://script.google.com/macros/s/AKfycbwJoIuH3Q32aQP6DGPucxxz2ViX4Yui18nTqiOOaPOZIso9iizkOOxlfh-BJnA_eUd8AA/exec';
 var KOPPLA_MAX = 200;   // försök i timmen, alla tillsammans
 
-/** POST: { action: 'koppla', hemlig, beta } ger { r }, { action: 'pin', fraga } ger { pin, test }. Svar: { ok, data } eller { ok: false, error }. */
+/** POST: { action: 'koppla', hemlig, beta } ger { r }, { action: 'pin', fraga, modell, beta } ger { pin, test }. Svar: { ok, data } eller { ok: false, error }. */
 function doPost(e) {
   var ut;
   try {
     var text = (e && e.postData && e.postData.contents) || '', q = {};
     if (text.length > 1000) throw new Error('För stort anrop.');
     try { q = JSON.parse(text) || {}; } catch (x) { throw new Error('Ogiltigt anrop.'); }
-    if (q.action === 'pin') ut = { ok: true, data: kopplaPin_(q.fraga) };
+    if (q.action === 'pin') ut = { ok: true, data: kopplaPin_(q.fraga, String(q.modell || ''), q.beta === true) };
     else if (q.action === 'koppla') {
       BETA = q.beta === true;   // som i doGet: beta kan ha en egen nyckel (Beta.gs)
       ut = { ok: true, data: { r: kopplaNyckel_(q.hemlig) } };
@@ -53,16 +53,21 @@ function kopplaNyckel_(hemlig) {
   return r;
 }
 
-/** Samma val som apiLauncherKod (LauncherKod.gs): plattan som kör live och hörde av sig senast, annars live-sidans kod. Läser bara.
- *  test = ingen platta kör live än, så koden kommer från en testplatta. */
-function kopplaPin_(fraga) {
+/** PIN-koden som gäller nu på en viss platta. Koden byts varje vecka och är olika på varje platta. Läser bara.
+ *  Hubben känner inte launcherns id, så plattan hittas på modellen. Finns flera av samma modell går den som kör rätt sida (beta eller
+ *  live) först, sedan den som hördes av senast. Utan träff på modellen: för live samma val som familjens sida (LauncherKod.gs),
+ *  alltså plattan som kör live, annars en testplatta, annars live-sidans kod. För beta inget svar, hellre det än fel kod.
+ *  test = koden kommer från en platta som kör beta. */
+function kopplaPin_(fraga, modell, beta) {
   if (kopplaHubb_('ronnypin', 'fraga', fraga).ja !== true) throw new Error('Inte tillåtet.');
-  var bast = null;
+  var plattor = [];
   launcherEnheter_().forEach(function (e) {
-    var r = launcherJson_('LAUNCHER_R_' + e.k, true); if (!r) return;
-    var x = { k: e.k, beta: r.beta === true, tid: Number(r.tid) || 0 };
-    if (!bast || (x.beta === bast.beta ? x.tid > bast.tid : bast.beta)) bast = x;
+    var r = launcherJson_('LAUNCHER_R_' + e.k, true);
+    if (r) plattor.push({ k: e.k, modell: launcherEnhetNyckel_(r.modell).toLowerCase(), beta: r.beta === true, tid: Number(r.tid) || 0 });
   });
+  var sokt = launcherEnhetNyckel_(modell).toLowerCase(), lika = plattor.filter(function (p) { return p.modell === sokt; });
+  if (!lika.length && beta) throw new Error('Plattan har inte hört av sig till Ronnys Hub.');
+  var bast = (lika.length ? lika : plattor).sort(function (a, b) { return (a.beta === b.beta ? 0 : a.beta === beta ? -1 : 1) || b.tid - a.tid; })[0];
   var inst = bast ? launcherInstFor_(bast.k, bast.beta) : launcherSidaInst_(false);
   return { pin: String(inst.pin || '0050'), test: !!bast && bast.beta };
 }
