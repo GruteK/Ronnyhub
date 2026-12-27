@@ -5,6 +5,8 @@
  * det senaste dygnets felkoder från plattan (FelLogg.gs). Savidden Hub läser fliken, ber Fjärrhjälp på plattan om loggen och
  * visar allt under Fjärrhjälp → Ronny.
  *
+ * Niklas och Jessi får en avisering på familjens sida (FelRapportAvis.html) tills var och en har tryckt Jag har sett det.
+ *
  * Fliken ligger alltid i live-arket, även när rapporten kommer från beta-sidan: då är kolumnen beta ifylld. Så går hela kedjan
  * att prova innan sidan skickas till live.
  */
@@ -65,4 +67,40 @@ function apiRonnyFelVack(r) {
   try {
     return UrlFetchApp.fetch(FELRAPPORT_HUBB, { method: 'post', contentType: 'text/plain', payload: '{"action":"ronnyrapport"}', muteHttpExceptions: true }).getResponseCode() === 200;
   } catch (e) { return false; }
+}
+
+/* Vilka på familjens sida som ser aviseringen (id i fliken Anvandare). */
+var FELRAPPORT_TILL = ['niklas', 'jessi'];
+var FELRAPPORT_DAGAR = 14;
+/* Sista sedda rapportens id per person. Delas av beta och live, precis som arket: det man sett på den ena är sett på den andra. */
+function felRapportSett_() { try { return JSON.parse(PropertiesService.getScriptProperties().getProperty('FELRAPPORT_SETT') || '{}') || {}; } catch (e) { return {}; } }
+/** De senaste rapporterna i den ordning de kom in. En rapport som väntat på internet har en gammal tid men ligger ändå sist, så sett räknas på platsen. */
+function felRapportSenaste_() {
+  var sh = SpreadsheetApp.openById(liveSsId_()).getSheetByName('Felrapporter'), n = sh ? sh.getLastRow() - 1 : 0, antal = Math.min(n, 50);
+  if (antal < 1) return [];
+  return sh.getRange(n + 2 - antal, 1, antal, FELRAPPORT_KOL.length).getValues().map(function (r) {
+    return { id: String(r[0]), tid: Number(r[1]) || 0, val: String(r[2]), text: String(r[3]), beta: !!r[6] };
+  }).filter(function (r) { return r.id; });
+}
+function felRapportPlats_(lista, id) { return lista.map(function (r) { return r.id; }).indexOf(String(id || '')); }
+
+/** Rapporter som den inloggade inte har sett, nyast först. Provrapporter från beta-sidan syns bara på beta-sidan. till = false: fråga inte igen. */
+function apiFelRapportNya(nyckel) {
+  var a = anvKrav_(nyckel);
+  if (FELRAPPORT_TILL.indexOf(String(a.id)) < 0) return { till: false, lista: [] };
+  var alla = felRapportSenaste_(), grans = Date.now() - FELRAPPORT_DAGAR * 864e5;
+  return { till: true, lista: alla.slice(felRapportPlats_(alla, felRapportSett_()[a.id]) + 1).filter(function (r) { return r.tid > grans && (BETA || !r.beta); }).reverse() };
+}
+
+/** Den inloggade har sett rapporterna till och med id. Gäller bara den personen, på alla hens enheter. */
+function apiFelRapportSedd(nyckel, id) {
+  var a = anvKrav_(nyckel);
+  if (FELRAPPORT_TILL.indexOf(String(a.id)) < 0) return false;
+  return las_(function () {
+    var s = felRapportSett_(), alla = felRapportSenaste_();
+    if (felRapportPlats_(alla, id) <= felRapportPlats_(alla, s[a.id])) return true;
+    s[a.id] = String(id);
+    PropertiesService.getScriptProperties().setProperty('FELRAPPORT_SETT', JSON.stringify(s));
+    return true;
+  });
 }
