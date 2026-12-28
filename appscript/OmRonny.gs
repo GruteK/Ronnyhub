@@ -80,8 +80,8 @@ function omSvar_(fragaId) {
 }
 
 /** Familjens minnen från formuläret till Ronnys sida: [{text, datum, fran}]. Med datum visas de på årsdagen. */
-function omMinnen_() {
-  var namn = {}; anvAlla_().forEach(function (a) { namn[a.id] = a.namn; });
+function omMinnen_(anv) {
+  var namn = {}; (anv || anvAlla_()).forEach(function (a) { namn[a.id] = a.namn; });
   var ut = [];
   omAlla_().forEach(function (o) {
     if (!namn[o.id] || !Array.isArray(o.svar.minnen)) return;

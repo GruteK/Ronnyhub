@@ -173,7 +173,35 @@ public class MainActivity extends Activity {
     @Override
     public boolean dispatchTouchEvent(MotionEvent e) {
         senastRord = System.currentTimeMillis();
+        if (slapper > 0) return true;   // rutan är på väg bort: inga dubbeltryck
         return super.dispatchTouchEvent(e);
+    }
+
+    /* ---------------- Sidan vilar när något täcker den ----------------
+     * En webbgenväg eller menyn ligger ogenomskinlig ovanpå Ronnys sida. Landskapet bakom ritades ändå hela tiden och tog kraft från
+     * det som syns. Sidan får veta det (rh-vila, LauncherRonny.html) och pausar bara det som rör sig. Webbvyn göms inte, för då
+     * skulle sidan också sluta hämta fjärrkommandon. En äldre sida bryr sig inte om meddelandet. */
+    boolean vilar = false;
+    int slapper = 0;
+
+    void vilaKoll() {
+        boolean t = webbVy != null || menyVy != null;
+        if (t == vilar) return;
+        vilar = t;
+        // Sidan ligger i Googles inre ramar, så meddelandet skickas till alla ramar
+        js("(function(m){(function g(w){for(var i=0;i<w.length;i++){try{w[i].postMessage(m,'*')}catch(e){}g(w[i])}})(window)})({typ:'rh-vila',pa:" + t + "})");
+    }
+    final Runnable vilaSen = this::vilaKoll;
+    /** Något har lagts över sidan: vänta tills det syns */
+    void tackt() { h.removeCallbacks(vilaSen); h.postDelayed(vilaSen, 400); }
+    /** Tar bort det som låg över. Vilar sidan får den en kort stund på sig att rita landskapet igen först, så att det inte blinkar. */
+    void avtacka(Runnable taBort) {
+        h.removeCallbacks(vilaSen);
+        boolean vilade = vilar;
+        vilaKoll();
+        if (!vilade || vilar) { taBort.run(); return; }
+        slapper++;
+        h.postDelayed(() -> { slapper--; taBort.run(); }, 120);
     }
 
     final Runnable nattKoll = new Runnable() {
@@ -334,6 +362,7 @@ public class MainActivity extends Activity {
                 return true;   // inga andra sidor i ramen (Ronny ska inte hamna på någon annan sida)
             }
             @Override public void onPageStarted(WebView v, String url, Bitmap ikon) {
+                vilar = false;   // en ny sida börjar vaken
                 sidanOk = url != null && url.startsWith(BAS);
             }
             @Override public void onPageFinished(WebView v, String url) {
@@ -908,6 +937,7 @@ public class MainActivity extends Activity {
         rot.addView(l, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         if (menyVy != null) menyVy.bringToFront();
         w.loadUrl(url);
+        tackt();
     }
 
     void stangWebb() {
@@ -918,11 +948,13 @@ public class MainActivity extends Activity {
         webbW = null;
         webbBas = null;
         webbRam = null; blockVy = null; webbSidUrl = null;
-        rot.removeView(v);
         try { CookieManager.getInstance().flush(); } catch (Exception ignored) {}   // inloggningen sparas
-        if (w != null) {
-            try { w.stopLoading(); w.loadUrl("about:blank"); w.removeAllViews(); w.destroy(); } catch (Exception ignored) {}
-        }
+        avtacka(() -> {
+            rot.removeView(v);
+            if (w != null) {
+                try { w.stopLoading(); w.loadUrl("about:blank"); w.removeAllViews(); w.destroy(); } catch (Exception ignored) {}
+            }
+        });
     }
 
     /* ---------------- När sidan inte går att nå ---------------- */
@@ -1253,7 +1285,7 @@ public class MainActivity extends Activity {
         h.removeCallbacks(menyTimeout);
         if (pinPagar && pinForsok > 0) pinLogg("avbröt");
         pinPagar = false;
-        if (menyVy != null) { rot.removeView(menyVy); menyVy = null; }
+        if (menyVy != null) { View m = menyVy; menyVy = null; avtacka(() -> rot.removeView(m)); }
         helskarm(inst().optBoolean("helskarm", true));
     }
 
@@ -1271,6 +1303,7 @@ public class MainActivity extends Activity {
         menyVy = f;
         rot.addView(menyVy, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         menyAktiv();
+        tackt();
     }
 
     GradientDrawable ruta(String farg, int radie) {

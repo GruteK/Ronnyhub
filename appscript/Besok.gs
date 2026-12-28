@@ -18,9 +18,9 @@ function besokKommande_() {
     .sort(function (a, b) { return (a.datum + (a.tid || '99')).localeCompare(b.datum + (b.tid || '99')); });
 }
 /** Till Ronnys sida: besöken de närmaste sju dagarna (idag och sex dagar till). */
-function besokRonny_() {
+function besokRonny_(alla) {
   var slut = besokYmd_(new Date(Date.now() + 6 * 864e5)), anv = {};
-  anvAlla_().forEach(function (a) { anv[a.id] = a; });
+  (alla || anvAlla_()).forEach(function (a) { anv[a.id] = a; });
   return besokKommande_().filter(function (b) { return b.datum <= slut; }).map(function (b) {
     var a = anv[b.vem] || {};
     return { id: b.id, vilka: b.vilka || a.namn || '', relation: a.relation || '', datum: b.datum, tid: b.tid, text: b.text };

@@ -83,22 +83,26 @@ function text_(s, max) {
   return String(s == null ? '' : s).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '').trim().slice(0, max || 200);
 }
 
+/* Kalkylarket och flikarna slås upp en gång per anrop, inte för varje läsning. Innehållet läses alltid färskt. */
+var SS_OPPET = null, FLIK_OPPEN = {};
 function ss_() {
+  if (SS_OPPET) return SS_OPPET;
   var id = prop_('SS_ID');
-  if (id) return SpreadsheetApp.openById(id);
+  if (id) return SS_OPPET = SpreadsheetApp.openById(id);
   var ss = SpreadsheetApp.getActiveSpreadsheet();
   if (ss) setProp_('SS_ID', ss.getId());
-  return ss;
+  return SS_OPPET = ss;
 }
 
 function flik_(namn, kol) {
+  if (FLIK_OPPEN[namn]) return FLIK_OPPEN[namn];
   var s = ss_(), sh = s.getSheetByName(namn);
   if (!sh) {
     sh = s.insertSheet(namn);
     sh.getRange(1, 1, 1, kol.length).setValues([kol]).setFontWeight('bold');
     sh.setFrozenRows(1);
   }
-  return sh;
+  return FLIK_OPPEN[namn] = sh;
 }
 
 function rader_(namn, kol) {
@@ -364,9 +368,10 @@ function ordna_(lista) {
   });
 }
 
-function namnKarta_() {
+/** anv: användarna när de redan är lästa. */
+function namnKarta_(anv) {
   var m = { claude: 'Claude (startquiz)', it: 'IT Avdelningen' };   // it = launcherns PIN-varning (Launcher.gs)
-  anvAlla_().forEach(function (a) { m[a.id] = a.namn; });
+  (anv || anvAlla_()).forEach(function (a) { m[a.id] = a.namn; });
   return m;
 }
 
@@ -647,7 +652,7 @@ function ronnyKrav_(r) {
 /** Ronnys sida frågar varje minut. Har inget ändrats (samma "sig") skickas bara ett kort svar tillbaka. */
 function apiRonny(r, sigFore) {
   ronnyKrav_(r);
-  var namn = namnKarta_(), nu = Date.now();
+  var anv = anvAlla_(), namn = namnKarta_(anv), nu = Date.now();
   var synligt = ordna_(innAlla_());
   var minnen = synligt.filter(function (o) { return o.typ === 'minne'; }).map(function (o) {
     return { id: o.id, text: o.data.text, fran: namn[o.skapare] || '' };
@@ -668,22 +673,22 @@ function apiRonny(r, sigFore) {
     };
   });
   // Släktens födelsedagar – Ronnys sida säger till på dagen och några dagar innan
-  var fodelsedagar = anvAlla_().filter(function (a) { return a.roll !== 'ronny' && a.fodd; })
+  var fodelsedagar = anv.filter(function (a) { return a.roll !== 'ronny' && a.fodd; })
     .map(function (a) { return { namn: a.namn, fodd: a.fodd, relation: a.relation || '' }; });
   // Minnen från frågorna om Ronny: utan datum blir de vanliga pratbubblor, med datum visas de även på årsdagen
   var arsdagar = [];
   try {
-    if (typeof omMinnen_ === 'function') omMinnen_().forEach(function (m, i) {
+    if (typeof omMinnen_ === 'function') omMinnen_(anv).forEach(function (m, i) {
       if (m.datum) arsdagar.push(m);
       else minnen.push({ id: 'om' + i, text: m.text, fran: m.fran });
     });
   } catch (e) { console.error('omMinnen_: ' + e); }
   // Familjens besök de närmaste sju dagarna (Besok.gs)
   var besok = [];
-  try { if (typeof besokRonny_ === 'function') besok = besokRonny_(); } catch (e) { console.error('besokRonny_: ' + e); }
+  try { if (typeof besokRonny_ === 'function') besok = besokRonny_(anv); } catch (e) { console.error('besokRonny_: ' + e); }
   // Familjens meddelanden till Ronny (Meddelande.gs)
   var meddelanden = [];
-  try { if (typeof meddRonny_ === 'function') meddelanden = meddRonny_(); } catch (e) { console.error('meddRonny_: ' + e); }
+  try { if (typeof meddRonny_ === 'function') meddelanden = meddRonny_(anv); } catch (e) { console.error('meddRonny_: ' + e); }
   var sig = Utilities.base64Encode(Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, JSON.stringify([kort, minnen, fodelsedagar, arsdagar, besok, meddelanden]), Utilities.Charset.UTF_8));
   var inst = typeof instRonny_ === 'function' ? instRonny_() : {};
   var vila = inst.vilaDagar === undefined ? VILA_DAGAR : inst.vilaDagar;

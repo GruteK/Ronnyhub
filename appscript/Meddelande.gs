@@ -17,8 +17,8 @@ function meddAktiva_() {
   return meddAlla_().filter(function (m) { return m.till > nu; }).sort(function (a, b) { return b.skapad - a.skapad; });
 }
 /** Till Ronnys sida (apiRonny). */
-function meddRonny_() {
-  var namn = namnKarta_();
+function meddRonny_(anv) {
+  var namn = namnKarta_(anv);
   return meddAktiva_().slice(0, 10).map(function (m) { return { id: m.id, text: m.text, fran: namn[m.vem] || '', skapad: m.skapad, sett: m.sett, ljud: !!m.ljud, ljudSek: m.ljudSek }; });
 }
 function meddUt_(jag) {
